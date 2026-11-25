@@ -59,6 +59,20 @@ import type {
   VideoDistanceMeasurement,
 } from "@domain/video_distance";
 import type {
+  Biblioteca,
+  CalculoAberto,
+  CalculoDoc,
+  Comparacao,
+  DescricaoModelo,
+  EntradaLida,
+  MedidasDisponiveis,
+  PedidoCriar,
+  PedidoLeitura,
+  PedidoSalvar,
+  RelatorioGerado,
+  ResumoCalculo,
+} from "@domain/reconstrucao";
+import type {
   ArquivoGerado,
   ClasseInfo,
   EdicaoPessoa,
@@ -1690,4 +1704,58 @@ export const commands = {
     return safeInvoke<RespostaTira>("edicao_tira", { workspacePath, pedido });
   },
   // ===== fim da Edição (Fase 0) =====
+
+  // ===== Reconstrução (F0): comandos reconstrucao_* (contrato-f0.md, (g)) =====
+  reconstrucaoModelos(): Promise<DescricaoModelo[]> {
+    return safeInvoke<DescricaoModelo[]>("reconstrucao_modelos", {});
+  },
+
+  reconstrucaoBiblioteca(): Promise<Biblioteca> {
+    return safeInvoke<Biblioteca>("reconstrucao_biblioteca", {});
+  },
+
+  reconstrucaoListar(workspacePath: string): Promise<ResumoCalculo[]> {
+    return safeInvoke<ResumoCalculo[]>("reconstrucao_listar", { workspacePath });
+  },
+
+  reconstrucaoCriar(workspacePath: string, pedido: PedidoCriar): Promise<CalculoDoc> {
+    return safeInvoke<CalculoDoc>("reconstrucao_criar", { workspacePath, pedido });
+  },
+
+  reconstrucaoAbrir(workspacePath: string, id: string): Promise<CalculoAberto> {
+    return safeInvoke<CalculoAberto>("reconstrucao_abrir", { workspacePath, id });
+  },
+
+  /** Valida, recalcula e grava; devolve o documento com o resultado novo. */
+  reconstrucaoSalvar(workspacePath: string, pedido: PedidoSalvar): Promise<CalculoDoc> {
+    return safeInvoke<CalculoDoc>("reconstrucao_salvar", { workspacePath, pedido });
+  },
+
+  reconstrucaoExcluir(workspacePath: string, id: string): Promise<void> {
+    return safeInvoke<void>("reconstrucao_excluir", { workspacePath, id });
+  },
+
+  reconstrucaoDuplicar(workspacePath: string, id: string): Promise<CalculoDoc> {
+    return safeInvoke<CalculoDoc>("reconstrucao_duplicar", { workspacePath, id });
+  },
+
+  /** Recalcula do zero e compara com o resultado gravado. */
+  reconstrucaoRefazer(workspacePath: string, id: string): Promise<Comparacao> {
+    return safeInvoke<Comparacao>("reconstrucao_refazer", { workspacePath, id });
+  },
+
+  /** Medidas do caso oferecidas como entrada do cálculo `id` (vídeo e saídas de outros cálculos). */
+  reconstrucaoMedidas(workspacePath: string, id: string): Promise<MedidasDisponiveis> {
+    return safeInvoke<MedidasDisponiveis>("reconstrucao_medidas", { workspacePath, id });
+  },
+
+  reconstrucaoLerOrigem(workspacePath: string, pedido: PedidoLeitura): Promise<EntradaLida> {
+    return safeInvoke<EntradaLida>("reconstrucao_ler_origem", { workspacePath, pedido });
+  },
+
+  /** Relatório de cálculo em PDF, gravado em `Exportações/Reconstrução/`. */
+  reconstrucaoRelatorio(workspacePath: string, id: string): Promise<RelatorioGerado> {
+    return safeInvoke<RelatorioGerado>("reconstrucao_relatorio", { workspacePath, id });
+  },
+  // ===== fim da Reconstrução =====
 } as const;

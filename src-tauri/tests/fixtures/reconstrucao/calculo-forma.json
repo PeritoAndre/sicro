@@ -1,0 +1,791 @@
+{
+ "esquema": 1,
+ "id": "0b6a4a52-7d0e-4f61-8c1b-3a5d9e2f1c01",
+ "occurrence_id": "6f1c2a52-0d5e-4c1b-9a43-2f7d0c1e9b10",
+ "revisao": 7,
+ "titulo": "Velocidade — Veículo 1",
+ "modelo_id": "frenagem_trecho_unico",
+ "modelo_versao": 1,
+ "entradas": [
+  {
+   "chave": "d",
+   "item": 0,
+   "unidade": "m",
+   "distribuicao": {
+    "tipo": "normal",
+    "media": 27.5,
+    "desvio": 0.5,
+    "min": null,
+    "max": null
+   },
+   "procedencia": {
+    "tipo": "croqui",
+    "croqui_id": "2d8c6c74-9f20-4b83-ae3d-5c7f1a4b3e03",
+    "croqui_titulo": "Croqui do local",
+    "objeto_id": "obj-frenagem-1",
+    "objeto_rotulo": "F1",
+    "objeto_tipo": "vestigio",
+    "pontos": [
+     {
+      "x": 100.0,
+      "y": 200.0
+     },
+     {
+      "x": 650.0,
+      "y": 200.0
+     }
+    ],
+    "px_por_m": 20.0,
+    "carimbo": "2026-11-24T19:02:11.412Z",
+    "lido_em": "2026-11-25T14:30:00Z"
+   }
+  },
+  {
+   "chave": "mu",
+   "item": 0,
+   "unidade": "adim",
+   "distribuicao": {
+    "tipo": "uniforme",
+    "min": 0.7,
+    "max": 0.8
+   },
+   "procedencia": {
+    "tipo": "biblioteca",
+    "versao": "fixture",
+    "entrada": {
+     "id": "fixture_atrito",
+     "grandeza": "atrito_pneu_pavimento",
+     "rotulo": "Fixture · asfalto seco",
+     "condicao": [
+      {
+       "chave": "pavimento",
+       "valor": "asfalto"
+      },
+      {
+       "chave": "estado",
+       "valor": "seco"
+      }
+     ],
+     "unidade": "adim",
+     "distribuicao": {
+      "tipo": "uniforme",
+      "min": 0.7,
+      "max": 0.8
+     },
+     "fonte": {
+      "autores": "Fixture",
+      "ano": 2026,
+      "titulo": "Fixture de forma (não é fonte)",
+      "veiculo": "Testes do SICRO",
+      "local": "—",
+      "doi": null,
+      "url": null,
+      "acesso": "aberto"
+     },
+     "conferencia": "nao_conferida",
+     "conferido_em": "",
+     "observacao": "Número ilustrativo de teste",
+     "conjunto": null
+    }
+   }
+  },
+  {
+   "chave": "eta",
+   "item": 0,
+   "unidade": "pct",
+   "distribuicao": {
+    "tipo": "fixo",
+    "valor": 100.0
+   },
+   "procedencia": {
+    "tipo": "padrao"
+   }
+  },
+  {
+   "chave": "theta",
+   "item": 0,
+   "unidade": "rampa_pct",
+   "distribuicao": {
+    "tipo": "triangular",
+    "min": -3.0,
+    "moda": -2.0,
+    "max": -1.0
+   },
+   "procedencia": {
+    "tipo": "informado",
+    "fonte": "Nível digital no local, três leituras"
+   }
+  },
+  {
+   "chave": "v_f",
+   "item": 0,
+   "unidade": "m_s",
+   "distribuicao": {
+    "tipo": "encadeada"
+   },
+   "procedencia": {
+    "tipo": "calculo",
+    "calculo_id": "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02",
+    "titulo": "Arrasto depois do impacto",
+    "saida": "v",
+    "item": 0,
+    "revisao": 3,
+    "modelo_id": "frenagem_trecho_unico",
+    "modelo_versao": 1,
+    "semente": 1357913579135791,
+    "entradas": [
+     {
+      "chave": "d",
+      "item": 0,
+      "unidade": "m",
+      "distribuicao": {
+       "tipo": "normal",
+       "media": 25.0,
+       "desvio": 0.40817076553972353,
+       "min": null,
+       "max": null
+      },
+      "procedencia": {
+       "tipo": "video",
+       "medida": "distancia",
+       "id": "3e9d7d85-a031-4c94-bf4e-6d802b5c4f04",
+       "media_hash": "9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c",
+       "valor": 25.0,
+       "intervalo": {
+        "min": 24.2,
+        "max": 25.8,
+        "origem": "monte_carlo"
+       },
+       "criado_em": "2026-11-25T14:00:00Z",
+       "lido_em": "2026-11-25T14:30:00Z"
+      }
+     },
+     {
+      "chave": "mu",
+      "item": 0,
+      "unidade": "adim",
+      "distribuicao": {
+       "tipo": "uniforme",
+       "min": 0.45,
+       "max": 0.55
+      },
+      "procedencia": {
+       "tipo": "informado",
+       "fonte": "Ensaio de arrasto no local, três passagens"
+      }
+     },
+     {
+      "chave": "eta",
+      "item": 0,
+      "unidade": "pct",
+      "distribuicao": {
+       "tipo": "fixo",
+       "valor": 100.0
+      },
+      "procedencia": {
+       "tipo": "padrao"
+      }
+     },
+     {
+      "chave": "theta",
+      "item": 0,
+      "unidade": "rampa_pct",
+      "distribuicao": {
+       "tipo": "fixo",
+       "valor": 0.0
+      },
+      "procedencia": {
+       "tipo": "padrao"
+      }
+     },
+     {
+      "chave": "v_f",
+      "item": 0,
+      "unidade": "km_h",
+      "distribuicao": {
+       "tipo": "fixo",
+       "valor": 0.0
+      },
+      "procedencia": {
+       "tipo": "padrao"
+      }
+     },
+     {
+      "chave": "g",
+      "item": 0,
+      "unidade": "m_s2",
+      "distribuicao": {
+       "tipo": "fixo",
+       "valor": 9.81
+      },
+      "procedencia": {
+       "tipo": "padrao"
+      }
+     }
+    ],
+    "lido_em": "2026-11-25T14:30:00Z"
+   }
+  },
+  {
+   "chave": "g",
+   "item": 0,
+   "unidade": "m_s2",
+   "distribuicao": {
+    "tipo": "fixo",
+    "valor": 9.81
+   },
+   "procedencia": {
+    "tipo": "padrao"
+   }
+  }
+ ],
+ "cenarios": [],
+ "config": {
+  "n": 200000,
+  "semente": 4242424242424242,
+  "condicoes": [
+   {
+    "chave": "limite",
+    "saida": "v",
+    "item": 0,
+    "operador": "maior",
+    "valor": 90.0,
+    "unidade": "km_h"
+   }
+  ],
+  "correlacoes": []
+ },
+ "ciencias": [
+  {
+   "codigo": "nao_conferida",
+   "ciente_em": "2026-11-25T14:31:00Z"
+  }
+ ],
+ "estado": "calculado",
+ "resultado": {
+  "n": 200000,
+  "validas": 200000,
+  "falhas": [],
+  "entradas": [
+   {
+    "chave": "d",
+    "item": 0,
+    "unidade": "m",
+    "central": {
+     "v": 27.5,
+     "t": "27,50"
+    },
+    "faixa": "± 0,5",
+    "incerteza": "informada",
+    "incerteza_padrao": {
+     "v": 0.5,
+     "t": "0,50"
+    }
+   },
+   {
+    "chave": "mu",
+    "item": 0,
+    "unidade": "adim",
+    "central": {
+     "v": 0.75,
+     "t": "0,750"
+    },
+    "faixa": "0,7 – 0,8",
+    "incerteza": "da_fonte",
+    "incerteza_padrao": {
+     "v": 0.02886751345948129,
+     "t": "0,029"
+    }
+   },
+   {
+    "chave": "eta",
+    "item": 0,
+    "unidade": "pct",
+    "central": {
+     "v": 100.0,
+     "t": "100"
+    },
+    "faixa": "fixo",
+    "incerteza": "nenhuma",
+    "incerteza_padrao": {
+     "v": 0.0,
+     "t": "0"
+    }
+   },
+   {
+    "chave": "theta",
+    "item": 0,
+    "unidade": "rampa_pct",
+    "central": {
+     "v": -2.0,
+     "t": "-2,00"
+    },
+    "faixa": "-3 – -1",
+    "incerteza": "informada",
+    "incerteza_padrao": {
+     "v": 0.4082482904638631,
+     "t": "0,41"
+    }
+   },
+   {
+    "chave": "v_f",
+    "item": 0,
+    "unidade": "km_h",
+    "central": {
+     "v": 56.3791,
+     "t": "56,4"
+    },
+    "faixa": "53,1 – 59,7",
+    "incerteza": "da_fonte",
+    "incerteza_padrao": {
+     "v": 1.6902,
+     "t": "1,7"
+    }
+   },
+   {
+    "chave": "g",
+    "item": 0,
+    "unidade": "m_s2",
+    "central": {
+     "v": 9.81,
+     "t": "9,81"
+    },
+    "faixa": "fixo",
+    "incerteza": "nenhuma",
+    "incerteza_padrao": {
+     "v": 0.0,
+     "t": "0"
+    }
+   }
+  ],
+  "cenarios": [
+   {
+    "chave": "base",
+    "saidas": [
+     {
+      "chave": "v",
+      "item": 0,
+      "unidade": "km_h",
+      "central": {
+       "v": 91.0036,
+       "t": "91,0"
+      },
+      "media": {
+       "v": 90.9712,
+       "t": "91,0"
+      },
+      "desvio": {
+       "v": 3.1184,
+       "t": "3,1"
+      },
+      "minimo": {
+       "v": 80.9421,
+       "t": "80,9"
+      },
+      "maximo": {
+       "v": 101.2377,
+       "t": "101,2"
+      },
+      "percentis": {
+       "p2_5": {
+        "v": 84.9105,
+        "t": "84,9"
+       },
+       "p5": {
+        "v": 85.8733,
+        "t": "85,9"
+       },
+       "p25": {
+        "v": 88.8412,
+        "t": "88,8"
+       },
+       "p50": {
+        "v": 90.9688,
+        "t": "91,0"
+       },
+       "p75": {
+        "v": 93.0951,
+        "t": "93,1"
+       },
+       "p95": {
+        "v": 96.0984,
+        "t": "96,1"
+       },
+       "p97_5": {
+        "v": 97.0612,
+        "t": "97,1"
+       }
+      },
+      "histograma": {
+       "min": 80.9421,
+       "max": 101.2377,
+       "contagens": [
+        51,
+        78,
+        118,
+        174,
+        254,
+        362,
+        508,
+        699,
+        946,
+        1258,
+        1642,
+        2107,
+        2654,
+        3286,
+        3996,
+        4773,
+        5601,
+        6458,
+        7313,
+        8137,
+        8893,
+        9549,
+        10072,
+        10436,
+        10647,
+        10623,
+        10436,
+        10072,
+        9549,
+        8893,
+        8137,
+        7313,
+        6458,
+        5601,
+        4773,
+        3996,
+        3286,
+        2654,
+        2107,
+        1642,
+        1258,
+        946,
+        699,
+        508,
+        362,
+        254,
+        174,
+        118,
+        78,
+        51
+       ]
+      }
+     },
+     {
+      "chave": "f",
+      "item": 0,
+      "unidade": "adim",
+      "central": {
+       "v": 0.72985,
+       "t": "0,730"
+      },
+      "media": {
+       "v": 0.72981,
+       "t": "0,730"
+      },
+      "desvio": {
+       "v": 0.02916,
+       "t": "0,029"
+      },
+      "minimo": {
+       "v": 0.67012,
+       "t": "0,670"
+      },
+      "maximo": {
+       "v": 0.79003,
+       "t": "0,790"
+      },
+      "percentis": {
+       "p2_5": {
+        "v": 0.6823,
+        "t": "0,682"
+       },
+       "p5": {
+        "v": 0.6847,
+        "t": "0,685"
+       },
+       "p25": {
+        "v": 0.7048,
+        "t": "0,705"
+       },
+       "p50": {
+        "v": 0.7298,
+        "t": "0,730"
+       },
+       "p75": {
+        "v": 0.7548,
+        "t": "0,755"
+       },
+       "p95": {
+        "v": 0.7749,
+        "t": "0,775"
+       },
+       "p97_5": {
+        "v": 0.7773,
+        "t": "0,777"
+       }
+      },
+      "histograma": null
+     }
+    ],
+    "probabilidades": [
+     {
+      "chave": "limite",
+      "favoraveis": 124318,
+      "validas": 200000,
+      "p": 0.62159,
+      "erro_padrao": 0.0010844719265614947,
+      "texto": "62 %"
+     }
+    ],
+    "gum": {
+     "incerteza_combinada": {
+      "v": 3.0976765486409326,
+      "t": "3,1"
+     },
+     "intervalo_min": {
+      "v": 84.93226552890944,
+      "t": "84,9"
+     },
+     "intervalo_max": {
+      "v": 97.07493447109057,
+      "t": "97,1"
+     }
+    },
+    "balanco": [
+     {
+      "chave": "d",
+      "item": 0,
+      "incerteza_padrao": {
+       "v": 0.5,
+       "t": "0,50"
+      },
+      "sensibilidade": 1.04,
+      "contribuicao": {
+       "v": 0.52,
+       "t": "0,5"
+      },
+      "fracao": 0.028179582308558094,
+      "fracao_texto": "3 %"
+     },
+     {
+      "chave": "mu",
+      "item": 0,
+      "incerteza_padrao": {
+       "v": 0.02886751345948129,
+       "t": "0,029"
+      },
+      "sensibilidade": 79.67,
+      "contribuicao": {
+       "v": 2.3,
+       "t": "2,3"
+      },
+      "fracao": 0.551294343240652,
+      "fracao_texto": "55 %"
+     },
+     {
+      "chave": "eta",
+      "item": 0,
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      },
+      "sensibilidade": null,
+      "contribuicao": {
+       "v": 0.0,
+       "t": "0,0"
+      },
+      "fracao": 0.0,
+      "fracao_texto": "0 %"
+     },
+     {
+      "chave": "theta",
+      "item": 0,
+      "incerteza_padrao": {
+       "v": 0.4082482904638631,
+       "t": "0,41"
+      },
+      "sensibilidade": 1.08,
+      "contribuicao": {
+       "v": 0.44,
+       "t": "0,4"
+      },
+      "fracao": 0.02017591396056526,
+      "fracao_texto": "2 %"
+     },
+     {
+      "chave": "v_f",
+      "item": 0,
+      "incerteza_padrao": {
+       "v": 1.6902,
+       "t": "1,7"
+      },
+      "sensibilidade": 1.16,
+      "contribuicao": {
+       "v": 1.96,
+       "t": "2,0"
+      },
+      "fracao": 0.4003501604902247,
+      "fracao_texto": "40 %"
+     },
+     {
+      "chave": "g",
+      "item": 0,
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      },
+      "sensibilidade": null,
+      "contribuicao": {
+       "v": 0.0,
+       "t": "0,0"
+      },
+      "fracao": 0.0,
+      "fracao_texto": "0 %"
+     }
+    ],
+    "viradas": [
+     {
+      "condicao": "limite",
+      "chave": "d",
+      "item": 0,
+      "unidade": "m",
+      "estado": "na_faixa",
+      "valor": {
+       "v": 26.53,
+       "t": "26,53"
+      }
+     },
+     {
+      "condicao": "limite",
+      "chave": "mu",
+      "item": 0,
+      "unidade": "adim",
+      "estado": "na_faixa",
+      "valor": {
+       "v": 0.7242,
+       "t": "0,724"
+      }
+     },
+     {
+      "condicao": "limite",
+      "chave": "eta",
+      "item": 0,
+      "unidade": "pct",
+      "estado": "fora_da_faixa",
+      "valor": {
+       "v": 96.56,
+       "t": "96,56"
+      }
+     },
+     {
+      "condicao": "limite",
+      "chave": "theta",
+      "item": 0,
+      "unidade": "rampa_pct",
+      "estado": "fora_da_faixa",
+      "valor": {
+       "v": -4.58,
+       "t": "-4,58"
+      }
+     },
+     {
+      "condicao": "limite",
+      "chave": "v_f",
+      "item": 0,
+      "unidade": "km_h",
+      "estado": "na_faixa",
+      "valor": {
+       "v": 54.74,
+       "t": "54,7"
+      }
+     },
+     {
+      "condicao": "limite",
+      "chave": "g",
+      "item": 0,
+      "unidade": "m_s2",
+      "estado": "nao_vira",
+      "valor": null
+     }
+    ]
+   }
+  ],
+  "memoria": [
+   {
+    "simbolo": "f",
+    "descricao": "Fator de arrasto efetivo",
+    "expressao": "f = μ·η·cos θ + sen θ",
+    "substituido": "f = 0,750 × 1,00 × cos(-1,146°) + sen(-1,146°)",
+    "resultado": "0,730",
+    "typst": "f = mu eta cos theta + sin theta = \"0,750\" times \"1,00\" times cos(\"-1,146°\") + sin(\"-1,146°\") = \"0,730\""
+   },
+   {
+    "simbolo": "v",
+    "descricao": "Velocidade no início da marca",
+    "expressao": "v = √(v_f² + 2·g·d·f)",
+    "substituido": "v = √(15,66² + 2 × 9,81 × 27,50 × 0,730)",
+    "resultado": "25,28 m/s",
+    "typst": "v = sqrt(v_f^2 + 2 g d f) = sqrt(\"15,66\"^2 + 2 times \"9,81\" times \"27,50\" times \"0,730\") = \"25,28 m/s\""
+   },
+   {
+    "simbolo": "v",
+    "descricao": "Velocidade no início da marca",
+    "expressao": "v [km/h] = 3,6·v [m/s]",
+    "substituido": "v = 3,6 × 25,28",
+    "resultado": "91,0 km/h",
+    "typst": "v = \"3,6\" times \"25,28\" = \"91,0 km/h\""
+   }
+  ],
+  "avisos": [
+   {
+    "nivel": "pericial",
+    "codigo": "nao_conferida",
+    "mensagem": "Coeficiente não conferido na fonte",
+    "chave": "mu",
+    "item": 0,
+    "n": null
+   },
+   {
+    "nivel": "ressalva",
+    "codigo": "entradas_independentes",
+    "mensagem": "Entradas tratadas como independentes",
+    "chave": null,
+    "item": null,
+    "n": null
+   },
+   {
+    "nivel": "ressalva",
+    "codigo": "energia_antes_da_marca",
+    "mensagem": "Energia dissipada antes da marca visível não contabilizada",
+    "chave": null,
+    "item": null,
+    "n": null
+   },
+   {
+    "nivel": "ressalva",
+    "codigo": "video_normal_aproximada",
+    "mensagem": "Medida do vídeo aproximada por distribuição normal",
+    "chave": "v_f",
+    "item": 0,
+    "n": null
+   }
+  ],
+  "conclusao": "Admitidas as entradas e as distribuições listadas, tratadas como independentes, estima-se a velocidade do veículo no início da marca de frenagem em 91,0 km/h, com intervalo de abrangência de 95 % de 84,9 km/h a 97,1 km/h (simulação de Monte Carlo, 200.000 iterações). Nas mesmas condições, a probabilidade de esse valor ser superior a 90 km/h é de 62 % (124.318 de 200.000 simulações)."
+ },
+ "problemas": [],
+ "versoes": {
+  "sicro": "6.4.0",
+  "motor": 1,
+  "biblioteca": "fixture"
+ },
+ "autor": {
+  "nome": "Fulano de Tal",
+  "matricula": "12345",
+  "cargo": "Perito Criminal"
+ },
+ "criado_em": "2026-11-25T14:00:00Z",
+ "atualizado_em": "2026-11-25T14:30:00Z"
+}

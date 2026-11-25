@@ -1,0 +1,54 @@
+[
+ {
+  "id": "0b6a4a52-7d0e-4f61-8c1b-3a5d9e2f1c01",
+  "titulo": "Velocidade — Veículo 1",
+  "modelo_id": "frenagem_trecho_unico",
+  "modelo_versao": 1,
+  "pergunta": "velocidade",
+  "estado": "calculado",
+  "destaque": "91,0 km/h · 84,9–97,1",
+  "pendentes": 0,
+  "esquema": 1,
+  "legivel": true,
+  "atualizado_em": "2026-11-25T14:30:00Z"
+ },
+ {
+  "id": "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02",
+  "titulo": "Arrasto depois do impacto",
+  "modelo_id": "frenagem_trecho_unico",
+  "modelo_versao": 1,
+  "pergunta": "velocidade",
+  "estado": "calculado",
+  "destaque": "56,4 km/h · 53,1–59,7",
+  "pendentes": 1,
+  "esquema": 1,
+  "legivel": true,
+  "atualizado_em": "2026-11-25T14:00:00Z"
+ },
+ {
+  "id": "5abf9fa7-c253-4eb6-9b60-8fa24d7e6b06",
+  "titulo": "Velocidade — Veículo 2",
+  "modelo_id": "frenagem_trecho_unico",
+  "modelo_versao": 1,
+  "pergunta": "velocidade",
+  "estado": "incompleto",
+  "destaque": null,
+  "pendentes": 0,
+  "esquema": 1,
+  "legivel": true,
+  "atualizado_em": "2026-11-25T14:30:00Z"
+ },
+ {
+  "id": "6bc0a0b8-d364-4fc7-ac71-90b35e8f7c07",
+  "titulo": "Evitabilidade — Veículo 1",
+  "modelo_id": "evitabilidade",
+  "modelo_versao": 1,
+  "pergunta": "evitabilidade",
+  "estado": "calculado",
+  "destaque": null,
+  "pendentes": 0,
+  "esquema": 2,
+  "legivel": false,
+  "atualizado_em": "2026-11-25T14:00:00Z"
+ }
+]

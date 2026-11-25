@@ -1,0 +1,65 @@
+{
+ "versao": "fixture",
+ "entradas": [
+  {
+   "id": "fixture_atrito",
+   "grandeza": "atrito_pneu_pavimento",
+   "rotulo": "Fixture · asfalto seco",
+   "condicao": [
+    {
+     "chave": "pavimento",
+     "valor": "asfalto"
+    },
+    {
+     "chave": "estado",
+     "valor": "seco"
+    }
+   ],
+   "unidade": "adim",
+   "distribuicao": {
+    "tipo": "uniforme",
+    "min": 0.7,
+    "max": 0.8
+   },
+   "fonte": {
+    "autores": "Fixture",
+    "ano": 2026,
+    "titulo": "Fixture de forma (não é fonte)",
+    "veiculo": "Testes do SICRO",
+    "local": "—",
+    "doi": null,
+    "url": null,
+    "acesso": "aberto"
+   },
+   "conferencia": "nao_conferida",
+   "conferido_em": "",
+   "observacao": "Número ilustrativo de teste",
+   "conjunto": null
+  },
+  {
+   "id": "fixture_gravidade",
+   "grandeza": "gravidade",
+   "rotulo": "Fixture · gravidade",
+   "condicao": [],
+   "unidade": "m_s2",
+   "distribuicao": {
+    "tipo": "fixo",
+    "valor": 9.80665
+   },
+   "fonte": {
+    "autores": "Fixture",
+    "ano": 2026,
+    "titulo": "Fixture de forma (não é fonte)",
+    "veiculo": "Testes do SICRO",
+    "local": "—",
+    "doi": null,
+    "url": null,
+    "acesso": "aberto"
+   },
+   "conferencia": "nao_conferida",
+   "conferido_em": "",
+   "observacao": "Número ilustrativo de teste",
+   "conjunto": null
+  }
+ ]
+}

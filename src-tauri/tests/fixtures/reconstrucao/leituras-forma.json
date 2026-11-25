@@ -1,0 +1,38 @@
+[
+ {
+  "tipo": "croqui",
+  "croqui_id": "2d8c6c74-9f20-4b83-ae3d-5c7f1a4b3e03",
+  "objeto_id": "obj-frenagem-1",
+  "objeto_rotulo": "F1",
+  "objeto_tipo": "vestigio",
+  "pontos": [
+   {
+    "x": 100.0,
+    "y": 200.0
+   },
+   {
+    "x": 650.0,
+    "y": 200.0
+   }
+  ],
+  "px_por_m": 20.0
+ },
+ {
+  "tipo": "video_velocidade",
+  "id": "4fae8e96-b142-4da5-8a5f-7e913c6d5a05"
+ },
+ {
+  "tipo": "video_distancia",
+  "id": "3e9d7d85-a031-4c94-bf4e-6d802b5c4f04"
+ },
+ {
+  "tipo": "calculo",
+  "id": "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02",
+  "saida": "v",
+  "item": 0
+ },
+ {
+  "tipo": "biblioteca",
+  "id": "fixture_atrito"
+ }
+]

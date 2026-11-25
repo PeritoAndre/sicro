@@ -809,7 +809,8 @@ pub(crate) fn limpar_depois_de_publicar(fila: &Fila, tarefa: &Tarefa, cache: &Pa
 
 /// Perito e caso do retrato: o que o caso diz; o perito que falta é o do perfil das Configurações (o cargo e a
 /// matrícula do perfil só valem para ele), e o órgão que falta, a instituição das Configurações.
-fn quem_e_onde(
+/// `pub(crate)`: o relatório da Reconstrução identifica o perito e o caso pela mesma regra.
+pub(crate) fn quem_e_onde(
     occ: Option<&crate::models::Occurrence>,
     perfil: &crate::commands::settings_commands::PeritoProfile,
     inst: &crate::commands::settings_commands::InstitutionSettings,

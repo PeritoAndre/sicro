@@ -13,6 +13,7 @@ pub mod image_editor;
 pub mod image_processing;
 pub mod importer;
 pub mod models;
+pub mod reconstrucao;
 pub mod registry;
 pub mod relatorio_pdf;
 pub mod state;
@@ -284,6 +285,19 @@ pub fn run() {
             commands::video_distance_commands::list_distance_measurements,
             commands::video_distance_commands::get_distance_measurement,
             commands::video_distance_commands::list_distance_measurements_for_occurrence,
+            // reconstrução (a lista do teste `comandos_registraveis`)
+            commands::reconstrucao_commands::reconstrucao_modelos,
+            commands::reconstrucao_commands::reconstrucao_biblioteca,
+            commands::reconstrucao_commands::reconstrucao_listar,
+            commands::reconstrucao_commands::reconstrucao_criar,
+            commands::reconstrucao_commands::reconstrucao_abrir,
+            commands::reconstrucao_commands::reconstrucao_salvar,
+            commands::reconstrucao_commands::reconstrucao_excluir,
+            commands::reconstrucao_commands::reconstrucao_duplicar,
+            commands::reconstrucao_commands::reconstrucao_refazer,
+            commands::reconstrucao_commands::reconstrucao_medidas,
+            commands::reconstrucao_commands::reconstrucao_ler_origem,
+            commands::reconstrucao_commands::reconstrucao_relatorio,
             // central de evidências + integridade
             commands::registry_commands::list_evidence_registry_items,
             commands::registry_commands::get_evidence_registry_summary,
@@ -377,6 +391,24 @@ mod tests {
                 assert!(corpo.contains(&format!("commands::{modulo}::{c},")), "{c} fora do invoke_handler");
             }
         }
+    }
+
+    /// Os comandos da Reconstrução estão no `invoke_handler`: a mesma lista do `comandos_registraveis`, e nenhum
+    /// `#[tauri::command]` do arquivo fica de fora dela.
+    #[test]
+    fn comandos_da_reconstrucao_registrados() {
+        let fonte = include_str!("lib.rs");
+        let corpo = &fonte[fonte.find("pub fn run()").unwrap()..fonte.find("#[cfg(test)]").unwrap()];
+        let texto = include_str!("commands/reconstrucao_commands.rs");
+        let ini = texto.find("fn comandos_registraveis").unwrap();
+        let fim = ini + texto[ini..].find("]);").unwrap();
+        let lista: Vec<&str> = texto[ini..fim].lines().map(str::trim).filter_map(|l| l.strip_suffix(',')).filter(|n| n.starts_with("reconstrucao_")).collect();
+        assert_eq!(lista.len(), 12, "{lista:?}");
+        for c in &lista {
+            assert!(corpo.contains(&format!("commands::reconstrucao_commands::{c},")), "{c} fora do invoke_handler");
+        }
+        let declarados = texto[..ini].matches("#[tauri::command]").count();
+        assert_eq!(declarados, lista.len(), "comando declarado fora da lista do teste");
     }
 
     /// No Unix o `**` do escopo não entra em pasta oculta (`~/.cache`): o cache da Edição

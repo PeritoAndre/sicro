@@ -4,6 +4,7 @@ import { NavLink, useLocation, useNavigate, type NavigateFunction } from "react-
 import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   ArrowRight,
+  Calculator,
   Clapperboard,
   HelpCircle,
   Home as HomeIcon,
@@ -34,6 +35,7 @@ const modules: RailItem[] = [
   { to: "/croqui", label: "Croquis", icon: MapIcon },
   { to: "/midia", label: "Vídeo e Áudio", icon: Clapperboard, activeWhen: isMidiaPath },
   { to: "/imagem", label: "Imagens", icon: ImagePlus },
+  { to: "/reconstrucao", label: "Reconstrução", icon: Calculator },
 ];
 
 const settingsItem: RailItem = {

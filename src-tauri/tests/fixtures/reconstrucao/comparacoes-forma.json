@@ -1,0 +1,19 @@
+[
+ {
+  "tipo": "igual"
+ },
+ {
+  "tipo": "diferente",
+  "diferencas": [
+   {
+    "campo": "cenarios[0].saidas[0].media",
+    "gravado": "90.9712",
+    "refeito": "90.9713"
+   }
+  ]
+ },
+ {
+  "tipo": "nao_comparavel",
+  "motivo": "modelo_desconhecido"
+ }
+]

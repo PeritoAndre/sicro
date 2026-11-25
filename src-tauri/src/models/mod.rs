@@ -11,6 +11,8 @@ pub mod image_analysis;
 pub mod import;
 pub mod laudo;
 pub mod occurrence;
+// Reconstrução: sem `pub use` (nomes como `Comparacao` e `Ciencia` já existem na Edição); usar `models::reconstrucao::…`.
+pub mod reconstrucao;
 pub mod registry;
 pub mod video;
 pub mod video_distance;
