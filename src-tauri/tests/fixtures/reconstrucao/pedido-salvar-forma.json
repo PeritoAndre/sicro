@@ -27,12 +27,19 @@
       "y": 200.0
      },
      {
-      "x": 650.0,
+      "x": 702.0,
       "y": 200.0
      }
     ],
     "px_por_m": 20.0,
-    "carimbo": "2026-11-24T19:02:11.412Z",
+    "marcas": 4,
+    "medida": {
+     "tipo": "descontado",
+     "entre_eixos_m": 2.6,
+     "padrao": true
+    },
+    "tracado_m": 30.1,
+    "carimbo": "sha256:3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c",
     "lido_em": "2026-11-25T14:30:00Z"
    }
   },
@@ -76,7 +83,8 @@
       "local": "—",
       "doi": null,
       "url": null,
-      "acesso": "aberto"
+      "acesso": "aberto",
+      "acessado_em": null
      },
      "conferencia": "nao_conferida",
      "conferido_em": "",
@@ -152,6 +160,10 @@
         "max": 25.8,
         "origem": "monte_carlo"
        },
+       "ressalvas": [
+        "Marcação manual dos dois pontos (sem detecção automática).",
+        "Possível erro de paralaxe: os pontos devem estar SOBRE o plano calibrado (ex.: no solo); pontos fora do plano introduzem viés."
+       ],
        "criado_em": "2026-11-25T14:00:00Z",
        "lido_em": "2026-11-25T14:30:00Z"
       }
@@ -219,6 +231,146 @@
       }
      }
     ],
+    "resumo": [
+     {
+      "chave": "d",
+      "item": 0,
+      "unidade": "m",
+      "central": {
+       "v": 25.0,
+       "t": "25,00"
+      },
+      "faixa": "24,20 – 25,80",
+      "incerteza": "da_fonte",
+      "incerteza_padrao": {
+       "v": 0.40817076553972353,
+       "t": "0,41"
+      }
+     },
+     {
+      "chave": "mu",
+      "item": 0,
+      "unidade": "adim",
+      "central": {
+       "v": 0.5,
+       "t": "0,500"
+      },
+      "faixa": "0,45 – 0,55",
+      "incerteza": "informada",
+      "incerteza_padrao": {
+       "v": 0.02886751345948129,
+       "t": "0,029"
+      }
+     },
+     {
+      "chave": "eta",
+      "item": 0,
+      "unidade": "pct",
+      "central": {
+       "v": 100.0,
+       "t": "100"
+      },
+      "faixa": "fixo",
+      "incerteza": "nenhuma",
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      }
+     },
+     {
+      "chave": "theta",
+      "item": 0,
+      "unidade": "rampa_pct",
+      "central": {
+       "v": 0.0,
+       "t": "0"
+      },
+      "faixa": "fixo",
+      "incerteza": "nenhuma",
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      }
+     },
+     {
+      "chave": "v_f",
+      "item": 0,
+      "unidade": "km_h",
+      "central": {
+       "v": 0.0,
+       "t": "0"
+      },
+      "faixa": "fixo",
+      "incerteza": "nenhuma",
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      }
+     },
+     {
+      "chave": "g",
+      "item": 0,
+      "unidade": "m_s2",
+      "central": {
+       "v": 9.81,
+       "t": "9,81"
+      },
+      "faixa": "fixo",
+      "incerteza": "nenhuma",
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      }
+     }
+    ],
+    "avisos": [
+     {
+      "nivel": "ressalva",
+      "codigo": "entradas_independentes",
+      "mensagem": "Entradas tratadas como independentes",
+      "chave": null,
+      "item": null,
+      "n": null,
+      "origem": null
+     },
+     {
+      "nivel": "ressalva",
+      "codigo": "energia_antes_da_marca",
+      "mensagem": "Energia dissipada antes da marca visível não contabilizada",
+      "chave": null,
+      "item": null,
+      "n": null,
+      "origem": null
+     },
+     {
+      "nivel": "ressalva",
+      "codigo": "repouso_no_fim_da_marca",
+      "mensagem": "Velocidade nula admitida no fim da marca",
+      "chave": null,
+      "item": null,
+      "n": null,
+      "origem": null
+     },
+     {
+      "nivel": "ressalva",
+      "codigo": "video_normal_aproximada",
+      "mensagem": "Medida do vídeo aproximada por distribuição normal",
+      "chave": "d",
+      "item": 0,
+      "n": null,
+      "origem": null
+     },
+     {
+      "nivel": "ressalva",
+      "codigo": "video_com_ressalvas",
+      "mensagem": "Medida do vídeo com ressalvas próprias",
+      "chave": "d",
+      "item": 0,
+      "n": null,
+      "origem": null
+     }
+    ],
+    "ciencias": [],
     "lido_em": "2026-11-25T14:30:00Z"
    }
   },
@@ -254,7 +406,17 @@
  "ciencias": [
   {
    "codigo": "nao_conferida",
+   "chave": "mu",
+   "item": 0,
+   "n": null,
    "ciente_em": "2026-11-25T14:31:00Z"
+  },
+  {
+   "codigo": "grandeza_repetida",
+   "chave": "mu",
+   "item": 0,
+   "n": null,
+   "ciente_em": "2026-11-25T14:31:20Z"
   }
  ]
 }

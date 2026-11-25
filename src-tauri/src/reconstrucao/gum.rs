@@ -8,5 +8,5 @@ use super::motor::{GumBruto, Problema};
 
 /// Balanço de incerteza da saída `saida` (posição na forma) no caso central.
 pub fn propagar(_problema: &Problema, _saida: usize) -> Result<GumBruto> {
-    todo!("fecho F0: N1 (gum::propagar)")
+    Err(super::avisos::nao_implementado("gum::propagar"))
 }

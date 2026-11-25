@@ -1,0 +1,55 @@
+# Reconstrução (contrato-f0, ligação L8): os resultados do motor têm de ser iguais bit a bit em Linux e Windows.
+# Roda `cargo test --lib reconstrucao::` em windows-latest: os bits da fachada de matemática (`mat::bits_de_ouro`),
+# os da conversão de unidades, o fluxo do gerador contra os vetores do contrato e o teste de ouro do motor.
+# Irmão do edicao-testes.yml (mesmos passos de preparo do build no Windows). Só roda à mão: quem dispara é o dono
+# (Actions → "Reconstrução — testes de plataforma" → Run workflow, no ramo `reconstrucao`).
+name: Reconstrução — testes de plataforma
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reconstrucao-testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      # Fixtures conferidas por texto: sem CRLF no checkout.
+      - run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      # o tauri.windows.conf.json declara o ffmpeg-win e o exiftool-win como recursos: sem as pastas o build.rs para
+      - name: FFmpeg do instalador
+        shell: pwsh
+        run: scripts/fetch-ffmpeg-windows.ps1
+      - name: ExifTool do instalador
+        shell: pwsh
+        run: scripts/fetch-exiftool-windows.ps1
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: windows-latest
+          save-if: ${{ github.ref == 'refs/heads/reconstrucao' }}
+
+      # generate_context! exige a pasta do frontendDist; a página não entra nos testes.
+      - shell: pwsh
+        run: New-Item -ItemType Directory -Force dist | Out-Null
+
+      - name: "cargo test --lib reconstrucao:: (compilar)"
+        working-directory: src-tauri
+        run: |
+          cargo test --lib --no-run
+
+      - name: "cargo test --lib reconstrucao::"
+        working-directory: src-tauri
+        run: |
+          cargo test --lib reconstrucao::

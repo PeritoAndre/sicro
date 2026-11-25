@@ -6,6 +6,7 @@
 import type { SicroError } from "@core/errors";
 import type {
   Aviso,
+  CalculoAberto,
   CalculoDoc,
   Ciencia,
   ConfigCalculo,
@@ -55,7 +56,7 @@ export function entradaDe(doc: CalculoDoc, chave: string, item = 0): EntradaVinc
 }
 
 export function resumoDaEntrada(doc: CalculoDoc, chave: string, item = 0): EntradaResumo | null {
-  return doc.resultado?.entradas.find((e) => mesmoItem(e, chave, item)) ?? null;
+  return cenarioBase(doc)?.entradas.find((e) => mesmoItem(e, chave, item)) ?? null;
 }
 
 export function situacaoDaOrigem(origens: readonly EstadoOrigem[], chave: string, item = 0): SituacaoOrigem | null {
@@ -77,26 +78,44 @@ export function resultadoPrincipal(modelo: DescricaoModelo, doc: CalculoDoc): { 
   return descricao && saida ? { descricao, saida } : null;
 }
 
-/** Balanço de incerteza em ordem do que mais pesa (empate: a ordem do modelo). */
-export function balancoOrdenado(cenario: ResultadoCenario): LinhaBalanco[] {
-  return cenario.balanco.map((l, i) => ({ l, i })).sort((a, b) => b.l.fracao - a.l.fracao || a.i - b.i).map((x) => x.l);
+/** Balanço de incerteza da saída (a principal) em ordem do que mais pesa (empate: a ordem do modelo). */
+export function balancoOrdenado(saida: ResultadoSaida): LinhaBalanco[] {
+  return saida.balanco.map((l, i) => ({ l, i })).sort((a, b) => b.l.fracao - a.l.fracao || a.i - b.i).map((x) => x.l);
 }
 
-/** Avisos do resultado e problemas do documento, na ordem em que vieram. */
-export function avisosDe(doc: CalculoDoc): Aviso[] {
-  return [...(doc.problemas ?? []), ...(doc.resultado?.avisos ?? [])];
+/**
+ * Problemas do documento, avisos do resultado e avisos de estado (`CalculoAberto.avisos`: origem alterada ou
+ * ausente, valor fora das faixas da biblioteca), na ordem em que vieram.
+ */
+export function avisosDe(doc: CalculoDoc, deEstado: readonly Aviso[] = []): Aviso[] {
+  return [...(doc.problemas ?? []), ...(doc.resultado?.avisos ?? []), ...deEstado];
 }
 
-export const temCiencia = (doc: CalculoDoc, codigo: string) => (doc.ciencias ?? []).some((c) => c.codigo === codigo);
+const nulo = <T>(v: T | null | undefined): T | null => v ?? null;
 
-/** Códigos de aviso pericial sem ciência (um por código). */
-export function periciaisPendentes(doc: CalculoDoc): string[] {
-  const codigos = (doc.resultado?.avisos ?? []).filter((a) => a.nivel === "pericial").map((a) => a.codigo);
-  return [...new Set(codigos)].filter((c) => !temCiencia(doc, c));
+/**
+ * A ciência cobre o aviso: mesmo código, mesma entrada (chave e item) e, se o aviso conta alguma coisa (`n`), a
+ * contagem não passa da que o perito viu. A mesma regra de `reconstrucao::calculo::ciente`.
+ */
+export function cobre(c: Ciencia, a: Aviso): boolean {
+  if (c.codigo !== a.codigo || nulo(c.chave) !== nulo(a.chave) || nulo(c.item) !== nulo(a.item)) return false;
+  return a.n == null || (c.n != null && c.n >= a.n);
 }
 
-/** Relatório e "Copiar conclusão" só com resultado e sem aviso pericial pendente. */
-export const podeEmitir = (doc: CalculoDoc) => doc.estado === "calculado" && doc.resultado != null && periciaisPendentes(doc).length === 0;
+/** O aviso tem ciência. Aviso que veio de um cálculo de origem (`origem`) não pede ciência aqui. */
+export const ciente = (doc: CalculoDoc, a: Aviso) => a.origem != null || (doc.ciencias ?? []).some((c) => cobre(c, a));
+
+/** A ciência do aviso, como o pedido de gravação leva (o `ciente_em` é carimbado no Rust). */
+export const cienciaDe = (a: Aviso): Ciencia => ({ codigo: a.codigo, chave: nulo(a.chave), item: nulo(a.item), n: nulo(a.n), ciente_em: "" });
+
+/** Avisos periciais sem ciência, do resultado e de estado (um por aviso: por código e por entrada). */
+export function periciaisPendentes(doc: CalculoDoc, deEstado: readonly Aviso[] = []): Aviso[] {
+  return [...(doc.resultado?.avisos ?? []), ...deEstado].filter((a) => a.nivel === "pericial" && a.origem == null && !ciente(doc, a));
+}
+
+/** Relatório e "Copiar conclusão" só com resultado e sem aviso pericial pendente (do resultado ou de estado). */
+export const podeEmitir = (aberto: Pick<CalculoAberto, "doc" | "avisos">) =>
+  aberto.doc.estado === "calculado" && aberto.doc.resultado != null && periciaisPendentes(aberto.doc, aberto.avisos).length === 0;
 
 /** Entradas que o modelo pede e o documento ainda não tem. */
 export function entradasQueFaltam(modelo: DescricaoModelo, doc: CalculoDoc): DescricaoEntrada[] {

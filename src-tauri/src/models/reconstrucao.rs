@@ -24,8 +24,10 @@ pub const ENTRADAS_MAX: usize = 256;
 pub const PONTOS_CROQUI_MAX: usize = 2048;
 /// Classes do histograma.
 pub const CLASSES_HISTOGRAMA: usize = 50;
-/// Simulações válidas mínimas para haver resultado.
+/// Iterações válidas mínimas para haver resultado.
 pub const VALIDAS_MIN: u32 = 100;
+/// Entre-eixos padrão do desconto de uma marca de 4 rodas (m): o `ENTRE_EIXOS_M` do Croqui (`engine/traces.ts`).
+pub const ENTRE_EIXOS_PADRAO_M: f64 = 2.6;
 
 // ---------------------------------------------------------------------------
 // Grandezas e unidades
@@ -117,7 +119,7 @@ pub enum Procedencia {
     Calculo(ProcCalculo),
 }
 
-/// `fonte` = texto do perito (pode ser vazio).
+/// `fonte` = texto do perito; vazio dá o aviso pericial `sem_fonte`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ProcInformado {
     pub fonte: String,
@@ -145,8 +147,18 @@ pub struct PontoPx {
     pub y: f64,
 }
 
-/// Medida lida do croqui: o comprimento é Σ|pᵢ₊₁ − pᵢ| / `px_por_m`, calculado no Rust.
-/// `carimbo` = `updated_at` do croqui na leitura (lido do banco, não do front).
+/// Qual distância sai do traçado: o comprimento dele, ou o traçado menos o entre-eixos do veículo (marca de 4
+/// rodas: traseiras e dianteiras sobrepostas). `padrao` = o entre-eixos é o padrão do programa, não o do veículo.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(tag = "tipo", rename_all = "snake_case")]
+pub enum MedidaCroqui {
+    Tracado,
+    Descontado { entre_eixos_m: f64, padrao: bool },
+}
+
+/// Medida lida do croqui. `tracado_m` = Σ|pᵢ₊₁ − pᵢ| / `px_por_m`, calculado no Rust; a distância que vale é a de
+/// `medida` (`reconstrucao::medida::distancia_do_croqui`). `marcas` = marcas de frenagem do vestígio (1, 2 ou 4;
+/// nulo nos demais objetos). `carimbo` = "sha256:" + SHA-256 do arquivo do croqui na leitura (lido pelo Rust).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ProcCroqui {
     pub croqui_id: Uuid,
@@ -156,6 +168,9 @@ pub struct ProcCroqui {
     pub objeto_tipo: TipoObjetoCroqui,
     pub pontos: Vec<PontoPx>,
     pub px_por_m: f64,
+    pub marcas: Option<u32>,
+    pub medida: MedidaCroqui,
+    pub tracado_m: f64,
     pub carimbo: String,
     pub lido_em: DateTime<Utc>,
 }
@@ -182,7 +197,8 @@ pub struct IntervaloVideo {
     pub origem: OrigemIntervalo,
 }
 
-/// Medida do vídeo: `valor` em km/h (velocidade) ou m (distância), como gravado.
+/// Medida do vídeo: `valor` em km/h (velocidade) ou m (distância), como gravado. `ressalvas` = as `limitations`
+/// da medida (ressalvas técnicas que o módulo de vídeo manda transcrever no laudo).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ProcVideo {
     pub medida: TipoMedidaVideo,
@@ -190,11 +206,13 @@ pub struct ProcVideo {
     pub media_hash: String,
     pub valor: f64,
     pub intervalo: Option<IntervaloVideo>,
+    pub ressalvas: Vec<String>,
     pub criado_em: DateTime<Utc>,
     pub lido_em: DateTime<Utc>,
 }
 
-/// Saída de outro cálculo: cópia do que basta para reavaliá-lo (modelo, versão, semente e entradas).
+/// Saída de outro cálculo: cópia do que basta para reavaliá-lo (modelo, versão, semente e entradas) e do que o
+/// relatório mostra dele como foi lido: `resumo` (as linhas das entradas), `avisos` e `ciencias` do cálculo de origem.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ProcCalculo {
     pub calculo_id: Uuid,
@@ -207,6 +225,11 @@ pub struct ProcCalculo {
     pub modelo_versao: u32,
     pub semente: u64,
     pub entradas: Vec<EntradaVinculada>,
+    pub resumo: Vec<EntradaResumo>,
+    #[serde(default)]
+    pub avisos: Vec<Aviso>,
+    #[serde(default)]
+    pub ciencias: Vec<Ciencia>,
     pub lido_em: DateTime<Utc>,
 }
 
@@ -239,7 +262,8 @@ pub enum NivelConferencia {
     NaoConferida,
 }
 
-/// `local` = onde na obra (equação, tabela, página).
+/// `local` = onde na obra (equação, tabela, página). `acessado_em` = data do acesso ao documento em linha
+/// ("AAAA-MM-DD"; ABNT NBR 6023 pede "Acesso em").
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct FonteBibliografica {
     pub autores: String,
@@ -250,6 +274,7 @@ pub struct FonteBibliografica {
     pub doi: Option<String>,
     pub url: Option<String>,
     pub acesso: Acesso,
+    pub acessado_em: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -308,7 +333,9 @@ pub enum IncertezaEsperada {
     Nunca,
 }
 
-/// `unidades`: aceitas na entrada, a primeira é a de exibição. `biblioteca` = grandeza da biblioteca que a abastece.
+/// `unidades`: aceitas na entrada, a primeira é a de exibição. `biblioteca` = grandezas da biblioteca que a
+/// abastecem (vazio = nenhuma). `premissa` = oração que entra na conclusão quando a entrada fica no padrão
+/// ("admitida velocidade nula no fim da marca"). `simbolo` vale como está em matemática Typst (letra e índice).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct DescricaoEntrada {
     pub chave: String,
@@ -318,9 +345,10 @@ pub struct DescricaoEntrada {
     pub unidades: Vec<Unidade>,
     pub dominio: Dominio,
     pub padrao: Option<ValorPadrao>,
-    pub biblioteca: Option<String>,
+    pub biblioteca: Vec<String>,
     pub procedencias: Vec<TipoProcedencia>,
     pub incerteza_esperada: IncertezaEsperada,
+    pub premissa: Option<String>,
     #[serde(default)]
     pub grupo: Option<String>,
 }
@@ -334,11 +362,19 @@ pub struct DescricaoGrupo {
     pub max: u32,
 }
 
+/// `principal` = a do destaque, da conclusão, do balanço e dos pontos de virada (uma por modelo; em grupo, uma por item).
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum PapelSaida {
     Principal,
     Intermediaria,
+}
+
+/// O que o valor da saída é: a estimativa da grandeza, ou um piso ou teto dela ("trafegava a pelo menos").
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum NaturezaSaida {
+    Estimativa,
     Minimo,
     Maximo,
 }
@@ -352,6 +388,7 @@ pub struct DescricaoSaida {
     pub grandeza: Grandeza,
     pub unidade: Unidade,
     pub papel: PapelSaida,
+    pub natureza: NaturezaSaida,
     pub frase: String,
     #[serde(default)]
     pub grupo: Option<String>,
@@ -449,7 +486,8 @@ pub enum Nivel {
     Ressalva,
 }
 
-/// `mensagem` vem do catálogo (`reconstrucao::avisos`); `chave`/`item` = entrada citada; `n` = contagem.
+/// `mensagem` vem do catálogo (`reconstrucao::avisos`); `chave`/`item` = entrada citada; `n` = contagem;
+/// `origem` = título do cálculo de origem de onde o aviso veio (copiado com a leitura; não pede ciência de novo).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Aviso {
     pub nivel: Nivel,
@@ -461,12 +499,21 @@ pub struct Aviso {
     pub item: Option<u32>,
     #[serde(default)]
     pub n: Option<u64>,
+    #[serde(default)]
+    pub origem: Option<String>,
 }
 
-/// Ciência do perito num aviso pericial, por código; `ciente_em` em RFC 3339.
+/// Ciência do perito num aviso pericial: vale para o aviso de mesmo `codigo`, `chave` e `item`, enquanto a
+/// contagem dele não passar de `n` (`reconstrucao::calculo::ciente`). `ciente_em` em RFC 3339, carimbado no Rust.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Ciencia {
     pub codigo: String,
+    #[serde(default)]
+    pub chave: Option<String>,
+    #[serde(default)]
+    pub item: Option<u32>,
+    #[serde(default)]
+    pub n: Option<u64>,
     pub ciente_em: String,
 }
 
@@ -488,7 +535,7 @@ pub enum OrigemIncerteza {
     Informada,
 }
 
-/// Linha de "O que entra": valor central, faixa pronta ("0,70 – 0,80", "± 0,05", "fixo") e incerteza-padrão.
+/// Linha de "O que entra": valor central, faixa pronta ("0,7 – 0,8", "u = 0,050", "fixo") e incerteza-padrão.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct EntradaResumo {
     pub chave: String,
@@ -520,7 +567,45 @@ pub struct Histograma {
     pub contagens: Vec<u32>,
 }
 
+/// Probabilidade de uma condição: `favoraveis`/`validas`, com o erro-padrão do Monte Carlo (`erro_padrao` em
+/// fração, como `p`; `erro_padrao_texto` em porcentagem com dois algarismos significativos, "0,11 %"; "—" com
+/// nenhuma ou todas favoráveis).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ResultadoCondicao {
+    pub chave: String,
+    pub favoraveis: u32,
+    pub validas: u32,
+    pub p: f64,
+    pub erro_padrao: f64,
+    pub texto: String,
+    pub erro_padrao_texto: String,
+}
+
+/// Conferência analítica (GUM, 1ª ordem) de uma saída principal: incerteza-padrão combinada e intervalo `central ± 1,96·u`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ResumoGum {
+    pub incerteza_combinada: Numero,
+    pub intervalo_min: Numero,
+    pub intervalo_max: Numero,
+}
+
+/// Linha do balanço de incerteza. `sensibilidade` = variação da saída (unidade de exibição) por unidade da entrada
+/// (a de `incerteza_padrao`); `sensibilidade_texto` com três significativos e a unidade ("79,7 km/h", "1,04 km/h por m").
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct LinhaBalanco {
+    pub chave: String,
+    #[serde(default)]
+    pub item: u32,
+    pub incerteza_padrao: Numero,
+    pub sensibilidade: Option<f64>,
+    pub sensibilidade_texto: Option<String>,
+    pub contribuicao: Numero,
+    pub fracao: f64,
+    pub fracao_texto: String,
+}
+
 /// `central` = o modelo no valor central das entradas (o da memória de cálculo); o resto vem do Monte Carlo.
+/// `histograma`, `gum` e `balanco` só nas saídas de papel `principal` (nulo, nulo e vazio nas demais).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ResultadoSaida {
     pub chave: String,
@@ -534,38 +619,8 @@ pub struct ResultadoSaida {
     pub maximo: Numero,
     pub percentis: Percentis,
     pub histograma: Option<Histograma>,
-}
-
-/// Probabilidade de uma condição: `favoraveis`/`validas`, com o erro-padrão do Monte Carlo.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct ResultadoCondicao {
-    pub chave: String,
-    pub favoraveis: u32,
-    pub validas: u32,
-    pub p: f64,
-    pub erro_padrao: f64,
-    pub texto: String,
-}
-
-/// Conferência analítica (GUM, 1ª ordem) da saída principal: incerteza-padrão combinada e intervalo `central ± 1,96·u`.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct ResumoGum {
-    pub incerteza_combinada: Numero,
-    pub intervalo_min: Numero,
-    pub intervalo_max: Numero,
-}
-
-/// Linha do balanço de incerteza. `sensibilidade` = variação da saída (unidade de exibição) por unidade da entrada.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct LinhaBalanco {
-    pub chave: String,
-    #[serde(default)]
-    pub item: u32,
-    pub incerteza_padrao: Numero,
-    pub sensibilidade: Option<f64>,
-    pub contribuicao: Numero,
-    pub fracao: f64,
-    pub fracao_texto: String,
+    pub gum: Option<ResumoGum>,
+    pub balanco: Vec<LinhaBalanco>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
@@ -605,26 +660,25 @@ pub struct ContagemFalha {
     pub n: u32,
 }
 
-/// Resultado de um cenário; `chave` "base" = o cálculo como está.
+/// Resultado de um cenário; `chave` "base" = o cálculo como está. Cada cenário tem as suas entradas (as trocadas
+/// já no lugar), as suas iterações válidas e falhas e a sua memória de cálculo.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ResultadoCenario {
     pub chave: String,
+    pub validas: u32,
+    pub falhas: Vec<ContagemFalha>,
+    pub entradas: Vec<EntradaResumo>,
     pub saidas: Vec<ResultadoSaida>,
     pub probabilidades: Vec<ResultadoCondicao>,
-    pub gum: ResumoGum,
-    pub balanco: Vec<LinhaBalanco>,
     pub viradas: Vec<PontoDeVirada>,
+    pub memoria: Vec<PassoMemoria>,
 }
 
 /// `cenarios[0]` é sempre o "base". `conclusao` = frase-padrão pronta (tela e PDF).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ResultadoCalculo {
     pub n: u32,
-    pub validas: u32,
-    pub falhas: Vec<ContagemFalha>,
-    pub entradas: Vec<EntradaResumo>,
     pub cenarios: Vec<ResultadoCenario>,
-    pub memoria: Vec<PassoMemoria>,
     pub avisos: Vec<Aviso>,
     pub conclusao: String,
 }
@@ -718,10 +772,13 @@ pub struct EstadoOrigem {
     pub situacao: SituacaoOrigem,
 }
 
+/// O documento com o que depende do que está fora dele e por isso não se grava: o estado das origens e os
+/// `avisos` de estado (`origem_desatualizada`, `origem_ausente`, `fora_da_biblioteca`), calculados a cada resposta.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct CalculoAberto {
     pub doc: CalculoDoc,
     pub origens: Vec<EstadoOrigem>,
+    pub avisos: Vec<Aviso>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -730,7 +787,8 @@ pub struct PedidoCriar {
     pub titulo: String,
 }
 
-/// `revisao` = a que a tela tem; diferente da gravada → erro `revisao`.
+/// `revisao` = a que a tela tem; diferente da gravada → erro `revisao`. Em `ciencias`, o `ciente_em` de uma
+/// ciência nova é carimbado no Rust (o que vier é ignorado).
 #[derive(Debug, Clone, Deserialize)]
 pub struct PedidoSalvar {
     pub id: Uuid,
@@ -744,7 +802,8 @@ pub struct PedidoSalvar {
     pub ciencias: Vec<Ciencia>,
 }
 
-/// Geometria que o leitor do croqui (TypeScript) manda; título e carimbo o Rust lê do banco.
+/// Geometria que o leitor do croqui (TypeScript) manda, com a escolha da medida; título e carimbo o Rust lê.
+/// `pontos` = sempre o traçado inteiro (o desconto do entre-eixos é feito no Rust, uma vez).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct LeituraCroqui {
     pub croqui_id: Uuid,
@@ -753,6 +812,8 @@ pub struct LeituraCroqui {
     pub objeto_tipo: TipoObjetoCroqui,
     pub pontos: Vec<PontoPx>,
     pub px_por_m: f64,
+    pub marcas: Option<u32>,
+    pub medida: MedidaCroqui,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -791,7 +852,7 @@ pub struct EntradaLida {
     pub procedencia: Procedencia,
 }
 
-/// Medida do vídeo oferecida: `rotulo` e `resumo` prontos para a lista ("68 km/h · 64–72").
+/// Medida do vídeo oferecida: `rotulo` e `resumo` prontos para a lista ("68,0 km/h · 64,0–72,0").
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct MedidaVideo {
     pub medida: TipoMedidaVideo,
@@ -829,7 +890,8 @@ pub struct Diferenca {
     pub refeito: String,
 }
 
-/// Resultado do Refazer: recalcula do zero e compara com o gravado.
+/// Resultado do Refazer: recalcula do zero e compara os números com os gravados (os textos não entram).
+/// `motivo`: `sem_resultado`, `modelo_desconhecido`, `motor` (gravado por outra versão do motor) ou o código do erro.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "tipo", rename_all = "snake_case")]
 pub enum Comparacao {
@@ -838,7 +900,7 @@ pub enum Comparacao {
     NaoComparavel { motivo: String },
 }
 
-/// PDF gravado em `Exportações/Reconstrução/` (`relativo` à raiz do caso).
+/// PDF gravado em `Exportações/Reconstrução/` (`relativo` à raiz do caso, sempre com "/").
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct RelatorioGerado {
     pub relativo: String,

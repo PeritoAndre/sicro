@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type {
+  Aviso,
   Biblioteca,
   CalculoAberto,
   CalculoDoc,
@@ -33,7 +34,12 @@ export const fixtures = {
   /** Cálculo recém-criado: só os padrões, sem resultado. */
   incompleto: () => lerFixture<CalculoDoc>("calculo-incompleto.json"),
   origens: () => lerFixture<EstadoOrigem[]>("origens-forma.json"),
-  aberto: (): CalculoAberto => ({ doc: fixtures.calculo(), origens: fixtures.origens() }),
+  /** Avisos de estado (`CalculoAberto.avisos`): origem alterada (pericial) e valor fora das faixas (aviso). */
+  avisosDeEstado: () => lerFixture<Aviso[]>("avisos-de-estado-forma.json"),
+  /** O cálculo aberto sem aviso de estado (pode emitir). */
+  aberto: (): CalculoAberto => ({ doc: fixtures.calculo(), origens: fixtures.origens(), avisos: [] }),
+  /** O mesmo com a origem do croqui alterada depois da leitura. */
+  abertoComEstado: (): CalculoAberto => ({ doc: fixtures.calculo(), origens: fixtures.origens(), avisos: fixtures.avisosDeEstado() }),
   resumos: () => lerFixture<ResumoCalculo[]>("resumos-forma.json"),
   modelos: () => lerFixture<DescricaoModelo[]>("modelos.json"),
   biblioteca: () => lerFixture<Biblioteca>("biblioteca-forma.json"),

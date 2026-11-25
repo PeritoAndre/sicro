@@ -2,12 +2,15 @@
 //! (como `video/speed/`). Contrato e donos de cada arquivo: `contrato-f0.md` no dossiê da Reconstrução.
 //!
 //! Regras do motor (o `contratos-reconstrucao.py` confere no fonte):
-//! - função transcendente só por `mat` (sobre o crate `libm`): nada de `f64::ln/exp/sin/cos/tan/powf/powi/…`;
-//! - sem `HashMap`/`HashSet`, sem `rayon`, sem `StdRng`/`rand_distr`/`thread_rng`: ordem de avaliação fixa;
+//! - função transcendente só por `mat` (sobre o crate `libm`): nada de `.ln()`, `.sin()`, `.powf()`… nem de
+//!   `f64::atan2`, `f64::hypot`…;
+//! - sem `HashMap`/`HashSet`, sem `rayon` nem thread, sem `StdRng`/`OsRng`/`rand_distr`/`thread_rng`, sem relógio
+//!   (`Utc::now`, `Instant`): ordem de avaliação fixa, e a hora chega por parâmetro;
 //! - todo número de tela ou de PDF sai daqui já formatado (`formato`).
 //!
-//! Base pronta na abertura: `mat`, `grandeza`, `formato`, `avisos`, `medida`, `modelo` e a descrição do modelo de
-//! referência. O resto é esqueleto com a assinatura do contrato.
+//! Base pronta (abertura e emenda): `mat`, `grandeza`, `formato`, `avisos`, `medida`, `modelo`, a descrição do
+//! modelo de referência, `distribuicao::{phi, validar, faixa}`, `biblioteca::faixas_de` e, em `calculo`, a origem
+//! da incerteza, o destaque, a ciência e o aviso de tela da biblioteca. O resto é esqueleto com a assinatura do contrato.
 
 pub mod avisos;
 pub mod biblioteca;

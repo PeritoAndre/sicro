@@ -61,7 +61,6 @@ import type {
 import type {
   Biblioteca,
   CalculoAberto,
-  CalculoDoc,
   Comparacao,
   DescricaoModelo,
   EntradaLida,
@@ -1718,28 +1717,28 @@ export const commands = {
     return safeInvoke<ResumoCalculo[]>("reconstrucao_listar", { workspacePath });
   },
 
-  reconstrucaoCriar(workspacePath: string, pedido: PedidoCriar): Promise<CalculoDoc> {
-    return safeInvoke<CalculoDoc>("reconstrucao_criar", { workspacePath, pedido });
+  reconstrucaoCriar(workspacePath: string, pedido: PedidoCriar): Promise<CalculoAberto> {
+    return safeInvoke<CalculoAberto>("reconstrucao_criar", { workspacePath, pedido });
   },
 
   reconstrucaoAbrir(workspacePath: string, id: string): Promise<CalculoAberto> {
     return safeInvoke<CalculoAberto>("reconstrucao_abrir", { workspacePath, id });
   },
 
-  /** Valida, recalcula e grava; devolve o documento com o resultado novo. */
-  reconstrucaoSalvar(workspacePath: string, pedido: PedidoSalvar): Promise<CalculoDoc> {
-    return safeInvoke<CalculoDoc>("reconstrucao_salvar", { workspacePath, pedido });
+  /** Valida, recalcula se a conta mudou e grava; devolve o documento novo com o estado das origens. */
+  reconstrucaoSalvar(workspacePath: string, pedido: PedidoSalvar): Promise<CalculoAberto> {
+    return safeInvoke<CalculoAberto>("reconstrucao_salvar", { workspacePath, pedido });
   },
 
   reconstrucaoExcluir(workspacePath: string, id: string): Promise<void> {
     return safeInvoke<void>("reconstrucao_excluir", { workspacePath, id });
   },
 
-  reconstrucaoDuplicar(workspacePath: string, id: string): Promise<CalculoDoc> {
-    return safeInvoke<CalculoDoc>("reconstrucao_duplicar", { workspacePath, id });
+  reconstrucaoDuplicar(workspacePath: string, id: string): Promise<CalculoAberto> {
+    return safeInvoke<CalculoAberto>("reconstrucao_duplicar", { workspacePath, id });
   },
 
-  /** Recalcula do zero e compara com o resultado gravado. */
+  /** Recalcula do zero e compara os números com os do resultado gravado. */
   reconstrucaoRefazer(workspacePath: string, id: string): Promise<Comparacao> {
     return safeInvoke<Comparacao>("reconstrucao_refazer", { workspacePath, id });
   },

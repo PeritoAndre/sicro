@@ -31,12 +31,19 @@
       "y": 200.0
      },
      {
-      "x": 650.0,
+      "x": 702.0,
       "y": 200.0
      }
     ],
     "px_por_m": 20.0,
-    "carimbo": "2026-11-24T19:02:11.412Z",
+    "marcas": 4,
+    "medida": {
+     "tipo": "descontado",
+     "entre_eixos_m": 2.6,
+     "padrao": true
+    },
+    "tracado_m": 30.1,
+    "carimbo": "sha256:3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c",
     "lido_em": "2026-11-25T14:30:00Z"
    }
   },
@@ -80,7 +87,8 @@
       "local": "—",
       "doi": null,
       "url": null,
-      "acesso": "aberto"
+      "acesso": "aberto",
+      "acessado_em": null
      },
      "conferencia": "nao_conferida",
      "conferido_em": "",
@@ -156,6 +164,10 @@
         "max": 25.8,
         "origem": "monte_carlo"
        },
+       "ressalvas": [
+        "Marcação manual dos dois pontos (sem detecção automática).",
+        "Possível erro de paralaxe: os pontos devem estar SOBRE o plano calibrado (ex.: no solo); pontos fora do plano introduzem viés."
+       ],
        "criado_em": "2026-11-25T14:00:00Z",
        "lido_em": "2026-11-25T14:30:00Z"
       }
@@ -223,6 +235,146 @@
       }
      }
     ],
+    "resumo": [
+     {
+      "chave": "d",
+      "item": 0,
+      "unidade": "m",
+      "central": {
+       "v": 25.0,
+       "t": "25,00"
+      },
+      "faixa": "24,20 – 25,80",
+      "incerteza": "da_fonte",
+      "incerteza_padrao": {
+       "v": 0.40817076553972353,
+       "t": "0,41"
+      }
+     },
+     {
+      "chave": "mu",
+      "item": 0,
+      "unidade": "adim",
+      "central": {
+       "v": 0.5,
+       "t": "0,500"
+      },
+      "faixa": "0,45 – 0,55",
+      "incerteza": "informada",
+      "incerteza_padrao": {
+       "v": 0.02886751345948129,
+       "t": "0,029"
+      }
+     },
+     {
+      "chave": "eta",
+      "item": 0,
+      "unidade": "pct",
+      "central": {
+       "v": 100.0,
+       "t": "100"
+      },
+      "faixa": "fixo",
+      "incerteza": "nenhuma",
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      }
+     },
+     {
+      "chave": "theta",
+      "item": 0,
+      "unidade": "rampa_pct",
+      "central": {
+       "v": 0.0,
+       "t": "0"
+      },
+      "faixa": "fixo",
+      "incerteza": "nenhuma",
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      }
+     },
+     {
+      "chave": "v_f",
+      "item": 0,
+      "unidade": "km_h",
+      "central": {
+       "v": 0.0,
+       "t": "0"
+      },
+      "faixa": "fixo",
+      "incerteza": "nenhuma",
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      }
+     },
+     {
+      "chave": "g",
+      "item": 0,
+      "unidade": "m_s2",
+      "central": {
+       "v": 9.81,
+       "t": "9,81"
+      },
+      "faixa": "fixo",
+      "incerteza": "nenhuma",
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      }
+     }
+    ],
+    "avisos": [
+     {
+      "nivel": "ressalva",
+      "codigo": "entradas_independentes",
+      "mensagem": "Entradas tratadas como independentes",
+      "chave": null,
+      "item": null,
+      "n": null,
+      "origem": null
+     },
+     {
+      "nivel": "ressalva",
+      "codigo": "energia_antes_da_marca",
+      "mensagem": "Energia dissipada antes da marca visível não contabilizada",
+      "chave": null,
+      "item": null,
+      "n": null,
+      "origem": null
+     },
+     {
+      "nivel": "ressalva",
+      "codigo": "repouso_no_fim_da_marca",
+      "mensagem": "Velocidade nula admitida no fim da marca",
+      "chave": null,
+      "item": null,
+      "n": null,
+      "origem": null
+     },
+     {
+      "nivel": "ressalva",
+      "codigo": "video_normal_aproximada",
+      "mensagem": "Medida do vídeo aproximada por distribuição normal",
+      "chave": "d",
+      "item": 0,
+      "n": null,
+      "origem": null
+     },
+     {
+      "nivel": "ressalva",
+      "codigo": "video_com_ressalvas",
+      "mensagem": "Medida do vídeo com ressalvas próprias",
+      "chave": "d",
+      "item": 0,
+      "n": null,
+      "origem": null
+     }
+    ],
+    "ciencias": [],
     "lido_em": "2026-11-25T14:30:00Z"
    }
   },
@@ -258,116 +410,126 @@
  "ciencias": [
   {
    "codigo": "nao_conferida",
+   "chave": "mu",
+   "item": 0,
+   "n": null,
    "ciente_em": "2026-11-25T14:31:00Z"
+  },
+  {
+   "codigo": "grandeza_repetida",
+   "chave": "mu",
+   "item": 0,
+   "n": null,
+   "ciente_em": "2026-11-25T14:31:20Z"
   }
  ],
  "estado": "calculado",
  "resultado": {
   "n": 200000,
-  "validas": 200000,
-  "falhas": [],
-  "entradas": [
-   {
-    "chave": "d",
-    "item": 0,
-    "unidade": "m",
-    "central": {
-     "v": 27.5,
-     "t": "27,50"
-    },
-    "faixa": "± 0,5",
-    "incerteza": "informada",
-    "incerteza_padrao": {
-     "v": 0.5,
-     "t": "0,50"
-    }
-   },
-   {
-    "chave": "mu",
-    "item": 0,
-    "unidade": "adim",
-    "central": {
-     "v": 0.75,
-     "t": "0,750"
-    },
-    "faixa": "0,7 – 0,8",
-    "incerteza": "da_fonte",
-    "incerteza_padrao": {
-     "v": 0.02886751345948129,
-     "t": "0,029"
-    }
-   },
-   {
-    "chave": "eta",
-    "item": 0,
-    "unidade": "pct",
-    "central": {
-     "v": 100.0,
-     "t": "100"
-    },
-    "faixa": "fixo",
-    "incerteza": "nenhuma",
-    "incerteza_padrao": {
-     "v": 0.0,
-     "t": "0"
-    }
-   },
-   {
-    "chave": "theta",
-    "item": 0,
-    "unidade": "rampa_pct",
-    "central": {
-     "v": -2.0,
-     "t": "-2,00"
-    },
-    "faixa": "-3 – -1",
-    "incerteza": "informada",
-    "incerteza_padrao": {
-     "v": 0.4082482904638631,
-     "t": "0,41"
-    }
-   },
-   {
-    "chave": "v_f",
-    "item": 0,
-    "unidade": "km_h",
-    "central": {
-     "v": 56.3791,
-     "t": "56,4"
-    },
-    "faixa": "53,1 – 59,7",
-    "incerteza": "da_fonte",
-    "incerteza_padrao": {
-     "v": 1.6902,
-     "t": "1,7"
-    }
-   },
-   {
-    "chave": "g",
-    "item": 0,
-    "unidade": "m_s2",
-    "central": {
-     "v": 9.81,
-     "t": "9,81"
-    },
-    "faixa": "fixo",
-    "incerteza": "nenhuma",
-    "incerteza_padrao": {
-     "v": 0.0,
-     "t": "0"
-    }
-   }
-  ],
   "cenarios": [
    {
     "chave": "base",
+    "validas": 200000,
+    "falhas": [],
+    "entradas": [
+     {
+      "chave": "d",
+      "item": 0,
+      "unidade": "m",
+      "central": {
+       "v": 27.5,
+       "t": "27,50"
+      },
+      "faixa": "u = 0,50",
+      "incerteza": "informada",
+      "incerteza_padrao": {
+       "v": 0.5,
+       "t": "0,50"
+      }
+     },
+     {
+      "chave": "mu",
+      "item": 0,
+      "unidade": "adim",
+      "central": {
+       "v": 0.75,
+       "t": "0,750"
+      },
+      "faixa": "0,7 – 0,8",
+      "incerteza": "da_fonte",
+      "incerteza_padrao": {
+       "v": 0.02886751345948129,
+       "t": "0,029"
+      }
+     },
+     {
+      "chave": "eta",
+      "item": 0,
+      "unidade": "pct",
+      "central": {
+       "v": 100.0,
+       "t": "100"
+      },
+      "faixa": "fixo",
+      "incerteza": "nenhuma",
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      }
+     },
+     {
+      "chave": "theta",
+      "item": 0,
+      "unidade": "rampa_pct",
+      "central": {
+       "v": -2.0,
+       "t": "−2,00"
+      },
+      "faixa": "−3 a −1",
+      "incerteza": "informada",
+      "incerteza_padrao": {
+       "v": 0.4082482904638631,
+       "t": "0,41"
+      }
+     },
+     {
+      "chave": "v_f",
+      "item": 0,
+      "unidade": "km_h",
+      "central": {
+       "v": 56.37765514811697,
+       "t": "56,4"
+      },
+      "faixa": "53,1 – 59,7",
+      "incerteza": "da_fonte",
+      "incerteza_padrao": {
+       "v": 1.6902,
+       "t": "1,7"
+      }
+     },
+     {
+      "chave": "g",
+      "item": 0,
+      "unidade": "m_s2",
+      "central": {
+       "v": 9.81,
+       "t": "9,81"
+      },
+      "faixa": "fixo",
+      "incerteza": "nenhuma",
+      "incerteza_padrao": {
+       "v": 0.0,
+       "t": "0"
+      }
+     }
+    ],
     "saidas": [
      {
       "chave": "v",
       "item": 0,
       "unidade": "km_h",
       "central": {
-       "v": 91.0036,
+       "v": 91.0054615462414,
        "t": "91,0"
       },
       "media": {
@@ -471,14 +633,126 @@
         78,
         51
        ]
-      }
+      },
+      "gum": {
+       "incerteza_combinada": {
+        "v": 3.0976765486409326,
+        "t": "3,1"
+       },
+       "intervalo_min": {
+        "v": 84.93412707515084,
+        "t": "84,9"
+       },
+       "intervalo_max": {
+        "v": 97.07679601733197,
+        "t": "97,1"
+       }
+      },
+      "balanco": [
+       {
+        "chave": "d",
+        "item": 0,
+        "incerteza_padrao": {
+         "v": 0.5,
+         "t": "0,50"
+        },
+        "sensibilidade": 1.04,
+        "sensibilidade_texto": "1,04 km/h por m",
+        "contribuicao": {
+         "v": 0.52,
+         "t": "0,5"
+        },
+        "fracao": 0.028179582308558094,
+        "fracao_texto": "3 %"
+       },
+       {
+        "chave": "mu",
+        "item": 0,
+        "incerteza_padrao": {
+         "v": 0.02886751345948129,
+         "t": "0,029"
+        },
+        "sensibilidade": 79.67,
+        "sensibilidade_texto": "79,7 km/h",
+        "contribuicao": {
+         "v": 2.3,
+         "t": "2,3"
+        },
+        "fracao": 0.551294343240652,
+        "fracao_texto": "55 %"
+       },
+       {
+        "chave": "eta",
+        "item": 0,
+        "incerteza_padrao": {
+         "v": 0.0,
+         "t": "0"
+        },
+        "sensibilidade": null,
+        "sensibilidade_texto": null,
+        "contribuicao": {
+         "v": 0.0,
+         "t": "0,0"
+        },
+        "fracao": 0.0,
+        "fracao_texto": "0 %"
+       },
+       {
+        "chave": "theta",
+        "item": 0,
+        "incerteza_padrao": {
+         "v": 0.4082482904638631,
+         "t": "0,41"
+        },
+        "sensibilidade": 1.08,
+        "sensibilidade_texto": "1,08 km/h por %",
+        "contribuicao": {
+         "v": 0.44,
+         "t": "0,4"
+        },
+        "fracao": 0.02017591396056526,
+        "fracao_texto": "2 %"
+       },
+       {
+        "chave": "v_f",
+        "item": 0,
+        "incerteza_padrao": {
+         "v": 1.6902,
+         "t": "1,7"
+        },
+        "sensibilidade": 1.16,
+        "sensibilidade_texto": "1,16 km/h por km/h",
+        "contribuicao": {
+         "v": 1.96,
+         "t": "2,0"
+        },
+        "fracao": 0.4003501604902247,
+        "fracao_texto": "40 %"
+       },
+       {
+        "chave": "g",
+        "item": 0,
+        "incerteza_padrao": {
+         "v": 0.0,
+         "t": "0"
+        },
+        "sensibilidade": null,
+        "sensibilidade_texto": null,
+        "contribuicao": {
+         "v": 0.0,
+         "t": "0,0"
+        },
+        "fracao": 0.0,
+        "fracao_texto": "0 %"
+       }
+      ]
      },
      {
       "chave": "f",
       "item": 0,
       "unidade": "adim",
       "central": {
-       "v": 0.72985,
+       "v": 0.7298540437854051,
        "t": "0,730"
       },
       "media": {
@@ -527,7 +801,9 @@
         "t": "0,777"
        }
       },
-      "histograma": null
+      "histograma": null,
+      "gum": null,
+      "balanco": []
      }
     ],
     "probabilidades": [
@@ -537,113 +813,8 @@
       "validas": 200000,
       "p": 0.62159,
       "erro_padrao": 0.0010844719265614947,
-      "texto": "62 %"
-     }
-    ],
-    "gum": {
-     "incerteza_combinada": {
-      "v": 3.0976765486409326,
-      "t": "3,1"
-     },
-     "intervalo_min": {
-      "v": 84.93226552890944,
-      "t": "84,9"
-     },
-     "intervalo_max": {
-      "v": 97.07493447109057,
-      "t": "97,1"
-     }
-    },
-    "balanco": [
-     {
-      "chave": "d",
-      "item": 0,
-      "incerteza_padrao": {
-       "v": 0.5,
-       "t": "0,50"
-      },
-      "sensibilidade": 1.04,
-      "contribuicao": {
-       "v": 0.52,
-       "t": "0,5"
-      },
-      "fracao": 0.028179582308558094,
-      "fracao_texto": "3 %"
-     },
-     {
-      "chave": "mu",
-      "item": 0,
-      "incerteza_padrao": {
-       "v": 0.02886751345948129,
-       "t": "0,029"
-      },
-      "sensibilidade": 79.67,
-      "contribuicao": {
-       "v": 2.3,
-       "t": "2,3"
-      },
-      "fracao": 0.551294343240652,
-      "fracao_texto": "55 %"
-     },
-     {
-      "chave": "eta",
-      "item": 0,
-      "incerteza_padrao": {
-       "v": 0.0,
-       "t": "0"
-      },
-      "sensibilidade": null,
-      "contribuicao": {
-       "v": 0.0,
-       "t": "0,0"
-      },
-      "fracao": 0.0,
-      "fracao_texto": "0 %"
-     },
-     {
-      "chave": "theta",
-      "item": 0,
-      "incerteza_padrao": {
-       "v": 0.4082482904638631,
-       "t": "0,41"
-      },
-      "sensibilidade": 1.08,
-      "contribuicao": {
-       "v": 0.44,
-       "t": "0,4"
-      },
-      "fracao": 0.02017591396056526,
-      "fracao_texto": "2 %"
-     },
-     {
-      "chave": "v_f",
-      "item": 0,
-      "incerteza_padrao": {
-       "v": 1.6902,
-       "t": "1,7"
-      },
-      "sensibilidade": 1.16,
-      "contribuicao": {
-       "v": 1.96,
-       "t": "2,0"
-      },
-      "fracao": 0.4003501604902247,
-      "fracao_texto": "40 %"
-     },
-     {
-      "chave": "g",
-      "item": 0,
-      "incerteza_padrao": {
-       "v": 0.0,
-       "t": "0"
-      },
-      "sensibilidade": null,
-      "contribuicao": {
-       "v": 0.0,
-       "t": "0,0"
-      },
-      "fracao": 0.0,
-      "fracao_texto": "0 %"
+      "texto": "62 %",
+      "erro_padrao_texto": "0,11 %"
      }
     ],
     "viradas": [
@@ -688,7 +859,7 @@
       "estado": "fora_da_faixa",
       "valor": {
        "v": -4.58,
-       "t": "-4,58"
+       "t": "−4,58"
       }
      },
      {
@@ -710,33 +881,65 @@
       "estado": "nao_vira",
       "valor": null
      }
+    ],
+    "memoria": [
+     {
+      "simbolo": "μ",
+      "descricao": "Atrito pneu–pavimento",
+      "expressao": "μ = (mín + máx)/2",
+      "substituido": "μ = (0,7 + 0,8)/2",
+      "resultado": "0,75",
+      "typst": "μ = (\"0,7\" + \"0,8\") / 2 = \"0,75\""
+     },
+     {
+      "simbolo": "θ",
+      "descricao": "Inclinação da via",
+      "expressao": "θ = (mín + mais provável + máx)/3",
+      "substituido": "θ = (−3 + (−2) + (−1))/3",
+      "resultado": "−2 %",
+      "typst": "θ = (\"−3\" + (\"−2\") + (\"−1\")) / 3 = \"−2 %\""
+     },
+     {
+      "simbolo": "θ",
+      "descricao": "Inclinação da via",
+      "expressao": "θ = arctan(rampa ÷ 100)",
+      "substituido": "θ = arctan(−2 ÷ 100)",
+      "resultado": "−1,14576°",
+      "typst": "θ = arctan(\"−2\" div 100) = \"−1,14576°\""
+     },
+     {
+      "simbolo": "v_f",
+      "descricao": "Velocidade no fim da marca",
+      "expressao": "v_f = saída do cálculo de origem",
+      "substituido": "v_f = v do cálculo de origem",
+      "resultado": "15,6605 m/s",
+      "typst": "v_f = \"15,6605 m/s\""
+     },
+     {
+      "simbolo": "f",
+      "descricao": "Fator de arrasto efetivo",
+      "expressao": "f = μ·η·cos θ + sen θ",
+      "substituido": "f = 0,75 × 1 × cos(−1,14576°) + sen(−1,14576°)",
+      "resultado": "0,729854",
+      "typst": "f = mu eta cos theta + op(\"sen\") theta = \"0,75\" times \"1\" times cos(\"−1,14576°\") + op(\"sen\")(\"−1,14576°\") = \"0,729854\""
+     },
+     {
+      "simbolo": "v",
+      "descricao": "Velocidade no início da marca",
+      "expressao": "v = √(v_f² + 2·g·d·f)",
+      "substituido": "v = √(15,6605² + 2 × 9,81 × 27,5 × 0,729854)",
+      "resultado": "25,2793 m/s",
+      "typst": "v = sqrt(v_f^2 + 2 g d f) = sqrt(\"15,6605\"^2 + 2 times \"9,81\" times \"27,5\" times \"0,729854\") = \"25,2793 m/s\""
+     },
+     {
+      "simbolo": "v",
+      "descricao": "Velocidade no início da marca",
+      "expressao": "v [km/h] = 3,6·v [m/s]",
+      "substituido": "v = 3,6 × 25,2793",
+      "resultado": "91,0 km/h",
+      "typst": "v = \"3,6\" times \"25,2793\" = \"91,0 km/h\""
+     }
     ]
-   }
-  ],
-  "memoria": [
-   {
-    "simbolo": "f",
-    "descricao": "Fator de arrasto efetivo",
-    "expressao": "f = μ·η·cos θ + sen θ",
-    "substituido": "f = 0,750 × 1,00 × cos(-1,146°) + sen(-1,146°)",
-    "resultado": "0,730",
-    "typst": "f = mu eta cos theta + sin theta = \"0,750\" times \"1,00\" times cos(\"-1,146°\") + sin(\"-1,146°\") = \"0,730\""
-   },
-   {
-    "simbolo": "v",
-    "descricao": "Velocidade no início da marca",
-    "expressao": "v = √(v_f² + 2·g·d·f)",
-    "substituido": "v = √(15,66² + 2 × 9,81 × 27,50 × 0,730)",
-    "resultado": "25,28 m/s",
-    "typst": "v = sqrt(v_f^2 + 2 g d f) = sqrt(\"15,66\"^2 + 2 times \"9,81\" times \"27,50\" times \"0,730\") = \"25,28 m/s\""
-   },
-   {
-    "simbolo": "v",
-    "descricao": "Velocidade no início da marca",
-    "expressao": "v [km/h] = 3,6·v [m/s]",
-    "substituido": "v = 3,6 × 25,28",
-    "resultado": "91,0 km/h",
-    "typst": "v = \"3,6\" times \"25,28\" = \"91,0 km/h\""
    }
   ],
   "avisos": [
@@ -746,7 +949,17 @@
     "mensagem": "Coeficiente não conferido na fonte",
     "chave": "mu",
     "item": 0,
-    "n": null
+    "n": null,
+    "origem": null
+   },
+   {
+    "nivel": "pericial",
+    "codigo": "grandeza_repetida",
+    "mensagem": "Mesma grandeza com incerteza no cálculo de origem",
+    "chave": "mu",
+    "item": 0,
+    "n": null,
+    "origem": null
    },
    {
     "nivel": "ressalva",
@@ -754,7 +967,8 @@
     "mensagem": "Entradas tratadas como independentes",
     "chave": null,
     "item": null,
-    "n": null
+    "n": null,
+    "origem": null
    },
    {
     "nivel": "ressalva",
@@ -762,18 +976,65 @@
     "mensagem": "Energia dissipada antes da marca visível não contabilizada",
     "chave": null,
     "item": null,
-    "n": null
+    "n": null,
+    "origem": null
+   },
+   {
+    "nivel": "ressalva",
+    "codigo": "entre_eixos_padrao",
+    "mensagem": "Entre-eixos no valor padrão",
+    "chave": "d",
+    "item": 0,
+    "n": null,
+    "origem": null
+   },
+   {
+    "nivel": "ressalva",
+    "codigo": "entradas_independentes",
+    "mensagem": "Entradas tratadas como independentes",
+    "chave": null,
+    "item": null,
+    "n": null,
+    "origem": "Arrasto depois do impacto"
+   },
+   {
+    "nivel": "ressalva",
+    "codigo": "energia_antes_da_marca",
+    "mensagem": "Energia dissipada antes da marca visível não contabilizada",
+    "chave": null,
+    "item": null,
+    "n": null,
+    "origem": "Arrasto depois do impacto"
+   },
+   {
+    "nivel": "ressalva",
+    "codigo": "repouso_no_fim_da_marca",
+    "mensagem": "Velocidade nula admitida no fim da marca",
+    "chave": null,
+    "item": null,
+    "n": null,
+    "origem": "Arrasto depois do impacto"
    },
    {
     "nivel": "ressalva",
     "codigo": "video_normal_aproximada",
     "mensagem": "Medida do vídeo aproximada por distribuição normal",
-    "chave": "v_f",
+    "chave": "d",
     "item": 0,
-    "n": null
+    "n": null,
+    "origem": "Arrasto depois do impacto"
+   },
+   {
+    "nivel": "ressalva",
+    "codigo": "video_com_ressalvas",
+    "mensagem": "Medida do vídeo com ressalvas próprias",
+    "chave": "d",
+    "item": 0,
+    "n": null,
+    "origem": "Arrasto depois do impacto"
    }
   ],
-  "conclusao": "Admitidas as entradas e as distribuições listadas, tratadas como independentes, estima-se a velocidade do veículo no início da marca de frenagem em 91,0 km/h, com intervalo de abrangência de 95 % de 84,9 km/h a 97,1 km/h (simulação de Monte Carlo, 200.000 iterações). Nas mesmas condições, a probabilidade de esse valor ser superior a 90 km/h é de 62 % (124.318 de 200.000 simulações)."
+  "conclusao": "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, estima-se a velocidade do veículo no início da marca de frenagem em 91,0 km/h, com intervalo de abrangência de 95 % de 84,9 km/h a 97,1 km/h (simulação de Monte Carlo, 200.000 iterações). Nas mesmas condições, a probabilidade de esse valor ser superior a 90 km/h é de 62 % (124.318 de 200.000 iterações)."
  },
  "problemas": [],
  "versoes": {

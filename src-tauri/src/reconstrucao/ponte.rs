@@ -10,14 +10,15 @@ use crate::models::{VideoDistanceMeasurement, VideoSpeedCalculation};
 
 use super::avisos;
 
-/// Medida do croqui: fixa, no comprimento calculado de `leitura.pontos` (`medida::comprimento_croqui`), em metros.
-/// `croqui_titulo` e `carimbo` (o `updated_at` do croqui) vêm do banco.
+/// Medida do croqui: fixa, na distância de `medida::distancia_da_leitura` (o traçado, ou o traçado menos o
+/// entre-eixos), em metros; a cópia leva `marcas`, `medida` e `tracado_m`. `croqui_titulo` vem do banco e
+/// `carimbo` é "sha256:" + SHA-256 do arquivo do croqui (quem chama lê o arquivo).
 pub fn de_croqui(_leitura: &LeituraCroqui, _croqui_titulo: &str, _carimbo: &str, _agora: DateTime<Utc>) -> Result<EntradaLida> {
     Err(avisos::nao_implementado("ponte::de_croqui"))
 }
 
 /// Velocidade medida no vídeo, em km/h: o valor em destaque e o intervalo de 95 % (percentis do Monte Carlo; sem
-/// eles, o do ajuste); a distribuição é a de `medida::distribuicao_do_video`.
+/// eles, o do ajuste); a distribuição é a de `medida::distribuicao_do_video`; `ressalvas` = as `limitations`.
 pub fn de_video_velocidade(_c: &VideoSpeedCalculation, _agora: DateTime<Utc>) -> EntradaLida {
     todo!("fecho F0: P1 (ponte::de_video_velocidade)")
 }
@@ -33,7 +34,8 @@ pub fn de_biblioteca(_b: &Biblioteca, _id: &str) -> Result<EntradaLida> {
 }
 
 /// Saída de outro cálculo: `Distribuicao::Encadeada` e a cópia do cálculo de origem (modelo, versão, semente,
-/// entradas, revisão). Erros: `sem_resultado`, `entrada_desconhecida` (saída), `encadeamento` (profundidade).
+/// entradas, revisão, e o resumo das entradas, os avisos e as ciências dele). Erros: `sem_resultado`,
+/// `entrada_desconhecida` (saída), `encadeamento` (profundidade), `ciencia` (origem com aviso pericial pendente).
 pub fn de_calculo(_origem: &CalculoDoc, _saida: &str, _item: u32, _agora: DateTime<Utc>) -> Result<EntradaLida> {
     Err(avisos::nao_implementado("ponte::de_calculo"))
 }

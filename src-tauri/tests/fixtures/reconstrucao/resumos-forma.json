@@ -20,10 +20,23 @@
   "pergunta": "velocidade",
   "estado": "calculado",
   "destaque": "56,4 km/h · 53,1–59,7",
-  "pendentes": 1,
+  "pendentes": 0,
   "esquema": 1,
   "legivel": true,
   "atualizado_em": "2026-11-25T14:00:00Z"
+ },
+ {
+  "id": "7cd1b1c9-e475-4ad8-bd82-a1c46f9a8d08",
+  "titulo": "Velocidade — Veículo 3",
+  "modelo_id": "frenagem_trecho_unico",
+  "modelo_versao": 1,
+  "pergunta": "velocidade",
+  "estado": "calculado",
+  "destaque": "72,4 km/h · 66,0–78,9",
+  "pendentes": 2,
+  "esquema": 1,
+  "legivel": true,
+  "atualizado_em": "2026-11-25T14:10:00Z"
  },
  {
   "id": "5abf9fa7-c253-4eb6-9b60-8fa24d7e6b06",

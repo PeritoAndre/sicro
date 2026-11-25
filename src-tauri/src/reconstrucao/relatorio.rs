@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use crate::error::Result;
-use crate::models::reconstrucao::{AutorCalculo, CalculoDoc, DescricaoModelo};
+use crate::models::reconstrucao::{AutorCalculo, CalculoAberto, DescricaoModelo};
 use crate::relatorio_pdf::Saida;
 
 use super::avisos;
@@ -32,12 +32,13 @@ pub struct Identificacao {
     pub sicro_commit: String,
 }
 
-/// `dados.json` do relatório (forma em (i) do contrato). Erro `sem_resultado` se o cálculo não tem resultado.
-pub fn dados(_doc: &CalculoDoc, _modelo: &DescricaoModelo, _ident: &Identificacao, _momento: DateTime<Utc>) -> Result<serde_json::Value> {
+/// `dados.json` do relatório (forma em (i) do contrato). `aberto` traz o documento e o estado das origens na
+/// emissão (`origens` e `avisos` de estado). Erro `sem_resultado` se o cálculo não tem resultado.
+pub fn dados(_aberto: &CalculoAberto, _modelo: &DescricaoModelo, _ident: &Identificacao, _momento: DateTime<Utc>) -> Result<serde_json::Value> {
     Err(avisos::nao_implementado("relatorio::dados"))
 }
 
 /// O PDF em memória (`relatorio_pdf::gerar` com `Modelo::Reconstrucao`). Bloqueia: chamar de `spawn_blocking`.
-pub fn gerar(_doc: &CalculoDoc, _modelo: &DescricaoModelo, _ident: &Identificacao, _momento: DateTime<Utc>) -> Result<Saida> {
+pub fn gerar(_aberto: &CalculoAberto, _modelo: &DescricaoModelo, _ident: &Identificacao, _momento: DateTime<Utc>) -> Result<Saida> {
     Err(avisos::nao_implementado("relatorio::gerar"))
 }

@@ -1,15 +1,22 @@
-//! Regras numéricas da medida lida da evidência (contrato, (d) D-V e D-C): o comprimento de uma medida do
-//! croqui e a distribuição de uma medida do vídeo. Quem lê (`ponte`) e quem valida (`calculo`) usam as mesmas
-//! funções. Dono: abertura.
+//! Regras numéricas da medida lida da evidência (contrato, (d) D-V e D-C): a distância de uma medida do croqui
+//! (o traçado, ou o traçado menos o entre-eixos) e a distribuição de uma medida do vídeo. Quem lê (`ponte`) e quem
+//! valida (`calculo`) usam as mesmas funções. Dono: abertura.
 
 use crate::error::Result;
-use crate::models::reconstrucao::{Distribuicao, PontoPx, ProcVideo, PONTOS_CROQUI_MAX};
+use crate::models::reconstrucao::{
+    Distribuicao, LeituraCroqui, MedidaCroqui, PontoPx, ProcCroqui, ProcVideo, TipoObjetoCroqui, ENTRE_EIXOS_PADRAO_M, PONTOS_CROQUI_MAX,
+};
 
 use super::avisos::{self, codigo};
 use super::mat;
 
-/// Φ⁻¹(0,975): meia-largura de um intervalo de 95 % de uma normal, em desvios-padrão.
+/// Φ⁻¹(0,975): meia-largura de um intervalo de 95 % de uma normal, em desvios-padrão. Constante fixada: nunca
+/// trocar por `distribuicao::phi_inv(0.975)` (o AS241 em f64 dá 2 ulp abaixo).
 pub const Z_975: f64 = 1.959_963_984_540_054;
+
+/// Assimetria do intervalo gravado do vídeo em torno do valor acima da qual sai o aviso pericial
+/// `video_assimetrica`. Limiar de projeto, sem fonte na literatura.
+pub const ASSIMETRIA_VIDEO_MAX: f64 = 0.25;
 
 /// Comprimento em metros da linha quebrada `pontos` (px de mundo do croqui): Σ|pᵢ₊₁ − pᵢ| / `px_por_m`,
 /// somado na ordem dos pontos. Erro `origem_invalida` sem escala, com menos de 2 pontos ou acima do teto.
@@ -33,14 +40,77 @@ pub fn comprimento_croqui(pontos: &[PontoPx], px_por_m: f64) -> Result<f64> {
     }
 }
 
-/// Distribuição de uma medida do vídeo, na unidade gravada (km/h ou m). Com o intervalo de 95 % gravado: normal
-/// de média `valor` e desvio `(max − min) / (2·Z_975)` (aproximação: tem o mesmo intervalo de 95 %, centrada no
-/// valor em destaque). Sem intervalo: fixa.
-pub fn distribuicao_do_video(p: &ProcVideo) -> Distribuicao {
-    match p.intervalo {
-        Some(i) if i.max > i.min => Distribuicao::Normal { media: p.valor, desvio: (i.max - i.min) / (2.0 * Z_975), min: None, max: None },
-        _ => Distribuicao::Fixo { valor: p.valor },
+/// O traçado e a distância que vale para a conta, em metros.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DistanciaCroqui {
+    pub tracado_m: f64,
+    pub distancia_m: f64,
+}
+
+/// A distância de uma medida do croqui. `pontos` é sempre o traçado inteiro; o desconto é uma subtração só,
+/// nesta ordem: `tracado − entre_eixos`. Sem o teto de 45 % que o Inspector do croqui aplica: abaixo de 5,78 m
+/// o número do Inspector difere. Erro `origem_invalida`: `marcas` fora de 1, 2 e 4 ou em objeto que não é
+/// vestígio; desconto em medida que não é marca de 4 rodas; entre-eixos não finito, ≤ 0 ou ≥ traçado; `padrao`
+/// com entre-eixos diferente de `ENTRE_EIXOS_PADRAO_M`.
+pub fn distancia_do_croqui(pontos: &[PontoPx], px_por_m: f64, tipo: TipoObjetoCroqui, marcas: Option<u32>, medida: &MedidaCroqui) -> Result<DistanciaCroqui> {
+    let tracado_m = comprimento_croqui(pontos, px_por_m)?;
+    if let Some(n) = marcas {
+        if tipo != TipoObjetoCroqui::Vestigio || !matches!(n, 1 | 2 | 4) {
+            return Err(avisos::erro(codigo::ORIGEM_INVALIDA, "marcas"));
+        }
     }
+    let distancia_m = match *medida {
+        MedidaCroqui::Tracado => tracado_m,
+        MedidaCroqui::Descontado { entre_eixos_m: e, padrao } => {
+            if marcas != Some(4) {
+                return Err(avisos::erro(codigo::ORIGEM_INVALIDA, "desconto sem marca de 4 rodas"));
+            }
+            if !(e.is_finite() && e > 0.0 && e < tracado_m) {
+                return Err(avisos::erro(codigo::ORIGEM_INVALIDA, "entre-eixos"));
+            }
+            if padrao && e != ENTRE_EIXOS_PADRAO_M {
+                return Err(avisos::erro(codigo::ORIGEM_INVALIDA, "entre-eixos padrão"));
+            }
+            tracado_m - e
+        }
+    };
+    Ok(DistanciaCroqui { tracado_m, distancia_m })
+}
+
+/// A distância do que o leitor do croqui mandou.
+pub fn distancia_da_leitura(l: &LeituraCroqui) -> Result<DistanciaCroqui> {
+    distancia_do_croqui(&l.pontos, l.px_por_m, l.objeto_tipo, l.marcas, &l.medida)
+}
+
+/// A distância refeita da cópia gravada (quem valida compara com `tracado_m` e com o centro da distribuição).
+pub fn distancia_da_copia(c: &ProcCroqui) -> Result<DistanciaCroqui> {
+    distancia_do_croqui(&c.pontos, c.px_por_m, c.objeto_tipo, c.marcas, &c.medida)
+}
+
+/// O intervalo de 95 % gravado com a medida do vídeo, se serve de incerteza: finito, `min < max` e
+/// `min ≤ valor ≤ max`. Valor fora do próprio intervalo: a medida entra sem intervalo (fixa, aviso `sem_incerteza`).
+pub fn intervalo_util(p: &ProcVideo) -> Option<(f64, f64)> {
+    let i = p.intervalo?;
+    let ok = i.min.is_finite() && i.max.is_finite() && p.valor.is_finite() && i.min < i.max && i.min <= p.valor && p.valor <= i.max;
+    ok.then_some((i.min, i.max))
+}
+
+/// Distribuição de uma medida do vídeo, na unidade gravada (km/h ou m). Com intervalo útil: normal de média
+/// `valor` e desvio `(max − min) / (2·Z_975)` (aproximação: a mesma largura de 95 %, centrada no valor em
+/// destaque). Sem ele: fixa.
+pub fn distribuicao_do_video(p: &ProcVideo) -> Distribuicao {
+    match intervalo_util(p) {
+        Some((min, max)) => Distribuicao::Normal { media: p.valor, desvio: (max - min) / (2.0 * Z_975), min: None, max: None },
+        None => Distribuicao::Fixo { valor: p.valor },
+    }
+}
+
+/// Assimetria do intervalo útil em torno do valor: `|valor − (min + max)/2| / ((max − min)/2)`, de 0 (valor no
+/// meio) a 1 (valor numa ponta). `None` sem intervalo útil.
+pub fn assimetria_do_video(p: &ProcVideo) -> Option<f64> {
+    let (min, max) = intervalo_util(p)?;
+    let d = p.valor - (min + max) / 2.0;
+    Some(if d < 0.0 { -d } else { d } / ((max - min) / 2.0))
 }
 
 #[cfg(test)]
@@ -73,6 +143,77 @@ mod testes {
         assert!(comprimento_croqui(&muitos, 20.0).is_err());
     }
 
+    const V: TipoObjetoCroqui = TipoObjetoCroqui::Vestigio;
+
+    fn descontado(e: f64, padrao: bool) -> MedidaCroqui {
+        MedidaCroqui::Descontado { entre_eixos_m: e, padrao }
+    }
+
+    /// Decisão do dono (Q4): 22,6 m de traçado com 2,6 m de entre-eixos dão 20 m; o desconto é feito uma vez.
+    #[test]
+    fn marca_de_4_rodas_pelo_tracado_ou_descontada() {
+        // 452 px a 20 px/m = 22,6 m
+        let pts = [p(100.0, 200.0), p(552.0, 200.0)];
+        let t = distancia_do_croqui(&pts, 20.0, V, Some(4), &MedidaCroqui::Tracado).unwrap();
+        assert_eq!((t.tracado_m, t.distancia_m), (22.6, 22.6));
+        let d = distancia_do_croqui(&pts, 20.0, V, Some(4), &descontado(ENTRE_EIXOS_PADRAO_M, true)).unwrap();
+        assert_eq!(d.tracado_m, 22.6);
+        // uma subtração, nesta ordem (os bits são os de 22,6 − 2,6)
+        assert_eq!(d.distancia_m.to_bits(), (22.6_f64 - 2.6).to_bits());
+        assert!((d.distancia_m - 20.0).abs() < 1e-14);
+        // o traçado superestima a distância em 13 % e a velocidade em 6,3 % (a conta do dono)
+        assert!((t.distancia_m / d.distancia_m - 1.13).abs() < 1e-12);
+        assert!(((t.distancia_m / d.distancia_m).sqrt() - 1.063).abs() < 5e-4);
+        // entre-eixos informado pelo perito
+        let i = distancia_do_croqui(&pts, 20.0, V, Some(4), &descontado(2.45, false)).unwrap();
+        assert_eq!(i.distancia_m.to_bits(), (22.6_f64 - 2.45).to_bits());
+        // a leitura e a cópia passam pela mesma função
+        let l = LeituraCroqui {
+            croqui_id: Uuid::nil(),
+            objeto_id: "o".into(),
+            objeto_rotulo: "F1".into(),
+            objeto_tipo: V,
+            pontos: pts.to_vec(),
+            px_por_m: 20.0,
+            marcas: Some(4),
+            medida: descontado(2.6, true),
+        };
+        assert_eq!(distancia_da_leitura(&l).unwrap(), d);
+    }
+
+    /// Sem o teto de 45 % do Inspector do croqui: marca de 5 m com 2,6 m de entre-eixos dá 2,4 m (o Inspector
+    /// mostra 5 − 0,45·5 = 2,75 m).
+    #[test]
+    fn desconto_puro_sem_o_teto_do_inspector() {
+        let pts = [p(0.0, 0.0), p(100.0, 0.0)];
+        let d = distancia_do_croqui(&pts, 20.0, V, Some(4), &descontado(2.6, true)).unwrap();
+        assert_eq!((d.tracado_m, d.distancia_m), (5.0, 5.0 - 2.6));
+    }
+
+    #[test]
+    fn desconto_recusado() {
+        let pts = [p(0.0, 0.0), p(100.0, 0.0)]; // 5 m
+        let recusa = |tipo, marcas, medida: MedidaCroqui, detalhe: &str| {
+            let e = distancia_do_croqui(&pts, 20.0, tipo, marcas, &medida).unwrap_err().to_string();
+            assert_eq!(e, format!("validation error: origem_invalida: {detalhe}"));
+        };
+        // entre-eixos igual ou maior que o traçado, zero, negativo, não finito
+        for e in [5.0, 5.1, 0.0, -1.0, f64::NAN, f64::INFINITY] {
+            recusa(V, Some(4), descontado(e, false), "entre-eixos");
+        }
+        // desconto só em marca de 4 rodas
+        recusa(V, Some(2), descontado(2.6, true), "desconto sem marca de 4 rodas");
+        recusa(V, None, descontado(2.6, true), "desconto sem marca de 4 rodas");
+        recusa(TipoObjetoCroqui::Cota, None, descontado(2.6, true), "desconto sem marca de 4 rodas");
+        // "padrão" com outro número
+        recusa(V, Some(4), descontado(2.5, true), "entre-eixos padrão");
+        // marcas: só 1, 2 ou 4, e só em vestígio
+        recusa(V, Some(3), MedidaCroqui::Tracado, "marcas");
+        recusa(TipoObjetoCroqui::Linha, Some(4), MedidaCroqui::Tracado, "marcas");
+        // cota e linha pelo traçado passam
+        assert_eq!(distancia_do_croqui(&pts, 20.0, TipoObjetoCroqui::Cota, None, &MedidaCroqui::Tracado).unwrap().distancia_m, 5.0);
+    }
+
     fn video(valor: f64, intervalo: Option<(f64, f64)>) -> ProcVideo {
         let t = Utc.with_ymd_and_hms(2026, 11, 25, 12, 0, 0).unwrap();
         ProcVideo {
@@ -81,6 +222,7 @@ mod testes {
             media_hash: "h".into(),
             valor,
             intervalo: intervalo.map(|(min, max)| IntervaloVideo { min, max, origem: OrigemIntervalo::MonteCarlo }),
+            ressalvas: vec![],
             criado_em: t,
             lido_em: t,
         }
@@ -99,10 +241,39 @@ mod testes {
         assert_eq!(distribuicao_do_video(&video(68.0, Some((68.0, 68.0)))), Distribuicao::Fixo { valor: 68.0 });
     }
 
+    /// Valor fora do próprio intervalo: a medida entra sem intervalo (não se inventa incerteza em torno dele).
+    #[test]
+    fn video_com_valor_fora_do_intervalo_fica_fixo() {
+        for (valor, i) in [(73.0, (60.0, 70.0)), (59.9, (60.0, 70.0)), (68.0, (72.0, 64.0)), (68.0, (f64::NAN, 72.0)), (68.0, (64.0, f64::INFINITY))] {
+            let v = video(valor, Some(i));
+            assert_eq!(intervalo_util(&v), None, "{valor} {i:?}");
+            assert_eq!(distribuicao_do_video(&v), Distribuicao::Fixo { valor });
+            assert_eq!(assimetria_do_video(&v), None);
+        }
+        // nas pontas ainda é útil
+        assert_eq!(intervalo_util(&video(60.0, Some((60.0, 70.0)))), Some((60.0, 70.0)));
+        assert_eq!(intervalo_util(&video(70.0, Some((60.0, 70.0)))), Some((60.0, 70.0)));
+    }
+
+    #[test]
+    fn assimetria_do_intervalo_do_video() {
+        assert_eq!(assimetria_do_video(&video(68.0, Some((64.0, 72.0)))), Some(0.0));
+        assert_eq!(assimetria_do_video(&video(68.0, None)), None);
+        // 68 em [60; 70]: centro 65, meia-largura 5 → 0,6; a conta usa 68 ± 5 = [63; 73]
+        assert_eq!(assimetria_do_video(&video(68.0, Some((60.0, 70.0)))), Some(0.6));
+        // 68 em [62; 71]: 1,5 / 4,5
+        assert!((assimetria_do_video(&video(68.0, Some((62.0, 71.0)))).unwrap() - 1.0 / 3.0).abs() < 1e-15);
+        assert_eq!(assimetria_do_video(&video(60.0, Some((60.0, 70.0)))), Some(1.0));
+        // limiar: 66 em [60; 70] dá 0,2 (abaixo); 66,5 dá 0,3 (acima)
+        assert!(assimetria_do_video(&video(66.0, Some((60.0, 70.0)))).unwrap() < ASSIMETRIA_VIDEO_MAX);
+        assert!(assimetria_do_video(&video(66.5, Some((60.0, 70.0)))).unwrap() > ASSIMETRIA_VIDEO_MAX);
+    }
+
     /// Z_975 é o quantil 0,975 da normal padrão: Φ(Z_975) = 0,975 (pela `erfc` da fachada).
     #[test]
     fn z_975_confere() {
         let phi = 0.5 * mat::erfc(-Z_975 / mat::RAIZ_DE_2);
         assert!((phi - 0.975).abs() < 1e-15, "{phi}");
+        assert_eq!(Z_975.to_bits(), 0x3fff_5c03_31ee_ff84);
     }
 }

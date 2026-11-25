@@ -39,7 +39,9 @@ pub struct CondicaoSi {
     pub valor: f64,
 }
 
-/// `principal` = saída (posição na forma) do balanço de incerteza e dos pontos de virada.
+/// `principal` = saída (posição na forma) do balanço de incerteza (`gum`). O ponto de virada é procurado na
+/// saída de cada condição. Modelo com mais de uma saída principal (F3) alarga este campo para uma lista: é tipo
+/// interno do motor, não de fio.
 pub struct Pedido<'a> {
     pub problema: &'a Problema,
     pub n: u32,
@@ -61,8 +63,8 @@ pub struct ProbBruta {
     pub validas: u32,
 }
 
-/// Linha do balanço: `incerteza` = u(xᵢ) na unidade da entrada; `z` = Zᵢ em SI da saída, com sinal
-/// (`None` quando a entrada é fixa ou o modelo falha nos dois lados).
+/// Linha do balanço: `incerteza` = u(xᵢ) na unidade da entrada (a encadeada entra em SI); `z` = Zᵢ em SI da
+/// saída, com sinal (`None` quando a entrada é fixa ou o modelo falha nos dois lados).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LinhaGum {
     pub incerteza: f64,
@@ -87,7 +89,9 @@ pub struct ViradaBruta {
 }
 
 /// Tudo em SI, salvo onde dito. `centrais` = esperança de cada entrada na unidade dela; `centrais_si` = a mesma
-/// convertida (o caso central do modelo). `viradas` = por condição e, dentro dela, por entrada.
+/// convertida (o caso central do modelo). `faixas` = faixa de cada entrada na unidade dela, a do ponto de virada:
+/// `distribuicao::faixa` e, na encadeada, os percentis 2,5 e 97,5 da saída da origem (SI).
+/// `viradas` = por condição e, dentro dela, por entrada.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Bruto {
     pub n: u32,
@@ -95,6 +99,7 @@ pub struct Bruto {
     pub falhas: Vec<(String, u32)>,
     pub centrais: Vec<f64>,
     pub centrais_si: Vec<f64>,
+    pub faixas: Vec<(f64, f64)>,
     pub saidas: Vec<SaidaBruta>,
     pub probabilidades: Vec<ProbBruta>,
     pub gum: GumBruto,
@@ -102,7 +107,7 @@ pub struct Bruto {
 }
 
 /// Resolve o pedido. Erros: `config_invalida`, `entrada_invalida`, `centro_fora_do_dominio`, `encadeamento`,
-/// `memoria`, `amostras_insuficientes`.
+/// `semente_repetida`, `memoria`, `amostras_insuficientes`.
 pub fn resolver(_pedido: &Pedido) -> Result<Bruto> {
     Err(super::avisos::nao_implementado("motor::resolver"))
 }

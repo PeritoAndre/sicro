@@ -1,7 +1,8 @@
 /**
  * Ações do resultado: "Relatório (PDF)", "Copiar conclusão", "Memória de cálculo", "Refazer" (com o resultado
- * "Igual", "Diferente" ou "Não comparável"). Relatório e conclusão só com `documento.podeEmitir`. Dono: T3.
- * Peça vazia da abertura.
+ * "Igual", "Diferente" ou "Não comparável"; no "Diferente", a lista das diferenças como veio: `campo`, `gravado` e
+ * `refeito`, em letra de largura fixa). Relatório e conclusão só com `documento.podeEmitir`. "Abrir pasta" usa
+ * `revealExported(workspacePath, relativo)` de `@core/reveal`. Dono: T3. Peça vazia da abertura.
  */
 
 import type { Comparacao } from "@domain/reconstrucao";

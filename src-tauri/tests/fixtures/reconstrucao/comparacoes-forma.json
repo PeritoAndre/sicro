@@ -6,9 +6,9 @@
   "tipo": "diferente",
   "diferencas": [
    {
-    "campo": "cenarios[0].saidas[0].media",
-    "gravado": "90.9712",
-    "refeito": "90.9713"
+    "campo": "cenarios[0].saidas[0].media.v",
+    "gravado": "90,9712",
+    "refeito": "90,9713"
    }
   ]
  },

@@ -3,7 +3,7 @@
     "conclusao": "valor_com_intervalo",
     "entradas": [
       {
-        "biblioteca": null,
+        "biblioteca": [],
         "chave": "d",
         "dominio": {
           "max": 1000.0,
@@ -15,19 +15,22 @@
         "grupo": null,
         "incerteza_esperada": "sempre",
         "padrao": null,
+        "premissa": null,
         "procedencias": [
           "croqui",
           "video",
           "informado"
         ],
-        "rotulo": "Marca de frenagem",
+        "rotulo": "Distância de frenagem",
         "simbolo": "d",
         "unidades": [
           "m"
         ]
       },
       {
-        "biblioteca": "atrito_pneu_pavimento",
+        "biblioteca": [
+          "atrito_pneu_pavimento"
+        ],
         "chave": "mu",
         "dominio": {
           "max": 2.0,
@@ -39,6 +42,7 @@
         "grupo": null,
         "incerteza_esperada": "sempre",
         "padrao": null,
+        "premissa": null,
         "procedencias": [
           "biblioteca",
           "informado"
@@ -50,7 +54,7 @@
         ]
       },
       {
-        "biblioteca": null,
+        "biblioteca": [],
         "chave": "eta",
         "dominio": {
           "max": 1.0,
@@ -68,6 +72,7 @@
           },
           "unidade": "pct"
         },
+        "premissa": null,
         "procedencias": [
           "padrao",
           "informado"
@@ -80,7 +85,7 @@
         ]
       },
       {
-        "biblioteca": null,
+        "biblioteca": [],
         "chave": "theta",
         "dominio": {
           "max": 0.5235987755982989,
@@ -98,6 +103,7 @@
           },
           "unidade": "rampa_pct"
         },
+        "premissa": null,
         "procedencias": [
           "padrao",
           "informado"
@@ -110,7 +116,7 @@
         ]
       },
       {
-        "biblioteca": null,
+        "biblioteca": [],
         "chave": "v_f",
         "dominio": {
           "max": 100.0,
@@ -128,6 +134,7 @@
           },
           "unidade": "km_h"
         },
+        "premissa": "admitida velocidade nula no fim da marca",
         "procedencias": [
           "padrao",
           "video",
@@ -142,7 +149,9 @@
         ]
       },
       {
-        "biblioteca": "gravidade",
+        "biblioteca": [
+          "gravidade"
+        ],
         "chave": "g",
         "dominio": {
           "max": 9.9,
@@ -160,6 +169,7 @@
           },
           "unidade": "m_s2"
         },
+        "premissa": null,
         "procedencias": [
           "padrao",
           "biblioteca",
@@ -173,22 +183,24 @@
       }
     ],
     "formula": "v = √(v_f² + 2·g·d·(μ·η·cos θ + sen θ))",
-    "formula_typst": "v = sqrt(v_f^2 + 2 g d (mu eta cos theta + sin theta))",
+    "formula_typst": "v = sqrt(v_f^2 + 2 g d (mu eta cos theta + op(\"sen\") theta))",
     "grupos": [],
     "id": "frenagem_trecho_unico",
     "pergunta": "velocidade",
     "referencias": [
       {
+        "acessado_em": "2026-11-25",
         "acesso": "aberto",
         "ano": 2015,
         "autores": "Gurgel, W. P.; Gomes, L. M.; Ferreira, F. C. L.; Gester, R. M.",
         "doi": "10.1590/S1806-11173741966",
-        "local": "Eqs. (4), (8), (11), (12) e (15)",
+        "local": "Eqs. (4), (8), (11), (12) e (15); a fonte não traz o fator η",
         "titulo": "Cálculo de velocidades em acidentes de trânsito: um software para investigação em física forense",
         "url": "https://repositorio.ufpa.br/bitstream/2011/7209/1/Artigo_CalculoVelocidadesAcidentes.pdf",
         "veiculo": "Revista Brasileira de Ensino de Física, v. 37, n. 4, 4305"
       },
       {
+        "acessado_em": "2026-11-25",
         "acesso": "aberto",
         "ano": 2004,
         "autores": "Hight, P. V.",
@@ -205,6 +217,7 @@
         "frase": "a velocidade do veículo no início da marca de frenagem",
         "grandeza": "velocidade",
         "grupo": null,
+        "natureza": "estimativa",
         "papel": "principal",
         "rotulo": "Velocidade no início da marca",
         "simbolo": "v",
@@ -215,6 +228,7 @@
         "frase": "o fator de arrasto efetivo",
         "grandeza": "coeficiente",
         "grupo": null,
+        "natureza": "estimativa",
         "papel": "intermediaria",
         "rotulo": "Fator de arrasto efetivo",
         "simbolo": "f",
