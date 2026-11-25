@@ -29,7 +29,8 @@
     "local": "—",
     "doi": null,
     "url": null,
-    "acesso": "aberto"
+    "acesso": "aberto",
+    "acessado_em": null
    },
    "conferencia": "nao_conferida",
    "conferido_em": "",
@@ -54,10 +55,11 @@
     "local": "—",
     "doi": null,
     "url": null,
-    "acesso": "aberto"
+    "acesso": "aberto",
+    "acessado_em": null
    },
-   "conferencia": "nao_conferida",
-   "conferido_em": "",
+   "conferencia": "primaria_aberta",
+   "conferido_em": "Fixture de forma: não é conferência",
    "observacao": "Número ilustrativo de teste",
    "conjunto": null
   }

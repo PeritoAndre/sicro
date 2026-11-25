@@ -5,8 +5,8 @@
 
 use crate::error::Result;
 use crate::models::reconstrucao::{
-    Biblioteca, CalculoAberto, CalculoDoc, Comparacao, DescricaoModelo, EntradaLida, MedidasDisponiveis, PedidoCriar, PedidoLeitura, PedidoSalvar,
-    RelatorioGerado, ResumoCalculo,
+    Biblioteca, CalculoAberto, Comparacao, DescricaoModelo, EntradaLida, MedidasDisponiveis, PedidoCriar, PedidoLeitura, PedidoSalvar, RelatorioGerado,
+    ResumoCalculo,
 };
 use crate::reconstrucao::avisos::nao_implementado;
 
@@ -31,21 +31,22 @@ pub async fn reconstrucao_listar(workspace_path: String) -> Result<Vec<ResumoCal
 
 /// Cálculo novo na versão atual do modelo: semente sorteada, entradas no padrão do modelo, `incompleto`.
 #[tauri::command]
-pub async fn reconstrucao_criar(workspace_path: String, pedido: PedidoCriar) -> Result<CalculoDoc> {
+pub async fn reconstrucao_criar(workspace_path: String, pedido: PedidoCriar) -> Result<CalculoAberto> {
     let _ = (workspace_path, pedido);
     Err(nao_implementado("reconstrucao_criar"))
 }
 
-/// O documento e o estado da origem de cada entrada lida de croqui, vídeo ou outro cálculo.
+/// O documento, o estado da origem de cada entrada lida de croqui, vídeo ou outro cálculo e os avisos de estado.
 #[tauri::command]
 pub async fn reconstrucao_abrir(workspace_path: String, id: String) -> Result<CalculoAberto> {
     let _ = (workspace_path, id);
     Err(nao_implementado("reconstrucao_abrir"))
 }
 
-/// Valida, recalcula e grava. Devolve o documento com o resultado novo.
+/// Valida e grava; recalcula só se entradas, cenários ou configuração mudaram (título e ciência não tocam o
+/// resultado). Devolve o documento novo com as origens.
 #[tauri::command]
-pub async fn reconstrucao_salvar(workspace_path: String, pedido: PedidoSalvar) -> Result<CalculoDoc> {
+pub async fn reconstrucao_salvar(workspace_path: String, pedido: PedidoSalvar) -> Result<CalculoAberto> {
     let _ = (workspace_path, pedido);
     Err(nao_implementado("reconstrucao_salvar"))
 }
@@ -58,12 +59,12 @@ pub async fn reconstrucao_excluir(workspace_path: String, id: String) -> Result<
 
 /// Cópia do cálculo com id e semente novos.
 #[tauri::command]
-pub async fn reconstrucao_duplicar(workspace_path: String, id: String) -> Result<CalculoDoc> {
+pub async fn reconstrucao_duplicar(workspace_path: String, id: String) -> Result<CalculoAberto> {
     let _ = (workspace_path, id);
     Err(nao_implementado("reconstrucao_duplicar"))
 }
 
-/// Recalcula do zero (mesmo modelo, versão, entradas, semente e N) e compara com o resultado gravado. Não grava.
+/// Recalcula do zero (mesmo modelo, versão, entradas, semente e N) e compara os números com os gravados. Não grava.
 #[tauri::command]
 pub async fn reconstrucao_refazer(workspace_path: String, id: String) -> Result<Comparacao> {
     let _ = (workspace_path, id);
@@ -84,7 +85,8 @@ pub async fn reconstrucao_ler_origem(workspace_path: String, pedido: PedidoLeitu
     Err(nao_implementado("reconstrucao_ler_origem"))
 }
 
-/// Gera o relatório de cálculo em PDF em `Exportações/Reconstrução/`. Erro `ciencia` com aviso pericial pendente.
+/// Gera o relatório de cálculo em PDF em `Exportações/Reconstrução/`. Erro `ciencia` com aviso pericial pendente
+/// (do resultado ou de estado: origem alterada ou ausente).
 #[tauri::command]
 pub async fn reconstrucao_relatorio(workspace_path: String, id: String) -> Result<RelatorioGerado> {
     let _ = (workspace_path, id);

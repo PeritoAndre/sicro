@@ -218,8 +218,8 @@ mod tests {
         let inserir = |id: &str, estado: &str| {
             conn.execute(
                 "INSERT INTO reconstrucao_calculos
-                 (id, occurrence_id, esquema, titulo, modelo_id, modelo_versao, pergunta, estado, n, semente, config_json, criado_em, atualizado_em)
-                 VALUES (?1, ?2, 1, 't', 'frenagem_trecho_unico', 1, 'velocidade', ?3, 200000, 9007199254740991, '{}', 'x', 'x')",
+                 (id, occurrence_id, esquema, titulo, modelo_id, modelo_versao, pergunta, estado, n, semente, config_json, versoes_json, autor_json, criado_em, atualizado_em)
+                 VALUES (?1, ?2, 1, 't', 'frenagem_trecho_unico', 1, 'velocidade', ?3, 200000, 9007199254740991, '{}', '{}', '{}', 'x', 'x')",
                 [id, occ, estado],
             )
         };
@@ -234,6 +234,14 @@ mod tests {
             })
             .unwrap();
         assert_eq!((revisao, pendentes, entradas.as_str(), resultado, semente), (1, 0, "[]", None, 9_007_199_254_740_991));
+        // documento, versões e autor não têm padrão: linha sem eles não entra
+        let sem_autor = conn.execute(
+            "INSERT INTO reconstrucao_calculos
+             (id, occurrence_id, esquema, titulo, modelo_id, modelo_versao, pergunta, estado, n, semente, config_json, versoes_json, criado_em, atualizado_em)
+             VALUES ('c5', ?1, 1, 't', 'm', 1, 'velocidade', 'incompleto', 1000, 1, '{}', '{}', 'x', 'x')",
+            [occ],
+        );
+        assert!(sem_autor.is_err(), "autor_json é obrigatório");
         // cascata
         conn.execute("DELETE FROM occurrences WHERE id = ?1", [occ]).unwrap();
         let n: i64 = conn.query_row("SELECT COUNT(*) FROM reconstrucao_calculos", [], |r| r.get(0)).unwrap();

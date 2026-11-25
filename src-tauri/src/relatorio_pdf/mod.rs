@@ -29,6 +29,11 @@ const FONTES: &[&[u8]] = &[
     include_bytes!("../edicao/camada/fontes/Inter-Bold.ttf"),
 ];
 
+/// Fonte de matemática (New Computer Modern Math; licença em `fontes/LICENCAS.txt`): só o relatório da
+/// Reconstrução tem fórmula. Fica fora das fontes de texto: o `sanear` continua decidindo pelo que as de texto
+/// desenham, igual nos dois modelos (a de matemática cobre invisíveis como o U+2060, que o PDF/A recusa).
+const FONTE_DE_MATEMATICA: &[u8] = include_bytes!("fontes/NewCMMath-Regular.otf");
+
 const SUBSTITUTO: char = '\u{25A1}'; // □
 
 /// Modelo do documento.
@@ -45,6 +50,14 @@ impl Modelo {
         match self {
             Modelo::Juri => include_str!("juri.typ"),
             Modelo::Reconstrucao => include_str!("reconstrucao.typ"),
+        }
+    }
+
+    /// Fontes além das de texto (`FONTES`).
+    fn fontes_extras(self) -> &'static [&'static [u8]] {
+        match self {
+            Modelo::Juri => &[],
+            Modelo::Reconstrucao => &[FONTE_DE_MATEMATICA],
         }
     }
 }
@@ -205,11 +218,13 @@ fn data_invalida() -> SicroError {
 
 /// Documento paginado e os avisos (do Typst e dos caracteres trocados).
 fn compilar(e: &Entrada) -> Result<(PagedDocument, Vec<String>)> {
-    let fontes: Vec<Font> = FONTES.iter().flat_map(|b| Font::iter(Bytes::new(*b))).collect();
+    let mut fontes: Vec<Font> = FONTES.iter().flat_map(|b| Font::iter(Bytes::new(*b))).collect();
 
     let mut dados = e.dados.clone();
     let mut trocados = Vec::new();
+    // só as fontes de texto contam para o que o texto do perito pode trazer
     sanear(&mut dados, &fontes, &mut trocados);
+    fontes.extend(e.modelo.fontes_extras().iter().flat_map(|b| Font::iter(Bytes::new(*b))));
 
     let mut arquivos = HashMap::new();
     arquivos.insert(id("dados.json")?, Bytes::new(serde_json::to_vec(&dados)?));
@@ -369,6 +384,31 @@ pub(crate) mod testes {
             // meio ponto de folga: o arredondamento do avanço dos glifos
             let limite = p.frame.width() - Abs::cm(2.2) + Abs::pt(0.5);
             andar(&p.frame, Transform::identity(), limite, i + 1, &mut v);
+        }
+        typst::comemo::evict(0);
+        v
+    }
+
+    /// Formas desenhadas no documento (retângulos, linhas, curvas): (página, largura, altura) da caixa de cada
+    /// uma, em pt, na ordem do desenho. Para contar o que não é texto (as barras de um histograma).
+    pub(crate) fn formas(e: &Entrada) -> Vec<(usize, f64, f64)> {
+        use typst::layout::{Frame, FrameItem};
+        fn andar(f: &Frame, pagina: usize, saida: &mut Vec<(usize, f64, f64)>) {
+            for (_, item) in f.items() {
+                match item {
+                    FrameItem::Group(g) => andar(&g.frame, pagina, saida),
+                    FrameItem::Shape(s, _) => {
+                        let t = s.geometry.bbox(None).size();
+                        saida.push((pagina, t.x.to_pt(), t.y.to_pt()));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let (doc, _) = compilar(e).unwrap();
+        let mut v = Vec::new();
+        for (i, p) in doc.pages().iter().enumerate() {
+            andar(&p.frame, i + 1, &mut v);
         }
         typst::comemo::evict(0);
         v

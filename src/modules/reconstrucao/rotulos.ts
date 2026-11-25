@@ -4,7 +4,7 @@
  * Dono: abertura (rótulo novo só pelo orquestrador).
  */
 
-import type { EstadoVirada, Nivel, SituacaoOrigem, TipoMedidaVideo, TipoObjetoCroqui, TipoProcedencia, Unidade } from "@domain/reconstrucao";
+import type { EstadoVirada, MedidaCroqui, Nivel, SituacaoOrigem, TipoMedidaVideo, TipoObjetoCroqui, TipoProcedencia, Unidade } from "@domain/reconstrucao";
 
 export const MODULO = "Reconstrução";
 
@@ -66,6 +66,12 @@ export const ENTRA = {
     unidade: "Unidade",
     fonte: "Fonte",
   },
+  /** Marca de 4 rodas lida do croqui: as duas medidas e o campo do entre-eixos. */
+  medidaCroqui: {
+    tracado: "Traçado",
+    descontado: "Descontado o entre-eixos",
+  } satisfies Record<MedidaCroqui["tipo"], string>,
+  entreEixos: "Entre-eixos",
 } as const;
 
 /** Chip de procedência de cada entrada. */
@@ -143,6 +149,73 @@ export const VIRADA: Record<EstadoVirada, string> = {
   na_faixa: "Vira dentro da faixa",
   fora_da_faixa: "Vira fora da faixa",
   nao_vira: "Não vira",
+};
+
+/**
+ * Texto de tela de cada código de erro e de aviso: o mesmo de `reconstrucao::avisos::CATALOGO` (o conferidor
+ * compara). Os avisos do resultado já chegam com a `mensagem`; este mapa serve ao erro de comando (`codigoDoErro`).
+ */
+export const MENSAGEM: Record<string, string> = {
+  nao_implementado: "Ainda não disponível",
+  nao_suportado: "Recurso não suportado nesta versão",
+  esquema: "Cálculo gravado por versão mais nova do SICRO",
+  revisao: "Cálculo alterado em outra janela",
+  calculo_ausente: "Cálculo não encontrado",
+  modelo_desconhecido: "Modelo desconhecido",
+  falta_entrada: "Falta entrada",
+  entrada_desconhecida: "Entrada que o modelo não tem",
+  entrada_invalida: "Entrada inválida",
+  unidade_invalida: "Unidade não aceita",
+  procedencia_invalida: "Procedência não aceita",
+  valor_alterado: "Valor difere do que foi lido",
+  centro_fora_do_dominio: "Valor fora do domínio do modelo",
+  config_invalida: "Configuração inválida",
+  encadeamento: "Encadeamento de cálculos além do limite",
+  semente_repetida: "Cálculo de origem com a mesma semente",
+  amostras_insuficientes: "Iterações válidas insuficientes",
+  memoria: "Simulação acima do teto de memória",
+  origem_invalida: "Medida de origem inválida",
+  sem_resultado: "Cálculo sem resultado",
+  ciencia: "Há aviso pericial sem ciência",
+  perito_ausente: "Caso sem perito",
+  sem_incerteza: "Entrada sem incerteza",
+  sem_fonte: "Entrada informada sem fonte",
+  nao_conferida: "Coeficiente não conferido na fonte",
+  marca_sem_desconto: "Marca de 4 rodas sem desconto do entre-eixos",
+  grandeza_repetida: "Mesma grandeza com incerteza no cálculo de origem",
+  video_assimetrica: "Intervalo do vídeo assimétrico em torno do valor",
+  simulacoes_fora_do_dominio: "Iterações fora do domínio do modelo",
+  origem_desatualizada: "Origem alterada depois da leitura",
+  origem_ausente: "Origem não encontrada",
+  fora_da_biblioteca: "Valor fora das faixas da biblioteca",
+  marca_curta: "Marca curta",
+  gum_diverge: "Monte Carlo e propagação analítica divergem",
+  poucas_iteracoes: "Iterações abaixo do recomendado",
+  entradas_independentes: "Entradas tratadas como independentes",
+  energia_antes_da_marca: "Energia dissipada antes da marca visível não contabilizada",
+  repouso_no_fim_da_marca: "Velocidade nula admitida no fim da marca",
+  eta_sem_referencia: "Eficiência de frenagem sem referência no modelo",
+  entre_eixos_padrao: "Entre-eixos no valor padrão",
+  video_normal_aproximada: "Medida do vídeo aproximada por distribuição normal",
+  video_com_ressalvas: "Medida do vídeo com ressalvas próprias",
+};
+
+/** Texto do código; fora do catálogo, o próprio código. */
+export const mensagemDe = (codigo: string): string => MENSAGEM[codigo] ?? codigo;
+
+/** Casas decimais de um valor medido sem incerteza, por unidade. O mesmo de `reconstrucao::grandeza::casas`. */
+export const CASAS: Record<Unidade, number> = {
+  m: 2,
+  m_s: 2,
+  km_h: 1,
+  m_s2: 2,
+  adim: 3,
+  pct: 1,
+  rad: 4,
+  grau: 2,
+  rampa_pct: 1,
+  s: 2,
+  kg: 0,
 };
 
 /** Símbolo da unidade ("" = adimensional). O mesmo de `reconstrucao::grandeza::simbolo`. */

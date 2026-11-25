@@ -3,8 +3,9 @@
 //! Subfluxo de (semente, chave, item): ChaCha20 com a chave
 //! `SHA-256(ROTULO ‖ 0x00 ‖ semente em 8 bytes LE ‖ chave em UTF-8 ‖ 0x00 ‖ item em 4 bytes LE)`, nonce zero e
 //! contador a partir de zero. O sorteio da iteração `i` é o u64 formado pelas palavras `2i` (baixa) e `2i + 1`
-//! (alta) do fluxo: cada entrada gasta um u64 por iteração, então mudar uma entrada não desloca as outras e
-//! cenários comparados usam os mesmos sorteios.
+//! (alta) do fluxo: a posição de cada entrada é a iteração, então mudar uma entrada não desloca as outras e
+//! cenários comparados usam os mesmos sorteios. O laço sorteia em blocos (`preencher` reposiciona o fluxo uma vez
+//! por bloco: reposicionar a cada sorteio custa 30 vezes mais); entrada fixa não precisa de fluxo.
 
 /// Rótulo de separação de domínio da derivação do subfluxo.
 pub const ROTULO_SUBFLUXO: &str = "sicro.reconstrucao.subfluxo/1";

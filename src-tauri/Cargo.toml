@@ -103,9 +103,10 @@ rand_distr = "0.4"
 #   `libm`        — funções transcendentes em Rust puro (a fachada `reconstrucao::mat`); `f64::ln/sin/…` usam a
 #                   libm da plataforma.
 #   `rand_chacha` — ChaCha20 (RFC 8439), fluxo definido pelo algoritmo; `StdRng` não garante o fluxo entre versões.
-# As duas já estavam no Cargo.lock (dependências do typst e do rand).
-libm = "0.2"
-rand_chacha = "0.3"
+# As duas já estavam no Cargo.lock (dependências do typst e do rand). Versão exata: a garantia de bits do
+# contrato é destas versões; trocar = versão nova do motor (`VERSAO_MOTOR`), nunca um `cargo update`.
+libm = "=0.2.16"
+rand_chacha = "=0.3.1"
 
 # W12 (paridade Audacity) — Análise forense de áudio em Rust PURO (offline,
 # determinístico, testável). `hound` lê/escreve WAV PCM (o formato de análise

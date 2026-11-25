@@ -1,7 +1,8 @@
 /**
- * Campos de uma distribuição na unidade escolhida: "Fixo" (valor), "Faixa" (mínimo, máximo), "±" (valor e
- * incerteza-padrão), "Mais provável" (mínimo, mais provável, máximo). `travado` = o centro veio de uma medida e
- * não se edita (croqui, vídeo). Números em pt-BR (`CampoNumero`). Dono: T2. Peça vazia da abertura.
+ * Campos de uma distribuição na unidade escolhida: "Fixo" (valor), "Faixa" (mínimo, máximo), "±" (valor,
+ * incerteza-padrão e, opcionais, mínimo e máximo: o truncamento), "Mais provável" (mínimo, mais provável, máximo).
+ * `travado` = o centro veio de uma medida e não se edita (croqui, vídeo, valor fixo da biblioteca). Números em
+ * pt-BR pelo `CampoValor` (grava o que foi digitado, sem arredondar). Dono: T2. Peça vazia da abertura.
  */
 
 import type { Distribuicao, Unidade } from "@domain/reconstrucao";

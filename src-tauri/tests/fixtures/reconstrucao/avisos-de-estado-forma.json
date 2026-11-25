@@ -1,0 +1,20 @@
+[
+ {
+  "nivel": "pericial",
+  "codigo": "origem_desatualizada",
+  "mensagem": "Origem alterada depois da leitura",
+  "chave": "d",
+  "item": 0,
+  "n": null,
+  "origem": null
+ },
+ {
+  "nivel": "aviso",
+  "codigo": "fora_da_biblioteca",
+  "mensagem": "Valor fora das faixas da biblioteca",
+  "chave": "mu",
+  "item": 0,
+  "n": null,
+  "origem": null
+ }
+]

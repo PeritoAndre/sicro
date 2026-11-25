@@ -76,7 +76,7 @@ impl Forma {
     }
 }
 
-/// Faixa de uma grandeza na biblioteca (SI): envoltória das entradas conferidas na fonte.
+/// Faixa de uma grandeza na biblioteca (SI): envoltória das entradas conferidas na fonte (`biblioteca::faixas_de`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct FaixaBiblioteca {
     pub grandeza: String,
@@ -85,13 +85,13 @@ pub struct FaixaBiblioteca {
 }
 
 /// O que as regras de validade do modelo enxergam, no caso central; vetores na ordem da `Forma`.
-/// `sem_incerteza[i]`: a entrada é fixa; `no_padrao[i]`: a entrada está no valor padrão do modelo.
+/// `centrais[i]`: o valor central da entrada em SI (o `x` de `avaliar`); `sem_incerteza[i]`: a entrada é fixa;
+/// `no_padrao[i]`: a entrada tem procedência `padrao` (está no valor padrão do modelo).
 #[derive(Debug, Clone, Copy)]
 pub struct ContextoAvisos<'a> {
     pub centrais: &'a [f64],
     pub sem_incerteza: &'a [bool],
     pub no_padrao: &'a [bool],
-    pub faixas: &'a [FaixaBiblioteca],
 }
 
 pub trait Modelo: Sync {
@@ -101,8 +101,10 @@ pub trait Modelo: Sync {
     /// Função pura: os mesmos `x` dão os mesmos bits em `y`. Fora do domínio devolve a `Falha`.
     fn avaliar(&self, forma: &Forma, x: &[f64], y: &mut [f64]) -> std::result::Result<(), Falha>;
 
-    /// Memória de cálculo do caso `x` (o central): passos com a expressão, os valores substituídos e o resultado.
-    fn memoria(&self, forma: &Forma, x: &[f64]) -> std::result::Result<Vec<PassoMemoria>, Falha>;
+    /// Memória de cálculo do caso `x` (o central, em SI): passos com a expressão, os valores substituídos e o
+    /// resultado. Números por `formato::memoria` (seis significativos); o último passo de cada saída, na unidade
+    /// de exibição, com `casas[j]` decimais (`casas` na ordem das saídas da `forma`: as do resultado).
+    fn memoria(&self, forma: &Forma, x: &[f64], casas: &[i32]) -> std::result::Result<Vec<PassoMemoria>, Falha>;
 
     /// Avisos periciais, avisos e ressalvas do modelo para o caso central (códigos do catálogo).
     fn avisos(&self, forma: &Forma, ctx: &ContextoAvisos) -> Vec<Aviso>;
@@ -112,7 +114,8 @@ pub trait Modelo: Sync {
 mod testes {
     use super::*;
     use crate::models::reconstrucao::{
-        DescricaoEntrada, DescricaoGrupo, DescricaoSaida, Dominio, Grandeza, IncertezaEsperada, PapelSaida, TipoConclusao, TipoProcedencia, Unidade,
+        DescricaoEntrada, DescricaoGrupo, DescricaoSaida, Dominio, Grandeza, IncertezaEsperada, NaturezaSaida, PapelSaida, TipoConclusao,
+        TipoProcedencia, Unidade,
     };
 
     fn entrada(chave: &str, grupo: Option<&str>) -> DescricaoEntrada {
@@ -124,9 +127,10 @@ mod testes {
             unidades: vec![Unidade::M],
             dominio: Dominio { min: 0.0, max: 1.0, min_aberto: false, max_aberto: false },
             padrao: None,
-            biblioteca: None,
+            biblioteca: vec![],
             procedencias: vec![TipoProcedencia::Informado],
             incerteza_esperada: IncertezaEsperada::Nunca,
+            premissa: None,
             grupo: grupo.map(str::to_string),
         }
     }
@@ -139,6 +143,7 @@ mod testes {
             grandeza: Grandeza::Velocidade,
             unidade: Unidade::KmH,
             papel: PapelSaida::Principal,
+            natureza: NaturezaSaida::Estimativa,
             frase: String::new(),
             grupo: grupo.map(str::to_string),
         }

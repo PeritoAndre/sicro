@@ -9,8 +9,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Occurrence } from "@domain/occurrence";
-import type { EntradaVinculada, Nivel, Procedencia, Unidade } from "@domain/reconstrucao";
-import { ESQUEMA, N_MAX, N_MIN, N_PADRAO, SEMENTE_MAX } from "@domain/reconstrucao";
+import type { Aviso, EntradaVinculada, Nivel, Procedencia, Unidade } from "@domain/reconstrucao";
+import { ENTRE_EIXOS_PADRAO_M, ESQUEMA, N_MAX, N_MIN, N_PADRAO, SEMENTE_MAX } from "@domain/reconstrucao";
 
 const tauri = vi.hoisted(() => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/core", () => ({ invoke: tauri.invoke, convertFileSrc: (p: string) => p }));
@@ -22,6 +22,9 @@ import {
   avisosDe,
   balancoOrdenado,
   cenarioBase,
+  cienciaDe,
+  ciente,
+  cobre,
   codigoDoErro,
   comEntrada,
   CONDICAO_LIMITE,
@@ -37,8 +40,9 @@ import {
   semEntrada,
   situacaoDaOrigem,
 } from "./documento";
+import { textoDoValor, valorDoTexto } from "./entra/CampoValor";
 import { ReconstrucaoModule } from "./ReconstrucaoModule";
-import { ACOES, comUnidade, ENTRA, LISTA, MODULO, NIVEL, ORDEM_DAS_PERGUNTAS, PERGUNTA, PROCEDENCIA, SAI, UNIDADE } from "./rotulos";
+import { ACOES, CASAS, comUnidade, ENTRA, LISTA, mensagemDe, MODULO, NIVEL, ORDEM_DAS_PERGUNTAS, PERGUNTA, PROCEDENCIA, SAI, UNIDADE } from "./rotulos";
 import { ESTADO_INICIAL, useReconstrucaoStore } from "./store/reconstrucaoStore";
 import { fixtures } from "./testeFixtures";
 
@@ -57,9 +61,15 @@ describe("fixtures de forma", () => {
     for (const e of entradas) expect(UNIDADE[e.unidade as Unidade]).toBeTypeOf("string");
     const distribuicoes = new Set(entradas.map((e) => e.distribuicao.tipo));
     expect([...distribuicoes].sort()).toEqual(["encadeada", "fixo", "normal", "triangular", "uniforme"]);
-    // todo número de tela vem pronto: valor e texto
+    // todo número de tela vem pronto: valor e texto (vírgula decimal; o menos é U+2212, nunca o hífen)
     const base = cenarioBase(doc)!;
-    for (const s of base.saidas) for (const n of [s.central, s.media, s.desvio, ...Object.values(s.percentis)]) expect(n.t).toMatch(/^-?\d+(,\d+)?$/);
+    for (const s of base.saidas) for (const n of [s.central, s.media, s.desvio, ...Object.values(s.percentis)]) expect(n.t).toMatch(/^−?\d+(,\d+)?$/);
+    expect(base.entradas.find((e) => e.chave === "theta")?.central.t).toBe("−2,00");
+    // a marca de 4 rodas do croqui: o traçado inteiro e a escolha "descontado o entre-eixos" na cópia
+    const d = entradaDe(doc, "d")!.procedencia;
+    expect(d.tipo === "croqui" && [d.marcas, d.medida, d.tracado_m]).toEqual([4, { tipo: "descontado", entre_eixos_m: ENTRE_EIXOS_PADRAO_M, padrao: true }, 30.1]);
+    const medidas = fixtures.lidas().flatMap((l) => (l.procedencia.tipo === "croqui" ? [l.procedencia.medida.tipo] : []));
+    expect(medidas).toEqual(["tracado", "descontado"]);
     expect(doc.config.n).toBeGreaterThanOrEqual(N_MIN);
     expect(doc.config.n).toBeLessThanOrEqual(N_MAX);
     expect(Number.isSafeInteger(doc.config.semente) && doc.config.semente <= SEMENTE_MAX).toBe(true);
@@ -71,8 +81,12 @@ describe("fixtures de forma", () => {
     expect(modelos.map((m) => m.id)).toEqual(["frenagem_trecho_unico"]);
     for (const m of modelos) expect(PERGUNTA[m.pergunta]).toBeTypeOf("string");
     expect(ORDEM_DAS_PERGUNTAS.every((p) => PERGUNTA[p])).toBe(true);
-    const niveis = new Set<Nivel>([...avisosDe(fixtures.calculo()), ...avisosDe(fixtures.incompleto())].map((a) => a.nivel));
+    const todos = [...avisosDe(fixtures.calculo(), fixtures.avisosDeEstado()), ...avisosDe(fixtures.incompleto())];
+    const niveis = new Set<Nivel>(todos.map((a) => a.nivel));
     for (const n of niveis) expect(NIVEL[n]).toBeTypeOf("string");
+    // a mensagem de cada aviso é a do mapa de tela (o mesmo catálogo do Rust)
+    for (const a of todos) expect(mensagemDe(a.codigo)).toBe(a.mensagem);
+    expect(mensagemDe("codigo_que_nao_existe")).toBe("codigo_que_nao_existe");
     expect(fixtures.resumos().filter((r) => !r.legivel)).toHaveLength(1);
     expect(fixtures.comparacoes().map((c) => c.tipo)).toEqual(["igual", "diferente", "nao_comparavel"]);
     expect(fixtures.leituras().map((l) => l.tipo)).toEqual(["croqui", "video_velocidade", "video_distancia", "calculo", "biblioteca"]);
@@ -93,6 +107,24 @@ describe("fixtures de forma", () => {
     expect(comUnidade("85", "pct")).toBe("85 %");
     expect(comUnidade("2,5", "grau")).toBe("2,5°");
     expect(comUnidade("0,80", "adim")).toBe("0,80");
+    expect([CASAS.m, CASAS.km_h, CASAS.adim]).toEqual([2, 1, 3]);
+    expect(Object.keys(CASAS).sort()).toEqual(Object.keys(UNIDADE).sort());
+  });
+
+  it("o campo de valor devolve o número como foi digitado", () => {
+    // o `CampoNumero` do app arredondava estes para 0,72 e 9,81
+    for (const t of ["0,725", "9,80665", "0,7255", "100", "27,5"]) {
+      const v = valorDoTexto(t);
+      expect(v).toBe(Number(t.replace(",", ".")));
+      expect(textoDoValor(v)).toBe(t);
+    }
+    expect(valorDoTexto("0.8")).toBe(0.8);
+    expect(valorDoTexto(" −2 ")).toBe(-2);
+    expect(valorDoTexto("-2,5")).toBe(-2.5);
+    expect(textoDoValor(-2.5)).toBe("−2,5");
+    expect(valorDoTexto("")).toBeNull();
+    expect(textoDoValor(null)).toBe("");
+    for (const t of ["abc", "1,2,3", "1e3", "--1", "1 2"]) expect(valorDoTexto(t)).toBeNaN();
   });
 });
 
@@ -113,16 +145,53 @@ describe("leituras do documento", () => {
     const p = resultadoPrincipal(modelo, doc)!;
     expect([p.descricao.chave, p.saida.central.t, p.saida.unidade]).toEqual(["v", "91,0", "km_h"]);
     expect(resultadoPrincipal(modelo, fixtures.incompleto())).toBeNull();
-    expect(balancoOrdenado(cenarioBase(doc)!).map((l) => l.chave)).toEqual(["mu", "v_f", "d", "theta", "eta", "g"]);
+    expect(balancoOrdenado(p.saida).map((l) => l.chave)).toEqual(["mu", "v_f", "d", "theta", "eta", "g"]);
+    // histograma, GUM e balanço só na saída principal; válidas, falhas, entradas e memória são do cenário
+    const base = cenarioBase(doc)!;
+    expect(base.saidas.map((s) => [s.chave, s.histograma != null, s.gum != null, s.balanco.length])).toEqual([
+      ["v", true, true, 6],
+      ["f", false, false, 0],
+    ]);
+    expect([base.validas, base.falhas, base.entradas.length, base.memoria.length]).toEqual([200_000, [], 6, 7]);
+    expect(p.saida.balanco[0]?.sensibilidade_texto).toBe("1,04 km/h por m");
+    expect(base.probabilidades[0]?.erro_padrao_texto).toBe("0,11 %");
   });
 
-  it("avisos periciais pedem ciência antes do relatório", () => {
+  it("avisos periciais pedem ciência antes do relatório, um por aviso", () => {
+    const chaves = (as: Aviso[]) => as.map((a) => [a.codigo, a.chave ?? null]);
     expect(periciaisPendentes(doc)).toEqual([]);
-    expect(podeEmitir(doc)).toBe(true);
+    expect(podeEmitir(fixtures.aberto())).toBe(true);
     const semCiencia = { ...doc, ciencias: [] };
-    expect(periciaisPendentes(semCiencia)).toEqual(["nao_conferida"]);
-    expect(podeEmitir(semCiencia)).toBe(false);
-    expect(podeEmitir(fixtures.incompleto())).toBe(false);
+    expect(chaves(periciaisPendentes(semCiencia))).toEqual([
+      ["nao_conferida", "mu"],
+      ["grandeza_repetida", "mu"],
+    ]);
+    expect(podeEmitir({ doc: semCiencia, avisos: [] })).toBe(false);
+    expect(podeEmitir({ doc: fixtures.incompleto(), avisos: [] })).toBe(false);
+    // ciência dada num aviso não vale para outro do mesmo código em outra entrada
+    const naMarca: Aviso = { nivel: "pericial", codigo: "sem_incerteza", mensagem: "Entrada sem incerteza", chave: "d", item: 0 };
+    const noAtrito: Aviso = { ...naMarca, chave: "mu" };
+    const comAvisos = { ...doc, resultado: { ...doc.resultado!, avisos: [...doc.resultado!.avisos, naMarca, noAtrito] } };
+    const cienteDaMarca = { ...comAvisos, ciencias: [...(doc.ciencias ?? []), cienciaDe(naMarca)] };
+    expect(chaves(periciaisPendentes(comAvisos))).toEqual([
+      ["sem_incerteza", "d"],
+      ["sem_incerteza", "mu"],
+    ]);
+    expect(chaves(periciaisPendentes(cienteDaMarca))).toEqual([["sem_incerteza", "mu"]]);
+    expect(cienciaDe(naMarca)).toEqual({ codigo: "sem_incerteza", chave: "d", item: 0, n: null, ciente_em: "" });
+    // contagem: ciente de 3 falhas não cobre 40 000
+    const falhas = (n: number): Aviso => ({ nivel: "pericial", codigo: "simulacoes_fora_do_dominio", mensagem: "", n });
+    expect([cobre(cienciaDe(falhas(3)), falhas(3)), cobre(cienciaDe(falhas(3)), falhas(2)), cobre(cienciaDe(falhas(3)), falhas(40_000))]).toEqual([true, true, false]);
+    // aviso que veio do cálculo de origem não pede ciência aqui
+    const daOrigem = doc.resultado!.avisos.filter((a) => a.origem != null);
+    expect(daOrigem.length).toBeGreaterThan(0);
+    expect(daOrigem.every((a) => ciente(semCiencia, a))).toBe(true);
+    // aviso de estado pericial (origem alterada) também segura o relatório; o de nível aviso, não
+    const comEstado = fixtures.abertoComEstado();
+    expect(chaves(periciaisPendentes(comEstado.doc, comEstado.avisos))).toEqual([["origem_desatualizada", "d"]]);
+    expect(podeEmitir(comEstado)).toBe(false);
+    const cienteDaOrigem = { ...comEstado, doc: { ...comEstado.doc, ciencias: [...(doc.ciencias ?? []), cienciaDe(comEstado.avisos[0]!)] } };
+    expect(podeEmitir(cienteDaOrigem)).toBe(true);
     expect(avisosDe(fixtures.incompleto()).map((a) => [a.codigo, a.chave])).toEqual([
       ["falta_entrada", "d"],
       ["falta_entrada", "mu"],
@@ -229,6 +298,8 @@ describe("casca do módulo", () => {
     const s = useReconstrucaoStore.getState();
     expect([s.modelos, s.lista, s.aberto, s.medidas, s.refeito, s.ocupado, s.erro]).toEqual([[], [], null, null, null, false, null]);
     await expect(s.carregar("/caso")).rejects.toThrow("nao_implementado");
+    await expect(s.definirSemente("/caso", 1)).rejects.toThrow("nao_implementado");
+    await expect(s.darCiencia("/caso", fixtures.avisosDeEstado()[0]!)).rejects.toThrow("nao_implementado");
     useReconstrucaoStore.setState({ aberto: fixtures.aberto(), erro: { codigo: "revisao", detalhe: "" } });
     useReconstrucaoStore.getState().limparErro();
     useReconstrucaoStore.getState().fechar();

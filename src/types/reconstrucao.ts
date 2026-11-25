@@ -13,6 +13,8 @@ export const N_MAX = 1_000_000;
 export const SEMENTE_MAX = 9_007_199_254_740_991;
 export const PONTOS_CROQUI_MAX = 2048;
 export const CLASSES_HISTOGRAMA = 50;
+/** Entre-eixos padrão do desconto de uma marca de 4 rodas (m): o `ENTRE_EIXOS_M` do Croqui. */
+export const ENTRE_EIXOS_PADRAO_M = 2.6;
 
 // ----- Grandezas e unidades -----
 
@@ -51,7 +53,7 @@ export type Procedencia =
   | ({ tipo: "video" } & ProcVideo)
   | ({ tipo: "calculo" } & ProcCalculo);
 
-/** `fonte` = texto do perito (pode ser vazio). */
+/** `fonte` = texto do perito; vazio dá o aviso pericial `sem_fonte`. */
 export interface ProcInformado {
   fonte: string;
 }
@@ -69,7 +71,13 @@ export interface PontoPx {
   y: number;
 }
 
-/** Medida lida do croqui; o comprimento é calculado no Rust a partir de `pontos` e `px_por_m`. */
+/** Traçado inteiro, ou traçado menos o entre-eixos (marca de 4 rodas). `padrao` = entre-eixos padrão do programa. */
+export type MedidaCroqui = { tipo: "tracado" } | { tipo: "descontado"; entre_eixos_m: number; padrao: boolean };
+
+/**
+ * Medida lida do croqui. `tracado_m` e a distância que vale são calculados no Rust a partir de `pontos`,
+ * `px_por_m` e `medida`. `marcas` = marcas de frenagem do vestígio (1, 2 ou 4; nulo nos demais).
+ */
 export interface ProcCroqui {
   croqui_id: string;
   croqui_titulo: string;
@@ -78,6 +86,9 @@ export interface ProcCroqui {
   objeto_tipo: TipoObjetoCroqui;
   pontos: PontoPx[];
   px_por_m: number;
+  marcas: number | null;
+  medida: MedidaCroqui;
+  tracado_m: number;
   carimbo: string;
   lido_em: string;
 }
@@ -92,18 +103,19 @@ export interface IntervaloVideo {
   origem: OrigemIntervalo;
 }
 
-/** `valor` em km/h (velocidade) ou m (distância), como gravado. */
+/** `valor` em km/h (velocidade) ou m (distância), como gravado. `ressalvas` = as ressalvas técnicas da medida. */
 export interface ProcVideo {
   medida: TipoMedidaVideo;
   id: string;
   media_hash: string;
   valor: number;
   intervalo: IntervaloVideo | null;
+  ressalvas: string[];
   criado_em: string;
   lido_em: string;
 }
 
-/** Saída de outro cálculo, com a cópia do que basta para reavaliá-lo. */
+/** Saída de outro cálculo, com a cópia do que basta para reavaliá-lo e do que o relatório mostra dele. */
 export interface ProcCalculo {
   calculo_id: string;
   titulo: string;
@@ -114,6 +126,9 @@ export interface ProcCalculo {
   modelo_versao: number;
   semente: number;
   entradas: EntradaVinculada[];
+  resumo: EntradaResumo[];
+  avisos?: Aviso[];
+  ciencias?: Ciencia[];
   lido_em: string;
 }
 
@@ -141,6 +156,7 @@ export interface FonteBibliografica {
   doi: string | null;
   url: string | null;
   acesso: Acesso;
+  acessado_em: string | null;
 }
 
 export interface CondicaoBiblioteca {
@@ -184,7 +200,10 @@ export interface ValorPadrao {
 
 export type IncertezaEsperada = "sempre" | "fora_do_padrao" | "nunca";
 
-/** `unidades`: aceitas, a primeira é a de exibição. `biblioteca` = grandeza da biblioteca que abastece a entrada. */
+/**
+ * `unidades`: aceitas, a primeira é a de exibição. `biblioteca` = grandezas da biblioteca que abastecem a entrada.
+ * `premissa` = oração que entra na conclusão quando a entrada fica no padrão.
+ */
 export interface DescricaoEntrada {
   chave: string;
   simbolo: string;
@@ -193,9 +212,10 @@ export interface DescricaoEntrada {
   unidades: Unidade[];
   dominio: Dominio;
   padrao: ValorPadrao | null;
-  biblioteca: string | null;
+  biblioteca: string[];
   procedencias: TipoProcedencia[];
   incerteza_esperada: IncertezaEsperada;
+  premissa: string | null;
   grupo?: string | null;
 }
 
@@ -206,7 +226,10 @@ export interface DescricaoGrupo {
   max: number;
 }
 
-export type PapelSaida = "principal" | "intermediaria" | "minimo" | "maximo";
+export type PapelSaida = "principal" | "intermediaria";
+
+/** A estimativa da grandeza, ou um piso ou teto dela. */
+export type NaturezaSaida = "estimativa" | "minimo" | "maximo";
 
 export interface DescricaoSaida {
   chave: string;
@@ -215,6 +238,7 @@ export interface DescricaoSaida {
   grandeza: Grandeza;
   unidade: Unidade;
   papel: PapelSaida;
+  natureza: NaturezaSaida;
   frase: string;
   grupo?: string | null;
 }
@@ -280,6 +304,7 @@ export interface Cenario {
 /** `erro` impede o cálculo; `pericial` pede "Ciente"; `aviso` informa; `ressalva` acompanha o resultado. */
 export type Nivel = "erro" | "pericial" | "aviso" | "ressalva";
 
+/** `origem` = título do cálculo de origem de onde o aviso veio (não pede ciência de novo). */
 export interface Aviso {
   nivel: Nivel;
   codigo: string;
@@ -287,10 +312,15 @@ export interface Aviso {
   chave?: string | null;
   item?: number | null;
   n?: number | null;
+  origem?: string | null;
 }
 
+/** Vale para o aviso de mesmo `codigo`, `chave` e `item`, enquanto a contagem dele não passar de `n`. */
 export interface Ciencia {
   codigo: string;
+  chave?: string | null;
+  item?: number | null;
+  n?: number | null;
   ciente_em: string;
 }
 
@@ -331,7 +361,39 @@ export interface Histograma {
   contagens: number[];
 }
 
-/** `central` = o modelo no valor central das entradas; o resto vem do Monte Carlo. */
+/** `erro_padrao` em fração, como `p`; `erro_padrao_texto` pronto ("0,11 %"; "—" com nenhuma ou todas favoráveis). */
+export interface ResultadoCondicao {
+  chave: string;
+  favoraveis: number;
+  validas: number;
+  p: number;
+  erro_padrao: number;
+  texto: string;
+  erro_padrao_texto: string;
+}
+
+export interface ResumoGum {
+  incerteza_combinada: Numero;
+  intervalo_min: Numero;
+  intervalo_max: Numero;
+}
+
+/** `sensibilidade_texto` com a unidade ("79,7 km/h", "1,04 km/h por m"). */
+export interface LinhaBalanco {
+  chave: string;
+  item?: number;
+  incerteza_padrao: Numero;
+  sensibilidade: number | null;
+  sensibilidade_texto: string | null;
+  contribuicao: Numero;
+  fracao: number;
+  fracao_texto: string;
+}
+
+/**
+ * `central` = o modelo no valor central das entradas; o resto vem do Monte Carlo. `histograma`, `gum` e `balanco`
+ * só nas saídas de papel `principal`.
+ */
 export interface ResultadoSaida {
   chave: string;
   item?: number;
@@ -343,31 +405,8 @@ export interface ResultadoSaida {
   maximo: Numero;
   percentis: Percentis;
   histograma: Histograma | null;
-}
-
-export interface ResultadoCondicao {
-  chave: string;
-  favoraveis: number;
-  validas: number;
-  p: number;
-  erro_padrao: number;
-  texto: string;
-}
-
-export interface ResumoGum {
-  incerteza_combinada: Numero;
-  intervalo_min: Numero;
-  intervalo_max: Numero;
-}
-
-export interface LinhaBalanco {
-  chave: string;
-  item?: number;
-  incerteza_padrao: Numero;
-  sensibilidade: number | null;
-  contribuicao: Numero;
-  fracao: number;
-  fracao_texto: string;
+  gum: ResumoGum | null;
+  balanco: LinhaBalanco[];
 }
 
 export type EstadoVirada = "na_faixa" | "fora_da_faixa" | "nao_vira";
@@ -395,24 +434,22 @@ export interface ContagemFalha {
   n: number;
 }
 
-/** `chave` "base" = o cálculo como está. */
+/** `chave` "base" = o cálculo como está. Cada cenário tem as suas entradas, válidas, falhas e memória. */
 export interface ResultadoCenario {
   chave: string;
+  validas: number;
+  falhas: ContagemFalha[];
+  entradas: EntradaResumo[];
   saidas: ResultadoSaida[];
   probabilidades: ResultadoCondicao[];
-  gum: ResumoGum;
-  balanco: LinhaBalanco[];
   viradas: PontoDeVirada[];
+  memoria: PassoMemoria[];
 }
 
 /** `cenarios[0]` é sempre o "base". */
 export interface ResultadoCalculo {
   n: number;
-  validas: number;
-  falhas: ContagemFalha[];
-  entradas: EntradaResumo[];
   cenarios: ResultadoCenario[];
-  memoria: PassoMemoria[];
   avisos: Aviso[];
   conclusao: string;
 }
@@ -479,9 +516,11 @@ export interface EstadoOrigem {
   situacao: SituacaoOrigem;
 }
 
+/** `avisos` = avisos de estado (origem alterada ou ausente, valor fora das faixas da biblioteca): não se gravam. */
 export interface CalculoAberto {
   doc: CalculoDoc;
   origens: EstadoOrigem[];
+  avisos: Aviso[];
 }
 
 export interface PedidoCriar {
@@ -499,7 +538,7 @@ export interface PedidoSalvar {
   ciencias?: Ciencia[];
 }
 
-/** Geometria que o leitor do croqui manda; título e carimbo o Rust lê do banco. */
+/** Geometria que o leitor do croqui manda (`pontos` = sempre o traçado inteiro) e a escolha da medida. */
 export interface LeituraCroqui {
   croqui_id: string;
   objeto_id: string;
@@ -507,6 +546,8 @@ export interface LeituraCroqui {
   objeto_tipo: TipoObjetoCroqui;
   pontos: PontoPx[];
   px_por_m: number;
+  marcas: number | null;
+  medida: MedidaCroqui;
 }
 
 export interface LeituraVideo {
@@ -573,7 +614,7 @@ export type Comparacao =
   | { tipo: "diferente"; diferencas: Diferenca[] }
   | { tipo: "nao_comparavel"; motivo: string };
 
-/** PDF gravado em `Exportações/Reconstrução/` (`relativo` à raiz do caso). */
+/** PDF gravado em `Exportações/Reconstrução/` (`relativo` à raiz do caso, sempre com "/"). */
 export interface RelatorioGerado {
   relativo: string;
   sha256: string;

@@ -1,7 +1,7 @@
 /**
- * Uma entrada em "O que entra": rótulo, valor central com a unidade, faixa, chip de procedência colorido e o ícone
- * do estado da origem. Os textos de valor e faixa vêm prontos do resultado (`EntradaResumo`). Dono: T2.
- * Peça vazia da abertura.
+ * Uma entrada em "O que entra": rótulo, valor central com a unidade, faixa, chip de procedência colorido, o ícone
+ * do estado da origem e o ícone de cada aviso de estado da entrada (`CalculoAberto.avisos`). Os textos de valor e
+ * faixa vêm prontos do resultado (`EntradaResumo`). Dono: T2. Peça vazia da abertura.
  */
 
 import type { DescricaoEntrada, EntradaResumo, EntradaVinculada, SituacaoOrigem } from "@domain/reconstrucao";

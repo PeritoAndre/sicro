@@ -11,11 +11,17 @@
     "y": 200.0
    },
    {
-    "x": 650.0,
+    "x": 702.0,
     "y": 200.0
    }
   ],
-  "px_por_m": 20.0
+  "px_por_m": 20.0,
+  "marcas": 4,
+  "medida": {
+   "tipo": "descontado",
+   "entre_eixos_m": 2.6,
+   "padrao": true
+  }
  },
  {
   "tipo": "video_velocidade",

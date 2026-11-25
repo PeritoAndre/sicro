@@ -80,6 +80,18 @@ pub fn simbolo(u: Unidade) -> &'static str {
     }
 }
 
+/// Casas decimais de um valor medido sem incerteza (croqui, vídeo, outro cálculo) na unidade `u`. Regra de
+/// exibição, de projeto; o espelho para a tela está em `rotulos.ts` (`CASAS`).
+pub fn casas(u: Unidade) -> i32 {
+    match u {
+        Unidade::Kg => 0,
+        Unidade::KmH | Unidade::Pct | Unidade::RampaPct => 1,
+        Unidade::M | Unidade::MS | Unidade::MS2 | Unidade::Grau | Unidade::S => 2,
+        Unidade::Adim => 3,
+        Unidade::Rad => 4,
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -176,5 +188,6 @@ mod testes {
         assert!(linear(Unidade::KmH) && !linear(Unidade::RampaPct));
         assert_eq!(simbolo(Unidade::KmH), "km/h");
         assert_eq!(simbolo(Unidade::Adim), "");
+        assert_eq!((casas(Unidade::M), casas(Unidade::KmH), casas(Unidade::Adim)), (2, 1, 3));
     }
 }
