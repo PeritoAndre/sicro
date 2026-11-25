@@ -1,0 +1,260 @@
+{
+ "id": "0b6a4a52-7d0e-4f61-8c1b-3a5d9e2f1c01",
+ "revisao": 7,
+ "titulo": "Velocidade — Veículo 1",
+ "entradas": [
+  {
+   "chave": "d",
+   "item": 0,
+   "unidade": "m",
+   "distribuicao": {
+    "tipo": "normal",
+    "media": 27.5,
+    "desvio": 0.5,
+    "min": null,
+    "max": null
+   },
+   "procedencia": {
+    "tipo": "croqui",
+    "croqui_id": "2d8c6c74-9f20-4b83-ae3d-5c7f1a4b3e03",
+    "croqui_titulo": "Croqui do local",
+    "objeto_id": "obj-frenagem-1",
+    "objeto_rotulo": "F1",
+    "objeto_tipo": "vestigio",
+    "pontos": [
+     {
+      "x": 100.0,
+      "y": 200.0
+     },
+     {
+      "x": 650.0,
+      "y": 200.0
+     }
+    ],
+    "px_por_m": 20.0,
+    "carimbo": "2026-11-24T19:02:11.412Z",
+    "lido_em": "2026-11-25T14:30:00Z"
+   }
+  },
+  {
+   "chave": "mu",
+   "item": 0,
+   "unidade": "adim",
+   "distribuicao": {
+    "tipo": "uniforme",
+    "min": 0.7,
+    "max": 0.8
+   },
+   "procedencia": {
+    "tipo": "biblioteca",
+    "versao": "fixture",
+    "entrada": {
+     "id": "fixture_atrito",
+     "grandeza": "atrito_pneu_pavimento",
+     "rotulo": "Fixture · asfalto seco",
+     "condicao": [
+      {
+       "chave": "pavimento",
+       "valor": "asfalto"
+      },
+      {
+       "chave": "estado",
+       "valor": "seco"
+      }
+     ],
+     "unidade": "adim",
+     "distribuicao": {
+      "tipo": "uniforme",
+      "min": 0.7,
+      "max": 0.8
+     },
+     "fonte": {
+      "autores": "Fixture",
+      "ano": 2026,
+      "titulo": "Fixture de forma (não é fonte)",
+      "veiculo": "Testes do SICRO",
+      "local": "—",
+      "doi": null,
+      "url": null,
+      "acesso": "aberto"
+     },
+     "conferencia": "nao_conferida",
+     "conferido_em": "",
+     "observacao": "Número ilustrativo de teste",
+     "conjunto": null
+    }
+   }
+  },
+  {
+   "chave": "eta",
+   "item": 0,
+   "unidade": "pct",
+   "distribuicao": {
+    "tipo": "fixo",
+    "valor": 100.0
+   },
+   "procedencia": {
+    "tipo": "padrao"
+   }
+  },
+  {
+   "chave": "theta",
+   "item": 0,
+   "unidade": "rampa_pct",
+   "distribuicao": {
+    "tipo": "triangular",
+    "min": -3.0,
+    "moda": -2.0,
+    "max": -1.0
+   },
+   "procedencia": {
+    "tipo": "informado",
+    "fonte": "Nível digital no local, três leituras"
+   }
+  },
+  {
+   "chave": "v_f",
+   "item": 0,
+   "unidade": "m_s",
+   "distribuicao": {
+    "tipo": "encadeada"
+   },
+   "procedencia": {
+    "tipo": "calculo",
+    "calculo_id": "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02",
+    "titulo": "Arrasto depois do impacto",
+    "saida": "v",
+    "item": 0,
+    "revisao": 3,
+    "modelo_id": "frenagem_trecho_unico",
+    "modelo_versao": 1,
+    "semente": 1357913579135791,
+    "entradas": [
+     {
+      "chave": "d",
+      "item": 0,
+      "unidade": "m",
+      "distribuicao": {
+       "tipo": "normal",
+       "media": 25.0,
+       "desvio": 0.40817076553972353,
+       "min": null,
+       "max": null
+      },
+      "procedencia": {
+       "tipo": "video",
+       "medida": "distancia",
+       "id": "3e9d7d85-a031-4c94-bf4e-6d802b5c4f04",
+       "media_hash": "9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c",
+       "valor": 25.0,
+       "intervalo": {
+        "min": 24.2,
+        "max": 25.8,
+        "origem": "monte_carlo"
+       },
+       "criado_em": "2026-11-25T14:00:00Z",
+       "lido_em": "2026-11-25T14:30:00Z"
+      }
+     },
+     {
+      "chave": "mu",
+      "item": 0,
+      "unidade": "adim",
+      "distribuicao": {
+       "tipo": "uniforme",
+       "min": 0.45,
+       "max": 0.55
+      },
+      "procedencia": {
+       "tipo": "informado",
+       "fonte": "Ensaio de arrasto no local, três passagens"
+      }
+     },
+     {
+      "chave": "eta",
+      "item": 0,
+      "unidade": "pct",
+      "distribuicao": {
+       "tipo": "fixo",
+       "valor": 100.0
+      },
+      "procedencia": {
+       "tipo": "padrao"
+      }
+     },
+     {
+      "chave": "theta",
+      "item": 0,
+      "unidade": "rampa_pct",
+      "distribuicao": {
+       "tipo": "fixo",
+       "valor": 0.0
+      },
+      "procedencia": {
+       "tipo": "padrao"
+      }
+     },
+     {
+      "chave": "v_f",
+      "item": 0,
+      "unidade": "km_h",
+      "distribuicao": {
+       "tipo": "fixo",
+       "valor": 0.0
+      },
+      "procedencia": {
+       "tipo": "padrao"
+      }
+     },
+     {
+      "chave": "g",
+      "item": 0,
+      "unidade": "m_s2",
+      "distribuicao": {
+       "tipo": "fixo",
+       "valor": 9.81
+      },
+      "procedencia": {
+       "tipo": "padrao"
+      }
+     }
+    ],
+    "lido_em": "2026-11-25T14:30:00Z"
+   }
+  },
+  {
+   "chave": "g",
+   "item": 0,
+   "unidade": "m_s2",
+   "distribuicao": {
+    "tipo": "fixo",
+    "valor": 9.81
+   },
+   "procedencia": {
+    "tipo": "padrao"
+   }
+  }
+ ],
+ "cenarios": [],
+ "config": {
+  "n": 200000,
+  "semente": 4242424242424242,
+  "condicoes": [
+   {
+    "chave": "limite",
+    "saida": "v",
+    "item": 0,
+    "operador": "maior",
+    "valor": 90.0,
+    "unidade": "km_h"
+   }
+  ],
+  "correlacoes": []
+ },
+ "ciencias": [
+  {
+   "codigo": "nao_conferida",
+   "ciente_em": "2026-11-25T14:31:00Z"
+  }
+ ]
+}

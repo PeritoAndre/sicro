@@ -59,6 +59,9 @@ pub const REL_AUDIO_ORIGINAIS: &str = "Mídias/Áudios";
 pub const REL_AUDIO_WAV: &str = "Sistema/audio/wav";
 pub const REL_AUDIO_ESPECTROGRAMAS: &str = "Sistema/audio/espectrogramas";
 
+/// Relatórios de cálculo da Reconstrução (o documento do cálculo fica no banco).
+pub const REL_RECONSTRUCAO_SAIDA: &str = "Exportações/Reconstrução";
+
 pub const REL_RELATORIOS: &str = "Exportações/Relatórios";
 pub const REL_BACKUPS: &str = "Exportações/Backups";
 

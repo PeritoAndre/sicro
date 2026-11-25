@@ -36,12 +36,15 @@ const SUBSTITUTO: char = '\u{25A1}'; // □
 pub enum Modelo {
     /// Relatório do pacote do júri.
     Juri,
+    /// Relatório de cálculo da Reconstrução (`dados` no contrato `reconstrucao::relatorio::ESQUEMA_RELATORIO`).
+    Reconstrucao,
 }
 
 impl Modelo {
     fn fonte(self) -> &'static str {
         match self {
             Modelo::Juri => include_str!("juri.typ"),
+            Modelo::Reconstrucao => include_str!("reconstrucao.typ"),
         }
     }
 }

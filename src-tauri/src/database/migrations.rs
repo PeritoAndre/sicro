@@ -121,6 +121,10 @@ const MIGRATIONS: &[Migration] = &[
         version: "027_edicao",
         sql: include_str!("../../migrations/027_edicao.sql"),
     },
+    Migration {
+        version: "028_reconstrucao",
+        sql: include_str!("../../migrations/028_reconstrucao.sql"),
+    },
 ];
 
 pub fn run_migrations(conn: &mut Connection) -> Result<()> {
@@ -194,5 +198,45 @@ mod tests {
         assert_eq!((sha.as_str(), nativo, obs, desvio, gravador), ("h", None, None, None, None));
         // Rodar de novo não reaplica nada.
         run_migrations(&mut conn).unwrap();
+    }
+
+    /// Migração 028 (Reconstrução): aplica duas vezes sem erro (o SQL é idempotente), a linha some com a ocorrência
+    /// e o `estado` só aceita os três valores do contrato.
+    #[test]
+    fn migracao_028_reconstrucao() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys = ON;").unwrap();
+        run_migrations(&mut conn).unwrap();
+        let m028 = MIGRATIONS.iter().find(|m| m.version == "028_reconstrucao").expect("028 registrada");
+        assert_eq!(MIGRATIONS.last().unwrap().version, "028_reconstrucao");
+        // o mesmo SQL de novo, por cima do banco já migrado
+        conn.execute_batch(m028.sql).unwrap();
+        run_migrations(&mut conn).unwrap();
+
+        let occ = "00000000-0000-4000-8000-000000000001";
+        conn.execute("INSERT INTO occurrences (id, created_at, updated_at) VALUES (?1, 'x', 'x')", [occ]).unwrap();
+        let inserir = |id: &str, estado: &str| {
+            conn.execute(
+                "INSERT INTO reconstrucao_calculos
+                 (id, occurrence_id, esquema, titulo, modelo_id, modelo_versao, pergunta, estado, n, semente, config_json, criado_em, atualizado_em)
+                 VALUES (?1, ?2, 1, 't', 'frenagem_trecho_unico', 1, 'velocidade', ?3, 200000, 9007199254740991, '{}', 'x', 'x')",
+                [id, occ, estado],
+            )
+        };
+        inserir("c1", "incompleto").unwrap();
+        inserir("c2", "calculado").unwrap();
+        inserir("c3", "invalido").unwrap();
+        assert!(inserir("c4", "outro").is_err(), "estado fora do contrato");
+        // padrões das colunas e a semente de 53 bits inteira
+        let (revisao, pendentes, entradas, resultado, semente): (i64, i64, String, Option<String>, i64) = conn
+            .query_row("SELECT revisao, pendentes, entradas_json, resultado_json, semente FROM reconstrucao_calculos WHERE id = 'c1'", [], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })
+            .unwrap();
+        assert_eq!((revisao, pendentes, entradas.as_str(), resultado, semente), (1, 0, "[]", None, 9_007_199_254_740_991));
+        // cascata
+        conn.execute("DELETE FROM occurrences WHERE id = ?1", [occ]).unwrap();
+        let n: i64 = conn.query_row("SELECT COUNT(*) FROM reconstrucao_calculos", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 0);
     }
 }

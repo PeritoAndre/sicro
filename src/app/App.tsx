@@ -44,6 +44,11 @@ const AjudaModule = lazy(() =>
     default: m.AjudaModule,
   })),
 );
+const ReconstrucaoModule = lazy(() =>
+  import("@modules/reconstrucao/ReconstrucaoModule").then((m) => ({
+    default: m.ReconstrucaoModule,
+  })),
+);
 function ModuleLoading() {
   return (
     <div
@@ -102,6 +107,7 @@ export function App() {
                 element={<DegravacaoView />}
               />
               <Route path="/imagem" element={<ImagemModule />} />
+              <Route path="/reconstrucao" element={<ReconstrucaoModule />} />
               {/* Endereços antigos de módulos renomeados/removidos. */}
               <Route path="/imagens" element={<Navigate to="/imagem" replace />} />
               <Route path="/evidencias" element={<Navigate to="/integridade" replace />} />

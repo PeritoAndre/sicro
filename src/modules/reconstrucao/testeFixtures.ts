@@ -1,0 +1,46 @@
+/**
+ * Só para testes: lê as fixtures de forma que o Rust confere em `src-tauri/tests/fixtures/reconstrucao/`
+ * (`reconstrucao::contrato_testes`). Os números são ilustrativos. Dono: abertura.
+ */
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type {
+  Biblioteca,
+  CalculoAberto,
+  CalculoDoc,
+  Comparacao,
+  DescricaoModelo,
+  EntradaLida,
+  EstadoOrigem,
+  MedidasDisponiveis,
+  PedidoLeitura,
+  PedidoSalvar,
+  RelatorioGerado,
+  ResumoCalculo,
+} from "@domain/reconstrucao";
+
+/** A partir da raiz do repositório (onde o vitest roda): vale no ambiente node e no happy-dom. */
+export const PASTA_FIXTURES = join(process.cwd(), "src-tauri/tests/fixtures/reconstrucao");
+
+export function lerFixture<T>(nome: string): T {
+  return JSON.parse(readFileSync(join(PASTA_FIXTURES, nome), "utf8")) as T;
+}
+
+export const fixtures = {
+  /** Cálculo completo, com entrada de cada procedência e resultado. */
+  calculo: () => lerFixture<CalculoDoc>("calculo-forma.json"),
+  /** Cálculo recém-criado: só os padrões, sem resultado. */
+  incompleto: () => lerFixture<CalculoDoc>("calculo-incompleto.json"),
+  origens: () => lerFixture<EstadoOrigem[]>("origens-forma.json"),
+  aberto: (): CalculoAberto => ({ doc: fixtures.calculo(), origens: fixtures.origens() }),
+  resumos: () => lerFixture<ResumoCalculo[]>("resumos-forma.json"),
+  modelos: () => lerFixture<DescricaoModelo[]>("modelos.json"),
+  biblioteca: () => lerFixture<Biblioteca>("biblioteca-forma.json"),
+  medidas: () => lerFixture<MedidasDisponiveis>("medidas-forma.json"),
+  leituras: () => lerFixture<PedidoLeitura[]>("leituras-forma.json"),
+  lidas: () => lerFixture<EntradaLida[]>("lidas-forma.json"),
+  comparacoes: () => lerFixture<Comparacao[]>("comparacoes-forma.json"),
+  pedidoSalvar: () => lerFixture<PedidoSalvar>("pedido-salvar-forma.json"),
+  relatorio: () => lerFixture<RelatorioGerado>("relatorio-gerado-forma.json"),
+};

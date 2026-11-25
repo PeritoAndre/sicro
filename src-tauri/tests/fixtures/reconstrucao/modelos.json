@@ -1,0 +1,227 @@
+[
+  {
+    "conclusao": "valor_com_intervalo",
+    "entradas": [
+      {
+        "biblioteca": null,
+        "chave": "d",
+        "dominio": {
+          "max": 1000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "comprimento",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "procedencias": [
+          "croqui",
+          "video",
+          "informado"
+        ],
+        "rotulo": "Marca de frenagem",
+        "simbolo": "d",
+        "unidades": [
+          "m"
+        ]
+      },
+      {
+        "biblioteca": "atrito_pneu_pavimento",
+        "chave": "mu",
+        "dominio": {
+          "max": 2.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "coeficiente",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "procedencias": [
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Atrito pneu–pavimento",
+        "simbolo": "μ",
+        "unidades": [
+          "adim"
+        ]
+      },
+      {
+        "biblioteca": null,
+        "chave": "eta",
+        "dominio": {
+          "max": 1.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "fracao",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 100.0
+          },
+          "unidade": "pct"
+        },
+        "procedencias": [
+          "padrao",
+          "informado"
+        ],
+        "rotulo": "Eficiência de frenagem",
+        "simbolo": "η",
+        "unidades": [
+          "pct",
+          "adim"
+        ]
+      },
+      {
+        "biblioteca": null,
+        "chave": "theta",
+        "dominio": {
+          "max": 0.5235987755982989,
+          "max_aberto": false,
+          "min": -0.5235987755982989,
+          "min_aberto": false
+        },
+        "grandeza": "inclinacao",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 0.0
+          },
+          "unidade": "rampa_pct"
+        },
+        "procedencias": [
+          "padrao",
+          "informado"
+        ],
+        "rotulo": "Inclinação da via",
+        "simbolo": "θ",
+        "unidades": [
+          "rampa_pct",
+          "grau"
+        ]
+      },
+      {
+        "biblioteca": null,
+        "chave": "v_f",
+        "dominio": {
+          "max": 100.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": false
+        },
+        "grandeza": "velocidade",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 0.0
+          },
+          "unidade": "km_h"
+        },
+        "procedencias": [
+          "padrao",
+          "video",
+          "calculo",
+          "informado"
+        ],
+        "rotulo": "Velocidade no fim da marca",
+        "simbolo": "v_f",
+        "unidades": [
+          "km_h",
+          "m_s"
+        ]
+      },
+      {
+        "biblioteca": "gravidade",
+        "chave": "g",
+        "dominio": {
+          "max": 9.9,
+          "max_aberto": false,
+          "min": 9.7,
+          "min_aberto": false
+        },
+        "grandeza": "aceleracao",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 9.81
+          },
+          "unidade": "m_s2"
+        },
+        "procedencias": [
+          "padrao",
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Gravidade",
+        "simbolo": "g",
+        "unidades": [
+          "m_s2"
+        ]
+      }
+    ],
+    "formula": "v = √(v_f² + 2·g·d·(μ·η·cos θ + sen θ))",
+    "formula_typst": "v = sqrt(v_f^2 + 2 g d (mu eta cos theta + sin theta))",
+    "grupos": [],
+    "id": "frenagem_trecho_unico",
+    "pergunta": "velocidade",
+    "referencias": [
+      {
+        "acesso": "aberto",
+        "ano": 2015,
+        "autores": "Gurgel, W. P.; Gomes, L. M.; Ferreira, F. C. L.; Gester, R. M.",
+        "doi": "10.1590/S1806-11173741966",
+        "local": "Eqs. (4), (8), (11), (12) e (15)",
+        "titulo": "Cálculo de velocidades em acidentes de trânsito: um software para investigação em física forense",
+        "url": "https://repositorio.ufpa.br/bitstream/2011/7209/1/Artigo_CalculoVelocidadesAcidentes.pdf",
+        "veiculo": "Revista Brasileira de Ensino de Física, v. 37, n. 4, 4305"
+      },
+      {
+        "acesso": "aberto",
+        "ano": 2004,
+        "autores": "Hight, P. V.",
+        "doi": null,
+        "local": "C16",
+        "titulo": "Changes in Scientific Concepts in Accident Reconstruction Since the 1960s",
+        "url": "https://www.aafs.org/sites/default/files/media/documents/AAFS-2004-C16.pdf",
+        "veiculo": "Proceedings of the American Academy of Forensic Sciences, Engineering Sciences Section"
+      }
+    ],
+    "saidas": [
+      {
+        "chave": "v",
+        "frase": "a velocidade do veículo no início da marca de frenagem",
+        "grandeza": "velocidade",
+        "grupo": null,
+        "papel": "principal",
+        "rotulo": "Velocidade no início da marca",
+        "simbolo": "v",
+        "unidade": "km_h"
+      },
+      {
+        "chave": "f",
+        "frase": "o fator de arrasto efetivo",
+        "grandeza": "coeficiente",
+        "grupo": null,
+        "papel": "intermediaria",
+        "rotulo": "Fator de arrasto efetivo",
+        "simbolo": "f",
+        "unidade": "adim"
+      }
+    ],
+    "titulo": "Frenagem · trecho único",
+    "versao": 1
+  }
+]

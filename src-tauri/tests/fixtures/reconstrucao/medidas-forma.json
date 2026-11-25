@@ -1,0 +1,33 @@
+{
+ "video": [
+  {
+   "medida": "velocidade",
+   "id": "4fae8e96-b142-4da5-8a5f-7e913c6d5a05",
+   "media_hash": "9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c",
+   "rotulo": "Velocidade · 25/11/2026 11:00",
+   "resumo": "68,0 km/h · 64,0–72,0",
+   "tem_intervalo": true,
+   "criado_em": "2026-11-25T14:00:00Z"
+  },
+  {
+   "medida": "distancia",
+   "id": "3e9d7d85-a031-4c94-bf4e-6d802b5c4f04",
+   "media_hash": "9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c9f2c",
+   "rotulo": "Distância · 25/11/2026 11:00",
+   "resumo": "25,0 m · 24,2–25,8",
+   "tem_intervalo": true,
+   "criado_em": "2026-11-25T14:00:00Z"
+  }
+ ],
+ "calculos": [
+  {
+   "calculo_id": "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02",
+   "titulo": "Arrasto depois do impacto",
+   "saida": "v",
+   "item": 0,
+   "rotulo": "Velocidade no início da marca",
+   "grandeza": "velocidade",
+   "resumo": "56,4 km/h · 53,1–59,7"
+  }
+ ]
+}

@@ -1,0 +1,43 @@
+//! Registro estático dos modelos. Modelo publicado não muda: comportamento novo entra como versão nova, e o
+//! cálculo gravado com a v1 refaz com a v1 para sempre. Dono: N2 (a lista da F0 já está aqui).
+
+pub mod frenagem;
+
+use super::modelo::Modelo;
+
+static REGISTRO: &[&dyn Modelo] = &[&frenagem::FrenagemV1];
+
+/// Todos os modelos, em ordem fixa (a da tela "Novo cálculo").
+pub fn registro() -> &'static [&'static dyn Modelo] {
+    REGISTRO
+}
+
+/// O modelo `id` na versão `versao`.
+pub fn achar(id: &str, versao: u32) -> Option<&'static dyn Modelo> {
+    registro().iter().copied().find(|m| {
+        let d = m.descricao();
+        d.id == id && d.versao == versao
+    })
+}
+
+/// A versão mais nova do modelo `id` (a que um cálculo novo usa).
+pub fn atual(id: &str) -> Option<&'static dyn Modelo> {
+    registro().iter().copied().filter(|m| m.descricao().id == id).max_by_key(|m| m.descricao().versao)
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn registro_sem_repeticao() {
+        let ds: Vec<_> = registro().iter().map(|m| m.descricao()).collect();
+        for (i, d) in ds.iter().enumerate() {
+            assert!(ds[..i].iter().all(|x| (x.id.as_str(), x.versao) != (d.id.as_str(), d.versao)), "{} v{}", d.id, d.versao);
+        }
+        assert!(achar(frenagem::ID, 1).is_some());
+        assert!(achar(frenagem::ID, 99).is_none() && achar("nao_existe", 1).is_none());
+        assert_eq!(atual(frenagem::ID).unwrap().descricao().versao, 1);
+        assert!(atual("nao_existe").is_none());
+    }
+}
