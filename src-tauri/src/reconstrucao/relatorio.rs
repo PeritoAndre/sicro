@@ -1,7 +1,7 @@
 //! Relatório de cálculo em PDF: monta os dados do modelo Typst `relatorio_pdf/reconstrucao.typ` a partir do
 //! documento. Nenhum número é refeito aqui: os textos vêm do `ResultadoCalculo`, e os poucos que não estão nele
 //! (comprimentos do croqui, medida do vídeo) seguem as regras do contrato. O texto do perito entra como dado,
-//! nunca como código Typst. Contrato, (i). Dono: R1.
+//! nunca como código Typst. Contrato, (i); com trechos, contrato-f1 (j). Dono: R1 (F0), R2 (F1).
 
 use std::collections::VecDeque;
 
@@ -18,6 +18,7 @@ use crate::models::reconstrucao::{
 use crate::relatorio_pdf::{self, Entrada, Saida};
 
 use super::avisos::{self, codigo};
+use super::modelo::{self as m, Forma};
 use super::{calculo, formato, grandeza, medida, modelos};
 
 /// Contrato dos dados que o modelo Typst lê (`dados.json`).
@@ -44,8 +45,12 @@ pub struct Identificacao {
 /// Uma entrada no PDF (contrato, (i)): tudo texto pronto.
 #[derive(Debug, Serialize)]
 struct Linha {
+    /// "Trecho k · <tipo>" na primeira linha de cada item de grupo (contrato-f1 (j)); `None` no resto
+    cabecalho: Option<String>,
     rotulo: String,
+    /// matemática Typst (escrita pelo modelo); `simbolo_texto` é o texto alternativo
     simbolo: String,
+    simbolo_texto: String,
     valor: String,
     incerteza_padrao: String,
     /// `EntradaResumo.faixa` como veio (a encadeada: P2,5–P97,5 da origem); emenda do fecho.
@@ -96,6 +101,14 @@ struct SaidaPdf {
     p97_5: String,
 }
 
+/// Uma saída de grupo (`v_t`), uma linha por item, com o rótulo de `modelo::rotulo_da_saida`.
+#[derive(Debug, Serialize)]
+struct GrupoDeSaidasPdf {
+    rotulo: String,
+    unidade: &'static str,
+    linhas: Vec<SaidaPdf>,
+}
+
 /// Marca no histograma; `pos` = fração da largura (regra de três sobre `v`, a geometria que o Typst não faz).
 #[derive(Debug, Serialize)]
 struct MarcaPdf {
@@ -117,6 +130,7 @@ struct HistogramaPdf {
 struct BalancoPdf {
     rotulo: String,
     simbolo: String,
+    simbolo_texto: String,
     incerteza: String,
     sensibilidade: String,
     contribuicao: String,
@@ -134,6 +148,7 @@ struct GumPdf {
 struct LinhaVirada {
     rotulo: String,
     simbolo: String,
+    simbolo_texto: String,
     faixa: String,
     vira: String,
 }
@@ -181,8 +196,51 @@ fn descricao_da(desc: Option<&DescricaoModelo>, chave: &str) -> Option<Descricao
     desc.and_then(|m| m.entradas.iter().find(|d| d.chave == chave).cloned())
 }
 
-fn rotulo_da_saida(desc: Option<&DescricaoModelo>, chave: &str) -> String {
-    desc.and_then(|m| m.saidas.iter().find(|s| s.chave == chave)).map_or_else(|| chave.to_string(), |s| s.rotulo.clone())
+/// Rótulo da entrada no item: fora de grupo, o do modelo; no grupo, "Distância · Trecho 1"; sem modelo, a chave.
+fn rotulo_da_entrada(desc: Option<&DescricaoModelo>, chave: &str, item: u32) -> String {
+    desc.map_or_else(|| chave.to_string(), |d| m::rotulo_da_entrada(d, chave, item))
+}
+
+fn rotulo_da_saida(desc: Option<&DescricaoModelo>, chave: &str, item: u32) -> String {
+    desc.map_or_else(|| chave.to_string(), |d| m::rotulo_da_saida(d, chave, item))
+}
+
+/// (texto, Typst) do símbolo da entrada no item: no grupo, com o índice (`modelo::simbolo_no_item`); sem descrição,
+/// a chave como texto.
+fn simbolos(desc: Option<&DescricaoModelo>, chave: &str, item: u32) -> (String, String) {
+    match descricao_da(desc, chave) {
+        Some(d) => m::simbolo_no_item(&d.simbolo, d.grupo.as_ref().map(|_| item)),
+        None => (chave.to_string(), simbolo_cru(chave)),
+    }
+}
+
+/// Cabeçalho de cada item de grupo presente no documento: "<grupo> <k> · <tipo>" (tipo pelo `Forma::tipo`, com a
+/// regra de `modelo::tipo_do_item`); grupo sem tipos ou forma recusada, "<grupo> <k>".
+fn cabecalhos(desc: &DescricaoModelo, es: &[EntradaVinculada]) -> Vec<(String, u32, String)> {
+    let grupo_de = |chave: &str| desc.entradas.iter().find(|d| d.chave == chave).and_then(|d| d.grupo.clone());
+    let mut itens: Vec<(&str, Vec<usize>)> = Vec::new();
+    for g in &desc.grupos {
+        // contagem limitada ao teto do grupo: item acima dele não aloca (e a forma recusa)
+        let n = es.iter().filter(|e| grupo_de(&e.chave).as_deref() == Some(g.chave.as_str())).map(|e| e.item.saturating_add(1)).max().unwrap_or(0);
+        let tipos = (0..n.min(g.max.saturating_add(1)))
+            .map(|k| {
+                let presentes: Vec<&str> = es.iter().filter(|e| e.item == k && grupo_de(&e.chave).as_deref() == Some(g.chave.as_str())).map(|e| e.chave.as_str()).collect();
+                m::tipo_do_item(desc, g, &presentes)
+            })
+            .collect();
+        itens.push((g.chave.as_str(), tipos));
+    }
+    let forma = Forma::com_tipos(desc, &itens).ok();
+    let mut v = Vec::new();
+    for (g, tipos) in &itens {
+        let grupo = desc.grupos.iter().find(|x| x.chave == *g);
+        for k in 0..tipos.len() as u32 {
+            let tipo = forma.as_ref().and_then(|f| f.tipo(g, k)).and_then(|t| grupo.and_then(|x| x.tipos.iter().find(|y| y.chave == t)));
+            let rotulo = grupo.map_or(*g, |x| x.rotulo.as_str());
+            v.push((g.to_string(), k, tipo.map_or_else(|| format!("{rotulo} {}", k + 1), |t| format!("{rotulo} {} · {}", k + 1, t.rotulo))));
+        }
+    }
+    v
 }
 
 fn modelo_da_origem(p: &ProcCalculo) -> Option<DescricaoModelo> {
@@ -314,7 +372,7 @@ fn texto_da_procedencia(e: &EntradaVinculada, desc: Option<&DescricaoEntrada>) -
         Procedencia::Croqui(c) => texto_do_croqui(c),
         Procedencia::Video(v) => texto_do_video(v),
         Procedencia::Calculo(p) => {
-            format!("cálculo {} (revisão {}), saída {}", p.titulo, p.revisao, rotulo_da_saida(modelo_da_origem(p).as_ref(), &p.saida))
+            format!("cálculo {} (revisão {}), saída {}", p.titulo, p.revisao, rotulo_da_saida(modelo_da_origem(p).as_ref(), &p.saida, p.item))
         }
     }
 }
@@ -340,12 +398,17 @@ fn texto_do_estado(e: &EntradaVinculada, situacao: Option<SituacaoOrigem>) -> St
     }
 }
 
-fn linha(e: &EntradaVinculada, resumo: Option<&EntradaResumo>, desc: Option<&DescricaoEntrada>, situacao: Option<SituacaoOrigem>) -> Linha {
+fn linha(e: &EntradaVinculada, resumo: Option<&EntradaResumo>, modelo: Option<&DescricaoModelo>, situacao: Option<SituacaoOrigem>) -> Linha {
     let com = |n: &str, u: Unidade| formato::com_unidade(n, u);
     let fixa = matches!(e.distribuicao, Distribuicao::Fixo { .. });
+    let desc = descricao_da(modelo, &e.chave);
+    let desc = desc.as_ref();
+    let (simbolo_texto, simbolo) = simbolos(modelo, &e.chave, e.item);
     Linha {
-        rotulo: desc.map_or_else(|| e.chave.clone(), |d| d.rotulo.clone()),
-        simbolo: desc.map_or_else(|| simbolo_cru(&e.chave), |d| d.simbolo.clone()),
+        cabecalho: None,
+        rotulo: rotulo_da_entrada(modelo, &e.chave, e.item),
+        simbolo,
+        simbolo_texto,
         valor: resumo.map_or_else(|| "—".into(), |r| com(&r.central.t, r.unidade)),
         incerteza_padrao: match resumo {
             Some(r) if !fixa => com(&r.incerteza_padrao.t, r.unidade),
@@ -436,7 +499,7 @@ fn avisos_do_pdf(aberto: &CalculoAberto, modelo: &DescricaoModelo, avisos_do_res
             AvisoPdf {
                 nivel: avisos::nome_do_nivel(a.nivel),
                 texto: avisos::texto_pdf(&a.codigo).to_string(),
-                entrada: a.chave.as_deref().map(|k| descricao_da(desc, k).map_or_else(|| k.to_string(), |d| d.rotulo)),
+                entrada: a.chave.as_deref().map(|k| rotulo_da_entrada(desc, k, a.item.unwrap_or(0))),
                 origem: a.origem.clone(),
                 ciente_em: if a.nivel == Nivel::Pericial { ciencia.map(data_da_ciencia) } else { None },
             }
@@ -447,7 +510,7 @@ fn avisos_do_pdf(aberto: &CalculoAberto, modelo: &DescricaoModelo, avisos_do_res
 fn saida_pdf(s: &ResultadoSaida, modelo: &DescricaoModelo, principal: bool) -> SaidaPdf {
     let p = &s.percentis;
     SaidaPdf {
-        rotulo: rotulo_da_saida(Some(modelo), &s.chave),
+        rotulo: rotulo_da_saida(Some(modelo), &s.chave, s.item),
         unidade: grandeza::simbolo(s.unidade),
         principal,
         central: formato::com_unidade(&s.central.t, s.unidade),
@@ -498,21 +561,33 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
     let u = principal.unidade;
     let com = |t: &str, u: Unidade| formato::com_unidade(t, u);
     let resumo_de = |chave: &str, item: u32| base.entradas.iter().find(|x| x.chave == chave && x.item == item);
-    let simbolo_de = |chave: &str| descricao_da(Some(modelo), chave).map_or_else(|| simbolo_cru(chave), |d| d.simbolo);
-    let rotulo_de = |chave: &str| descricao_da(Some(modelo), chave).map_or_else(|| chave.to_string(), |d| d.rotulo);
+    let simbolos_de = |chave: &str, item: u32| simbolos(Some(modelo), chave, item);
+    let rotulo_de = |chave: &str, item: u32| rotulo_da_entrada(Some(modelo), chave, item);
 
     // Entradas, na ordem canônica do resultado
+    let cabecalhos_do_doc = cabecalhos(modelo, &doc.entradas);
     let situacao = |e: &EntradaVinculada| aberto.origens.iter().find(|o| o.chave == e.chave && o.item == e.item).map(|o| o.situacao);
-    let mut entradas: Vec<Linha> = base
+    let entradas: Vec<Linha> = base
         .entradas
         .iter()
         .filter_map(|r| doc.entradas.iter().find(|e| e.chave == r.chave && e.item == r.item).map(|e| (e, r)))
-        .map(|(e, r)| linha(e, Some(r), descricao_da(Some(modelo), &e.chave).as_ref(), situacao(e)))
+        .map(|(e, r)| (e, linha(e, Some(r), Some(modelo), situacao(e))))
+        .chain(
+            // entrada do documento que o resultado não resume (não deveria haver): sai sem números
+            doc.entradas.iter().filter(|e| resumo_de(&e.chave, e.item).is_none()).map(|e| (e, linha(e, None, Some(modelo), situacao(e)))),
+        )
+        .scan(None, |anterior: &mut Option<(String, u32)>, (e, mut l)| {
+            // a primeira linha de cada item de grupo leva o cabeçalho do item
+            let grupo = descricao_da(Some(modelo), &e.chave).and_then(|d| d.grupo);
+            let atual = grupo.map(|g| (g, e.item));
+            if atual.is_some() && atual != *anterior {
+                let (g, k) = atual.clone().unwrap_or_default();
+                l.cabecalho = cabecalhos_do_doc.iter().find(|(x, i, _)| *x == g && *i == k).map(|(_, _, t)| t.clone());
+            }
+            *anterior = atual;
+            Some(l)
+        })
         .collect();
-    // entrada do documento que o resultado não resume (não deveria haver): sai sem números
-    for e in doc.entradas.iter().filter(|e| resumo_de(&e.chave, e.item).is_none()) {
-        entradas.push(linha(e, None, descricao_da(Some(modelo), &e.chave).as_ref(), situacao(e)));
-    }
 
     let origens: Vec<OrigemPdf> = origens_da_arvore(&doc.entradas)
         .into_iter()
@@ -522,15 +597,28 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
                 .resumo
                 .iter()
                 .filter_map(|r| p.entradas.iter().find(|e| e.chave == r.chave && e.item == r.item).map(|e| (e, r)))
-                .map(|(e, r)| linha(e, Some(r), descricao_da(desc.as_ref(), &e.chave).as_ref(), None))
+                .map(|(e, r)| linha(e, Some(r), desc.as_ref(), None))
                 .collect();
-            OrigemPdf { nivel, titulo: p.titulo.clone(), revisao: p.revisao.to_string(), saida: rotulo_da_saida(desc.as_ref(), &p.saida), entradas: linhas }
+            OrigemPdf { nivel, titulo: p.titulo.clone(), revisao: p.revisao.to_string(), saida: rotulo_da_saida(desc.as_ref(), &p.saida, p.item), entradas: linhas }
         })
         .collect();
 
     // Incerteza
+    // saídas fora de grupo, cada uma com a sua tabela (como na F0); as de grupo, uma tabela por saída do modelo com
+    // uma linha por item
+    let em_grupo = |chave: &str| modelo.saidas.iter().any(|d| d.chave == chave && d.grupo.is_some());
     let mut saidas = vec![saida_pdf(principal, modelo, true)];
-    saidas.extend(base.saidas.iter().filter(|s| !std::ptr::eq(*s, principal)).map(|s| saida_pdf(s, modelo, false)));
+    saidas.extend(base.saidas.iter().filter(|s| !std::ptr::eq(*s, principal) && !em_grupo(&s.chave)).map(|s| saida_pdf(s, modelo, false)));
+    let grupos_de_saidas: Vec<GrupoDeSaidasPdf> = modelo
+        .saidas
+        .iter()
+        .filter(|d| d.grupo.is_some())
+        .filter_map(|d| {
+            let linhas: Vec<SaidaPdf> = base.saidas.iter().filter(|s| s.chave == d.chave && !std::ptr::eq(*s, principal)).map(|s| saida_pdf(s, modelo, false)).collect();
+            let unidade = base.saidas.iter().find(|s| s.chave == d.chave).map_or("", |s| grandeza::simbolo(s.unidade));
+            (!linhas.is_empty()).then(|| GrupoDeSaidasPdf { rotulo: d.rotulo.clone(), unidade, linhas })
+        })
+        .collect();
     let desc_principal = modelo.saidas.iter().find(|s| s.chave == principal.chave);
     let condicoes_da_principal: Vec<_> = doc.config.condicoes.iter().filter(|c| c.saida == principal.chave && c.item == principal.item).collect();
     let histograma = principal.histograma.as_ref().map(|h| {
@@ -551,8 +639,9 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         .balanco
         .iter()
         .map(|b| BalancoPdf {
-            rotulo: rotulo_de(&b.chave),
-            simbolo: simbolo_de(&b.chave),
+            rotulo: rotulo_de(&b.chave, b.item),
+            simbolo: simbolos_de(&b.chave, b.item).1,
+            simbolo_texto: simbolos_de(&b.chave, b.item).0,
             incerteza: resumo_de(&b.chave, b.item).map_or_else(|| b.incerteza_padrao.t.clone(), |r| com(&b.incerteza_padrao.t, r.unidade)),
             sensibilidade: b.sensibilidade_texto.clone().unwrap_or_else(|| "—".into()),
             contribuicao: com(&b.contribuicao.t, u),
@@ -593,8 +682,9 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
                 let faixa = resumo_de(&v.chave, v.item).map_or_else(String::new, |r| if r.faixa == "fixo" { r.faixa.clone() } else { com(&r.faixa, r.unidade) });
                 let valor = v.valor.as_ref().map_or_else(|| "—".to_string(), |n| com(&n.t, v.unidade));
                 LinhaVirada {
-                    rotulo: rotulo_de(&v.chave),
-                    simbolo: simbolo_de(&v.chave),
+                    rotulo: rotulo_de(&v.chave, v.item),
+                    simbolo: simbolos_de(&v.chave, v.item).1,
+                    simbolo_texto: simbolos_de(&v.chave, v.item).0,
                     faixa,
                     vira: match v.estado {
                         EstadoVirada::NaFaixa => format!("{valor} (dentro da faixa)"),
@@ -605,7 +695,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
             })
             .collect();
         if !linhas.is_empty() {
-            let saida = rotulo_da_saida(Some(modelo), &c.saida);
+            let saida = rotulo_da_saida(Some(modelo), &c.saida, c.item);
             viradas.push(ViradaPdf { condicao: format!("{saida} {} {}", operador(c.operador), com(&formato::curto(c.valor), c.unidade)), linhas });
         }
     }
@@ -671,6 +761,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
             "semente": doc.config.semente.to_string(),
             "motor": doc.versoes.motor.to_string(),
             "saidas": saidas,
+            "grupos_de_saidas": grupos_de_saidas,
             "intervalo": format!("de {} a {}", com(&principal.percentis.p2_5.t, u), com(&principal.percentis.p97_5.t, u)),
             "histograma": histograma,
             "balanco": balanco,

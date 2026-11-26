@@ -1,7 +1,8 @@
 // Relatório de cálculo da Reconstrução (contrato sicro.relatorio_reconstrucao/1; contrato-f0.md, (i)). Dados em
 // dados.json, já em texto: todo número veio do Rust e nada aqui arredonda. A única conta é a geometria do
 // histograma. Texto do perito é dado, nunca código: só as fórmulas do modelo e da memória (escritas pelo Rust)
-// passam por eval, e toda equação leva `alt` (sem ele o PDF/UA-1 recusa o documento). Dono: R1.
+// passam por eval, e toda equação leva `alt` (sem ele o PDF/UA-1 recusa o documento). Com trechos (contrato-f1 (j)):
+// cabeçalho por item nas entradas e uma tabela por saída de grupo, uma linha por item. Dono: R1 (F0), R2 (F1).
 #let d = json("dados.json")
 #assert(d.esquema == "sicro.relatorio_reconstrucao/1", message: "dados de outro contrato: " + str(d.esquema))
 // Sem "pergunta": só equações e barras soltas (a prova do gerador da abertura, teste casca_do_relatorio_compila).
@@ -67,7 +68,7 @@
 #let juntar(partes) = { let p = partes.filter(x => x != none and x != ""); if p.len() == 0 { "" } else { p.join(" · ") } }
 
 // Símbolo e fórmula do modelo: matemática Typst escrita pelo Rust, com o texto alternativo.
-#let simb(s) = math.equation(block: false, alt: s, eval(s, mode: "math"))
+#let simb(s, alt) = math.equation(block: false, alt: alt, eval(s, mode: "math"))
 #let formula(e) = math.equation(block: true, alt: e.alt, eval(e.typst, mode: "math"))
 
 #let caso = if completo { juntar((d.caso.numero, d.caso.referencia)) } else { "" }
@@ -160,7 +161,7 @@
 // Inteira numa página; maior que meia página (texto do perito longo), parte-se em vez de sair da folha.
 #let entrada(l) = context {
   let corpo = ficha(coluna: 4.2cm, (
-    ("Entrada", [#l.rotulo (#simb(l.simbolo))]),
+    ("Entrada", [#l.rotulo (#simb(l.simbolo, l.simbolo_texto))]),
     ("Valor central (esperança)", l.valor),
     ("Incerteza-padrão", l.incerteza_padrao),
     ("Faixa", l.faixa),
@@ -228,6 +229,28 @@
   })
 }
 
+// Saída de grupo (velocidade no início de cada trecho): uma linha por item, em duas tabelas inteiras numa página.
+#let tabela-grupo(g) = {
+  let rotulo-u = if g.unidade != "" { " (" + g.unidade + ")" } else { "" }
+  let parte(cabecalho, campos) = table(
+    columns: (1fr,) + (auto,) * campos.len(),
+    align: (x, _) => if x == 0 { left + top } else { right + top },
+    inset: (x: 6pt, y: 3.5pt),
+    stroke: (_, y) => if y > 1 { (top: 0.3pt + fina) },
+    table.hline(stroke: 0.8pt + marinho),
+    table.header([], ..cabecalho.map(rotulo)),
+    table.hline(stroke: 0.4pt + marinho),
+    ..g.linhas.map(s => (cabe(s.rotulo), ..campos.map(c => s.at(c)))).flatten(),
+    table.hline(stroke: 0.8pt + marinho),
+  )
+  block(breakable: false, width: 100%, {
+    heading(level: 2, "Monte Carlo · " + g.rotulo + rotulo-u)
+    parte(([Caso central], [Média], [Incerteza-padrão], [Mediana], [Mínimo], [Máximo]), ("central", "media", "desvio", "mediana", "minimo", "maximo"))
+    v(0.6em)
+    parte(([P2,5], [P5], [P25], [P75], [P95], [P97,5]), ("p2_5", "p5", "p25", "p75", "p95", "p97_5"))
+  })
+}
+
 #if not completo {
   // a prova do gerador: equações com o texto alternativo e as barras
   for e in d.at("equacoes", default: ()) { formula(e) }
@@ -275,13 +298,17 @@
   #caixa(cabe(d.conclusao))
 
   = Entradas
-  #for l in d.entradas { entrada(l) }
+  #for l in d.entradas {
+    // "Trecho k · <tipo>": título sem número, preso à primeira entrada do item
+    if l.cabecalho != none { heading(level: 2, numbering: none, l.cabecalho) }
+    entrada(l)
+  }
   #for o in d.origens {
     block(width: 100%, above: 1.2em, inset: (left: 8pt), stroke: (left: 1.2pt + ouro), {
       par(justify: false)[#rotulo[Cálculo de origem · nível #o.nivel] \ #cabe-linha(o.titulo) (revisão #o.revisao), saída #o.saida]
       tabela((24%, 13%, 13%, 1fr), ([Entrada], [Valor central (esperança)], [Incerteza-padrão], [Faixa · distribuição · procedência · fonte]),
         ..o.entradas.map(l => inteira((
-          [#l.rotulo (#simb(l.simbolo))],
+          [#l.rotulo (#simb(l.simbolo, l.simbolo_texto))],
           l.valor,
           l.incerteza_padrao,
           pilha(l.faixa, l.distribuicao, l.procedencia, l.fonte, if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
@@ -325,7 +352,7 @@
   #if inc.balanco.len() > 0 [
     == Balanço de incerteza
     #tabela((1fr, auto, auto, auto, auto), ([Entrada], [Incerteza-padrão], [Coeficiente de sensibilidade], [Contribuição], [Fração]),
-      ..inc.balanco.map(b => ([#b.rotulo (#simb(b.simbolo))], b.incerteza, b.sensibilidade, b.contribuicao, b.fracao)).flatten(),
+      ..inc.balanco.map(b => ([#b.rotulo (#simb(b.simbolo, b.simbolo_texto))], b.incerteza, b.sensibilidade, b.contribuicao, b.fracao)).flatten(),
     )
   ]
   #if inc.gum != none [
@@ -341,7 +368,7 @@
     #for v in inc.viradas {
       par(justify: false, text(fill: cinza, v.condicao))
       tabela((1fr, auto, auto), ([Entrada], [Faixa], [Vira em]),
-        ..v.linhas.map(l => ([#l.rotulo (#simb(l.simbolo))], l.faixa, l.vira)).flatten(),
+        ..v.linhas.map(l => ([#l.rotulo (#simb(l.simbolo, l.simbolo_texto))], l.faixa, l.vira)).flatten(),
       )
     }
   ]
@@ -350,6 +377,7 @@
     #tabela((1fr, auto), ([Motivo], [Iterações]), ..inc.falhas.map(f => (f.texto, f.n)).flatten())
   ]
   #for s in inc.saidas.filter(s => not s.principal) { tabela-mc(s) }
+  #for g in inc.grupos_de_saidas { tabela-grupo(g) }
 
   = Avisos e ressalvas
   #tabela-ou([Nenhum aviso.], d.avisos.map(a => inteira((

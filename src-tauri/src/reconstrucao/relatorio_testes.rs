@@ -684,3 +684,458 @@ fn fecho_numeros_de_um_resultado_de_verdade() {
     }
     assert!(texto.contains("109,6 km/h"));
 }
+
+/// SHA-256 do PDF (PDF/A) gerado por `relatorio.rs` e `reconstrucao.typ` da F0 (`de5dd72`), com o mesmo documento,
+/// identificação e momento.
+const PDF_F0_FORMA: &str = "aae1d4fd8c8bedc7c3ac11a07d469de22a0e6ac5a07ff1d6a51fda5be1f17acf";
+const PDF_F0_GRAVADO: &str = "48a8f45f570f722607368031b53a533829110e8d353d1755fa67a3159fdfd60d";
+
+fn sha256(b: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
+}
+
+/// F1 (j): nada muda no PDF de um cálculo sem grupo: o da fixture da F0 e o de `f0-gravado-frenagem.json` saem com os
+/// mesmos bytes de antes.
+#[test]
+fn pdf_sem_grupo_igual_ao_da_f0() {
+    let forma = gerar(&aberto(), &modelo(), &ident(), momento()).unwrap();
+    let doc: CalculoDoc = fixture("f0-gravado-frenagem.json");
+    let gravado = gerar(&CalculoAberto { doc, origens: vec![], avisos: vec![] }, &modelo(), &ident(), momento()).unwrap();
+    assert!(forma.avisos.is_empty() && gravado.avisos.is_empty());
+    assert_eq!((sha256(&forma.pdf), sha256(&gravado.pdf)), (PDF_F0_FORMA.to_string(), PDF_F0_GRAVADO.to_string()));
+}
+
+// ---------- F1: trechos (contrato-f1 (j)); fixture `f1-trechos-forma.json` (forma: os números não são de conta) ----------
+
+fn modelo_trechos() -> DescricaoModelo {
+    fixture::<Vec<DescricaoModelo>>("modelos.json").into_iter().find(|d| d.id == "velocidade_trechos").unwrap()
+}
+
+fn aberto_trechos() -> CalculoAberto {
+    CalculoAberto { doc: fixture("f1-trechos-forma.json"), origens: vec![], avisos: vec![] }
+}
+
+fn entrada_t(a: &CalculoAberto, pdf_a: bool) -> Entrada {
+    entrada(a, &modelo_trechos(), &ident(), momento(), pdf_a).unwrap()
+}
+
+fn texto_t(a: &CalculoAberto) -> String {
+    relatorio_pdf::texto(&entrada_t(a, false)).unwrap()
+}
+
+/// O texto de cada página: o rodapé ("Página k de n") fecha a página no texto corrido; o resto depois do último
+/// rodapé é vazio.
+fn paginas(texto: &str) -> Vec<String> {
+    let mut v: Vec<String> = Vec::new();
+    let mut resto = texto;
+    while let Some(i) = resto.find("Página ") {
+        let depois = &resto[i + "Página ".len()..];
+        let n: String = depois.chars().take_while(|c| c.is_ascii_digit() || *c == ' ' || "de".contains(*c)).collect();
+        v.push(resto[..i].to_string());
+        resto = &depois[n.len()..];
+    }
+    assert!(resto.trim().is_empty(), "{resto}");
+    v
+}
+
+/// Entrada fixa (com o item): a incerteza-padrão dela sai "—".
+fn nao_sai_t(caminho: &str, doc: &CalculoDoc) -> bool {
+    let base = &doc.resultado.as_ref().unwrap().cenarios[0];
+    base.entradas.iter().enumerate().any(|(i, r)| {
+        doc.entradas.iter().any(|e| e.chave == r.chave && e.item == r.item && matches!(e.distribuicao, Distribuicao::Fixo { .. }))
+            && caminho == format!(".cenarios[0].entradas[{i}].incerteza_padrao.t")
+    })
+}
+
+#[test]
+fn trechos_cabecalho_por_item() {
+    let a = aberto_trechos();
+    let d = dados(&a, &modelo_trechos(), &ident(), momento()).unwrap();
+    let cab: Vec<(String, Option<String>)> =
+        d["entradas"].as_array().unwrap().iter().map(|l| (l["rotulo"].as_str().unwrap().to_string(), l["cabecalho"].as_str().map(String::from))).collect();
+    let com: Vec<_> = cab.iter().filter(|(_, c)| c.is_some()).map(|(r, c)| (r.as_str(), c.as_deref().unwrap())).collect();
+    assert_eq!(com, [("Distância · Trecho 1", "Trecho 1 · Frenagem"), ("Distância · Trecho 2", "Trecho 2 · Arrasto")], "{cab:?}");
+    // no PDF: cada cabeçalho uma vez, antes das linhas do item dele e depois das do item anterior
+    let texto = texto_t(&a);
+    secoes_em_ordem(&texto);
+    let pos = |t: &str| {
+        assert_eq!(texto.matches(t).count(), 1, "{t}");
+        texto.find(t).unwrap()
+    };
+    let (t1, t2) = (pos("Trecho 1 · Frenagem"), pos("Trecho 2 · Arrasto"));
+    let entrada = |r: &str| texto.find(&format!("Entrada {r} (")).unwrap_or_else(|| panic!("{r}"));
+    assert!(entrada("Velocidade no fim do último trecho") < t1 && entrada("Gravidade") < t1);
+    assert!(t1 < entrada("Distância · Trecho 1") && entrada("Inclinação da via · Trecho 1") < t2);
+    assert!(t2 < entrada("Distância · Trecho 2") && entrada("Inclinação da via · Trecho 2") < texto.find(" 3 Método ").unwrap());
+    // o cabeçalho é título sem número (os das seções seguem 1 a 7)
+    assert!(!texto.contains("2.1 Trecho"));
+}
+
+/// Tipo do item pelo `Forma::tipo` (regra de `tipo_do_item`), inclusive no documento malformado (contrato-f1 (e)).
+#[test]
+fn trechos_tipo_do_cabecalho() {
+    let m = modelo_trechos();
+    let e = |chave: &str, item: u32| EntradaVinculada { chave: chave.into(), item, unidade: Unidade::Adim, distribuicao: Distribuicao::Fixo { valor: 1.0 }, procedencia: Procedencia::Padrao };
+    let rot = |es: &[EntradaVinculada]| cabecalhos(&m, es).into_iter().map(|(_, _, t)| t).collect::<Vec<_>>();
+    assert_eq!(rot(&[e("v_f", 0), e("d", 0), e("fa", 0), e("theta", 0), e("d", 1), e("mu", 1), e("eta", 1), e("theta", 1)]), ["Trecho 1 · Arrasto", "Trecho 2 · Frenagem"]);
+    // η presente e fa: frenagem; sem θ e sem η: frenagem
+    assert_eq!(rot(&[e("eta", 0), e("fa", 0), e("theta", 0), e("d", 1)]), ["Trecho 1 · Frenagem", "Trecho 2 · Frenagem"]);
+    // fora de grupo só: nenhum cabeçalho; acima do teto: sem tipo e sem alocar pelo item pedido
+    assert!(rot(&[e("v_f", 0), e("g", 0)]).is_empty());
+    let alem = rot(&[e("d", u32::MAX), e("theta", 0)]);
+    assert_eq!(alem.len(), 7);
+    assert!(alem.iter().all(|t| !t.contains('·')), "{alem:?}");
+}
+
+#[test]
+fn trechos_rotulos_e_simbolos_com_item() {
+    let a = aberto_trechos();
+    let d = dados(&a, &modelo_trechos(), &ident(), momento()).unwrap();
+    let linhas: Vec<(&str, &str, &str)> =
+        d["entradas"].as_array().unwrap().iter().map(|l| (l["rotulo"].as_str().unwrap(), l["simbolo"].as_str().unwrap(), l["simbolo_texto"].as_str().unwrap())).collect();
+    assert_eq!(
+        linhas,
+        [
+            ("Velocidade no fim do último trecho", "v_f", "v_f"),
+            ("Gravidade", "g", "g"),
+            ("Distância · Trecho 1", "d_1", "d₁"),
+            ("Atrito pneu–pavimento · Trecho 1", "μ_1", "μ₁"),
+            ("Eficiência de frenagem · Trecho 1", "η_1", "η₁"),
+            ("Inclinação da via · Trecho 1", "θ_1", "θ₁"),
+            ("Distância · Trecho 2", "d_2", "d₂"),
+            ("Fator de arrasto · Trecho 2", "f_(a,2)", "f_a₂"),
+            ("Inclinação da via · Trecho 2", "θ_2", "θ₂"),
+        ]
+    );
+    let inc = &d["incerteza"];
+    let bal: Vec<(&str, &str)> = inc["balanco"].as_array().unwrap().iter().map(|b| (b["rotulo"].as_str().unwrap(), b["simbolo_texto"].as_str().unwrap())).collect();
+    assert_eq!(bal[3], ("Atrito pneu–pavimento · Trecho 1", "μ₁"));
+    assert_eq!(bal[7], ("Fator de arrasto · Trecho 2", "f_a₂"));
+    let vir: Vec<(&str, &str)> = inc["viradas"][0]["linhas"].as_array().unwrap().iter().map(|l| (l["rotulo"].as_str().unwrap(), l["simbolo"].as_str().unwrap())).collect();
+    assert_eq!(vir, [("Atrito pneu–pavimento · Trecho 1", "μ_1"), ("Fator de arrasto · Trecho 2", "f_(a,2)")]);
+    assert_eq!(inc["viradas"][0]["condicao"], "Velocidade no início do primeiro trecho superior a 60 km/h");
+    // aviso que cita entrada em grupo: com o item
+    let av = d["avisos"].as_array().unwrap();
+    let curto = av.iter().find(|x| x["texto"] == avisos::texto_pdf(codigo::ARRASTO_CURTO)).unwrap();
+    assert_eq!(curto["entrada"], "Distância · Trecho 2");
+
+    let texto = texto_t(&a);
+    for t in ["Entrada Fator de arrasto · Trecho 2", "Fator de arrasto · Trecho 2", "Entrada: Distância · Trecho 2", "Atrito pneu–pavimento · Trecho 1"] {
+        assert!(texto.contains(t), "{t:?} não está em: {texto}");
+    }
+    // PDF/A-2b + PDF/UA-1 sem aviso: todo símbolo com o texto alternativo
+    let s = gerar(&a, &modelo_trechos(), &ident(), momento()).unwrap();
+    assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+    assert!(contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>") && contem(&s.pdf, b"<pdfaid:conformance>B</pdfaid:conformance>") && contem(&s.pdf, b"<pdfuaid:part>1</pdfuaid:part>"));
+}
+
+#[test]
+fn trechos_uma_linha_por_v_t() {
+    let a = aberto_trechos();
+    let d = dados(&a, &modelo_trechos(), &ident(), momento()).unwrap();
+    let inc = &d["incerteza"];
+    // a principal tem a tabela dela; as v_t vão juntas, uma linha por item
+    let saidas: Vec<&str> = inc["saidas"].as_array().unwrap().iter().map(|s| s["rotulo"].as_str().unwrap()).collect();
+    assert_eq!(saidas, ["Velocidade no início do primeiro trecho"]);
+    let g = inc["grupos_de_saidas"].as_array().unwrap();
+    assert_eq!(g.len(), 1);
+    assert_eq!((g[0]["rotulo"].as_str(), g[0]["unidade"].as_str()), (Some("Velocidade no início do trecho"), Some("km/h")));
+    let linhas: Vec<&str> = g[0]["linhas"].as_array().unwrap().iter().map(|s| s["rotulo"].as_str().unwrap()).collect();
+    assert_eq!(linhas, ["Velocidade no início do trecho · Trecho 1", "Velocidade no início do trecho · Trecho 2"]);
+
+    let texto = texto_t(&a);
+    assert_eq!(texto.matches("Monte Carlo · Velocidade no início do trecho (km/h)").count(), 1);
+    assert_eq!(texto.matches("Caso central Média Incerteza-padrão Mediana Mínimo Máximo").count(), 1);
+    assert_eq!(texto.matches("P2,5 P5 P25 P75 P95 P97,5").count(), 1);
+    // cada linha: o rótulo e os números da saída, na ordem das colunas
+    let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+    for s in base.saidas.iter().filter(|s| s.chave == "v_t") {
+        let r = format!("Velocidade no início do trecho · Trecho {}", s.item + 1);
+        let p = &s.percentis;
+        let a1 = format!("{r} {} {} {} {} {} {}", formato::com_unidade(&s.central.t, s.unidade), s.media.t, s.desvio.t, p.p50.t, s.minimo.t, s.maximo.t);
+        let a2 = format!("{r} {} {} {} {} {} {}", p.p2_5.t, p.p5.t, p.p25.t, p.p75.t, p.p95.t, p.p97_5.t);
+        assert!(texto.contains(&a1) && texto.contains(&a2), "{a1:?} / {a2:?}: {texto}");
+    }
+}
+
+#[test]
+fn trechos_formula_em_tres_linhas() {
+    let a = aberto_trechos();
+    let m = modelo_trechos();
+    let d = dados(&a, &m, &ident(), momento()).unwrap();
+    assert_eq!(d["metodo"]["formula"]["typst"], m.formula_typst);
+    assert_eq!(d["metodo"]["formula"]["alt"], m.formula);
+    assert_eq!(m.formula_typst.matches(" \\ ").count(), 2, "três linhas");
+    let texto = texto_t(&a);
+    let metodo = &texto[texto.find(" 3 Método ").unwrap()..texto.find(" 4 Memória de cálculo ").unwrap()];
+    // a soma, a definição de f na frenagem e a do arrasto, nessa ordem
+    let (soma, fren, arr) = (metodo.find('∑').expect("soma"), metodo.find("(frenagem)").expect("frenagem"), metodo.find("(arrasto)").expect("arrasto"));
+    assert!(soma < fren && fren < arr, "{metodo}");
+    assert!(metodo.contains("Frenagem e arrasto · trechos, versão 1"));
+    // as referências (o endereço longo se parte na margem: compara sem os espaços)
+    for r in m.referencias.iter().map(referencia) {
+        assert!(r.contains("Acesso em") && sem_espacos(metodo).contains(&sem_espacos(&r)), "{r}");
+    }
+}
+
+#[test]
+fn trechos_memoria_uma_linha_por_trecho() {
+    let a = aberto_trechos();
+    let texto = texto_t(&a);
+    let corrido = sem_espacos(&texto);
+    let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+    let mut antes = 0;
+    for p in &base.memoria {
+        let alvo = sem_espacos(&format!("{} {}", p.descricao, p.expressao));
+        let i = corrido[antes..].find(&alvo).unwrap_or_else(|| panic!("{alvo}")) + antes;
+        antes = i;
+    }
+    for t in ["Fator de arrasto efetivo · Trecho 1", "Fator de arrasto efetivo · Trecho 2", "Velocidade no início do trecho · Trecho 2", "Velocidade no início do trecho · Trecho 1"] {
+        assert_eq!(base.memoria.iter().filter(|p| p.descricao == t).count(), 1, "{t}");
+    }
+}
+
+#[test]
+fn trechos_cada_texto_de_numero_aparece() {
+    let a = aberto_trechos();
+    let texto = texto_t(&a);
+    let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+    assert!(todos.len() > 80, "{}", todos.len());
+    for (c, t) in &todos {
+        assert!(aparece(&texto, t), "{c} = {t:?} não aparece");
+    }
+    // trocado o texto, o PDF mostra o trocado (menos a incerteza das entradas fixas, que sai "—")
+    let mut b = aberto_trechos();
+    let mut r = serde_json::to_value(b.doc.resultado.as_ref().unwrap()).unwrap();
+    let doc = b.doc.clone();
+    let mut n = 0;
+    let mut trocados = Vec::new();
+    textos_de_numero(&mut r, "", &mut trocados, &mut |c: &str, _: &str| {
+        n += 1;
+        (!nao_sai_t(c, &doc)).then(|| format!("Q{n}Z"))
+    });
+    b.doc.resultado = Some(serde_json::from_value(r).unwrap());
+    let texto = texto_t(&b);
+    let marcados: Vec<_> = trocados.iter().filter(|(_, t)| t.starts_with('Q')).collect();
+    assert_eq!(marcados.len() + 4, trocados.len(), "v_f, g, η·0 e θ·0: as entradas fixas da fixture");
+    for (c, t) in marcados {
+        assert!(aparece(&texto, t), "{c} = {t:?} não aparece");
+    }
+}
+
+#[test]
+fn trechos_texto_hostil_sai_como_texto() {
+    let hostil = "#import \"x.typ\": * #eval(\"1+1\") \" \\ $x^2$ *negrito* _ital_ <rotulo> @ref 😀 \u{5e9}\u{5dc}\u{5d5}\u{5dd} \u{645}\u{631}\u{62d}\u{628}\u{627} \u{202E}fim\n\n= Trecho 9 · Falso\n";
+    let mut a = aberto_trechos();
+    a.doc.titulo = hostil.into();
+    for e in a.doc.entradas.iter_mut() {
+        if let Procedencia::Informado(p) = &mut e.procedencia {
+            p.fonte = hostil.into();
+        }
+    }
+    let s = gerar(&a, &modelo_trechos(), &ident(), momento()).unwrap();
+    assert!(s.avisos.len() == 1 && s.avisos[0].contains('😀'), "{:?}", s.avisos);
+    assert!(contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>"));
+    let texto = texto_t(&a);
+    secoes_em_ordem(&texto);
+    let visivel = "#import \"x.typ\": * #eval(\"1+1\") \" \\ $x^2$ *negrito* _ital_ <rotulo> @ref □";
+    // título (na abertura; o rodapé corta em 60 caracteres) e a fonte de d·0, μ·0, d·1 e θ·1
+    assert_eq!(texto.matches(visivel).count(), 5, "{texto}");
+    assert_eq!(texto.matches("= Trecho 9 · Falso").count(), 5);
+    assert_eq!((texto.matches("Trecho 1 · Frenagem").count(), texto.matches("Trecho 2 · Arrasto").count()), (1, 1));
+}
+
+/// O máximo de trechos (6, frenagem e arrasto alternados), montado a partir da fixture: textos de número distintos
+/// por item, memória com os passos de cada trecho, balanço e viradas por item.
+fn seis_trechos() -> CalculoAberto {
+    let a = aberto_trechos();
+    let mut doc = a.doc.clone();
+    let r = doc.resultado.as_mut().unwrap();
+    let base = &mut r.cenarios[0];
+    let sub = |k: u32| char::from_u32(0x2080 + k).unwrap();
+    let modelo_e: Vec<EntradaVinculada> = a.doc.entradas.clone();
+    let modelo_r = base.entradas.clone();
+    let tipo = |k: u32| if k % 2 == 0 { 0 } else { 1 };
+    let (mut es, mut rs) = (modelo_e[..2].to_vec(), modelo_r[..2].to_vec());
+    for k in 0..6u32 {
+        for (e, x) in modelo_e.iter().zip(&modelo_r).filter(|(e, _)| e.item == tipo(k) && e.chave != "v_f" && e.chave != "g") {
+            let (mut e, mut x) = (e.clone(), x.clone());
+            (e.item, x.item) = (k, k);
+            if e.chave == "d" {
+                e.distribuicao = Distribuicao::Normal { media: 10.0 + f64::from(k), desvio: 0.3, min: None, max: None };
+                x.central.t = format!("{},00", 10 + k);
+            }
+            es.push(e);
+            rs.push(x);
+        }
+    }
+    let saidas = base.saidas.clone();
+    let mut novas = vec![saidas[0].clone()];
+    for k in 0..6u32 {
+        let mut s = saidas[1 + tipo(k) as usize].clone();
+        s.item = k;
+        s.media.t = format!("{},{}", 70 - 5 * k, k);
+        s.maximo.t = format!("{},{}", 90 - 5 * k, k);
+        novas.push(s);
+    }
+    let bal0 = novas[0].balanco.clone();
+    novas[0].balanco = rs
+        .iter()
+        .enumerate()
+        .map(|(i, x)| {
+            let mut b = bal0.iter().find(|b| b.chave == x.chave).unwrap().clone();
+            b.item = x.item;
+            b.fracao_texto = format!("{} %", 40 + i);
+            b
+        })
+        .collect();
+    let virada0 = base.viradas.clone();
+    base.viradas = (0..6u32).map(|k| {
+        let mut v = virada0[tipo(k) as usize].clone();
+        v.item = k;
+        v
+    }).collect();
+    let mem = base.memoria.clone();
+    let (f_fren, f_arr, v_ult, v_meio, v_fim) = (&mem[3], &mem[4], &mem[5], &mem[6], &mem[7]);
+    let mut passos = Vec::new();
+    for k in 1..=6u32 {
+        let mut p = if k % 2 == 1 { f_fren.clone() } else { f_arr.clone() };
+        let de = if k % 2 == 1 { 1 } else { 2 };
+        p.descricao = format!("Fator de arrasto efetivo · Trecho {k}");
+        p.expressao = p.expressao.replace(&format!("f{}", sub(de)), &format!("f{}", sub(k)));
+        p.typst = p.typst.replace(&format!("f_{de}"), &format!("f_{k}"));
+        passos.push(p);
+    }
+    for k in (1..=6u32).rev() {
+        let mut p = if k == 6 { v_ult.clone() } else { v_meio.clone() };
+        p.descricao = format!("Velocidade no início do trecho · Trecho {k}");
+        p.expressao = if k == 6 { "v₆ = √(v_f² + 2·g·d₆·f₆)".into() } else { format!("v{} = √(v{}² + 2·g·d{}·f{})", sub(k), sub(k + 1), sub(k), sub(k)) };
+        p.resultado = format!("{},{} m/s", 10 + k, k);
+        passos.push(p);
+    }
+    passos.push(v_fim.clone());
+    base.memoria = passos;
+    base.entradas = rs;
+    base.saidas = novas;
+    let curto = r.avisos[0].clone();
+    r.avisos.extend((1..6u32).filter(|k| k % 2 == 1 && *k != 1).map(|k| Aviso { item: Some(k), ..curto.clone() }));
+    doc.entradas = es;
+    CalculoAberto { doc, origens: vec![], avisos: vec![] }
+}
+
+/// Com 6 trechos: PDF/A sem aviso, nada passa da margem nem vaza da folha; cada cabeçalho na página da primeira
+/// entrada do item; as tabelas das v_t inteiras numa página; cada passo da memória e cada linha do balanço numa página.
+#[test]
+fn trechos_seis_sem_tabela_cortada() {
+    let a = seis_trechos();
+    let m = modelo_trechos();
+    let s = gerar(&a, &m, &ident(), momento()).unwrap();
+    assert!(s.avisos.is_empty() && contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>"), "{:?}", s.avisos);
+    let e = entrada_t(&a, false);
+    assert_eq!(transbordos(&e), vec![]);
+    so_o_rodape(&e);
+    let texto = relatorio_pdf::texto(&e).unwrap();
+    secoes_em_ordem(&texto);
+    let pags = paginas(&texto);
+    assert_eq!(pags.len(), s.paginas);
+    assert!(pags[0].contains(" 1 Pergunta e conclusão "));
+    let na_mesma = |partes: &[String]| pags.iter().any(|p| partes.iter().all(|x| p.contains(x.as_str())));
+    for k in 1..=6 {
+        let tipo = if k % 2 == 1 { "Frenagem" } else { "Arrasto" };
+        assert_eq!(texto.matches(&format!("Trecho {k} · {tipo}")).count(), 1, "{k}");
+        assert!(na_mesma(&[format!("Trecho {k} · {tipo}"), format!("Entrada Distância · Trecho {k} (")]), "cabeçalho {k} longe da entrada");
+    }
+    // as duas tabelas das v_t, inteiras na página do título delas
+    let mut v_t = vec!["Monte Carlo · Velocidade no início do trecho (km/h)".to_string(), "P2,5 P5 P25 P75 P95 P97,5".to_string()];
+    let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+    for x in base.saidas.iter().filter(|x| x.chave == "v_t") {
+        v_t.push(format!("Velocidade no início do trecho · Trecho {} {}", x.item + 1, formato::com_unidade(&x.central.t, x.unidade)));
+        v_t.push(format!("Velocidade no início do trecho · Trecho {} {}", x.item + 1, x.percentis.p2_5.t));
+    }
+    assert_eq!(v_t.len(), 14);
+    assert!(na_mesma(&v_t), "tabela das v_t partida");
+    // a mesma tabela em toda altura da página: a conclusão mais longa, ~3 linhas por passo, empurra tudo para baixo
+    for i in 1..=18 {
+        let mut b = a.clone();
+        let r = b.doc.resultado.as_mut().unwrap();
+        r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(30 * i));
+        let pags = paginas(&relatorio_pdf::texto(&entrada_t(&b, false)).unwrap());
+        assert!(pags.iter().any(|p| v_t.iter().all(|x| p.contains(x.as_str()))), "tabela das v_t partida com {i} passos");
+    }
+    // memória: descrição e expressão juntas, uma vez por trecho
+    let corridas: Vec<String> = pags.iter().map(|p| sem_espacos(p)).collect();
+    assert_eq!(base.memoria.len(), 13);
+    for p in &base.memoria {
+        let alvo = sem_espacos(&format!("{} {}", p.descricao, p.expressao));
+        assert!(corridas.iter().any(|c| c.contains(&alvo)), "{alvo}");
+    }
+    // balanço: o rótulo e a fração da linha na mesma página
+    let bal = &base.saidas[0].balanco;
+    assert_eq!(bal.len(), 2 + 3 * 4 + 3 * 3);
+    for b in bal {
+        let rotulo = m::rotulo_da_entrada(&m, &b.chave, b.item);
+        assert!(pags.iter().any(|p| p.contains(&rotulo) && aparece(p, &b.fracao_texto)), "{rotulo} {}", b.fracao_texto);
+    }
+    // e cada número continua lá
+    let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+    for (c, t) in &todos {
+        assert!(aparece(&texto, t), "{c} = {t:?} não aparece");
+    }
+}
+
+/// Fecho: GT1 (Gurgel 2015, Fig. 5) pelo modelo de verdade, μ₁ uniforme 0,65–0,75; cada texto de número do resultado
+/// no PDF, os cabeçalhos e as linhas das v_t.
+#[test]
+#[ignore = "fecho F1: M1"]
+fn fecho_trechos_numeros_de_um_resultado_de_verdade() {
+    use crate::models::reconstrucao::{Biblioteca, ProcInformado};
+    let m = modelo_trechos();
+    let inf = |chave: &str, item: u32, unidade: Unidade, d: Distribuicao| EntradaVinculada {
+        chave: chave.into(),
+        item,
+        unidade,
+        distribuicao: d,
+        procedencia: Procedencia::Informado(ProcInformado { fonte: "Gurgel 2015, Fig. 5".into() }),
+    };
+    let padrao = |chave: &str, item: u32| {
+        let p = m.entradas.iter().find(|x| x.chave == chave).unwrap().padrao.clone().unwrap();
+        EntradaVinculada { chave: chave.into(), item, unidade: p.unidade, distribuicao: p.distribuicao, procedencia: Procedencia::Padrao }
+    };
+    let mut a = aberto_trechos();
+    a.doc.entradas = vec![
+        inf("v_f", 0, Unidade::KmH, Distribuicao::Fixo { valor: 50.0 }),
+        padrao("g", 0),
+        inf("d", 0, Unidade::M, Distribuicao::Fixo { valor: 20.0 }),
+        inf("mu", 0, Unidade::Adim, Distribuicao::Uniforme { min: 0.65, max: 0.75 }),
+        padrao("eta", 0),
+        padrao("theta", 0),
+        inf("d", 1, Unidade::M, Distribuicao::Fixo { valor: 30.0 }),
+        inf("mu", 1, Unidade::Adim, Distribuicao::Fixo { valor: 0.5 }),
+        padrao("eta", 1),
+        padrao("theta", 1),
+    ];
+    let bib = Biblioteca { versao: "teste".into(), entradas: vec![] };
+    let ctx = calculo::Contexto { biblioteca: &bib, versao_sicro: "6.4.0" };
+    let pedido = calculo::PedidoCalculo { modelo_id: &a.doc.modelo_id, modelo_versao: 1, entradas: &a.doc.entradas, cenarios: &[], config: &a.doc.config };
+    let c = calculo::calcular(&pedido, &ctx).unwrap();
+    assert_eq!(c.estado, EstadoCalculo::Calculado);
+    a.doc.resultado = c.resultado;
+    let desc = modelos::atual(&a.doc.modelo_id).unwrap().descricao();
+    let s = gerar(&a, &desc, &ident(), momento()).unwrap();
+    assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+    let texto = relatorio_pdf::texto(&entrada(&a, &desc, &ident(), momento(), false).unwrap()).unwrap();
+    let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+    for (caminho, t) in &todos {
+        assert!(nao_sai_t(caminho, &a.doc) || aparece(&texto, t), "{caminho} = {t:?}");
+    }
+    for t in ["Trecho 1 · Frenagem", "Trecho 2 · Frenagem", "Velocidade no início do trecho · Trecho 2", "Atrito pneu–pavimento · Trecho 1", "99,4 km/h"] {
+        assert!(texto.contains(t), "{t}");
+    }
+}
