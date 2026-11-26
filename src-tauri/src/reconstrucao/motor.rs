@@ -2,10 +2,12 @@
 //! `resolver` = Monte Carlo + resumo + probabilidades + GUM + pontos de virada. Contrato, (c) e (d). Dono: N1.
 
 use crate::error::Result;
-use crate::models::reconstrucao::{Distribuicao, Dominio, EstadoVirada, Operador, Unidade};
+use crate::models::reconstrucao::{Distribuicao, Dominio, EstadoVirada, Operador, Unidade, CLASSES_HISTOGRAMA, ENTRADAS_MAX, PROFUNDIDADE_MAX};
 
-use super::estatistica::Resumo;
-use super::modelo::{Forma, Modelo};
+use super::avisos::{self, codigo, falha};
+use super::estatistica::{self, Resumo};
+use super::modelo::{Falha, Forma, Modelo};
+use super::{distribuicao, gum, montecarlo, virada};
 
 /// De onde saem as amostras de uma entrada. `Encadeada`: a saída `saida` (posição na forma da origem) de outro
 /// problema, reavaliado nos subfluxos dele (a semente e as chaves da origem).
@@ -106,8 +108,138 @@ pub struct Bruto {
     pub viradas: Vec<ViradaBruta>,
 }
 
-/// Resolve o pedido. Erros: `config_invalida`, `entrada_invalida`, `centro_fora_do_dominio`, `encadeamento`,
-/// `semente_repetida`, `memoria`, `amostras_insuficientes`.
-pub fn resolver(_pedido: &Pedido) -> Result<Bruto> {
-    Err(super::avisos::nao_implementado("motor::resolver"))
+/// `x` (SI) dentro do domínio, respeitando as pontas abertas. NaN fica fora.
+pub(crate) fn no_dominio(d: &Dominio, x: f64) -> bool {
+    (if d.min_aberto { x > d.min } else { x >= d.min }) && (if d.max_aberto { x < d.max } else { x <= d.max })
+}
+
+/// A condição vale para a saída `y` (comparação direta em SI).
+pub(crate) fn vale(c: &CondicaoSi, y: f64) -> bool {
+    match c.operador {
+        Operador::Maior => y > c.valor,
+        Operador::MaiorIgual => y >= c.valor,
+        Operador::Menor => y < c.valor,
+        Operador::MenorIgual => y <= c.valor,
+    }
+}
+
+/// Avalia o modelo em `x` (SI). Devolve o código da falha: o do modelo, ou `nao_finito` se alguma saída não é
+/// número finito (saída que o modelo não escreve conta como não finita).
+pub(crate) fn avaliar(p: &Problema, x: &[f64], y: &mut [f64]) -> std::result::Result<(), &'static str> {
+    y.fill(f64::NAN);
+    match p.modelo.avaliar(&p.forma, x, y) {
+        Err(Falha(c)) => Err(c),
+        Ok(()) if y.iter().all(|v| v.is_finite()) => Ok(()),
+        Ok(()) => Err(falha::NAO_FINITO),
+    }
+}
+
+/// Confere a árvore do problema antes de qualquer conta: entradas na ordem canônica da forma e distribuições
+/// válidas (`entrada_invalida`); cálculo dentro de cálculo até `PROFUNDIDADE_MAX` níveis abaixo do topo e
+/// `ENTRADAS_MAX` entradas na árvore (`encadeamento`); nenhuma semente em dois cálculos da árvore
+/// (`semente_repetida`: as entradas de mesma chave sairiam com os mesmos sorteios).
+pub(crate) fn conferir(p: &Problema) -> Result<()> {
+    conferir_nivel(p, 0, &mut 0, &mut Vec::new())
+}
+
+fn conferir_nivel(p: &Problema, nivel: u32, entradas: &mut usize, sementes: &mut Vec<u64>) -> Result<()> {
+    // CONTRATO: profundidade = níveis de cálculo de origem abaixo do topo (sem origem = 0). Passa com 4, recusa com 5.
+    if nivel > PROFUNDIDADE_MAX {
+        return Err(avisos::erro(codigo::ENCADEAMENTO, "profundidade"));
+    }
+    let forma = p.forma.entradas();
+    if p.entradas.len() != forma.len() || p.entradas.iter().zip(forma).any(|(e, (chave, item))| e.chave != *chave || e.item != *item) {
+        return Err(avisos::erro(codigo::ENTRADA_INVALIDA, "ordem das entradas"));
+    }
+    *entradas += p.entradas.len();
+    if *entradas > ENTRADAS_MAX {
+        return Err(avisos::erro(codigo::ENCADEAMENTO, "entradas"));
+    }
+    if sementes.contains(&p.semente) {
+        return Err(avisos::erro(codigo::SEMENTE_REPETIDA, ""));
+    }
+    sementes.push(p.semente);
+    for e in &p.entradas {
+        match &e.fonte {
+            Fonte::Parametrica(Distribuicao::Encadeada) => return Err(avisos::erro(codigo::ENTRADA_INVALIDA, &format!("{}: encadeada sem origem", e.chave))),
+            Fonte::Parametrica(d) => distribuicao::validar(d)?,
+            Fonte::Encadeada { origem, saida } => {
+                if *saida >= origem.forma.saidas().len() {
+                    return Err(avisos::erro(codigo::ENTRADA_INVALIDA, &format!("{}: saída da origem", e.chave)));
+                }
+                conferir_nivel(origem, nivel + 1, entradas, sementes)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Resolve o pedido. Erros, nesta ordem: `config_invalida` (N, saída principal, condição), `entrada_invalida`,
+/// `encadeamento`, `semente_repetida`, `memoria`, `centro_fora_do_dominio`, `amostras_insuficientes`.
+pub fn resolver(pedido: &Pedido) -> Result<Bruto> {
+    let p = pedido.problema;
+    let saidas = p.forma.saidas().len();
+    montecarlo::conferir_n(pedido.n)?;
+    if pedido.principal >= saidas {
+        return Err(avisos::erro(codigo::CONFIG_INVALIDA, "saída principal"));
+    }
+    if pedido.condicoes.iter().any(|c| c.saida >= saidas || !c.valor.is_finite()) {
+        return Err(avisos::erro(codigo::CONFIG_INVALIDA, "condição"));
+    }
+    conferir(p)?;
+    montecarlo::conferir_teto(pedido.n, saidas)?;
+    let centro = gum::centro(p)?;
+    let gum = gum::propagar_no_centro(p, &centro, pedido.principal);
+    let mut amostras = montecarlo::simular_em_blocos(p, pedido.n, montecarlo::BLOCO)?;
+
+    // probabilidades: só sobre as válidas (a ordem das amostras não importa na contagem)
+    let probabilidades = pedido
+        .condicoes
+        .iter()
+        .map(|c| ProbBruta { favoraveis: amostras.saidas[c.saida].iter().filter(|y| vale(c, **y)).count() as u32, validas: amostras.validas })
+        .collect();
+
+    // faixa de cada entrada; a da encadeada são os percentis 2,5 e 97,5 da saída da origem rodada sozinha
+    let mut faixas = Vec::with_capacity(p.entradas.len());
+    for e in &p.entradas {
+        faixas.push(match &e.fonte {
+            Fonte::Parametrica(d) => distribuicao::faixa(d),
+            Fonte::Encadeada { origem, saida } => {
+                let mut ys = montecarlo::saida_sozinha(origem, *saida, pedido.n);
+                ys.sort_unstable_by(f64::total_cmp);
+                let r = estatistica::resumir(&ys);
+                (r.percentis[0], r.percentis[6])
+            }
+        });
+    }
+
+    let saidas_brutas = amostras
+        .saidas
+        .iter_mut()
+        .zip(&centro.y)
+        .map(|(ys, central)| {
+            ys.sort_unstable_by(f64::total_cmp);
+            SaidaBruta { central: *central, resumo: estatistica::resumir(ys), histograma: estatistica::histograma(ys, CLASSES_HISTOGRAMA) }
+        })
+        .collect();
+
+    let mut viradas = Vec::with_capacity(pedido.condicoes.len() * p.entradas.len());
+    for (ci, c) in pedido.condicoes.iter().enumerate() {
+        for (ei, faixa) in faixas.iter().enumerate() {
+            viradas.push(virada::procurar_no_centro(p, &centro.centrais_si, *faixa, c, ci, ei));
+        }
+    }
+
+    Ok(Bruto {
+        n: amostras.n,
+        validas: amostras.validas,
+        falhas: amostras.falhas,
+        centrais: centro.centrais,
+        centrais_si: centro.centrais_si,
+        faixas,
+        saidas: saidas_brutas,
+        probabilidades,
+        gum,
+        viradas,
+    })
 }
