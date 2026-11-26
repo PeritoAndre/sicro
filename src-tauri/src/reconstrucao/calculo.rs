@@ -22,7 +22,7 @@ use super::distribuicao;
 use super::formato;
 use super::grandeza;
 use super::medida::{self, Z_975};
-use super::modelo::{ContextoAvisos, FaixaBiblioteca, Forma, Modelo};
+use super::modelo::{rotulo_da_entrada, simbolo_no_item, ContextoAvisos, FaixaBiblioteca, Forma, Modelo};
 use super::modelos;
 use super::motor::{self, Bruto, CondicaoSi, EntradaMotor, Fonte, Problema};
 
@@ -123,7 +123,7 @@ pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: 
 
     let mut memoria = Vec::new();
     for l in linhas.iter().filter(|l| !matches!(l.e.procedencia, Procedencia::Padrao)) {
-        memoria.extend(l.passos());
+        memoria.extend(l.passos(&desc));
     }
     let do_modelo = problema.modelo.memoria(forma, &bruto.centrais_si, &casas_saida);
     memoria.extend(do_modelo.map_err(|f| avisos::erro(codigo::CENTRO_FORA_DO_DOMINIO, &format!("modelo {}", f.0)))?);
@@ -699,12 +699,16 @@ impl<'a> Linha<'a> {
     }
 
     /// Passos de entrada da memória (D-R): o valor central, se a distribuição não é fixa nem normal sem corte, e a
-    /// conversão para a unidade que os passos do modelo mostram.
-    fn passos(&self) -> Vec<PassoMemoria> {
-        let s = self.d.simbolo.as_str();
+    /// conversão para a unidade que os passos do modelo mostram. Entrada de grupo (F1): símbolo com o índice do item
+    /// ("μ₁"; em Typst "μ_1") e rótulo com o item ("Distância · Trecho 2"); fora de grupo, como na F0.
+    fn passos(&self, desc: &DescricaoModelo) -> Vec<PassoMemoria> {
+        let item = self.d.grupo.is_some().then_some(self.e.item);
+        let (s, st) = simbolo_no_item(&self.d.simbolo, item);
+        let (s, st) = (s.as_str(), st.as_str());
+        let descricao = if item.is_some() { rotulo_da_entrada(desc, &self.d.chave, self.e.item) } else { self.d.rotulo.clone() };
         let passo = |expressao: String, substituido: String, resultado: &str, typst: String| PassoMemoria {
             simbolo: s.to_string(),
-            descricao: self.d.rotulo.clone(),
+            descricao: descricao.clone(),
             expressao,
             substituido,
             resultado: resultado.to_string(),
@@ -721,7 +725,7 @@ impl<'a> Linha<'a> {
                     format!("{s} = (mín + máx)/2"),
                     format!("{s} = ({a} + {})/2", parenteses(&b)),
                     &central,
-                    format!("{s} = ({} + {}) / 2 = {}", aspas(&a), aspas_e_parenteses(&b), aspas(&central)),
+                    format!("{st} = ({} + {}) / 2 = {}", aspas(&a), aspas_e_parenteses(&b), aspas(&central)),
                 ));
             }
             Distribuicao::Triangular { min, moda, max } => {
@@ -730,7 +734,7 @@ impl<'a> Linha<'a> {
                     format!("{s} = (mín + mais provável + máx)/3"),
                     format!("{s} = ({a} + {} + {})/3", parenteses(&m), parenteses(&b)),
                     &central,
-                    format!("{s} = ({} + {} + {}) / 3 = {}", aspas(&a), aspas_e_parenteses(&m), aspas_e_parenteses(&b), aspas(&central)),
+                    format!("{st} = ({} + {} + {}) / 3 = {}", aspas(&a), aspas_e_parenteses(&m), aspas_e_parenteses(&b), aspas(&central)),
                 ));
             }
             Distribuicao::Normal { media, desvio, min, max } if min.is_some() || max.is_some() => {
@@ -741,11 +745,11 @@ impl<'a> Linha<'a> {
                     (None, None) => String::new(),
                 };
                 let substituido = format!("normal de média {} e desvio-padrão {}, {corte}", formato::memoria(media), formato::memoria(desvio));
-                passos.push(passo(format!("{s} = média da normal truncada"), substituido, &central, format!("{s} = {}", aspas(&central))));
+                passos.push(passo(format!("{s} = média da normal truncada"), substituido, &central, format!("{st} = {}", aspas(&central))));
             }
             Distribuicao::Encadeada => {
                 let substituido = format!("{s} = {} do cálculo de origem", self.simbolo_da_origem());
-                passos.push(passo(format!("{s} = saída do cálculo de origem"), substituido, &central, format!("{s} = {}", aspas(&central))));
+                passos.push(passo(format!("{s} = saída do cálculo de origem"), substituido, &central, format!("{st} = {}", aspas(&central))));
             }
             Distribuicao::Fixo { .. } | Distribuicao::Normal { .. } => {}
         }
@@ -753,22 +757,22 @@ impl<'a> Linha<'a> {
         match un {
             Unidade::KmH => {
                 let r = formato::com_unidade(&formato::memoria(self.x_si), Unidade::MS);
-                let typst = format!("{s} = {} div \"3,6\" = {}", aspas(&xt), aspas(&r));
+                let typst = format!("{st} = {} div \"3,6\" = {}", aspas(&xt), aspas(&r));
                 passos.push(passo(format!("{s} [m/s] = {s} [km/h] ÷ 3,6"), format!("{s} = {xt} ÷ 3,6"), &r, typst));
             }
             Unidade::Pct => {
                 let r = formato::memoria(self.x_si);
-                let typst = format!("{s} = {} div 100 = {}", aspas(&xt), aspas(&r));
+                let typst = format!("{st} = {} div 100 = {}", aspas(&xt), aspas(&r));
                 passos.push(passo(format!("{s} = {s} [%] ÷ 100"), format!("{s} = {xt} ÷ 100"), &r, typst));
             }
             Unidade::RampaPct => {
                 let r = graus();
-                let typst = format!("{s} = arctan({} div 100) = {}", aspas(&xt), aspas(&r));
+                let typst = format!("{st} = arctan({} div 100) = {}", aspas(&xt), aspas(&r));
                 passos.push(passo(format!("{s} = arctan(rampa ÷ 100)"), format!("{s} = arctan({xt} ÷ 100)"), &r, typst));
             }
             Unidade::Rad => {
                 let r = graus();
-                let typst = format!("{s} = {} times 180 div pi = {}", aspas(&xt), aspas(&r));
+                let typst = format!("{st} = {} times 180 div pi = {}", aspas(&xt), aspas(&r));
                 passos.push(passo(format!("{s} [°] = {s} [rad] × 180 ÷ π"), format!("{s} = {xt} × 180 ÷ π"), &r, typst));
             }
             _ => {}
@@ -936,6 +940,12 @@ fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], pri
     }
     if incertas >= 2 {
         lista.push(avisos::aviso(codigo::ENTRADAS_INDEPENDENTES));
+    }
+    // F1 (E-1): uma ressalva por entrada que usa o sorteio de outra (identidade em modelo sem grupo: nada muda)
+    for (i, (chave, item)) in problema.forma.entradas().iter().enumerate() {
+        if problema.forma.comum(i) != i {
+            lista.push(avisos::aviso_da_entrada(codigo::COEFICIENTE_COMUM, chave, *item));
+        }
     }
     let sem_incerteza: Vec<bool> = linhas.iter().map(|l| !com_incerteza(l)).collect();
     let no_padrao: Vec<bool> = linhas.iter().map(|l| matches!(l.e.procedencia, Procedencia::Padrao)).collect();
