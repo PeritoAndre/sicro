@@ -194,6 +194,5 @@ describe("croquisComMedidas", () => {
   });
 });
 
-describe("fecho", () => {
-  it.skip("fecho F0: P1 (ler um croqui de um caso criado na fumaça; nunca um caso real do dono)", () => {});
-});
+// Fecho F0 (L7): a leitura de um croqui de verdade foi feita no app real, num caso temporário (cota, marca de 4 rodas
+// pelo traçado e descontada, "Ler de novo" com o croqui alterado): adendos/f0/verificacao-final.md, roteiro, passos 3 a 5 e 12.

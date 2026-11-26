@@ -571,4 +571,4 @@ describe("letra das fórmulas", () => {
   });
 });
 
-it.skip("fecho F0: P1 + R1 (relatório de verdade e abrir a pasta)", () => {});
+// Fecho F0 (L7): relatório de verdade e "Abrir pasta" feitos no app real: adendos/f0/verificacao-final.md, roteiro, passo 9.
