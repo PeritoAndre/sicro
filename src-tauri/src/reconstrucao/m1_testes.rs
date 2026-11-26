@@ -936,6 +936,9 @@ fn um_trecho_pelo_calculo_igual_a_f0() {
         assert_eq!(sa.histograma, sb.histograma);
         let (ga, gb) = (sa.gum.as_ref().unwrap(), sb.gum.as_ref().unwrap());
         assert!(perto(ga.incerteza_combinada.v, gb.incerteza_combinada.v, 1e-15));
+        // o que vai ao laudo (textos do GUM) é o mesmo mesmo quando os bits diferem
+        let textos = |g: &ResumoGum| [g.incerteza_combinada.t.clone(), g.intervalo_min.t.clone(), g.intervalo_max.t.clone()];
+        assert_eq!(textos(ga), textos(gb));
         if !vf_incerto {
             assert_eq!(ga, gb);
         }
@@ -969,4 +972,63 @@ fn trecho_que_acelera_e_falha_contada() {
     let a = r.avisos.iter().find(|a| a.codigo == codigo::SIMULACOES_FORA_DO_DOMINIO).unwrap();
     assert!(a.n.unwrap() > 0 && r.cenarios[0].falhas.iter().any(|f| f.codigo == falha::ARRASTO_NAO_POSITIVO));
     assert!(calculo::saida_principal(&r.cenarios[0], &d).is_some());
+}
+
+
+// ---------------------------------------------------------------------------
+// Revisão do M1: reprodução por fora com o gerador de D-G e contas fechadas
+
+/// Os sete percentis de `v` são os de uma reprodução por fora (revisor: ChaCha20 da RFC 8439 escrito em Python, o
+/// subfluxo, o quantil e os índices de D-E do contrato-f0, a conta de (e) na ordem do contrato), bit a bit; média e
+/// desvio a 10⁻¹³ (a soma do motor é em SI, a da reprodução em km/h). Prova que o desvio de GT8 separado contra o
+/// quantil exato (P97,5 a z = −2,11) é a amostra da semente 77 001, não defeito: em 31 sementes os z ficam com média
+/// ~0 e desvio ~1 (`adendos/f1/M1-revisao.md`).
+#[test]
+fn reproducao_por_fora_com_o_gerador_do_contrato() {
+    let estat = |r: &ResultadoCalculo| {
+        let s = calculo::saida_principal(&r.cenarios[0], &desc()).unwrap();
+        let p = &s.percentis;
+        ([s.media.v, s.desvio.v], [p.p2_5.v, p.p5.v, p.p25.v, p.p50.v, p.p75.v, p.p95.v, p.p97_5.v])
+    };
+    let confere = |r: &ResultadoCalculo, md: [f64; 2], ps: [f64; 7], nome: &str| {
+        let (a, b) = estat(r);
+        assert!(perto(a[0], md[0], 1e-13) && perto(a[1], md[1], 1e-13), "{nome}: {a:?} × {md:?}");
+        assert_eq!(b.map(f64::to_bits), ps.map(f64::to_bits), "{nome}: {b:?} × {ps:?}");
+    };
+    let sep = calcular(trechos::ID, &frenagens(&[20.0; 3], |k| uniforme("mu", k, 0.55, 0.7, ["a", "b", "c"][k as usize])), N_PADRAO, 77_001);
+    confere(
+        &sep,
+        [97.632_155_530_567_33, 1.953_715_653_669_211_5],
+        [93.783_632_691_765_56, 94.360_799_848_167_35, 96.267_837_857_080_68, 97.652_060_078_771_84, 99.026_495_315_600_85, 100.834_326_184_512_7, 101.342_319_110_672_73],
+        "GT8 separado",
+    );
+    let com = calcular(trechos::ID, &frenagens(&[20.0; 3], |k| uniforme("mu", k, 0.55, 0.7, "tabela")), N_PADRAO, 77_001);
+    confere(
+        &com,
+        [97.585_346_791_466_56, 3.384_550_669_617_669],
+        [91.911_637_389_277_84, 92.223_797_363_183_86, 94.675_309_868_191_96, 97.634_620_166_545_76, 100.539_216_090_036_89, 102.784_381_412_003_34, 103.066_946_262_024_64],
+        "GT8 comum",
+    );
+}
+
+/// GUM com μ comum em conta fechada (2 × 20 m, μ U(0,55; 0,70), u = 0,15/√12): v = 3,6·√(2g·20·(μ₁ + μ₂)).
+/// Comum: Z = (v(μ̄ + u, μ̄ + u) − v(μ̄ − u, μ̄ − u))/2 = 2,763 590 408 km/h, sensibilidade 63,822 386 6 km/h, toda no
+/// μ do trecho 1. Separado: Z = (v(μ̄ + u, μ̄) − v(μ̄ − u, μ̄))/2 = 1,381 172 134 em cada, u_c = √2·Z = 1,953 272 363.
+#[test]
+fn gum_com_coeficiente_comum_em_conta_fechada() {
+    let gum = |fontes: [&str; 2]| {
+        let r = calcular(trechos::ID, &frenagens(&[20.0, 20.0], |k| uniforme("mu", k, 0.55, 0.7, fontes[k as usize])), N_MIN, 9);
+        let s = calculo::saida_principal(&r.cenarios[0], &desc()).unwrap().clone();
+        let sens: Vec<f64> = s.balanco.iter().filter(|l| l.chave == "mu").map(|l| l.sensibilidade.unwrap()).collect();
+        (s.gum.unwrap().incerteza_combinada.v, sens, r.avisos.iter().any(|a| a.codigo == codigo::ENTRADAS_INDEPENDENTES))
+    };
+    let (uc, sens, independentes) = gum(["t", "t"]);
+    assert!(perto(uc, 2.763_590_407_912_801, 1e-12), "{uc}");
+    assert!(perto(sens[0], 63.822_386_637_532_94, 1e-12) && sens[1] == 0.0, "{sens:?}");
+    // uma grandeza só: não se diz que as entradas foram tratadas como independentes
+    assert!(!independentes);
+    let (uc, sens, independentes) = gum(["a", "b"]);
+    assert!(perto(uc, 1.953_272_363_358_056_9, 1e-12), "{uc}");
+    assert!(sens.iter().all(|s| perto(*s, 31.896_804_126_049_446, 1e-12)), "{sens:?}");
+    assert!(independentes);
 }

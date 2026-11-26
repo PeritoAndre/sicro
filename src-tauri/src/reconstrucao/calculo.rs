@@ -879,7 +879,8 @@ fn probabilidade(chave: &str, k: u32, m: u32) -> ResultadoCondicao {
 /// depois os das cópias das origens, com o título delas.
 fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], principal: usize) -> Vec<Aviso> {
     let com_incerteza = |l: &Linha| incerteza_da_entrada(l.e) != OrigemIncerteza::Nenhuma;
-    let incertas = linhas.iter().filter(|l| com_incerteza(l)).count();
+    // F1 (E-1): a entrada que usa o sorteio de outra não é outra grandeza (identidade sem grupo: nada muda)
+    let incertas = linhas.iter().enumerate().filter(|(i, l)| com_incerteza(l) && problema.forma.comum(*i) == *i).count();
     let mut lista = Vec::new();
     for l in linhas {
         let (e, d) = (l.e, l.d);
