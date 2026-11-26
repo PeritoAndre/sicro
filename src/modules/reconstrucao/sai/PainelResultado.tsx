@@ -1,13 +1,118 @@
 /**
  * "O que sai": o destaque (valor e intervalo de 95 %), o histograma, o limite com a probabilidade, o que mais
- * pesa, os pontos de virada, os avisos com "Ciente" e as ações. Lê o cálculo aberto da store; todo texto de
- * número vem pronto do Rust. Dono: T3. Peça vazia da abertura.
+ * pesa, os pontos de virada, os avisos com "Ciente", as ações e a simulação. Lê o cálculo aberto da store; todo
+ * texto de número vem pronto do Rust. Sem resultado (incompleto ou inválido), só os avisos e a simulação.
+ * Erro de ação fica com a store (`erro`, mostrado pelo T1). Dono: T3.
  */
+
+import { useState } from "react";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { pushToast } from "@components/toast/toastStore";
+import { revealExported } from "@core/reveal";
+import type { Aviso, Condicao } from "@domain/reconstrucao";
+import { avisosDe, cenarioBase, CONDICAO_LIMITE, modeloDe, podeEmitir, resultadoPrincipal } from "../documento";
+import { ACOES, SAI } from "../rotulos";
+import { useReconstrucaoStore } from "../store/reconstrucaoStore";
+import { Acoes } from "./Acoes";
+import { Avisos } from "./Avisos";
+import { Destaque } from "./Destaque";
+import { Histograma } from "./Histograma";
+import { Limite } from "./Limite";
+import { Memoria } from "./Memoria";
+import { OQueMaisPesa } from "./OQueMaisPesa";
+import { PontosDeVirada } from "./PontosDeVirada";
+import { Simulacao } from "./Simulacao";
+import styles from "./Sai.module.css";
 
 export interface PainelResultadoProps {
   workspacePath: string;
 }
 
-export function PainelResultado(_props: PainelResultadoProps) {
-  return null;
+/** A store recusa e guarda o erro; aqui só não deixa a promessa solta. */
+const engolir = (p: Promise<unknown>) => p.catch(() => undefined);
+
+/** "Copiar conclusão": o plugin do app; sem ele (navegador), a área de transferência da página. */
+export async function copiarTexto(texto: string): Promise<boolean> {
+  try {
+    await writeText(texto);
+    return true;
+  } catch {
+    try {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
+  const aberto = useReconstrucaoStore((s) => s.aberto);
+  const modelos = useReconstrucaoStore((s) => s.modelos);
+  const refeito = useReconstrucaoStore((s) => s.refeito);
+  const ocupado = useReconstrucaoStore((s) => s.ocupado);
+  const [memoria, setMemoria] = useState(false);
+  if (!aberto) return null;
+  const doc = aberto.doc;
+  const modelo = modeloDe(modelos, doc);
+  if (!modelo) return null;
+
+  const acao = () => useReconstrucaoStore.getState();
+  const base = cenarioBase(doc);
+  const principal = doc.estado === "calculado" ? resultadoPrincipal(modelo, doc) : null;
+  const condicao = doc.config.condicoes?.find((c) => c.chave === CONDICAO_LIMITE) ?? null;
+  const probabilidade = base?.probabilidades.find((p) => p.chave === CONDICAO_LIMITE) ?? null;
+  const viradas = condicao ? (base?.viradas.filter((v) => v.condicao === CONDICAO_LIMITE) ?? []) : [];
+
+  const mudarLimite = (c: Condicao | null) => acao().definirCondicao(ws, CONDICAO_LIMITE, c);
+  const darCiencia = (a: Aviso) => void engolir(acao().darCiencia(ws, a));
+  const relatorio = async () => {
+    try {
+      const r = await acao().relatorio(ws);
+      pushToast("success", ACOES.relatorioGerado, { acao: { rotulo: ACOES.abrirPasta, fazer: () => revealExported(ws, r.relativo) } });
+      for (const a of r.avisos) pushToast("warn", a);
+    } catch {
+      // erro na store
+    }
+  };
+  const copiar = async () => {
+    const conclusao = doc.resultado?.conclusao;
+    if (conclusao && (await copiarTexto(conclusao))) pushToast("success", ACOES.copiado);
+  };
+
+  return (
+    <div className={styles.painel} data-testid="painel-resultado">
+      <h3 className={styles.titulo}>{SAI.titulo}</h3>
+      {principal && doc.resultado && (
+        <>
+          <Destaque descricao={principal.descricao} saida={principal.saida} />
+          <Histograma saida={principal.saida} limite={condicao?.valor ?? null} />
+          <Limite descricao={principal.descricao} condicao={condicao} resultado={probabilidade} onMudar={mudarLimite} />
+          <OQueMaisPesa modelo={modelo} balanco={principal.saida.balanco} />
+          <PontosDeVirada modelo={modelo} viradas={viradas} />
+        </>
+      )}
+      <Avisos avisos={avisosDe(doc, aberto.avisos)} ciencias={doc.ciencias ?? []} onCiente={darCiencia} modelo={modelo} ocupado={ocupado} />
+      {principal && doc.resultado && (
+        <Acoes
+          podeEmitir={podeEmitir(aberto)}
+          ocupado={ocupado}
+          refeito={refeito}
+          onRelatorio={() => void relatorio()}
+          onCopiar={() => void copiar()}
+          onMemoria={() => setMemoria(true)}
+          onRefazer={() => void engolir(acao().refazer(ws))}
+        />
+      )}
+      <Simulacao
+        n={doc.config.n}
+        semente={doc.config.semente}
+        validas={base?.validas ?? null}
+        falhas={base?.falhas ?? []}
+        onIteracoes={(n) => acao().definirIteracoes(ws, n)}
+        onSemente={(s) => acao().definirSemente(ws, s)}
+      />
+      {memoria && base && <Memoria modelo={modelo} passos={base.memoria} onFechar={() => setMemoria(false)} />}
+    </div>
+  );
 }

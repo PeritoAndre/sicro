@@ -1,18 +1,88 @@
 /**
  * Campo "Limite" (na unidade de exibição da saída principal) e a probabilidade de estar acima dele. Vazio = sem
  * condição. Grava a condição de chave `CONDICAO_LIMITE` (`saida` = a principal, `operador` "maior") no Enter e ao
- * sair do campo, nunca a cada tecla. Dono: T3. Peça vazia da abertura.
+ * sair do campo, nunca a cada tecla. Texto que não é número volta ao gravado. Dono: T3.
  */
 
+import { useEffect, useRef, useState } from "react";
 import type { Condicao, DescricaoSaida, ResultadoCondicao } from "@domain/reconstrucao";
+import { CONDICAO_LIMITE } from "../documento";
+import { textoDoValor, valorDoTexto } from "../entra/CampoValor";
+import { SAI, UNIDADE } from "../rotulos";
+import styles from "./Sai.module.css";
 
 export interface LimiteProps {
   descricao: DescricaoSaida;
   condicao: Condicao | null;
   resultado: ResultadoCondicao | null;
-  onMudar(condicao: Condicao | null): void;
+  /** Se devolver promessa rejeitada (gravação recusada), o campo volta ao gravado. */
+  onMudar(condicao: Condicao | null): void | Promise<unknown>;
 }
 
-export function Limite(_props: LimiteProps) {
-  return null;
+/** A condição do campo "Limite" sobre a saída. */
+export const condicaoDoLimite = (saida: DescricaoSaida, valor: number): Condicao => ({
+  chave: CONDICAO_LIMITE,
+  saida: saida.chave,
+  item: 0,
+  operador: "maior",
+  valor,
+  unidade: saida.unidade,
+});
+
+export function Limite({ descricao, condicao, resultado, onMudar }: LimiteProps) {
+  const gravado = textoDoValor(condicao?.valor ?? null);
+  const [texto, setTexto] = useState(gravado);
+  // o último texto confirmado: Enter seguido de saída do campo não grava duas vezes
+  const confirmado = useRef(gravado);
+  useEffect(() => {
+    setTexto(gravado);
+    confirmado.current = gravado;
+  }, [gravado]);
+
+  const confirmar = () => {
+    if (texto === confirmado.current) return;
+    const v = valorDoTexto(texto);
+    if (v != null && !Number.isFinite(v)) {
+      setTexto(confirmado.current);
+      return;
+    }
+    if (v === (condicao?.valor ?? null)) {
+      confirmado.current = texto;
+      return;
+    }
+    confirmado.current = texto;
+    const r = onMudar(v == null ? null : condicaoDoLimite(descricao, v));
+    if (r instanceof Promise)
+      r.catch(() => {
+        confirmado.current = gravado;
+        setTexto(gravado);
+      });
+  };
+
+  const u = UNIDADE[descricao.unidade];
+  return (
+    <section className={`${styles.cartao} ${styles.limite}`} data-testid="limite">
+      <label className={styles.campo}>
+        <span>{SAI.limite}</span>{" "}
+        <input
+          type="text"
+          inputMode="decimal"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          onBlur={confirmar}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") confirmar();
+            if (e.key === "Escape") setTexto(confirmado.current);
+          }}
+        />
+        {u !== "" && <span>{u}</span>}
+      </label>
+      {condicao && resultado && (
+        <span className={styles.probabilidade} data-campo={SAI.acimaDoLimite}>
+          <span>{SAI.acimaDoLimite}</span>{" "}
+          <span className={styles.probabilidadeValor}>{resultado.texto}</span>
+        </span>
+      )}
+    </section>
+  );
 }
