@@ -29,14 +29,16 @@ export interface SeletorCroquiProps extends SeletorProps {
   // CONTRATO: prop opcional a mais (relatada ao integrador).
   /** Croquis já lidos (o editor lê uma vez para saber se há o que oferecer); ausente = o seletor lê. */
   croquis?: readonly CroquiLido[] | null;
+  /** A escolha da entrada gravada (objeto e medida da cópia): o seletor reabre com ela realçada, sem ler de novo. */
+  atual?: Pick<LeituraCroqui, "croqui_id" | "objeto_id" | "medida"> | null;
 }
 
 const chaveDe = (l: Pick<LeituraCroqui, "croqui_id" | "objeto_id">) => `${l.croqui_id}/${l.objeto_id}`;
 
-export function SeletorCroqui({ workspacePath, onEscolher, onLimpar, croquis: dados }: SeletorCroquiProps) {
+export function SeletorCroqui({ workspacePath, onEscolher, onLimpar, croquis: dados, atual }: SeletorCroquiProps) {
   const [lidos, setLidos] = useState<readonly CroquiLido[] | null>(dados ?? null);
-  const [escolhido, setEscolhido] = useState<string | null>(null);
-  const [medida, setMedida] = useState<MedidaCroqui | null>(null);
+  const [escolhido, setEscolhido] = useState<string | null>(atual ? chaveDe(atual) : null);
+  const [medida, setMedida] = useState<MedidaCroqui | null>(atual?.medida ?? null);
 
   useEffect(() => {
     if (dados !== undefined) {
@@ -129,10 +131,12 @@ export interface SeletorVideoProps extends SeletorProps {
   medidas: MedidasDisponiveis | null;
   /** `velocidade` lista as velocidades; `comprimento`, as distâncias. */
   grandeza: Grandeza;
+  /** Id da medida da entrada gravada: reabre realçada. */
+  atual?: string | null;
 }
 
-export function SeletorVideo({ medidas, grandeza, onEscolher }: SeletorVideoProps) {
-  const [escolhido, setEscolhido] = useState<string | null>(null);
+export function SeletorVideo({ medidas, grandeza, onEscolher, atual }: SeletorVideoProps) {
+  const [escolhido, setEscolhido] = useState<string | null>(atual ?? null);
   return (
     <ul className={styles.opcoes}>
       {videosPara(medidas, grandeza).map((v) => (
@@ -159,10 +163,12 @@ export interface SeletorBibliotecaProps extends SeletorProps {
   biblioteca: Biblioteca | null;
   /** Grandezas da biblioteca que abastecem a entrada (`DescricaoEntrada.biblioteca`). */
   grandezas: readonly string[];
+  /** Id da entrada da biblioteca gravada: reabre realçada. */
+  atual?: string | null;
 }
 
-export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher }: SeletorBibliotecaProps) {
-  const [escolhido, setEscolhido] = useState<string | null>(null);
+export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher, atual }: SeletorBibliotecaProps) {
+  const [escolhido, setEscolhido] = useState<string | null>(atual ?? null);
   return (
     <ul className={styles.opcoes}>
       {bibliotecaPara(biblioteca, grandezas).map((e) => (
@@ -188,10 +194,12 @@ export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher }: Seletor
 export interface SeletorCalculoProps extends SeletorProps {
   medidas: MedidasDisponiveis | null;
   grandeza: Grandeza;
+  /** "<cálculo>/<saída>/<item>" da entrada gravada: reabre realçada. */
+  atual?: string | null;
 }
 
-export function SeletorCalculo({ medidas, grandeza, onEscolher }: SeletorCalculoProps) {
-  const [escolhido, setEscolhido] = useState<string | null>(null);
+export function SeletorCalculo({ medidas, grandeza, onEscolher, atual }: SeletorCalculoProps) {
+  const [escolhido, setEscolhido] = useState<string | null>(atual ?? null);
   return (
     <ul className={styles.opcoes}>
       {calculosPara(medidas, grandeza).map((c) => {

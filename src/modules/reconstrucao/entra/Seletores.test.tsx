@@ -74,6 +74,41 @@ describe("SeletorCroqui", () => {
   });
 });
 
+describe("seletores reabertos mostram a escolha gravada", () => {
+  afterEach(desmontarTudo);
+  const apertados = (raiz: HTMLElement) => [...raiz.querySelectorAll('button[aria-pressed="true"]')].map((b) => b.querySelector("[data-dado]")?.textContent);
+
+  it("croqui: o objeto realçado e, na marca de 4 rodas, a medida e o entre-eixos gravados; nada é lido de novo", async () => {
+    const onEscolher = vi.fn();
+    const atual = { croqui_id: "c1", objeto_id: "f4", medida: { tipo: "descontado", entre_eixos_m: 2.85, padrao: false } as const };
+    const { raiz } = await montar(<SeletorCroqui workspacePath="/caso" croquis={croquis()} atual={atual} onEscolher={onEscolher} />);
+    expect(apertados(raiz)).toEqual(["F1 · 30,1 m"]);
+    const [tracado, descontado] = [...raiz.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect([tracado!.checked, descontado!.checked]).toEqual([false, true]);
+    expect((entradaDe(raiz, ENTRA.entreEixos) as HTMLInputElement).value).toBe("2,85");
+    expect(onEscolher).not.toHaveBeenCalled();
+    desmontarTudo();
+    // pelo traçado: a outra opção marcada, sem o campo do entre-eixos
+    const t = await montar(<SeletorCroqui workspacePath="/caso" croquis={croquis()} atual={{ croqui_id: "c1", objeto_id: "f4", medida: { tipo: "tracado" } }} onEscolher={onEscolher} />);
+    expect([...t.raiz.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((r) => r.checked)).toEqual([true, false]);
+  });
+
+  it("vídeo, biblioteca e outro cálculo: a opção gravada realçada", async () => {
+    const v = fixtures.medidas().video.find((x) => x.medida === "velocidade")!;
+    const tv = await montar(<SeletorVideo medidas={fixtures.medidas()} grandeza="velocidade" atual={v.id} onEscolher={vi.fn()} />);
+    expect(apertados(tv.raiz)).toEqual([v.rotulo]);
+    desmontarTudo();
+    const b = fixtures.biblioteca();
+    const conferida = { ...b.entradas[0]!, id: "asfalto_seco", rotulo: "Asfalto seco", conferencia: "primaria_aberta" as const };
+    const tb = await montar(<SeletorBiblioteca biblioteca={{ ...b, entradas: [conferida] }} grandezas={[conferida.grandeza]} atual="asfalto_seco" onEscolher={vi.fn()} />);
+    expect(apertados(tb.raiz)).toEqual(["Asfalto seco"]);
+    desmontarTudo();
+    const c = fixtures.medidas().calculos[0]!;
+    const tc = await montar(<SeletorCalculo medidas={fixtures.medidas()} grandeza={c.grandeza} atual={`${c.calculo_id}/${c.saida}/${c.item ?? 0}`} onEscolher={vi.fn()} />);
+    expect(apertados(tc.raiz)).toEqual([`${c.titulo} · ${c.rotulo}`]);
+  });
+});
+
 describe("Seletores de vídeo, biblioteca e outro cálculo", () => {
   afterEach(desmontarTudo);
 
