@@ -18,6 +18,7 @@ const moduleNames: Record<string, string> = {
   "/integridade": "Integridade",
   "/croqui": "Croqui",
   "/imagem": "Imagem",
+  "/reconstrucao": "Reconstrução",
   "/configuracoes": "Configurações",
   "/ajuda": "Ajuda",
 };
