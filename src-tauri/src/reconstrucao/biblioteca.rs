@@ -380,7 +380,8 @@ mod testes {
         let f = faixas_de(biblioteca());
         let resumo: Vec<(&str, f64, f64)> = f.iter().map(|x| (x.grandeza.as_str(), x.min, x.max)).collect();
         // atrito: de 0,40 (asfalto antigo molhado, acima de 48 km/h) a 1,20 (novo e seco, abaixo de 48 km/h), Meira (2011)
-        assert_eq!(resumo, [(BIB_ATRITO, 0.40, 1.20), (BIB_GRAVIDADE, 9.80665, 9.80665)]);
+        // CONTRATO: M-F1-2 (inventário): a 2026.12 acrescenta arrasto_motocicleta (teste faixas_da_semente_2026_12)
+        assert_eq!(resumo[..2], [(BIB_ATRITO, 0.40, 1.20), (BIB_GRAVIDADE, 9.80665, 9.80665)]);
     }
 
     #[test]
@@ -398,5 +399,157 @@ mod testes {
         let r = resumos(biblioteca());
         assert_eq!(r.len(), biblioteca().entradas.len());
         assert!(r.iter().zip(&biblioteca().entradas).all(|(r, e)| r.id == e.id && !r.texto.is_empty()));
+    }
+
+    // ------------------------------------------------------------------ B2 (F1): motocicleta deitada, Peck et al. 2014
+
+    use modelos::trechos;
+
+    const PECK_PISTA: &str = "arrasto_motocicleta_pista_protetor_peck_2014";
+    const PECK_ENSAIO: &str = "arrasto_motocicleta_ensaio_peck_2014";
+
+    /// Fator de arrasto ("DRAG", em −g) por evento, lido na imagem das tabelas de Peck, Focha e Gloekler (2014):
+    /// Tabela 1 (p. 70), eventos 1 a 15 (8A e 9A, só terra, ficam fora da média publicada); Tabela 2 (p. 72), "DRAG GPS"
+    /// e "DRAG TRADITIONAL", eventos 16 a 29.
+    const TABELA_1: [f64; 15] = [0.37, 0.49, 0.60, 0.45, 0.56, 0.23, 0.50, 0.33, 0.41, 0.52, 0.41, 0.52, 0.41, 0.44, 0.49];
+    const TABELA_2_GPS: [f64; 14] = [0.50, 0.60, 0.45, 0.47, 0.66, 0.47, 0.54, 0.48, 0.41, 0.39, 0.42, 0.55, 0.43, 0.41];
+    const TABELA_2_TRADICIONAL: [f64; 14] = [0.49, 0.60, 0.54, 0.47, 0.90, 0.48, 0.54, 0.55, 0.46, 0.37, 0.43, 0.47, 0.41, 0.41];
+    /// Velocidade inicial "Vo (m/s)": Tabela 1 (eventos 1 a 15) e Tabela 2.
+    const VO_TABELA_1: [f64; 15] = [22.0, 27.0, 23.0, 25.0, 25.0, 10.0, 19.0, 27.0, 24.0, 14.0, 20.0, 41.0, 19.0, 16.0, 30.0];
+    const VO_TABELA_2: [f64; 14] = [13.0, 15.2, 16.1, 17.9, 9.4, 22.4, 19.2, 15.6, 12.5, 20.6, 22.4, 21.9, 21.0, 21.0];
+
+    /// Média e desvio-padrão amostral.
+    fn media_desvio(x: &[f64]) -> (f64, f64) {
+        let n = x.len() as f64;
+        let m = x.iter().sum::<f64>() / n;
+        (m, (x.iter().map(|v| (v - m) * (v - m)).sum::<f64>() / (n - 1.0)).sqrt())
+    }
+
+    fn com_virgula(x: f64, casas: usize) -> String {
+        format!("{x:.casas$}").replace('.', ",")
+    }
+
+    /// As tabelas reproduzem o que o artigo publica (média e desvio com duas casas) e o que as entradas citam (quatro).
+    #[test]
+    fn tabelas_de_peck_reproduzem_o_publicado() {
+        let duas = |x: f64| com_virgula(x, 2);
+        let (m1, s1) = media_desvio(&TABELA_1);
+        let (m2, s2) = media_desvio(&TABELA_2_GPS);
+        let (mt, st) = media_desvio(&TABELA_2_TRADICIONAL);
+        // p. 70: -0.45 (SD = 0.09); p. 71: GPS -0.48 (SD = 0.08), tradicional -0.51 (SD = 0.13)
+        assert_eq!([duas(m1), duas(s1), duas(m2), duas(s2), duas(mt), duas(st)], ["0,45", "0,09", "0,48", "0,08", "0,51", "0,13"]);
+        let pista = achar(PECK_PISTA).unwrap();
+        let ensaio = achar(PECK_ENSAIO).unwrap();
+        assert!(pista.conferido_em.contains(&format!("média {} e desvio {}", com_virgula(m1, 4), com_virgula(s1, 4))), "{}", pista.conferido_em);
+        assert!(ensaio.conferido_em.contains(&format!("média {} e desvio {}", com_virgula(m2, 4), com_virgula(s2, 4))), "{}", ensaio.conferido_em);
+        // sem o ciclomotor (evento 20, o 5º da Tabela 2): 0,47 pelo GPS e 0,48 pela distância
+        let sem_20 = |t: &[f64; 14]| t.iter().enumerate().filter(|(i, _)| *i != 4).map(|(_, v)| *v).collect::<Vec<_>>();
+        assert_eq!((duas(media_desvio(&sem_20(&TABELA_2_GPS)).0), duas(media_desvio(&sem_20(&TABELA_2_TRADICIONAL)).0)), ("0,47".into(), "0,48".into()));
+        // velocidades das condições: 36 a 148 km/h (Tabela 1) e 34 a 81 km/h, 9,4 a 22,4 m/s (Tabela 2)
+        let faixa_kmh = |v: &[f64]| {
+            let (lo, hi) = v.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), x| (a.min(*x), b.max(*x)));
+            ((lo * 3.6).round(), (hi * 3.6).round(), lo, hi)
+        };
+        assert_eq!(faixa_kmh(&VO_TABELA_1), (36.0, 148.0, 10.0, 41.0));
+        assert_eq!(faixa_kmh(&VO_TABELA_2), (34.0, 81.0, 9.4, 22.4));
+    }
+
+    fn peck(local: &str) -> FonteBibliografica {
+        FonteBibliografica {
+            autores: "Peck, L. R.; Focha, B.; Gloekler, T. L.".into(),
+            ano: 2014,
+            titulo: "Motorcycle Sliding Friction for Accident Investigation".into(),
+            veiculo: "Proceedings of the 10th International Motorcycle Conference (Tagungsband der 10. Internationalen Motorradkonferenz), Institut für Zweiradsicherheit (ifz), Forschungshefte Zweiradsicherheit n. 16, p. 62–78".into(),
+            local: local.into(),
+            doi: None,
+            url: Some("https://www.ifz.de/wordpress/wp-content/uploads/2020/10/ifz_Forschungsheft_16.pdf".into()),
+            acesso: Acesso::Aberto,
+            acessado_em: Some("2026-11-26".into()),
+        }
+    }
+
+    fn condicoes(veiculo: &str, pavimento: &str, velocidade: &str) -> Vec<crate::models::reconstrucao::CondicaoBiblioteca> {
+        [("veiculo", veiculo), ("pavimento", pavimento), ("velocidade", velocidade)]
+            .into_iter()
+            .map(|(chave, valor)| crate::models::reconstrucao::CondicaoBiblioteca { chave: chave.into(), valor: valor.into() })
+            .collect()
+    }
+
+    /// Aceite do B2 (contrato da F1, (f)): as duas entradas de Peck, campo a campo, como lidas na fonte.
+    #[test]
+    fn semente_2026_12_motocicleta_deitada_de_peck() {
+        let b = biblioteca();
+        assert_eq!(b.versao, "2026.12");
+        let esperadas = [
+            EntradaBiblioteca {
+                id: PECK_PISTA.into(),
+                grandeza: trechos::BIB_ARRASTO_MOTOCICLETA.into(),
+                rotulo: "Motocicleta deitada · asfalto de pista · esportiva com protetor".into(),
+                condicao: condicoes("motocicleta esportiva com protetor de quadro de plástico", "asfalto de pista de corrida", "de 36 a 148 km/h no início do deslizamento"),
+                unidade: Unidade::Adim,
+                distribuicao: Distribuicao::Normal { media: 0.45, desvio: 0.09, min: None, max: None },
+                fonte: peck("p. 70, Tabela 1, e resumo (p. 63)"),
+                conferencia: NivelConferencia::PrimariaAberta,
+                conferido_em: "“The average sliding drag factor for the track crashes on asphalt was -0.45 g’s (SD = 0.09)” (p. 70); 15 quedas reais em pista, GPS; a Tabela 1 dá média 0,4487 e desvio 0,0942 (conferido)".into(),
+                observacao: "Desvio-padrão entre os 15 eventos, não incerteza da média; para um evento novo, o intervalo de 95 % pela t de Student (14 graus de liberdade) é cerca de 13 % mais largo que o da normal com este desvio. Média no tempo (GPS), não pela distância. Pistas NJMP e NHMS; um evento em asfalto molhado (0,41) e um em asfalto e terra (0,45). A fonte mede a rampa (de −4,7 % a 4,3 %, média 0,9 %) e não diz se o fator foi corrigido por ela; corrigir ou não muda a média em cerca de 0,01. Para motocicleta carenada a fonte cita valores menores de outros trabalhos (0,26 a 0,37); nos ensaios dela, duas carenadas sem protetor deram 0,47 e 0,42.".into(),
+                conjunto: None,
+            },
+            EntradaBiblioteca {
+                id: PECK_ENSAIO.into(),
+                grandeza: trechos::BIB_ARRASTO_MOTOCICLETA.into(),
+                rotulo: "Motocicleta deitada · asfalto · ensaio de queda".into(),
+                condicao: condicoes("14 motocicletas de tipos variados sem protetor de quadro (uma é ciclomotor; duas, esportivas carenadas)", "asfalto", "de 34 a 81 km/h na queda"),
+                unidade: Unidade::Adim,
+                distribuicao: Distribuicao::Normal { media: 0.48, desvio: 0.08, min: None, max: None },
+                fonte: peck("p. 71–72, Tabela 2"),
+                conferencia: NivelConferencia::PrimariaAberta,
+                conferido_em: "“The average drag factor for the controlled tests calculated via GPS methodology was -0.48 g’s (SD = 0.08)” (p. 71); a Tabela 2 (GPS) dá média 0,4843 e desvio 0,0787 (conferido)".into(),
+                observacao: "Desvio-padrão entre os 14 ensaios, não incerteza da média; para um ensaio novo, o intervalo de 95 % pela t de Student (13 graus de liberdade) é cerca de 14 % mais largo que o da normal com este desvio. Queda a partir da motocicleta em pé, de 9,4 a 22,4 m/s. Média no tempo (GPS); pela distância (velocidade inicial e distância até o centro de massa em repouso) a média foi 0,51 (desvio 0,13); sem o ciclomotor, 0,47 pelo GPS e 0,48 pela distância.".into(),
+                conjunto: None,
+            },
+        ];
+        for e in &esperadas {
+            assert_eq!(achar(&e.id), Some(e), "{}", e.id);
+        }
+        // a 2026.12 é a 2026.11 (18 entradas, intactas pelo teste da F0) e mais estas duas, no fim
+        let n = b.entradas.len();
+        assert_eq!(n, 20);
+        assert_eq!(&b.entradas[n - 2..], &esperadas[..]);
+        assert!(b.entradas[..n - 2].iter().all(|e| e.grandeza != trechos::BIB_ARRASTO_MOTOCICLETA));
+    }
+
+    /// `arrasto_motocicleta` abastece só o fator de arrasto (`fa`) do modelo de trechos.
+    #[test]
+    fn arrasto_motocicleta_so_abastece_fa_dos_trechos() {
+        let mut usos = Vec::new();
+        for m in modelos::registro() {
+            let d = m.descricao();
+            for de in d.entradas.iter().filter(|de| de.biblioteca.iter().any(|g| g == trechos::BIB_ARRASTO_MOTOCICLETA)) {
+                usos.push((d.id.clone(), de.chave.clone()));
+            }
+        }
+        assert_eq!(usos, [(trechos::ID.to_string(), "fa".to_string())]);
+    }
+
+    /// `faixas_de` da 2026.12: a grandeza nova pela regra da F0 (normal: média ± Z_975·desvio), envoltória das duas
+    /// entradas de Peck; as da 2026.11 não mudam.
+    #[test]
+    fn faixas_da_semente_2026_12() {
+        use modelos::frenagem::{BIB_ATRITO, BIB_GRAVIDADE};
+        let f = faixas_de(biblioteca());
+        let resumo: Vec<(&str, f64, f64)> = f.iter().map(|x| (x.grandeza.as_str(), x.min, x.max)).collect();
+        assert_eq!(resumo[..2], [(BIB_ATRITO, 0.40, 1.20), (BIB_GRAVIDADE, 9.80665, 9.80665)]);
+        assert_eq!(resumo.len(), 3);
+        let (g, min, max) = resumo[2];
+        assert_eq!(g, trechos::BIB_ARRASTO_MOTOCICLETA);
+        // por fora: 0,45 − 1,959964 × 0,09 (pista) e 0,48 + 1,959964 × 0,08 (ensaio), refeitos em Python
+        assert!((min - 0.273_603_241_4).abs() < 1e-9 && (max - 0.636_797_118_8).abs() < 1e-9, "{min} {max}");
+    }
+
+    #[test]
+    fn resumos_de_peck() {
+        let r = resumos(biblioteca());
+        let texto = |id: &str| r.iter().find(|x| x.id == id).map(|x| x.texto.clone());
+        assert_eq!((texto(PECK_PISTA), texto(PECK_ENSAIO)), (Some("0,45 · u = 0,09".into()), Some("0,48 · u = 0,08".into())));
     }
 }
