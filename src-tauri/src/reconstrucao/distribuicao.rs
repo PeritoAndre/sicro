@@ -204,9 +204,11 @@ pub fn validar(d: &Distribuicao) -> Result<()> {
     Ok(())
 }
 
-/// Esperança (o valor central da entrada). `Encadeada`: não se aplica (pânico; o motor trata antes).
-pub fn media(d: &Distribuicao) -> f64 {
-    match *d {
+/// Esperança (o valor central da entrada). `Encadeada`: não tem parâmetro (erro `entrada_invalida`; o motor
+/// trata antes).
+// CONTRATO: `Result` no lugar do pânico com `Encadeada` (pendência 15 do fecho); nas outras, o mesmo número.
+pub fn media(d: &Distribuicao) -> Result<f64> {
+    Ok(match *d {
         Distribuicao::Fixo { valor } => valor,
         Distribuicao::Uniforme { min, max } => (min + max) / 2.0,
         Distribuicao::Triangular { min, moda, max } => (min + moda + max) / 3.0,
@@ -216,13 +218,13 @@ pub fn media(d: &Distribuicao) -> f64 {
             let (fa, fb, _, _) = t.densidades();
             media + desvio * (fa - fb) / (t.pb - t.pa)
         }
-        Distribuicao::Encadeada => panic!("distribuicao::media: a entrada encadeada não tem parâmetro"),
-    }
+        Distribuicao::Encadeada => return Err(sem_parametro()),
+    })
 }
 
-/// Incerteza-padrão (desvio-padrão da distribuição).
-pub fn desvio(d: &Distribuicao) -> f64 {
-    match *d {
+/// Incerteza-padrão (desvio-padrão da distribuição). `Encadeada`: erro, como em `media`.
+pub fn desvio(d: &Distribuicao) -> Result<f64> {
+    Ok(match *d {
         Distribuicao::Fixo { .. } => 0.0,
         // GUM 4.3.7
         Distribuicao::Uniforme { min, max } => (max - min) / mat::raiz(12.0),
@@ -243,8 +245,8 @@ pub fn desvio(d: &Distribuicao) -> f64 {
             // truncamento estreito na cauda: o cancelamento pode levar `v` abaixo de zero; nunca NaN
             desvio * mat::raiz(if v > 0.0 { v } else { 0.0 })
         }
-        Distribuicao::Encadeada => panic!("distribuicao::desvio: a entrada encadeada não tem parâmetro"),
-    }
+        Distribuicao::Encadeada => return Err(sem_parametro()),
+    })
 }
 
 /// Faixa da entrada para o ponto de virada e para a biblioteca: fixo = (v, v); uniforme e triangular =
@@ -272,9 +274,9 @@ pub fn faixa(d: &Distribuicao) -> (f64, f64) {
     }
 }
 
-/// Inversa da acumulada em `u` ∈ (0, 1).
-pub fn quantil(d: &Distribuicao, u: f64) -> f64 {
-    match *d {
+/// Inversa da acumulada em `u` ∈ (0, 1). `Encadeada`: erro (a amostra vem do cálculo de origem).
+pub fn quantil(d: &Distribuicao, u: f64) -> Result<f64> {
+    Ok(match *d {
         Distribuicao::Fixo { valor } => valor,
         Distribuicao::Uniforme { min, max } => preso(min + (max - min) * u, Some(min), Some(max)),
         Distribuicao::Triangular { min, moda, max } => {
@@ -288,8 +290,13 @@ pub fn quantil(d: &Distribuicao, u: f64) -> f64 {
             let p = preso(t.pa + u * (t.pb - t.pa), Some(P_MIN), Some(P_MAX));
             preso(media + desvio * phi_inv(p), min, max)
         }
-        Distribuicao::Encadeada => panic!("distribuicao::quantil: a entrada encadeada vem do cálculo de origem"),
-    }
+        Distribuicao::Encadeada => return Err(sem_parametro()),
+    })
+}
+
+/// A entrada encadeada não tem parâmetro: a amostra, o centro e a incerteza vêm do cálculo de origem.
+fn sem_parametro() -> crate::error::SicroError {
+    avisos::erro(codigo::ENTRADA_INVALIDA, "encadeada")
 }
 
 /// `x` preso no suporte `[min, max]` (lado ausente = sem limite).
@@ -556,7 +563,7 @@ mod testes {
     fn momentos_pelos_quantis(d: &Distribuicao, n: u32) -> (f64, f64) {
         let (mut s1, mut s2) = (0.0, 0.0);
         for k in 0..n {
-            let q = quantil(d, (f64::from(k) + 0.5) / f64::from(n));
+            let q = quantil(d, (f64::from(k) + 0.5) / f64::from(n)).unwrap();
             s1 += q;
             s2 += q * q;
         }
@@ -583,27 +590,27 @@ mod testes {
             normal(2.0, 1.0, Some(1.0), None),
         ];
         for d in &casos {
-            let (m, s) = (media(d), desvio(d));
+            let (m, s) = (media(d).unwrap(), desvio(d).unwrap());
             let (mi, si) = momentos_pelos_quantis(d, 1_000_000);
             assert!((m - mi).abs() <= 1e-6 * mi.abs(), "{d:?}: média {m:e} × integral {mi:e}");
             assert!((s - si).abs() <= 1e-6 * si, "{d:?}: desvio {s:e} × integral {si:e}");
         }
         // fechadas: retangular (GUM 4.3.7) e triangular simétrica (GUM 4.3.9: meia-largura/√6)
-        assert!((desvio(&Distribuicao::Uniforme { min: 0.7, max: 0.8 }) - 0.1 / 12f64.sqrt()).abs() < 1e-15);
-        assert!((desvio(&Distribuicao::Triangular { min: -3.0, moda: -2.0, max: -1.0 }) - 1.0 / 6f64.sqrt()).abs() < 1e-15);
-        assert_eq!(media(&Distribuicao::Triangular { min: -3.0, moda: -2.0, max: -1.0 }), -2.0);
+        assert!((desvio(&Distribuicao::Uniforme { min: 0.7, max: 0.8 }).unwrap() - 0.1 / 12f64.sqrt()).abs() < 1e-15);
+        assert!((desvio(&Distribuicao::Triangular { min: -3.0, moda: -2.0, max: -1.0 }).unwrap() - 1.0 / 6f64.sqrt()).abs() < 1e-15);
+        assert_eq!(media(&Distribuicao::Triangular { min: -3.0, moda: -2.0, max: -1.0 }).unwrap(), -2.0);
         // truncada simétrica: a média não sai do lugar; e o desvio encolhe
         let simetrica = normal(50.0, 5.0, Some(45.0), Some(55.0));
-        assert!((media(&simetrica) - 50.0).abs() < 1e-12 && desvio(&simetrica) < 5.0 / 3f64.sqrt());
+        assert!((media(&simetrica).unwrap() - 50.0).abs() < 1e-12 && desvio(&simetrica).unwrap() < 5.0 / 3f64.sqrt());
         // fixo e normal sem truncamento: os próprios parâmetros
-        assert_eq!((media(&Distribuicao::Fixo { valor: 9.81 }), desvio(&Distribuicao::Fixo { valor: 9.81 })), (9.81, 0.0));
-        assert_eq!((media(&normal(68.0, 2.0, None, None)), desvio(&normal(68.0, 2.0, None, None))), (68.0, 2.0));
+        assert_eq!((media(&Distribuicao::Fixo { valor: 9.81 }).unwrap(), desvio(&Distribuicao::Fixo { valor: 9.81 }).unwrap()), (9.81, 0.0));
+        assert_eq!((media(&normal(68.0, 2.0, None, None)).unwrap(), desvio(&normal(68.0, 2.0, None, None)).unwrap()), (68.0, 2.0));
         // truncamento longe (20 desvios) não muda os momentos
         let longe = normal(68.0, 2.0, Some(28.0), Some(108.0));
-        assert!((media(&longe) - 68.0).abs() < 1e-12 && (desvio(&longe) - 2.0).abs() < 1e-12);
+        assert!((media(&longe).unwrap() - 68.0).abs() < 1e-12 && (desvio(&longe).unwrap() - 2.0).abs() < 1e-12);
         // truncamento estreito na cauda de cima (massa 4·10⁻⁹): o cancelamento não vira NaN
         let estreita = normal(0.0, 1.0, Some(3.0), Some(3.000_001));
-        assert!(validar(&estreita).is_ok() && desvio(&estreita) >= 0.0);
+        assert!(validar(&estreita).is_ok() && desvio(&estreita).unwrap() >= 0.0);
         // nesse caso o radicando ainda sai positivo; na grade de truncamentos estreitos que `validar` aceita (de
         // −5,9 a 5,9 desvios, largura de 10⁻¹² a 0,7) ele sai negativo em centenas: nenhum pode dar NaN
         let mut aceitos = 0;
@@ -614,7 +621,7 @@ mod testes {
                     let d = normal(0.0, 1.0, Some(alfa), Some(alfa + m * passo));
                     if validar(&d).is_ok() {
                         aceitos += 1;
-                        let s = desvio(&d);
+                        let s = desvio(&d).unwrap();
                         assert!((0.0..1.0).contains(&s), "{d:?}: desvio {s:e}");
                     }
                 }
@@ -626,9 +633,9 @@ mod testes {
         let estreita = Distribuicao::Triangular { min: 1000.0, moda: 1000.000_000_1, max: 1000.000_000_2 };
         let (a, c, b) = (1000.0_f64, 1000.000_000_1_f64, 1000.000_000_2_f64);
         assert!((a * a + b * b + c * c - a * b - a * c - b * c) < 0.0);
-        assert!(validar(&estreita).is_ok() && desvio(&estreita) >= 0.0);
+        assert!(validar(&estreita).is_ok() && desvio(&estreita).unwrap() >= 0.0);
         // e a largura que se usa (1 cm em 80 m) não sente o cancelamento: 0,01/√6 a 10⁻⁶
-        let d = desvio(&Distribuicao::Triangular { min: 79.99, moda: 80.0, max: 80.01 });
+        let d = desvio(&Distribuicao::Triangular { min: 79.99, moda: 80.0, max: 80.01 }).unwrap();
         assert!((d * 6f64.sqrt() / 0.01 - 1.0).abs() < 1e-6, "{d:e}");
     }
 
@@ -656,22 +663,22 @@ mod testes {
             us.extend([1.0 - 1e-6, 1.0 - 1e-12, 1.0 - menor]);
             let mut anterior = f64::NEG_INFINITY;
             for u in us {
-                let q = quantil(d, u);
+                let q = quantil(d, u).unwrap();
                 assert!(q >= anterior, "{d:?}: quantil decresce em u = {u:e} ({anterior:e} → {q:e})");
-                assert!(q >= *min && q <= *max, "{d:?}: quantil({u:e}) = {q:e} fora de [{min}, {max}]");
+                assert!(q >= *min && q <= *max, "{d:?}: quantil({u:e}).unwrap() = {q:e} fora de [{min}, {max}]");
                 anterior = q;
             }
         }
         // valores fechados: mediana e pontas
-        assert_eq!(quantil(&Distribuicao::Uniforme { min: 0.0, max: 10.0 }, 0.25), 2.5);
-        assert_eq!(quantil(&Distribuicao::Triangular { min: 0.0, moda: 1.0, max: 2.0 }, 0.5), 1.0);
-        assert_eq!(quantil(&Distribuicao::Triangular { min: 0.0, moda: 1.0, max: 2.0 }, 0.125), 0.5);
-        assert_eq!(quantil(&Distribuicao::Triangular { min: 0.0, moda: 1.0, max: 2.0 }, 0.875), 1.5);
-        assert_eq!(quantil(&normal(68.0, 2.0, None, None), 0.5), 68.0);
-        assert_eq!(quantil(&normal(68.0, 2.0, None, None), 0.975).to_bits(), (68.0 + 2.0 * phi_inv(0.975)).to_bits());
+        assert_eq!(quantil(&Distribuicao::Uniforme { min: 0.0, max: 10.0 }, 0.25).unwrap(), 2.5);
+        assert_eq!(quantil(&Distribuicao::Triangular { min: 0.0, moda: 1.0, max: 2.0 }, 0.5).unwrap(), 1.0);
+        assert_eq!(quantil(&Distribuicao::Triangular { min: 0.0, moda: 1.0, max: 2.0 }, 0.125).unwrap(), 0.5);
+        assert_eq!(quantil(&Distribuicao::Triangular { min: 0.0, moda: 1.0, max: 2.0 }, 0.875).unwrap(), 1.5);
+        assert_eq!(quantil(&normal(68.0, 2.0, None, None), 0.5).unwrap(), 68.0);
+        assert_eq!(quantil(&normal(68.0, 2.0, None, None), 0.975).unwrap().to_bits(), (68.0 + 2.0 * phi_inv(0.975)).to_bits());
         // truncada simétrica: a mediana é a média; truncada de um lado: Φ⁻¹ da probabilidade reescalada
-        assert!((quantil(&normal(50.0, 5.0, Some(45.0), Some(55.0)), 0.5) - 50.0).abs() < 1e-13);
-        let em_cima = quantil(&normal(0.0, 1.0, None, Some(0.0)), 0.5);
+        assert!((quantil(&normal(50.0, 5.0, Some(45.0), Some(55.0)), 0.5).unwrap() - 50.0).abs() < 1e-13);
+        let em_cima = quantil(&normal(0.0, 1.0, None, Some(0.0)), 0.5).unwrap();
         assert!((em_cima - phi_inv(0.25)).abs() < 1e-15, "{em_cima:e}");
     }
 
@@ -687,5 +694,14 @@ mod testes {
         let (lo, hi) = faixa(&normal(1.0, 1.0, None, None));
         assert_eq!((lo.to_bits(), hi.to_bits()), ((1.0 - Z_975).to_bits(), (1.0 + Z_975).to_bits()));
         assert_ne!(lo.to_bits(), (1.0 - phi_inv(0.975)).to_bits());
+    }
+
+    /// Pendência 15 do fecho: a entrada encadeada não tem parâmetro; as três funções devolvem erro, não pânico.
+    #[test]
+    fn encadeada_da_erro_e_nao_panico() {
+        let e = Distribuicao::Encadeada;
+        for r in [media(&e), desvio(&e), quantil(&e, 0.5)] {
+            assert_eq!(r.unwrap_err().to_string(), "validation error: entrada_invalida: encadeada");
+        }
     }
 }

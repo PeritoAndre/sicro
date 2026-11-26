@@ -27,8 +27,8 @@ pub(crate) fn centro(p: &Problema) -> Result<Centro> {
     for e in &p.entradas {
         let (c, c_si, u) = match &e.fonte {
             Fonte::Parametrica(d) => {
-                let c = distribuicao::media(d);
-                (c, grandeza::para_si(e.unidade, c), distribuicao::desvio(d))
+                let c = distribuicao::media(d)?;
+                (c, grandeza::para_si(e.unidade, c), distribuicao::desvio(d)?)
             }
             Fonte::Encadeada { origem, saida } => {
                 let Ok(co) = centro(origem) else {
