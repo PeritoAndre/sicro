@@ -206,6 +206,23 @@ fn um_trecho_pelos_comandos_igual_ao_trecho_unico() {
     assert_eq!(l[0].destaque, l[1].destaque);
 }
 
+/// GT6 pelos comandos (contrato-f1 (e)): F 20 m μ 0,7; A 15 m f_a 0,45 → 72,637 527 km/h; v₂ 41,428 946 (soma das
+/// energias). PDF de verdade com o despejo para a conferência por fora.
+#[test]
+fn gt6_frenagem_e_arrasto_pelos_comandos() {
+    let c = caso();
+    let m = verdade();
+    let a = novo_trechos(&c, "", &m);
+    let novas = vec![fixo("d", 0, Unidade::M, 20.0), fixo("mu", 0, Unidade::Adim, 0.7), fixo("d", 1, Unidade::M, 15.0), fixo("fa", 1, Unidade::Adim, 0.45), padrao("theta", 1)];
+    let a = com(&c, &a, novas, &[], &m);
+    assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
+    assert!(perto(saida(&a, "v", 0).central.v, 72.637_527, 5e-7), "{}", saida(&a, "v", 0).central.v);
+    assert!(perto(saida(&a, "v_t", 1).central.v, 41.428_946, 5e-7), "{}", saida(&a, "v_t", 1).central.v);
+    let (a, texto) = pdf_conferido(&c, &a, &m, "gt6");
+    assert!(texto.contains("Trecho 2 · Arrasto"));
+    linhas_v_t(&a, &texto, 2);
+}
+
 // ------------------------------------------------------------------ L2
 
 /// L2: o documento gravado pela F0 (`f0-gravado-frenagem.json`) num caso → `abrir` igual → `refazer` = `igual`; a
