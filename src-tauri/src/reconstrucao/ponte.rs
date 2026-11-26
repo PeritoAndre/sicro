@@ -109,6 +109,11 @@ pub fn de_biblioteca(b: &Biblioteca, id: &str) -> Result<EntradaLida> {
     })
 }
 
+/// Entradas de todos os cálculos da árvore destas entradas (estas incluídas), como o `validar` do C1 conta.
+pub fn entradas_na_arvore(entradas: &[EntradaVinculada]) -> usize {
+    arvore(entradas).1
+}
+
 /// Níveis de cálculo de origem abaixo destas entradas e total de entradas na árvore (estas incluídas).
 fn arvore(entradas: &[EntradaVinculada]) -> (u32, usize) {
     let (mut niveis, mut total) = (0, entradas.len());

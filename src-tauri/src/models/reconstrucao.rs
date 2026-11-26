@@ -831,6 +831,12 @@ pub struct LeituraCalculo {
     pub saida: String,
     #[serde(default)]
     pub item: u32,
+    /// O cálculo que lê e a entrada que vai receber a leitura (emenda do fecho): com eles, o teto de entradas da
+    /// árvore conta como a validação (as entradas de quem lê mais a árvore da origem).
+    #[serde(default)]
+    pub leitor: Option<Uuid>,
+    #[serde(default)]
+    pub para: Option<RefEntrada>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

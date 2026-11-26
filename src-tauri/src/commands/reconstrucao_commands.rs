@@ -20,7 +20,7 @@ use crate::hashing::sha256::{sha256_bytes, sha256_file};
 use crate::models::reconstrucao::{
     AutorCalculo, Aviso, Biblioteca, CalculoAberto, CalculoDoc, Comparacao, ConfigCalculo, DescricaoModelo, Diferenca, EntradaLida, EntradaVinculada,
     EstadoCalculo, EstadoOrigem, MedidasDisponiveis, Nivel, PedidoCriar, PedidoLeitura, PedidoSalvar, Procedencia, RelatorioGerado, ResumoCalculo,
-    SituacaoOrigem, TipoMedidaVideo, Versoes, N_PADRAO, PROFUNDIDADE_MAX, VERSAO_MOTOR,
+    SituacaoOrigem, TipoMedidaVideo, Versoes, ENTRADAS_MAX, N_PADRAO, PROFUNDIDADE_MAX, VERSAO_MOTOR,
 };
 use crate::reconstrucao::avisos::{self, codigo};
 use crate::reconstrucao::calculo::{self, Calculadora, Contexto, PedidoCalculo};
@@ -482,6 +482,20 @@ pub(crate) fn ler_origem_impl(conn: &Connection, occ: &Uuid, ws: &Path, pedido: 
         PedidoLeitura::Calculo(c) => {
             let origem = documento(conn, occ, &c.id)?;
             let lida = ponte::de_calculo(&origem, &c.saida, c.item, meio.agora)?;
+            // teto de entradas contado como no `validar`: as entradas de quem lê (a que recebe a leitura conta uma
+            // vez) mais a árvore de cada origem dele, com a nova no lugar da que estava na entrada
+            if let (Some(quem), Some(para)) = (c.leitor.and_then(|l| repo::achar(conn, occ, &l).ok().flatten()), &c.para) {
+                let mesma = |e: &EntradaVinculada| e.chave == para.chave && e.item == para.item;
+                let mut total = quem.entradas.iter().filter(|e| !mesma(e)).count() + 1 + ponte::entradas_na_arvore(&origem.entradas);
+                for e in quem.entradas.iter().filter(|e| !mesma(e)) {
+                    if let Procedencia::Calculo(p) = &e.procedencia {
+                        total += ponte::entradas_na_arvore(&p.entradas);
+                    }
+                }
+                if total > ENTRADAS_MAX {
+                    return Err(avisos::erro(codigo::ENCADEAMENTO, ""));
+                }
+            }
             // CONTRATO: a origem com aviso pericial de estado sem ciência também é recusada (M18 em qualquer nível)
             let estado = pendencias_de_estado(conn, occ, ws, &origem);
             if !estado.is_empty() {
@@ -1016,7 +1030,7 @@ mod testes {
         let mut p = pedido_de(&fixture_doc());
         p.id = Uuid::new_v4();
         assert_eq!(erro_de(salvar_impl(&c.conn, &c.occ, &c.ws, p, &m)), aus);
-        let ler = PedidoLeitura::Calculo(LeituraCalculo { id: Uuid::new_v4(), saida: "v".into(), item: 0 });
+        let ler = PedidoLeitura::Calculo(LeituraCalculo { id: Uuid::new_v4(), saida: "v".into(), item: 0, leitor: None, para: None });
         assert_eq!(erro_de(ler_origem_impl(&c.conn, &c.occ, &c.ws, &ler, &m)), aus);
     }
 
@@ -1428,7 +1442,7 @@ mod testes {
         let mut pend = fixture_doc();
         (pend.id, pend.ciencias) = (Uuid::new_v4(), Vec::new());
         let pend = gravar(&c, pend);
-        let pede = |id: Uuid| PedidoLeitura::Calculo(LeituraCalculo { id, saida: "v".into(), item: 0 });
+        let pede = |id: Uuid| PedidoLeitura::Calculo(LeituraCalculo { id, saida: "v".into(), item: 0, leitor: None, para: None });
         assert_eq!(erro_de(ler(&pede(pend.id))), "validation error: ciencia: nao_conferida, grandeza_repetida");
         let novo = criar_impl(&c.conn, &c.occ, &c.ws, &PedidoCriar { modelo_id: frenagem::ID.into(), titulo: String::new() }, &m).unwrap().doc;
         assert_eq!(erro_de(ler(&pede(novo.id))), "validation error: sem_resultado");

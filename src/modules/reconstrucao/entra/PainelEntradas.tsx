@@ -14,7 +14,7 @@ import { entradaDe, modeloDe, resumoDaEntrada, situacaoDaOrigem } from "../docum
 import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { EditorEntrada } from "./EditorEntrada";
-import { aplicarReleitura, codigoDe, pedidoDeReleitura } from "./entrada";
+import { aplicarReleitura, codigoDe, comLeitor, pedidoDeReleitura } from "./entrada";
 import { lerCroqui, releituraOuMotivo } from "./leitorCroqui";
 import { LinhaEntrada } from "./LinhaEntrada";
 import styles from "./Entra.module.css";
@@ -102,7 +102,7 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
         return;
       }
       if (!pedido) return;
-      const lida = await lerOrigem(workspacePath, pedido);
+      const lida = await lerOrigem(workspacePath, comLeitor(pedido, doc.id, e.chave, e.item ?? 0));
       await definirEntrada(workspacePath, aplicarReleitura(e, lida));
       marcar(e.chave, null);
     } catch (err) {

@@ -13,7 +13,7 @@ import type { DescricaoEntrada, Distribuicao, EntradaLida, EntradaVinculada, Ped
 import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { CampoDistribuicao } from "./CampoDistribuicao";
-import { centroLido, codigoDe, distribuicaoCompleta, entradaPadrao, leituraGravada, origensDisponiveis } from "./entrada";
+import { centroLido, codigoDe, comLeitor, distribuicaoCompleta, entradaPadrao, leituraGravada, origensDisponiveis } from "./entrada";
 import { croquisComMedidas, type CroquiLido } from "./leitorCroqui";
 import { SeletorBiblioteca, SeletorCalculo, SeletorCroqui, SeletorVideo } from "./Seletores";
 import styles from "./Entra.module.css";
@@ -90,7 +90,8 @@ export function EditorEntrada({ workspacePath, descricao, atual, onAplicar, onCa
     setErro(null);
     setRascunho({ ...r, lida: null });
     try {
-      const lida = await lerOrigem(workspacePath, p);
+      const leitor = useReconstrucaoStore.getState().aberto?.doc.id;
+      const lida = await lerOrigem(workspacePath, leitor ? comLeitor(p, leitor, descricao.chave, atual?.item ?? 0) : p);
       if (meu !== pedido.current) return;
       setRascunho({ origem, lida, distribuicao: lida.distribuicao, unidade: lida.unidade, fonte: "" });
     } catch (e) {

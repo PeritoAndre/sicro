@@ -560,6 +560,9 @@ export interface LeituraCalculo {
   id: string;
   saida: string;
   item?: number;
+  /** O cálculo que lê e a entrada que recebe a leitura (teto de entradas contado como na validação). */
+  leitor?: string | null;
+  para?: RefEntrada | null;
 }
 
 export interface LeituraBiblioteca {
