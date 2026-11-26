@@ -163,6 +163,7 @@
     ("Entrada", [#l.rotulo (#simb(l.simbolo))]),
     ("Valor central (esperança)", l.valor),
     ("Incerteza-padrão", l.incerteza_padrao),
+    ("Faixa", l.faixa),
     ("Distribuição", l.distribuicao),
     ("Procedência", l.procedencia),
     ("Fonte", l.fonte),
@@ -278,12 +279,12 @@
   #for o in d.origens {
     block(width: 100%, above: 1.2em, inset: (left: 8pt), stroke: (left: 1.2pt + ouro), {
       par(justify: false)[#rotulo[Cálculo de origem · nível #o.nivel] \ #cabe-linha(o.titulo) (revisão #o.revisao), saída #o.saida]
-      tabela((24%, 13%, 13%, 1fr), ([Entrada], [Valor central (esperança)], [Incerteza-padrão], [Distribuição · procedência · fonte]),
+      tabela((24%, 13%, 13%, 1fr), ([Entrada], [Valor central (esperança)], [Incerteza-padrão], [Faixa · distribuição · procedência · fonte]),
         ..o.entradas.map(l => inteira((
           [#l.rotulo (#simb(l.simbolo))],
           l.valor,
           l.incerteza_padrao,
-          pilha(l.distribuicao, l.procedencia, l.fonte, if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
+          pilha(l.faixa, l.distribuicao, l.procedencia, l.fonte, if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
         ), (l.procedencia, l.fonte, ..l.ressalvas).map(x => x.len()).sum())).flatten(),
       )
     })

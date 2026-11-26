@@ -97,9 +97,7 @@ fn numeros_no_pdf(doc: &CalculoDoc, texto: &str) {
     textos_de_numero(&mut v, "", &mut todos, &mut |_: &str, _: &str| None);
     assert!(todos.len() > 40, "{}", todos.len());
     for (caminho, t) in &todos {
-        // a faixa da entrada só sai no ponto de virada (pendência 11 do fecho)
-        let faixa_da_entrada = caminho.contains(".entradas[") && caminho.ends_with(".faixa");
-        assert!(nao_sai(caminho, doc) || faixa_da_entrada || aparece(texto, t), "{caminho} = {t:?}");
+        assert!(nao_sai(caminho, doc) || aparece(texto, t), "{caminho} = {t:?}");
     }
 }
 
