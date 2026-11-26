@@ -555,4 +555,20 @@ describe("layout em 1366×768", () => {
   });
 });
 
+describe("letra das fórmulas", () => {
+  it("a memória de cálculo não usa a letra de largura fixa do app, que desenha η igual a n", () => {
+    // JetBrains Mono (a `--font-mono` do app na máquina do perito): o glifo de η (U+03B7) é o do n, sem perna;
+    // "f = μ·η·cos θ" saía "f = μ·n·cos θ" na tela. A fórmula usa uma família em que as duas letras diferem.
+    const css = readFileSync(join(process.cwd(), "src/modules/reconstrucao/sai/Sai.module.css"), "utf8");
+    for (const sel of ["formula", "passoConta"]) {
+      const regra = [...css.matchAll(new RegExp(`\\.${sel}\\s*\\{([^}]*)\\}`, "g"))].map((m) => m[1]).join("\n");
+      expect([sel, /font[^;]*var\(--font-mono\)/.test(regra)]).toEqual([sel, false]);
+      expect([sel, /font[^;]*var\(--formula-font\)/.test(regra)]).toEqual([sel, true]);
+    }
+    const familia = /--formula-font:\s*([^;]+);/.exec(css)?.[1] ?? "";
+    expect(familia).not.toMatch(/JetBrains|Geist|--font-mono/);
+    expect(familia).toMatch(/monospace\s*$/);
+  });
+});
+
 it.skip("fecho F0: P1 + R1 (relatório de verdade e abrir a pasta)", () => {});

@@ -316,10 +316,16 @@
   gap: 10px 16px;
 }
 
-/* memória de cálculo */
+/* memória de cálculo. A letra de largura fixa do app (JetBrains Mono) desenha η igual a n: as fórmulas usam uma
+   família em que as duas letras diferem (Noto, DejaVu e Liberation no Linux; Consolas no Windows). */
+.formula,
+.passoConta {
+  --formula-font: "Noto Sans Mono", "DejaVu Sans Mono", "Liberation Mono", Consolas, monospace;
+}
+
 .formula {
   margin: 0 0 12px;
-  font: 600 14px var(--font-mono);
+  font: 600 14px var(--formula-font);
   color: var(--sicro-fg);
   overflow-wrap: anywhere;
 }
@@ -344,7 +350,7 @@
 }
 
 .passoConta {
-  font: 500 13px var(--font-mono);
+  font: 500 13px var(--formula-font);
   color: var(--sicro-fg);
   overflow-wrap: anywhere;
 }
