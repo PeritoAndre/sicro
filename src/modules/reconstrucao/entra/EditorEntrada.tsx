@@ -131,16 +131,18 @@ export function EditorEntrada({ workspacePath, descricao, atual, textoLido, onAp
   // a origem inicial depende de haver croqui: sem esperar a leitura, a aba trocaria sob o perito
   if (rascunho == null && croquis == null) return <div className={styles.editor} aria-busy="true" onKeyDown={tecla} />;
 
+  // a escolha da entrada gravada: o seletor reabre com ela realçada (o objeto do croqui, a medida da marca de 4 rodas)
+  const p = atual?.procedencia;
   const seletor = (() => {
     switch (r.origem) {
       case "croqui":
-        return <SeletorCroqui workspacePath={workspacePath} croquis={croquis} onEscolher={escolher} onLimpar={limpar} />;
+        return <SeletorCroqui workspacePath={workspacePath} croquis={croquis} atual={p?.tipo === "croqui" ? p : null} onEscolher={escolher} onLimpar={limpar} />;
       case "video":
-        return <SeletorVideo medidas={medidas} grandeza={descricao.grandeza} onEscolher={escolher} />;
+        return <SeletorVideo medidas={medidas} grandeza={descricao.grandeza} atual={p?.tipo === "video" ? p.id : null} onEscolher={escolher} />;
       case "biblioteca":
-        return <SeletorBiblioteca biblioteca={biblioteca} grandezas={descricao.biblioteca} onEscolher={escolher} />;
+        return <SeletorBiblioteca biblioteca={biblioteca} grandezas={descricao.biblioteca} atual={p?.tipo === "biblioteca" ? p.entrada.id : null} onEscolher={escolher} />;
       case "calculo":
-        return <SeletorCalculo medidas={medidas} grandeza={descricao.grandeza} onEscolher={escolher} />;
+        return <SeletorCalculo medidas={medidas} grandeza={descricao.grandeza} atual={p?.tipo === "calculo" ? `${p.calculo_id}/${p.saida}/${p.item ?? 0}` : null} onEscolher={escolher} />;
       default:
         return null;
     }
