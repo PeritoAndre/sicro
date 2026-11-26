@@ -1,0 +1,570 @@
+//! Testes do relatório de cálculo (R1): o documento da fixture `calculo-forma.json` num `CalculoAberto` com as
+//! origens e os avisos de estado das fixtures, e a descrição de `modelos.json`. O relatório não calcula: os
+//! números são os textos que vieram no resultado.
+
+use std::path::Path;
+
+use chrono::TimeZone;
+use serde_json::Value;
+
+use super::*;
+use crate::models::reconstrucao::{CalculoAberto, EstadoOrigem, IntervaloVideo, CLASSES_HISTOGRAMA};
+use crate::relatorio_pdf::testes::{contem, formas, transbordos};
+
+fn fixture<T: serde::de::DeserializeOwned>(nome: &str) -> T {
+    let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/reconstrucao").join(nome);
+    serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap()
+}
+
+fn modelo() -> DescricaoModelo {
+    fixture::<Vec<DescricaoModelo>>("modelos.json").remove(0)
+}
+
+/// O documento da fixture com as origens e os avisos de estado das fixtures; a origem alterada tem ciência
+/// (sem ela o comando não emite).
+fn aberto() -> CalculoAberto {
+    let mut doc: CalculoDoc = fixture("calculo-forma.json");
+    doc.ciencias.push(Ciencia {
+        codigo: codigo::ORIGEM_DESATUALIZADA.into(),
+        chave: Some("d".into()),
+        item: Some(0),
+        n: None,
+        ciente_em: "2026-11-25T14:32:00Z".into(),
+    });
+    CalculoAberto { doc, origens: fixture("origens-forma.json"), avisos: fixture("avisos-de-estado-forma.json") }
+}
+
+fn ident() -> Identificacao {
+    Identificacao {
+        perito: AutorCalculo { nome: "Fulano de Tal".into(), matricula: "12345".into(), cargo: "Perito Criminal".into() },
+        caso: CasoCalculo {
+            numero: "BO 123/2026".into(),
+            referencia: "Colisão na rodovia".into(),
+            orgao: "Polícia Científica".into(),
+            requisitante: "1ª Delegacia".into(),
+        },
+        sicro_versao: "6.4.0".into(),
+        sicro_commit: "3910b52".into(),
+    }
+}
+
+fn momento() -> DateTime<Utc> {
+    Utc.with_ymd_and_hms(2026, 11, 25, 15, 0, 0).unwrap()
+}
+
+fn dados_de(a: &CalculoAberto) -> Value {
+    dados(a, &modelo(), &ident(), momento()).unwrap()
+}
+
+/// Texto corrido do PDF (o comum: o texto é o mesmo).
+fn texto_de(a: &CalculoAberto) -> String {
+    relatorio_pdf::texto(&entrada(a, &modelo(), &ident(), momento(), false).unwrap()).unwrap()
+}
+
+/// `t` aparece inteiro: nem colado a algarismo, vírgula ou sinal antes, nem a algarismo ou vírgula depois
+/// ("0,5" não casa dentro de "0,50"; "1,0" não casa dentro de "91,0").
+fn aparece(texto: &str, t: &str) -> bool {
+    texto.match_indices(t).any(|(i, _)| {
+        let antes = texto[..i].chars().next_back();
+        let depois = texto[i + t.len()..].chars().next();
+        !antes.is_some_and(|c| c.is_ascii_digit() || c == ',' || c == formato::MENOS || c == '-')
+            && !depois.is_some_and(|c| c.is_ascii_digit() || (c == ',' && texto[i + t.len() + 1..].starts_with(|x: char| x.is_ascii_digit())))
+    })
+}
+
+fn sem_espacos(s: &str) -> String {
+    s.chars().filter(|c| !c.is_whitespace()).collect()
+}
+
+/// Chaves de texto de número do resultado (contrato, (j) R1).
+const CHAVES_DE_NUMERO: [&str; 6] = ["t", "texto", "fracao_texto", "erro_padrao_texto", "sensibilidade_texto", "faixa"];
+
+/// Cada texto de número do resultado, com o caminho; `trocar` substitui o texto no lugar.
+fn textos_de_numero(v: &mut Value, caminho: &str, saida: &mut Vec<(String, String)>, trocar: &mut dyn FnMut(&str, &str) -> Option<String>) {
+    match v {
+        Value::Object(o) => {
+            for (k, x) in o.iter_mut() {
+                let c = format!("{caminho}.{k}");
+                match x {
+                    Value::String(s) if CHAVES_DE_NUMERO.contains(&k.as_str()) => {
+                        if let Some(novo) = trocar(&c, s) {
+                            *s = novo;
+                        }
+                        saida.push((c, s.clone()));
+                    }
+                    _ => textos_de_numero(x, &c, saida, trocar),
+                }
+            }
+        }
+        Value::Array(a) => a.iter_mut().enumerate().for_each(|(i, x)| textos_de_numero(x, &format!("{caminho}[{i}]"), saida, trocar)),
+        _ => {}
+    }
+}
+
+/// A incerteza-padrão de entrada fixa não sai: o PDF diz "—" (contrato, (i)).
+fn nao_sai(caminho: &str, doc: &CalculoDoc) -> bool {
+    let fixas: Vec<usize> = doc
+        .resultado
+        .as_ref()
+        .unwrap()
+        .cenarios[0]
+        .entradas
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| doc.entradas.iter().any(|e| e.chave == r.chave && matches!(e.distribuicao, Distribuicao::Fixo { .. })))
+        .map(|(i, _)| i)
+        .collect();
+    fixas.iter().any(|i| caminho == format!(".cenarios[0].entradas[{i}].incerteza_padrao.t"))
+}
+
+const SECOES: [&str; 7] = ["Pergunta e conclusão", "Entradas", "Método", "Memória de cálculo", "Incerteza", "Avisos e ressalvas", "Identificação"];
+
+/// Posição de cada título de seção ("<n> <título> ", com o número), conferindo que aparece uma vez só.
+fn secoes_em_ordem(texto: &str) {
+    let mut antes = 0;
+    for (i, s) in SECOES.iter().enumerate() {
+        let alvo = format!(" {} {s} ", i + 1);
+        assert_eq!(texto.matches(&alvo).count(), 1, "{alvo:?}: {texto}");
+        let p = texto.find(&alvo).unwrap();
+        assert!(p > antes, "{s} fora de ordem");
+        antes = p;
+    }
+}
+
+#[test]
+fn gera_pdf_a_e_pdf_comum_sem_aviso() {
+    let a = aberto();
+    let s = gerar(&a, &modelo(), &ident(), momento()).unwrap();
+    assert!(s.pdf.starts_with(b"%PDF-") && s.paginas >= 3, "{} páginas", s.paginas);
+    assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+    assert!(contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>") && contem(&s.pdf, b"<pdfaid:conformance>B</pdfaid:conformance>"));
+    assert!(contem(&s.pdf, b"<pdfuaid:part>1</pdfuaid:part>"));
+    let comum = relatorio_pdf::gerar(&entrada(&a, &modelo(), &ident(), momento(), false).unwrap()).unwrap();
+    assert!(comum.avisos.is_empty(), "{:?}", comum.avisos);
+    assert!(comum.pdf.starts_with(b"%PDF-") && !contem(&comum.pdf, b"pdfaid:part"));
+}
+
+#[test]
+fn secoes_na_ordem_cada_titulo_uma_vez() {
+    secoes_em_ordem(&texto_de(&aberto()));
+}
+
+#[test]
+fn cada_texto_de_numero_aparece_como_veio() {
+    let a = aberto();
+    let texto = texto_de(&a);
+    let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+    assert!(todos.len() > 60, "{}", todos.len());
+    for (c, t) in &todos {
+        assert!(aparece(&texto, t), "{c} = {t:?} não aparece");
+    }
+    // e vem do texto, não do número: trocado o texto, o PDF mostra o trocado (menos a incerteza da entrada fixa)
+    let mut b = aberto();
+    let mut r = serde_json::to_value(b.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut n = 0;
+    let mut trocados = Vec::new();
+    let doc = b.doc.clone();
+    textos_de_numero(&mut r, "", &mut trocados, &mut |c: &str, _: &str| {
+        n += 1;
+        (!nao_sai(c, &doc)).then(|| format!("Q{n}Z"))
+    });
+    b.doc.resultado = Some(serde_json::from_value(r).unwrap());
+    let texto = texto_de(&b);
+    let marcados: Vec<_> = trocados.iter().filter(|(_, t)| t.starts_with('Q')).collect();
+    assert_eq!(marcados.len() + 2, trocados.len(), "η e g: as duas entradas fixas da fixture");
+    for (c, t) in marcados {
+        assert!(aparece(&texto, t), "{c} = {t:?} não aparece");
+    }
+}
+
+#[test]
+fn conclusao_e_textos_fixos() {
+    let a = aberto();
+    let texto = texto_de(&a);
+    let r = a.doc.resultado.as_ref().unwrap();
+    for t in [
+        r.conclusao.as_str(),
+        "Qual era a velocidade?",
+        "91,0 km/h · 84,9–97,1",
+        "Frenagem · trecho único, versão 1",
+        "Propagação de distribuições pelo método de Monte Carlo (JCGM 101:2008); conferência pela lei de propagação de incertezas (JCGM 100:2008).",
+        "Os valores aparecem com seis algarismos significativos; a conta foi feita com a precisão inteira.",
+        "Iterações 200.000 Válidas 200.000 Semente 4242424242424242",
+        "Gerador ChaCha20 (RFC 8439), um subfluxo por entrada",
+        "Motor de incerteza versão 1",
+        "Média 91,0 P2,5 84,9 Incerteza-padrão 3,1 P5 85,9 Mediana 91,0 P25 88,8 Mínimo 80,9 P75 93,1 Máximo 101,2 P95 96,1 P97,5 97,1",
+        "Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): de 84,9 km/h a 97,1 km/h",
+        "Balanço de incerteza",
+        "Entrada Incerteza-padrão Coeficiente de sensibilidade Contribuição Fração",
+        "Propagação analítica (GUM)",
+        "= 3,1 km/h; incerteza expandida U = k·u",
+        "com fator de abrangência k = 1,96 (distribuição normal admitida): de 84,9 km/h a 97,1 km/h.",
+        "Probabilidade de a velocidade do veículo no início da marca de frenagem ser superior a 90 km/h: 62 % (124.318 de 200.000 iterações); erro-padrão da simulação 0,11 %",
+        "Ponto de virada",
+        "Velocidade no início da marca superior a 90 km/h",
+        "26,53 m (dentro da faixa)",
+        "96,56 % (fora da faixa)",
+        "não vira",
+        "Valor central (esperança) 27,50 m Incerteza-padrão 0,50 m Distribuição normal, incerteza-padrão 0,50",
+        "uniforme de 0,7 a 0,8",
+        "triangular de −3 a −1, mais provável −2",
+        "distribuição da saída do cálculo de origem",
+        "padrão do modelo",
+        "informado pelo perito",
+        "Nível digital no local, três leituras",
+        "biblioteca fixture, Fixture · asfalto seco",
+        "não conferido na fonte",
+        "cálculo Arrasto depois do impacto (revisão 3), saída Velocidade no início da marca",
+        "Acesso em 25/11/2026.",
+    ] {
+        assert!(texto.contains(t), "{t:?} não está em: {texto}");
+    }
+    // a semente é identificador: sem ponto de milhar
+    assert!(!texto.contains("4.242.424"));
+}
+
+#[test]
+fn memoria_com_formulas_e_texto_alternativo() {
+    let a = aberto();
+    let d = dados_de(&a);
+    let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+    let passos = d["memoria"].as_array().unwrap();
+    assert_eq!(passos.len(), base.memoria.len());
+    for (p, m) in passos.iter().zip(&base.memoria) {
+        assert_eq!(p["typst"], m.typst);
+        assert_eq!(p["alt"], format!("{} = {}", m.substituido, m.resultado));
+    }
+    assert_eq!(d["metodo"]["formula"]["alt"], modelo().formula);
+    let texto = texto_de(&a);
+    // o texto se parte onde muda a escrita (grego, latim): compara sem os espaços
+    let corrido = sem_espacos(&texto);
+    for m in &base.memoria {
+        assert!(texto.contains(&m.descricao) && corrido.contains(&sem_espacos(&m.expressao)), "{m:?}");
+    }
+    // o último passo termina no número do destaque
+    assert!(texto.contains("91,0 km/h"));
+    // sem o texto alternativo numa equação, o PDF/UA-1 recusa e sai o PDF comum com aviso: o alt é o que segura o PDF/A
+    let mut e = entrada(&a, &modelo(), &ident(), momento(), true).unwrap();
+    e.dados["memoria"][0]["alt"] = Value::Null;
+    let s = relatorio_pdf::gerar(&e).unwrap();
+    assert!(s.avisos.len() == 1 && s.avisos[0].contains("PDF comum"), "{:?}", s.avisos);
+}
+
+#[test]
+fn avisos_com_texto_do_pdf_ciencia_e_origem() {
+    let a = aberto();
+    let d = dados_de(&a);
+    let lista = d["avisos"].as_array().unwrap();
+    // os do cálculo (10 do resultado, menos os 5 de origem) + 1 de estado; fora_da_biblioteca fica só na tela
+    let codigos: Vec<(&str, Option<&str>)> = lista.iter().map(|x| (x["texto"].as_str().unwrap(), x["origem"].as_str())).collect();
+    assert_eq!(lista.len(), 11, "{codigos:?}");
+    let periciais: Vec<_> = lista.iter().filter(|x| x["nivel"] == "Aviso pericial").collect();
+    assert_eq!(periciais.len(), 3);
+    // ordem: periciais pelo catálogo (nao_conferida, grandeza_repetida, origem_desatualizada), depois as ressalvas; os de origem no fim
+    assert_eq!(lista[0]["texto"], avisos::texto_pdf(codigo::NAO_CONFERIDA));
+    assert_eq!(lista[1]["texto"], avisos::texto_pdf(codigo::GRANDEZA_REPETIDA));
+    assert_eq!(lista[2]["texto"], avisos::texto_pdf(codigo::ORIGEM_DESATUALIZADA));
+    assert!(lista[3..].iter().all(|x| x["nivel"] == "Ressalva"));
+    assert!(lista[..6].iter().all(|x| x["origem"].is_null()) && lista[6..].iter().all(|x| x["origem"] == "Arrasto depois do impacto"));
+    assert_eq!(lista[0]["ciente_em"], "25/11/2026 11:31");
+    assert_eq!(lista[1]["ciente_em"], "25/11/2026 11:31");
+    assert_eq!(lista[2]["ciente_em"], "25/11/2026 11:32");
+    assert!(lista[3..].iter().all(|x| x["ciente_em"].is_null()));
+    assert_eq!(lista[0]["entrada"], "Atrito pneu–pavimento");
+    assert_eq!(lista[2]["entrada"], "Distância de frenagem");
+
+    let texto = texto_de(&a);
+    for x in lista {
+        assert!(texto.contains(x["texto"].as_str().unwrap()), "{x}");
+    }
+    assert!(!texto.contains(avisos::mensagem(codigo::FORA_DA_BIBLIOTECA)));
+    for c in ["ciente em 25/11/2026 11:31", "ciente em 25/11/2026 11:32"] {
+        assert!(texto.contains(c), "{c}");
+    }
+    assert_eq!(texto.matches("ciente em").count(), 3);
+    assert_eq!(texto.matches("Cálculo de origem: Arrasto depois do impacto").count(), 5);
+    assert!(texto.contains("Aviso pericial") && texto.contains("Ressalva"));
+}
+
+#[test]
+fn linha_do_croqui_e_do_video() {
+    let a = aberto();
+    let texto = texto_de(&a);
+    for t in [
+        "croqui Croqui do local, vestígio F1 (4 marcas): traçado 30,10 m − entre-eixos 2,60 m (padrão) = 27,50 m, lido em 25/11/2026 11:30",
+        "vídeo, distância de 25/11/2026 11:00, mídia 9f2c9f2c: 25,00 m, intervalo de 95 % gravado de 24,20 a 25,80 m (Monte Carlo); usado: normal de mesma largura centrada no valor, desvio-padrão = largura/3,92",
+        "Marcação manual dos dois pontos (sem detecção automática).",
+        "Possível erro de paralaxe: os pontos devem estar SOBRE o plano calibrado (ex.: no solo); pontos fora do plano introduzem viés.",
+    ] {
+        assert!(texto.contains(t), "{t:?} não está em: {texto}");
+    }
+
+    // as outras formas da linha do croqui
+    let Procedencia::Croqui(mut c) = a.doc.entradas[0].procedencia.clone() else { panic!() };
+    c.medida = MedidaCroqui::Descontado { entre_eixos_m: 2.95, padrao: false };
+    assert_eq!(texto_do_croqui(&c), "croqui Croqui do local, vestígio F1 (4 marcas): traçado 30,10 m − entre-eixos 2,95 m (informado) = 27,15 m, lido em 25/11/2026 11:30");
+    c.medida = MedidaCroqui::Tracado;
+    assert_eq!(texto_do_croqui(&c), "croqui Croqui do local, vestígio F1 (4 marcas): traçado 30,10 m, sem desconto do entre-eixos, lido em 25/11/2026 11:30");
+    c.marcas = Some(2);
+    assert_eq!(texto_do_croqui(&c), "croqui Croqui do local, vestígio F1: traçado 30,10 m, lido em 25/11/2026 11:30");
+    (c.marcas, c.objeto_tipo, c.objeto_rotulo) = (None, TipoObjetoCroqui::Cota, "C3".into());
+    assert_eq!(texto_do_croqui(&c), "croqui Croqui do local, cota C3: traçado 30,10 m, lido em 25/11/2026 11:30");
+    // o comprimento não redondo sai com duas casas; a distância descontada é a da `medida`
+    c.pontos[1].x = 100.0 + 558.70850724638;
+    c.tracado_m = medida::distancia_da_copia(&c).unwrap().tracado_m;
+    (c.marcas, c.objeto_tipo, c.objeto_rotulo, c.medida) = (Some(4), TipoObjetoCroqui::Vestigio, "F1".into(), MedidaCroqui::Descontado { entre_eixos_m: 2.6, padrao: true });
+    assert_eq!(texto_do_croqui(&c), "croqui Croqui do local, vestígio F1 (4 marcas): traçado 27,94 m − entre-eixos 2,60 m (padrão) = 25,34 m, lido em 25/11/2026 11:30");
+
+    // as outras formas da linha do vídeo
+    let Procedencia::Calculo(p) = &a.doc.entradas[4].procedencia else { panic!() };
+    let Procedencia::Video(mut v) = p.entradas[0].procedencia.clone() else { panic!() };
+    (v.medida, v.valor, v.intervalo) = (TipoMedidaVideo::Velocidade, 68.0, Some(IntervaloVideo { min: 64.0, max: 72.0, origem: OrigemIntervalo::Regressao }));
+    let base = "vídeo, velocidade de 25/11/2026 11:00, mídia 9f2c9f2c: 68,0 km/h, intervalo de 95 % gravado de 64,0 a 72,0 km/h (ajuste)";
+    assert_eq!(texto_do_video(&v), format!("{base}; usado: normal de mesma largura centrada no valor, desvio-padrão = largura/3,92"));
+    v.valor = 73.0;
+    assert_eq!(
+        texto_do_video(&v),
+        "vídeo, velocidade de 25/11/2026 11:00, mídia 9f2c9f2c: 73,0 km/h, intervalo de 95 % gravado de 64,0 a 72,0 km/h (ajuste); não usado (o valor está fora dele)"
+    );
+    v.intervalo = None;
+    assert_eq!(texto_do_video(&v), "vídeo, velocidade de 25/11/2026 11:00, mídia 9f2c9f2c: 73,0 km/h");
+}
+
+#[test]
+fn estado_das_origens_na_emissao() {
+    let a = aberto();
+    let d = dados_de(&a);
+    let e = d["entradas"].as_array().unwrap();
+    let estado = |chave: &str| e.iter().find(|l| l["simbolo"] == chave).unwrap()["estado"].as_str().unwrap().to_string();
+    assert_eq!(estado("d"), "Origem alterada depois da leitura");
+    assert_eq!(estado("v_f"), "origem conferida na emissão");
+    // só croqui, vídeo e cálculo têm estado
+    assert_eq!(estado("μ"), "");
+    assert_eq!(estado("g"), "");
+    let texto = texto_de(&a);
+    assert!(texto.contains("Estado da origem Origem alterada depois da leitura"));
+    assert!(texto.contains("Estado da origem origem conferida na emissão"));
+    // origem ausente
+    let mut b = aberto();
+    b.origens = vec![EstadoOrigem { chave: "d".into(), item: 0, situacao: SituacaoOrigem::Ausente }];
+    let d = dados_de(&b);
+    let e = d["entradas"].as_array().unwrap();
+    assert_eq!(e[0]["estado"], "Origem não encontrada");
+}
+
+#[test]
+fn subtabela_do_calculo_de_origem_por_nivel() {
+    let a = aberto();
+    let d = dados_de(&a);
+    let o = d["origens"].as_array().unwrap();
+    assert_eq!(o.len(), 1);
+    assert_eq!((o[0]["nivel"].as_u64(), o[0]["titulo"].as_str(), o[0]["revisao"].as_str()), (Some(1), Some("Arrasto depois do impacto"), Some("3")));
+    let linhas = o[0]["entradas"].as_array().unwrap();
+    assert_eq!(linhas.len(), 6);
+    assert_eq!(linhas[1]["valor"], "0,500");
+    assert_eq!(linhas[1]["fonte"], "Ensaio de arrasto no local, três passagens");
+    assert_eq!(linhas[4]["procedencia"], "padrão do modelo (admitida velocidade nula no fim da marca)");
+    assert_eq!(linhas[0]["ressalvas"].as_array().unwrap().len(), 2);
+    let texto = texto_de(&a);
+    assert!(texto.contains("Cálculo de origem · nível 1 Arrasto depois do impacto (revisão 3), saída Velocidade no início da marca"), "{texto}");
+    assert!(texto.contains("Ensaio de arrasto no local, três passagens"));
+    // neto: a origem da origem sai depois, no nível 2
+    let mut b = aberto();
+    let Procedencia::Calculo(mut filho) = b.doc.entradas[4].procedencia.clone() else { panic!() };
+    let mut neto = filho.clone();
+    neto.titulo = "Trecho anterior".into();
+    filho.entradas[4] = EntradaVinculada { chave: "v_f".into(), item: 0, unidade: Unidade::MS, distribuicao: Distribuicao::Encadeada, procedencia: Procedencia::Calculo(neto) };
+    b.doc.entradas[4].procedencia = Procedencia::Calculo(filho);
+    let d = dados_de(&b);
+    let niveis: Vec<_> = d["origens"].as_array().unwrap().iter().map(|o| (o["nivel"].as_u64().unwrap(), o["titulo"].as_str().unwrap().to_string())).collect();
+    assert_eq!(niveis, [(1, "Arrasto depois do impacto".to_string()), (2, "Trecho anterior".to_string())]);
+    assert!(texto_de(&b).contains("Cálculo de origem · nível 2 Trecho anterior (revisão 3)"));
+}
+
+#[test]
+fn histograma_com_50_barras_e_as_marcas() {
+    let a = aberto();
+    let e = entrada(&a, &modelo(), &ident(), momento(), false).unwrap();
+    let f = formas(&e);
+    let barra = 2.6 * 72.0 / 25.4;
+    let barras: Vec<_> = f.iter().filter(|(_, largura, _)| (largura - barra).abs() < 0.01).collect();
+    assert_eq!(barras.len(), CLASSES_HISTOGRAMA, "{f:?}");
+    assert!(barras.iter().all(|b| b.0 == barras[0].0 && b.2 > 0.0));
+    // a barra mais alta tem a altura do gráfico (3,2 cm): a contagem máxima da fixture está no meio
+    let alto = 3.2 * 72.0 / 2.54;
+    assert!(barras.iter().any(|b| (b.2 - alto).abs() < 0.01) && barras.iter().all(|b| b.2 <= alto + 0.01));
+    // três percentis e o limite: linhas verticais com a altura do gráfico
+    let verticais = f.iter().filter(|(p, largura, altura)| *p == barras[0].0 && *largura < 0.01 && (altura - alto).abs() < 0.01).count();
+    assert_eq!(verticais, 4, "{f:?}");
+    let d = dados_de(&a);
+    let m = d["incerteza"]["histograma"]["marcas"].as_array().unwrap();
+    let rotulos: Vec<_> = m.iter().map(|x| x["rotulo"].as_str().unwrap()).collect();
+    assert_eq!(rotulos, ["2,5 %", "50 %", "97,5 %", "Limite"]);
+    let h = a.doc.resultado.as_ref().unwrap().cenarios[0].saidas[0].histograma.clone().unwrap();
+    let pos = |i: usize| m[i]["pos"].as_f64().unwrap();
+    // o limite vem em km/h e volta do SI: até um ulp de diferença
+    assert!((pos(3) - (90.0 - h.min) / (h.max - h.min)).abs() < 1e-12);
+    assert_eq!(pos(0), (84.9105 - h.min) / (h.max - h.min));
+    assert_eq!(m[3]["texto"], "90 km/h");
+    // limite fora do histograma não vira marca
+    let mut b = aberto();
+    b.doc.config.condicoes[0].valor = 120.0;
+    assert_eq!(dados_de(&b)["incerteza"]["histograma"]["marcas"].as_array().unwrap().len(), 3);
+}
+
+#[test]
+fn texto_hostil_do_perito_sai_como_texto() {
+    let hostil = "#import \"x.typ\": * #eval(\"1+1\") \" \\ $x^2$ *negrito* _ital_ <rotulo> @ref 😀 \u{5e9}\u{5dc}\u{5d5}\u{5dd} \u{645}\u{631}\u{62d}\u{628}\u{627} \u{202E}fim";
+    let mut a = aberto();
+    a.doc.titulo = hostil.into();
+    let Procedencia::Informado(p) = &mut a.doc.entradas[3].procedencia else { panic!() };
+    p.fonte = hostil.into();
+    let Procedencia::Calculo(c) = &mut a.doc.entradas[4].procedencia else { panic!() };
+    let Procedencia::Video(v) = &mut c.entradas[0].procedencia else { panic!() };
+    v.ressalvas[0] = hostil.into();
+    let s = gerar(&a, &modelo(), &ident(), momento()).unwrap();
+    // só o emoji e o que as fontes não desenham viram □, com aviso; o PDF/A continua
+    assert!(s.avisos.len() == 1 && s.avisos[0].contains('😀'), "{:?}", s.avisos);
+    assert!(contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>"));
+    let texto = texto_de(&a);
+    secoes_em_ordem(&texto);
+    let visivel = "#import \"x.typ\": * #eval(\"1+1\") \" \\ $x^2$ *negrito* _ital_ <rotulo> @ref □";
+    // título (abertura e rodapé), fonte e ressalva
+    assert!(texto.matches(visivel).count() >= 3, "{texto}");
+}
+
+#[test]
+fn mesmo_documento_e_momento_mesmos_bytes() {
+    let a = aberto();
+    let x = gerar(&a, &modelo(), &ident(), momento()).unwrap().pdf;
+    let y = gerar(&a, &modelo(), &ident(), momento()).unwrap().pdf;
+    assert!(x == y);
+    let z = gerar(&a, &modelo(), &ident(), Utc.with_ymd_and_hms(2026, 11, 26, 9, 0, 0).unwrap()).unwrap().pdf;
+    assert!(z != x);
+}
+
+#[test]
+fn sem_resultado_para_documento_incompleto() {
+    let doc: CalculoDoc = fixture("calculo-incompleto.json");
+    let a = CalculoAberto { doc, origens: vec![], avisos: vec![] };
+    let erro = gerar(&a, &modelo(), &ident(), momento()).unwrap_err().to_string();
+    assert!(erro.contains(codigo::SEM_RESULTADO), "{erro}");
+    // resultado presente mas o estado não é "calculado": também não emite
+    let mut b = aberto();
+    b.doc.estado = EstadoCalculo::Invalido;
+    assert!(dados(&b, &modelo(), &ident(), momento()).unwrap_err().to_string().contains(codigo::SEM_RESULTADO));
+    let mut c = aberto();
+    c.doc.esquema = ESQUEMA + 1;
+    assert!(dados(&c, &modelo(), &ident(), momento()).unwrap_err().to_string().contains(codigo::ESQUEMA));
+}
+
+#[test]
+fn nada_passa_da_margem() {
+    let mut a = aberto();
+    assert_eq!(transbordos(&entrada(&a, &modelo(), &ident(), momento(), false).unwrap()), vec![]);
+    let longo = format!("Velocidade_do_veiculo_1_antes_da_colisao_com_o_poste_{}", "x".repeat(120));
+    a.doc.titulo = longo.clone();
+    let Procedencia::Informado(p) = &mut a.doc.entradas[3].procedencia else { panic!() };
+    p.fonte = format!("https://exemplo.org/{}", "caminho/".repeat(30));
+    let Procedencia::Croqui(c) = &mut a.doc.entradas[0].procedencia else { panic!() };
+    c.croqui_titulo = longo;
+    let t = transbordos(&entrada(&a, &modelo(), &ident(), momento(), false).unwrap());
+    assert_eq!(t, vec![], "{t:?}");
+}
+
+#[test]
+fn distribuicoes_em_texto() {
+    let n = |media, desvio, min, max| Distribuicao::Normal { media, desvio, min, max };
+    assert_eq!(texto_da_distribuicao(&Distribuicao::Fixo { valor: 1.0 }, None), "fixo");
+    assert_eq!(texto_da_distribuicao(&Distribuicao::Uniforme { min: 0.7, max: 0.8 }, None), "uniforme de 0,7 a 0,8");
+    assert_eq!(texto_da_distribuicao(&n(0.8, 0.1, Some(0.75), Some(1.2)), None), "normal de média 0,8 e desvio-padrão 0,1, truncada de 0,75 a 1,2");
+    assert_eq!(texto_da_distribuicao(&n(0.8, 0.1, Some(0.75), None), None), "normal de média 0,8 e desvio-padrão 0,1, truncada no mínimo 0,75");
+    assert_eq!(texto_da_distribuicao(&n(0.8, 0.1, None, Some(1.2)), None), "normal de média 0,8 e desvio-padrão 0,1, truncada no máximo 1,2");
+    assert_eq!(texto_da_distribuicao(&Distribuicao::Triangular { min: -3.0, moda: -2.0, max: -1.0 }, None), "triangular de −3 a −1, mais provável −2");
+    assert_eq!(texto_da_distribuicao(&Distribuicao::Encadeada, None), "distribuição da saída do cálculo de origem");
+    let doc = aberto().doc;
+    let r = &doc.resultado.as_ref().unwrap().cenarios[0].entradas[0];
+    assert_eq!(texto_da_distribuicao(&n(27.5, 0.5, None, None), Some(r)), "normal, incerteza-padrão 0,50");
+}
+
+#[test]
+fn procedencia_biblioteca_e_referencia() {
+    let doc = aberto().doc;
+    let mut mu = doc.entradas[1].clone();
+    assert_eq!(texto_da_procedencia(&mu, None), "biblioteca fixture, Fixture · asfalto seco");
+    mu.distribuicao = Distribuicao::Normal { media: 0.75, desvio: 0.02, min: None, max: None };
+    assert_eq!(texto_da_procedencia(&mu, None), "biblioteca fixture, Fixture · asfalto seco, incerteza informada pelo perito");
+    let Procedencia::Biblioteca(b) = &mut mu.procedencia else { panic!() };
+    b.entrada.conferencia = NivelConferencia::PrimariaAberta;
+    b.entrada.fonte.url = Some("https://exemplo.org/a.pdf".into());
+    b.entrada.fonte.acessado_em = Some("2026-11-20".into());
+    b.entrada.fonte.doi = Some("10.1000/xyz".into());
+    assert_eq!(
+        texto_da_fonte(&mu),
+        "Fixture (2026). Fixture de forma (não é fonte). Testes do SICRO. —. DOI 10.1000/xyz. Disponível em https://exemplo.org/a.pdf. Acesso em 20/11/2026. (conferido na fonte primária)"
+    );
+    // referências do modelo: "Acesso em" com a data do acesso
+    let refs: Vec<String> = modelo().referencias.iter().map(referencia).collect();
+    assert!(refs.iter().all(|r| r.contains("Acesso em 25/11/2026.")), "{refs:?}");
+}
+
+/// A pergunta do PDF é a da tela (`rotulos.PERGUNTA`).
+#[test]
+fn pergunta_igual_a_da_tela() {
+    let ts = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/modules/reconstrucao/rotulos.ts")).unwrap();
+    for m in modelos::registro() {
+        let p = m.descricao().pergunta;
+        assert!(ts.contains(&format!("{p}: \"{}\"", pergunta(&p))), "{p}");
+    }
+}
+
+/// Fecho: os números do PDF contra um resultado de verdade (G1 com μ em faixa; contrato, (k) L1).
+#[test]
+#[ignore = "fecho F0: C1 + N1 + N2"]
+fn fecho_numeros_de_um_resultado_de_verdade() {
+    use crate::models::reconstrucao::{Biblioteca, ProcInformado};
+    let mut a = aberto();
+    let informado = |fonte: &str| Procedencia::Informado(ProcInformado { fonte: fonte.into() });
+    let padroes: Vec<EntradaVinculada> = modelo()
+        .entradas
+        .iter()
+        .filter_map(|d| d.padrao.as_ref().map(|p| EntradaVinculada { chave: d.chave.clone(), item: 0, unidade: p.unidade, distribuicao: p.distribuicao.clone(), procedencia: Procedencia::Padrao }))
+        .collect();
+    a.doc.entradas = vec![
+        EntradaVinculada { chave: "d".into(), item: 0, unidade: Unidade::M, distribuicao: Distribuicao::Fixo { valor: 63.0 }, procedencia: informado("Pedrosa & Mirad") },
+        EntradaVinculada {
+            chave: "mu".into(),
+            item: 0,
+            unidade: Unidade::Adim,
+            distribuicao: Distribuicao::Uniforme { min: 0.7, max: 0.8 },
+            procedencia: informado("faixa de teste"),
+        },
+    ];
+    a.doc.entradas.extend(padroes);
+    let bib = Biblioteca { versao: "teste".into(), entradas: vec![] };
+    let ctx = calculo::Contexto { biblioteca: &bib, versao_sicro: "6.4.0" };
+    let pedido = calculo::PedidoCalculo {
+        modelo_id: &a.doc.modelo_id,
+        modelo_versao: a.doc.modelo_versao,
+        entradas: &a.doc.entradas,
+        cenarios: &[],
+        config: &a.doc.config,
+    };
+    let c = calculo::calcular(&pedido, &ctx).unwrap();
+    assert_eq!(c.estado, EstadoCalculo::Calculado);
+    a.doc.resultado = c.resultado;
+    a.doc.ciencias.clear();
+    a.origens.clear();
+    a.avisos.clear();
+    let desc = modelos::atual(&a.doc.modelo_id).unwrap().descricao();
+    let texto = relatorio_pdf::texto(&entrada(&a, &desc, &ident(), momento(), false).unwrap()).unwrap();
+    let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+    for (caminho, t) in &todos {
+        assert!(nao_sai(caminho, &a.doc) || aparece(&texto, t), "{caminho} = {t:?}");
+    }
+    assert!(texto.contains("109,6 km/h"));
+}
