@@ -1,11 +1,12 @@
 /**
  * "Ponto de virada" da condição do limite: por entrada, "vira em <valor>" (com ícone de alerta quando o valor está
- * dentro da faixa da entrada) ou "não vira". Só aparece com limite. Dono: T3.
+ * dentro da faixa da entrada) ou "não vira". Só aparece com limite. Entrada de trecho leva o trecho
+ * (`rotuloDaEntrada`). Dono: T3; F1: T5.
  */
 
 import { ArrowRightLeft, CircleSlash, TriangleAlert } from "lucide-react";
 import type { DescricaoModelo, PontoDeVirada } from "@domain/reconstrucao";
-import { descricaoDaEntrada } from "../documento";
+import { rotuloDaEntrada } from "../documento";
 import { SAI, VIRADA } from "../rotulos";
 import { ComUnidade } from "./Destaque";
 import styles from "./Sai.module.css";
@@ -32,7 +33,7 @@ export function PontosDeVirada({ modelo, viradas }: PontosDeViradaProps) {
           <li key={`${v.condicao}:${v.chave}:${v.item ?? 0}`} className={styles.item} data-chave={v.chave}>
             <Icone v={v} />
             <span className={styles.itemTexto}>
-              <span>{descricaoDaEntrada(modelo, v.chave)?.rotulo ?? v.chave}</span>{" "}
+              <span>{rotuloDaEntrada(modelo, v.chave, v.item ?? 0)}</span>{" "}
               {v.estado !== "nao_vira" && v.valor ? (
                 <>
                   <span className={styles.itemDado}>{SAI.viraEm}</span>{" "}
