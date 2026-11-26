@@ -2,7 +2,7 @@
 // verdade, num caso temporário. Filho de `reconstrucao_commands::testes` (usa os ajudantes de lá).
 
 use super::*;
-use crate::models::reconstrucao::{LeituraCroqui, MedidaCroqui, PontoPx, ProcCroqui, TipoObjetoCroqui, ENTRE_EIXOS_PADRAO_M};
+use crate::models::reconstrucao::{LeituraCroqui, MedidaCroqui, PontoPx, ProcCroqui, RefEntrada, TipoObjetoCroqui, ENTRE_EIXOS_PADRAO_M};
 use crate::reconstrucao::relatorio::testes::{aparece, nao_sai, textos_de_numero};
 
 const G: f64 = 9.81;
@@ -160,7 +160,7 @@ fn l2_g6_encadeado_pelos_comandos() {
     let b = novo(&c, "Trecho 2", &m);
     let b = com_entradas(&c, &b, vec![informado("d", Unidade::M, Distribuicao::Fixo { valor: 25.0 }, "Trena"), informado("mu", Unidade::Adim, Distribuicao::Uniforme { min: 0.45, max: 0.55 }, "Ensaio")], &m);
     // sem o Ciente do d fixo, B não se lê como origem
-    let pede = PedidoLeitura::Calculo(LeituraCalculo { id: b.doc.id, saida: "v".into(), item: 0 });
+    let pede = PedidoLeitura::Calculo(LeituraCalculo { id: b.doc.id, saida: "v".into(), item: 0, leitor: None, para: None });
     assert_eq!(erro_de(ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, &m)), "validation error: ciencia: sem_incerteza");
     let b = ciente_de_tudo(&c, &b, &m);
     let v_f = ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, &m).unwrap();
@@ -358,7 +358,7 @@ fn do_croqui(c: &Caso, cr: &Croqui, titulo: &str, m: &Meio) -> CalculoAberto {
 
 /// Um cálculo com `v_f` lido da saída `v` de `origem`; Ciente nos periciais.
 fn lendo_de(c: &Caso, origem: &CalculoAberto, titulo: &str, m: &Meio) -> CalculoAberto {
-    let pede = PedidoLeitura::Calculo(LeituraCalculo { id: origem.doc.id, saida: "v".into(), item: 0 });
+    let pede = PedidoLeitura::Calculo(LeituraCalculo { id: origem.doc.id, saida: "v".into(), item: 0, leitor: None, para: None });
     let v_f = ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, m).unwrap();
     let a = novo(c, titulo, m);
     let a = com_entradas(c, &a, vec![informado("d", Unidade::M, Distribuicao::Normal { media: 20.0, desvio: 0.2, min: None, max: None }, "Trena"), informado("mu", Unidade::Adim, Distribuicao::Uniforme { min: 0.6, max: 0.7 }, "Ensaio"), lida("v_f", v_f)], m);
@@ -391,7 +391,7 @@ fn pendencia_3_estado_das_origens_pela_arvore_inteira() {
     assert_eq!(codigos(&a1.avisos), [(codigo::ORIGEM_DESATUALIZADA, Some("v_f"))]);
     assert_eq!(erro_de(relatorio_impl(&c.conn, &c.occ, &c.ws, &a.doc.id.to_string(), &m, gerar_falso)), "validation error: ciencia: origem_desatualizada");
     // B não serve de origem enquanto a origem dele estiver alterada sem Ciente
-    let pede = PedidoLeitura::Calculo(LeituraCalculo { id: b.doc.id, saida: "v".into(), item: 0 });
+    let pede = PedidoLeitura::Calculo(LeituraCalculo { id: b.doc.id, saida: "v".into(), item: 0, leitor: None, para: None });
     assert_eq!(erro_de(ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, &m)), "validation error: ciencia: origem_desatualizada");
     let outro = novo(&c, "outro", &m);
     assert!(medidas_impl(&c.conn, &c.occ, &c.ws, &outro.doc.id.to_string()).unwrap().calculos.iter().all(|s| s.calculo_id != b.doc.id));
@@ -474,4 +474,47 @@ fn pendencia_10_falhas_em_texto_e_motor_no_catalogo() {
     assert!(SO_TEXTO.contains(&"falhas_texto"));
     assert_eq!(avisos::mensagem(codigo::MOTOR), "Motor de outra versão");
     assert!(avisos::CATALOGO.iter().any(|(c, n, _, _)| *c == codigo::MOTOR && *n == Nivel::Erro));
+}
+
+/// Pendência 12: o teto de entradas na leitura conta como a validação do C1 (as entradas de quem lê, a que recebe a
+/// leitura uma vez, mais a árvore de cada origem). No F0 só `v_f` lê outro cálculo e o teto fica longe; o teste
+/// grava à mão um cálculo que lê com entradas de sobra para chegar à borda: 256 passa, 257 recusa, nos dois lados.
+#[test]
+fn pendencia_12_teto_de_entradas_contado_como_na_validacao() {
+    let c = caso();
+    let m = verdade();
+    let origem = lendo_de(&c, &do_croqui(&c, &croqui(&c, uuid(CROQUI), c.occ, "{}"), "B", &m), "A", &m);
+    let na_arvore = ponte::entradas_na_arvore(&origem.doc.entradas);
+    assert_eq!(na_arvore, 12);
+    let leitor_com = |sobra: usize| {
+        let mut l = novo(&c, "leitor", &m).doc;
+        let extra = l.entradas.iter().find(|e| e.chave == "eta").unwrap().clone();
+        l.entradas.extend((0..sobra).map(|k| EntradaVinculada { item: 100 + k as u32, ..extra.clone() }));
+        repo::atualizar(&c.conn, &l, &indice(&l, modelo_do(&l).as_ref()), l.revisao).unwrap();
+        l
+    };
+    let pede = |l: &CalculoDoc| {
+        PedidoLeitura::Calculo(LeituraCalculo { id: origem.doc.id, saida: "v".into(), item: 0, leitor: Some(l.id), para: Some(RefEntrada { chave: "v_f".into(), item: 0 }) })
+    };
+    // as entradas do leitor (com v_f, que recebe a leitura) + 12 da árvore da origem
+    let base = novo(&c, "x", &m).doc.entradas.len();
+    for (sobra, passa) in [(ENTRADAS_MAX - na_arvore - base, true), (ENTRADAS_MAX - na_arvore - base + 1, false)] {
+        let l = leitor_com(sobra);
+        let r = ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede(&l), &m);
+        assert_eq!(r.is_ok(), passa, "{sobra}: {r:?}");
+        if !passa {
+            assert_eq!(erro_de(r), "validation error: encadeamento");
+        }
+        // a validação do C1, com a leitura no lugar do v_f, diz o mesmo
+        let nova = ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede(&leitor_com(0)), &m).unwrap();
+        let mut es = l.entradas.clone();
+        es.retain(|e| e.chave != "v_f");
+        es.push(lida("v_f", nova));
+        let pedido = PedidoCalculo { modelo_id: &l.modelo_id, modelo_versao: l.modelo_versao, entradas: &es, cenarios: &[], config: &l.config };
+        let problemas = calculo::validar(&pedido, &Contexto { biblioteca: m.biblioteca, versao_sicro: "teste" });
+        assert_eq!(problemas.iter().any(|a| a.codigo == codigo::ENCADEAMENTO), !passa, "{sobra}: {problemas:?}");
+    }
+    // sem o leitor, conta só a árvore da origem (como antes)
+    let sem = PedidoLeitura::Calculo(LeituraCalculo { id: origem.doc.id, saida: "v".into(), item: 0, leitor: None, para: None });
+    assert!(ler_origem_impl(&c.conn, &c.occ, &c.ws, &sem, &m).is_ok());
 }

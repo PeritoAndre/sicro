@@ -238,7 +238,8 @@ describe("PainelEntradas: editar e \"Ler de novo\"", () => {
     expect(definir).toHaveBeenLastCalledWith({ chave: "d", item: 0, ...semTexto(lidas[4]!) });
     await clicar(linha(raiz, "v_f").querySelector<HTMLElement>(`button[aria-label="${ENTRA.lerDeNovo}"]`)!);
     await esperar();
-    expect(ler).toHaveBeenLastCalledWith({ tipo: "calculo", id: "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02", saida: "v", item: 0 });
+    // quem lê e a entrada que recebe a leitura vão junto (pendência 12 do fecho: o teto de entradas conta como a validação)
+    expect(ler).toHaveBeenLastCalledWith({ tipo: "calculo", id: "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02", saida: "v", item: 0, leitor: aberto.doc.id, para: { chave: "v_f", item: 0 } });
     expect(definir).toHaveBeenLastCalledWith({ chave: "v_f", item: 0, ...semTexto(lidaCalc) });
   });
 

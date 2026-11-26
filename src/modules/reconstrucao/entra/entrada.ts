@@ -144,6 +144,11 @@ export function entradaPadrao(d: DescricaoEntrada, item = 0): EntradaVinculada |
   return d.padrao ? { chave: d.chave, item, unidade: d.padrao.unidade, distribuicao: d.padrao.distribuicao, procedencia: { tipo: "padrao" } } : null;
 }
 
+/** O pedido de outro cálculo leva quem lê e a entrada que recebe a leitura (o Rust conta o teto de entradas como na validação). */
+export function comLeitor(p: PedidoLeitura, leitor: string, chave: string, item: number): PedidoLeitura {
+  return p.tipo === "calculo" ? { ...p, leitor, para: { chave, item } } : p;
+}
+
 /** Pedido de "Ler de novo" do vídeo e do outro cálculo (o do croqui precisa do croqui: `releituraDoCroqui`). */
 export function pedidoDeReleitura(e: EntradaVinculada): PedidoLeitura | null {
   const p = e.procedencia;

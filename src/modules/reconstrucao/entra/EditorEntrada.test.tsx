@@ -245,6 +245,13 @@ describe("EditorEntrada: Aplicar devolve a entrada exata", () => {
     await clicar(botao(raiz, ENTRA.origem.calculo));
     await clicar(botao(raiz, "Arrasto depois do impacto · Velocidade no início da marca56,4 km/h · 53,1–59,7"));
     expect(ler).toHaveBeenLastCalledWith({ tipo: "calculo", id: "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02", saida: "v", item: 0 });
+    // com um cálculo aberto, o pedido leva quem lê e a entrada (pendência 12 do fecho)
+    useReconstrucaoStore.setState({ aberto: fixtures.aberto() });
+    desmontarTudo();
+    ({ raiz, onAplicar } = await abrir("v_f"));
+    await clicar(botao(raiz, ENTRA.origem.calculo));
+    await clicar(botao(raiz, "Arrasto depois do impacto · Velocidade no início da marca56,4 km/h · 53,1–59,7"));
+    expect(ler).toHaveBeenLastCalledWith({ tipo: "calculo", id: "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02", saida: "v", item: 0, leitor: fixtures.aberto().doc.id, para: { chave: "v_f", item: 0 } });
     await clicar(botao(raiz, ENTRA.aplicar));
     expect(aplicado(onAplicar)).toEqual({ chave: "v_f", item: 0, ...semTexto(lidaCalc) });
   });
