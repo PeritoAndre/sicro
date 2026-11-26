@@ -30,10 +30,11 @@
 6. [Imagens](#6-imagens)
 7. [Vídeo e Áudio](#7-vídeo-e-áudio)
 8. [Edição](#8-edição)
-9. [Configurações](#9-configurações)
-10. [Fluxo ponta a ponta](#10-fluxo-ponta-a-ponta)
-11. [Limites honestos (§13)](#11-limites-honestos-13)
-12. [Glossário e extensões de arquivo](#12-glossário-e-extensões-de-arquivo)
+9. [Reconstrução](#9-reconstrução)
+10. [Configurações](#10-configurações)
+11. [Fluxo ponta a ponta](#11-fluxo-ponta-a-ponta)
+12. [Limites honestos (§13)](#12-limites-honestos-13)
+13. [Glossário e extensões de arquivo](#13-glossário-e-extensões-de-arquivo)
 
 ---
 
@@ -115,6 +116,8 @@ dali, sem voltar). Em **Módulos**:
 - **Croquis** — viário, corporal e planta baixa.
 - **Vídeo e Áudio** — análise de vídeo e de áudio, em duas abas.
 - **Imagens** — editor de imagem pericial.
+- **Reconstrução** — cálculo de velocidade com incerteza, a partir das medidas
+  do caso.
 
 Abaixo, separados: **Configurações** e **Ajuda** (este manual).
 
@@ -498,8 +501,8 @@ vídeo, então vídeo e áudio apontam para o mesmo momento.
     (Ctrl+L liga/desliga, Alt+X limpa, Shift+I / Shift+O vão às pontas).
   - **Shift + ↑ / ↓** pulam para o evento anterior / seguinte.
   - **Ctrl + G** (ou clique em "tempo atual") abre o **ir para**: digite um tempo
-    (`12.48`, `00:12.480`, `1:02:03`) ou um quadro (`#312`). Ao lado aparece o
-    **quadro ≈** estimado (mesma conta do storyboard: tempo × fps declarado).
+    (`12.48`, `00:12.480`, `1:02:03`) ou um quadro (`#312`), pelo número real
+    do quadro (7.2.1).
   - O SICRO **lembra onde você parou** em cada vídeo. Vídeo recortado cujo 1º
     quadro vem depois do 0:00 abre direto nele (**Home** volta ao 1º quadro).
   - **F**, duplo clique no vídeo ou o botão ⛶ entram em **tela cheia** com os
@@ -513,7 +516,7 @@ vídeo, então vídeo e áudio apontam para o mesmo momento.
     SICRO lembra o volume. Vídeo sem trilha de áudio deixa o controle apagado.
   - **M** marca um evento no tempo atual (categoria "outro" — renomeie depois).
   - **Ctrl + Shift + C** (ou "copiar") copia o tempo no formato de laudo:
-    `00:00:12,480 (quadro ≈ 312) — relógio da câmera: 03:36:08 de 02/08/2026`.
+    `00:00:12,480 (quadro 313) — relógio da câmera: 03:36:08 de 02/08/2026`.
   - **Relógio da câmera:** pare num quadro, clique em "relógio da câmera" e
     digite o horário que a câmera imprime (e a data, se houver). A partir daí o
     SICRO mostra o horário da câmera em qualquer instante, põe esse horário no
@@ -549,7 +552,45 @@ vídeo, então vídeo e áudio apontam para o mesmo momento.
   guardada no cache do SICRO — o caso não muda).
 - **Coletar frame** salva um PNG do quadro que está na tela naquele instante —
   exatamente o mesmo que o player mostra — com o tempo real desse quadro (vira
-  "storyboard" e pode ilustrar o laudo).
+  "storyboard" e pode ilustrar o laudo). A imagem também vai para a área de
+  transferência (7.2.2).
+
+### 7.2.1 Número do quadro
+
+- Ao lado do **tempo atual** fica o **quadro**: a posição do quadro na tela
+  dentro do arquivo, contando o primeiro como 1. Vale também para vídeo com
+  ritmo irregular de quadros.
+- Ao abrir um vídeo, o SICRO lê a lista de quadros em segundo plano. Até
+  terminar, o número aparece com **≈** (estimado pela taxa de quadros); depois o
+  **≈** some. O **≈** também aparece quando o instante cai bem na troca de um
+  quadro para o seguinte.
+- O passo de quadro anda um quadro de verdade por vez, para a frente e para
+  trás.
+- **Ir para** (**Ctrl + G**): `#N` leva ao quadro N.
+- No storyboard e na tela grande, cada quadro coletado mostra o número dele
+  (**quadro 313**). **≈** no cartão quer dizer que, no instante pedido, a tela
+  mostrava outro quadro. O **copiar tempo** usa o mesmo número do cartão.
+- **Vídeo em MPEG-TS ou MPEG-PS** (comum em gravadores): o número do quadro não
+  aparece e `#N` não funciona. Nesses formatos o tempo do player não é o tempo
+  do arquivo. Use o tempo.
+
+### 7.2.2 Copiar o quadro coletado
+
+1. Colete **um** quadro: **Coletar frame atual**, **Marcar este instante** (abas
+   Velocidade e Distância) ou **Coletar frame** de um lado só no **Comparar
+   câmeras**.
+2. O SICRO grava o quadro no storyboard e copia a imagem para a área de
+   transferência.
+3. Cole no laudo (**Ctrl + V**).
+
+Ícone ao lado do botão: prancheta verde = copiado; prancheta vermelha = não
+copiado. Se não copiou, o quadro continua coletado.
+
+Coleta em lote **não** copia: **Sequência…**, **Marcar 5 seguidos** e o par
+(**Coletar par**, com os vídeos vinculados).
+
+Para copiar de novo um quadro já coletado: botão **Copiar** (prancheta) no cartão
+do storyboard, ou **copiar** na tela grande.
 
 ### 7.3 Eventos
 
@@ -1216,7 +1257,187 @@ Vídeo).
 
 ---
 
-## 9. Configurações
+## 9. Reconstrução
+
+Calcula a velocidade de um veículo pelas marcas de frenagem, com a incerteza de
+cada medida levada até o resultado. As medidas vêm do próprio caso (croqui,
+vídeo) ou são informadas por você, com a fonte. O resultado sai como valor,
+intervalo de 95 % e relatório de cálculo em PDF para anexar ao laudo.
+
+O cálculo vale o que valem as entradas: a escolha de cada uma e a leitura do
+resultado são do perito.
+
+### 9.1 A tela
+
+- **À esquerda**, a lista de cálculos do caso, agrupada pela pergunta (**Qual era
+  a velocidade?**), com o valor e o intervalo de cada um. O ícone mostra o
+  estado: ✓ calculado, círculo tracejado = incompleto, ✕ = inválido, triângulo =
+  aviso pericial sem ciência, cadeado = gravado por versão mais nova do SICRO.
+- **No meio**, **O que entra**: uma linha por entrada, com o valor, a origem e a
+  incerteza.
+- **À direita**, **O que sai**: o resultado, os avisos e as ações.
+- No alto do cálculo: **Renomear** (lápis), **Duplicar**, **Excluir** (pede
+  confirmação) e **Fechar**.
+
+**Duplicar** cria "(cópia)" com as mesmas entradas: bom para comparar uma
+variante (outro atrito, outra leitura da marca) sem perder a primeira.
+
+### 9.2 Criar um cálculo de velocidade por frenagem
+
+1. Abra o caso e entre em **Reconstrução**.
+2. **Novo cálculo** → **Frenagem · trecho único**.
+3. Em **O que entra**, as entradas que faltam mostram **Escolher**:
+   **Distância de frenagem** e **Atrito pneu–pavimento**.
+4. Clique na linha. O editor abre logo abaixo, com uma aba para cada origem que
+   o caso tem (9.3).
+5. Escolha a medida, a incerteza e clique **Aplicar** (Esc cancela).
+6. Com as duas entradas aplicadas, o resultado aparece em **O que sai**.
+
+As outras entradas já vêm no padrão, sem incerteza: **Eficiência de frenagem**
+100 %, **Inclinação da via** 0 %, **Velocidade no fim da marca** 0 km/h e
+**Gravidade** 9,81 m/s². Para mudar, clique na linha. **Voltar ao padrão**
+desfaz.
+
+### 9.3 De onde vem cada entrada
+
+As abas do editor mostram só as origens que a entrada aceita e que o caso tem.
+
+| Aba | Para | O que acontece |
+|---|---|---|
+| **Croqui** | Distância | Lista as cotas, vestígios e linhas dos croquis viários **com escala**. Clique numa medida: o valor fica travado e vem do croqui. |
+| **Vídeo** | Distância, velocidade no fim da marca | Lista as medidas de distância ou velocidade feitas no vídeo (7.4). |
+| **Biblioteca** | Atrito, gravidade | Lista os coeficientes com a referência. Clique num: o valor e a faixa vêm da fonte citada. |
+| **Outro cálculo** | Velocidade no fim da marca | Lista as velocidades no início da marca de outros cálculos do caso. |
+| **Informar** | Todas | Você digita o valor e a **Fonte**. |
+| **Padrão** | Eficiência, inclinação, velocidade final, gravidade | O valor de fábrica. |
+
+**Incerteza.** Onde o editor pede, escolha a forma:
+
+- **Fixo** — o valor entra como exato.
+- **Faixa** — **Mínimo** e **Máximo**; qualquer valor entre eles é igualmente
+  provável.
+- **±** — **Valor** e **Incerteza-padrão**.
+- **Mais provável** — **Mínimo**, **Mais provável** e **Máximo**.
+
+**Sem incerteza.** Distância e atrito em **Fixo** (e eficiência, inclinação e
+velocidade final fora do padrão) geram o aviso pericial **Entrada sem
+incerteza**: a medida entra na conta como exata e o intervalo fica mais estreito
+que o real. Para seguir assim, dê **Ciente** (9.6). Gravidade e valores no
+padrão não pedem.
+
+**Vídeo.** Medida com intervalo de 95 % entra com esse intervalo (ressalva
+**Medida do vídeo aproximada por distribuição normal**). Se o intervalo não é
+simétrico em torno do valor, vem o aviso pericial **Intervalo do vídeo
+assimétrico em torno do valor**. Medida sem intervalo: o valor fica travado e
+você escolhe a incerteza, como no croqui. As ressalvas que a medida tem no
+vídeo vêm junto.
+
+**Outro cálculo.** Use quando a frenagem passa por dois pavimentos: calcule
+primeiro o trecho final; no trecho inicial, a **Velocidade no fim da marca** vem
+de **Outro cálculo**. Entra o resultado inteiro do outro cálculo, com a
+incerteza dele.
+
+**Informar.** Sem **Fonte**, vem o aviso pericial **Entrada informada sem
+fonte**.
+
+### 9.4 Marca de 4 rodas
+
+Ao clicar num vestígio de frenagem de 4 rodas, no croqui, aparecem duas opções:
+
+- **Traçado** — o comprimento inteiro desenhado.
+- **Descontado o entre-eixos** — o traçado menos o **Entre-eixos** (vem 2,6 m;
+  troque pelo do veículo).
+
+Exemplo: traçado 29,59 m, entre-eixos 2,6 m → 26,99 m.
+
+Pelo **Traçado** vem o aviso pericial **Marca de 4 rodas sem desconto do
+entre-eixos**: se as marcas das rodas traseiras cobrem as das dianteiras, a
+distância real em frenagem é menor e a velocidade sai maior. Com o entre-eixos
+de 2,6 m sem trocar, vem a ressalva **Entre-eixos no valor padrão**.
+
+O editor reaberto mostra a escolha gravada (objeto, **Traçado** ou
+**Descontado**, entre-eixos).
+
+### 9.5 Ler o resultado
+
+- **Velocidade no início da marca** — o valor central, em destaque.
+- **Intervalo de abrangência de 95 %** — a faixa em que caem 95 % das
+  simulações. É o número para o laudo.
+- **Incerteza-padrão** — o desvio do resultado.
+- **Histograma** — as simulações, com as marcas 2,5 %, 50 % e 97,5 %.
+- **Limite** — digite um valor (a velocidade máxima da via, por exemplo) e
+  tecle Enter. Aparece **Acima do limite**: a parte das simulações acima dele
+  (**> 99 %**, **< 1 %** nas pontas). O limite também aparece no histograma.
+- **O que mais pesa** — quanto cada entrada responde pela incerteza do
+  resultado. Entrada fixa não aparece. Para estreitar o intervalo, melhore a
+  entrada do topo.
+- **Ponto de virada** (com o limite preenchido) — para cada entrada, o valor em
+  que o resultado central passa para o outro lado do limite, com as outras
+  entradas paradas:
+  - triângulo = vira **dentro** da faixa que você deu para a entrada;
+  - setas = vira fora da faixa;
+  - círculo cortado = não vira.
+- **Iterações** e **Semente** — o número de simulações (vem 200 000; de 1 000 a
+  1 000 000) e o ponto de partida do sorteio. A mesma semente dá o mesmo
+  resultado; a do relatório refaz o cálculo.
+
+Exemplo: marca de 63 m, atrito 0,8, o resto no padrão →
+√(2 × 9,81 × 63 × 0,8) × 3,6 = **113,2 km/h**.
+
+### 9.6 Avisos e Ciente
+
+Os avisos ficam em **O que sai**, cada um com o ícone do nível:
+
+- **Erro** — o cálculo não roda (falta entrada, valor fora do domínio).
+- **Aviso pericial** (escudo) — tem botão **Ciente**. Enquanto houver um sem
+  ciência, **Relatório (PDF)** e **Copiar conclusão** ficam desligados.
+- **Aviso** (balão) e **Ressalva** (i) — não pedem nada; acompanham o resultado e vão
+  para o PDF.
+
+**Ciente** é um clique por aviso. Fica gravado com data e hora, e o relatório
+imprime "ciente em …". Se você muda uma entrada e nasce um aviso pericial novo,
+ele pede **Ciente** de novo.
+
+### 9.7 Relatório, conclusão, memória e Refazer
+
+- **Relatório (PDF)** — grava o relatório de cálculo em
+  `Exportações/Reconstrução/` do caso. Aparece **Relatório gerado** com **Abrir
+  pasta**. Seções: Pergunta e conclusão, Entradas, Método, Memória de cálculo,
+  Incerteza, Avisos e ressalvas, Identificação. Sem nome do perito no caso nem
+  no **Perfil do perito** (10), responde **Caso sem perito**.
+- **Copiar conclusão** — copia a frase da conclusão, a mesma do PDF, para colar
+  no laudo. Aparece **Conclusão copiada**.
+- **Memória de cálculo** — a fórmula e cada passo com os números do cálculo.
+  **Fechar** ou Esc.
+- **Refazer** — recalcula com as entradas e a semente gravadas e compara os
+  números com os gravados:
+  - **Igual** — os números batem;
+  - **Diferente** — lista cada número que mudou (gravado e refeito);
+  - **Não comparável** — o cálculo foi gravado por outra versão do motor de
+    cálculo.
+
+### 9.8 Quando a origem muda
+
+O cálculo guarda o valor lido. Se depois você muda o croqui, a medida do vídeo
+ou o outro cálculo de onde a entrada veio:
+
+1. A linha da entrada troca o ✓ verde (**Origem conferida**) por um triângulo
+   amarelo (**Origem alterada**). Se a origem foi apagada: **Origem não
+   encontrada**.
+2. Em **Avisos** aparece o aviso pericial **Origem alterada depois da leitura**.
+3. Escolha um caminho:
+   - **Ler de novo** (setas em círculo, na linha) — lê o valor de agora e
+     recalcula. O ✓ volta.
+   - **Ciente** — mantém o valor lido antes. O relatório registra que a origem
+     mudou depois da leitura.
+
+Se a origem é outro cálculo que também está com a origem alterada, resolva
+primeiro nele (**Ler de novo** ou **Ciente**). Antes disso, **Ler de novo** aqui
+responde **Há aviso pericial sem ciência**.
+
+---
+
+## 10. Configurações
 
 **Para que serve:** preferências do app e do perito que valem em **todas** as
 ocorrências. Em geral as mudanças acumulam e você clica **Salvar** (a Aparência
@@ -1249,7 +1470,7 @@ Abas:
 
 ---
 
-## 10. Fluxo ponta a ponta
+## 11. Fluxo ponta a ponta
 
 Um caso típico, do campo à figura no laudo:
 
@@ -1260,15 +1481,17 @@ Um caso típico, do campo à figura no laudo:
    forma não-destrutiva); colete quadros, exporte trechos e monte na **Edição** o
    vídeo para o júri.
 4. **Croquis:** desenhe a cena (viário/corporal/planta) e exporte o PNG.
-5. **Integridade:** confira as provas e gere o relatório.
-6. **Laudo:** escrito no Word ou LibreOffice, com as figuras exportadas pelo
-   SICRO (PNG do croqui, quadros coletados, imagens tratadas) e os tempos
-   copiados no formato de laudo.
-7. **Backup:** gere o `.sicrobackup` para guardar/transportar.
+5. **Reconstrução:** com as marcas do croqui e as medidas do vídeo, calcule a
+   velocidade e gere o relatório de cálculo.
+6. **Integridade:** confira as provas e gere o relatório.
+7. **Laudo:** escrito no Word ou LibreOffice, com as figuras exportadas pelo
+   SICRO (PNG do croqui, quadros coletados, imagens tratadas), os tempos
+   copiados no formato de laudo e o relatório de cálculo anexo.
+8. **Backup:** gere o `.sicrobackup` para guardar/transportar.
 
 ---
 
-## 11. Limites honestos (§13)
+## 12. Limites honestos (§13)
 
 O que o SICRO **faz** e o que **não faz** — para você confiar na ferramenta sem
 ilusões:
@@ -1290,7 +1513,7 @@ ilusões:
 
 ---
 
-## 12. Glossário e extensões de arquivo
+## 13. Glossário e extensões de arquivo
 
 | Termo / extensão | O que é |
 |---|---|
