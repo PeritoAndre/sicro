@@ -82,7 +82,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Novo”, colunas “Pista Seca”, “Menos de 48 km/h”: “Mínimo” 0,80, “Máximo” 1,20 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -126,7 +126,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Novo”, colunas “Pista Seca”, “Mais de 48 km/h”: “Mínimo” 0,65, “Máximo” 1,00 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -170,7 +170,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Novo”, colunas “Pista Molhada”, “Menos de 48 km/h”: “Mínimo” 0,50, “Máximo” 0,80 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -214,7 +214,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Novo”, colunas “Pista Molhada”, “Mais de 48 km/h”: “Mínimo” 0,45, “Máximo” 0,75 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -258,7 +258,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Antigo”, colunas “Pista Seca”, “Menos de 48 km/h”: “Mínimo” 0,60, “Máximo” 0,80 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -302,7 +302,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Antigo”, colunas “Pista Seca”, “Mais de 48 km/h”: “Mínimo” 0,55, “Máximo” 0,70 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -346,7 +346,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Antigo”, colunas “Pista Molhada”, “Menos de 48 km/h”: “Mínimo” 0,45, “Máximo” 0,70 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -390,7 +390,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Antigo”, colunas “Pista Molhada”, “Mais de 48 km/h”: “Mínimo” 0,40, “Máximo” 0,65 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -434,7 +434,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Novo”, colunas “Pista Seca”, “Menos de 48 km/h”: “Mínimo” 0,80, “Máximo” 1,20 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -478,7 +478,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Novo”, colunas “Pista Seca”, “Mais de 48 km/h”: “Mínimo” 0,70, “Máximo” 1,00 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -522,7 +522,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Novo”, colunas “Pista Molhada”, “Menos de 48 km/h”: “Mínimo” 0,50, “Máximo” 0,80 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -566,7 +566,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Novo”, colunas “Pista Molhada”, “Mais de 48 km/h”: “Mínimo” 0,40, “Máximo” 0,75 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -610,7 +610,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Antigo”, colunas “Pista Seca”, “Menos de 48 km/h”: “Mínimo” 0,60, “Máximo” 0,80 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -654,7 +654,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Antigo”, colunas “Pista Seca”, “Mais de 48 km/h”: “Mínimo” 0,60, “Máximo” 0,75 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -698,7 +698,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Antigo”, colunas “Pista Molhada”, “Menos de 48 km/h”: “Mínimo” 0,45, “Máximo” 0,70 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
@@ -742,7 +742,7 @@
       },
       "conferencia": "secundaria_aberta",
       "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Antigo”, colunas “Pista Molhada”, “Mais de 48 km/h”: “Mínimo” 0,45, “Máximo” 0,65 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
-      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios e sem dizer a que velocidade se referem as colunas de 48 km/h. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7).",
       "conjunto": null
     },
     {
