@@ -76,7 +76,7 @@ fn perto(a: f64, b: f64, relativo: f64) -> bool {
 }
 
 /// Texto de número da memória de volta a f64 (vírgula decimal, sinal U+2212).
-fn le(t: &str) -> f64 {
+pub(super) fn le(t: &str) -> f64 {
     t.replace(MENOS, "-").replace(',', ".").parse().unwrap_or_else(|_| panic!("não é número: {t:?}"))
 }
 
@@ -457,15 +457,15 @@ fn ultimo_passo_com_as_casas_do_destaque() {
 }
 
 /// O que a calculadora dá em cada passo, refeito só com os números impressos, e o que a memória imprimiu.
-struct Refeito {
-    f: (f64, f64),
-    v: (f64, f64),
-    kmh: (f64, f64),
+pub(super) struct Refeito {
+    pub(super) f: (f64, f64),
+    pub(super) v: (f64, f64),
+    pub(super) kmh: (f64, f64),
 }
 
 /// Refaz os três passos a partir do texto `substituido` (confere a forma do texto e que o resultado de um passo
 /// é o número substituído no seguinte).
-fn refazer(passos: &[PassoMemoria]) -> Refeito {
+pub(super) fn refazer(passos: &[PassoMemoria]) -> Refeito {
     let [p1, p2, p3] = passos else { panic!("{} passos", passos.len()) };
     let [mu, eta, t1, t2] = numeros(&p1.substituido)[..] else { panic!("{}", p1.substituido) };
     assert_eq!(p1.substituido, format!("f = {mu} × {eta} × cos({t1}°) + sen({t2}°)"));
@@ -487,7 +487,7 @@ fn refazer(passos: &[PassoMemoria]) -> Refeito {
 }
 
 /// Diferença entre dois números da memória, em unidades da sexta casa significativa.
-fn unidades_da_sexta_casa(refeito: &str, impresso: &str) -> u32 {
+pub(super) fn unidades_da_sexta_casa(refeito: &str, impresso: &str) -> u32 {
     let (a, b) = (le(refeito), le(impresso));
     let unidade = 10_f64.powi(a.abs().min(b.abs()).log10().floor() as i32 - 5);
     ((a - b).abs() / unidade).round() as u32

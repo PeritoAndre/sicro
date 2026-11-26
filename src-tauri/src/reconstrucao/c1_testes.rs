@@ -1515,21 +1515,84 @@ fn memoria_de_entrada_fecha_na_calculadora() {
 }
 
 /// A mesma propriedade com o valor central calculado (a média da triangular tem infinitos algarismos): o central
-/// impresso com seis significativos, dividido por 3,6 ou levado ao arco-tangente, muda a última casa da conversão em
-/// cerca de 14 % (km/h) e 22 % (rampa %) da grade, por até duas unidades. O D-R não deixa a montagem resolver isso
-/// sozinha (o resultado da conversão é a substituição no passo do modelo, que recebe o central em SI).
+/// impresso com seis significativos, dividido por 3,6 ou levado ao arco-tangente, muda a última casa da conversão.
+/// Emenda do D-R no fecho: nesse passo o refeito fica a até duas unidades da sexta casa significativa do impresso.
 #[test]
-#[ignore = "fecho F0: orquestrador decide o D-R para a conversão de um valor central calculado (relato da revisão do C1)"]
 fn memoria_de_entrada_fecha_com_central_calculado() {
-    let mut fora = Vec::new();
+    let (mut linhas, mut fora, mut pior) = (0_u32, 0_u32, 0_u32);
     for k in 0..200 {
         let x = f64::from(k);
         let m = (x * 0.7).round() / 10.0 + 20.0;
         let rampa = (x * 0.9).round() / 10.0 - 9.0;
-        let linhas = linhas_refeitas(triangular(m - 5.0, m, m + 12.3), (Unidade::RampaPct, triangular(rampa - 1.5, rampa, rampa + 2.0)), fixo(100.0));
-        fora.extend(linhas.into_iter().filter(|(_, a, b)| a != b));
+        for (sub, a, b) in linhas_refeitas(triangular(m - 5.0, m, m + 12.3), (Unidade::RampaPct, triangular(rampa - 1.5, rampa, rampa + 2.0)), fixo(100.0)) {
+            linhas += 1;
+            if a != b {
+                fora += 1;
+                let u = super::n2_testes::unidades_da_sexta_casa(&a, &b);
+                pior = pior.max(u);
+                assert!(u <= 2, "{sub}: refeito {a} × impresso {b}");
+            }
+        }
     }
-    assert!(fora.is_empty(), "{} linhas: {:?}", fora.len(), &fora[..fora.len().min(5)]);
+    // medido no fecho: a última casa muda em parte da grade (o motivo da emenda), nunca por mais de duas unidades
+    println!("memoria_de_entrada_fecha_com_central_calculado: {fora} de {linhas} linhas, até {pior}");
+    assert!(linhas >= 800 && fora > 0 && pior <= 2, "{fora} de {linhas}, até {pior}");
+}
+
+/// Aceite de propriedade da memória inteira (D-R com a emenda do fecho), com o modelo de verdade: passos de entrada
+/// (valor central da triangular em km/h e em rampa %, conversões) e os três do modelo. O resultado de cada passo é
+/// o texto substituído no seguinte; refeito com os números impressos, cada passo fica a até duas unidades da sexta
+/// casa significativa (igual quando os números são os digitados) e o último a ±1 na última casa do destaque.
+#[test]
+fn memoria_inteira_fecha_na_calculadora() {
+    use super::formato;
+    use super::n2_testes::{le, refazer, unidades_da_sexta_casa};
+    let (mut casos, mut entrada_difere, mut kmh_difere) = (0_u32, 0_u32, 0_u32);
+    for k in 0..60 {
+        let x = f64::from(k);
+        let vf = (x * 1.3).round() / 10.0 + 15.0;
+        let rampa = (x * 0.7).round() / 10.0 - 4.0;
+        let mut es = simples();
+        es[X_D] = ev("d", Unidade::M, fixo((x * 3.7).round() / 10.0 + 8.0), informado("Trena"));
+        es[X_MU] = ev("mu", Unidade::Adim, uniforme(0.55 + x / 1000.0, 0.8), informado("Ensaio"));
+        es[X_VF] = ev("v_f", Unidade::KmH, triangular(vf - 5.0, vf, vf + 12.3), informado("f"));
+        es[X_THETA] = ev("theta", Unidade::RampaPct, triangular(rampa - 1.5, rampa, rampa + 2.0), informado("f"));
+        let c = ConfigCalculo { n: 1_000, ..config(vec![]) };
+        let calc = calculo::calcular(&pedido(&es, &[], &c), &ctx()).unwrap();
+        assert_eq!(calc.estado, EstadoCalculo::Calculado, "{:?}", calc.problemas);
+        let r = calc.resultado.unwrap();
+        let mem = &r.cenarios[0].memoria;
+        let (entrada, modelo) = mem.split_at(mem.len() - 3);
+        for p in entrada {
+            if let Some((a, b)) = refeito(p) {
+                let u = unidades_da_sexta_casa(&a, &b);
+                entrada_difere += u32::from(u > 0);
+                assert!(u <= 2, "{}: refeito {a} × impresso {b}", p.substituido);
+            }
+        }
+        // a conversão de v_f e de θ termina no texto que o modelo substitui
+        let conv = |sufixo: &str| entrada.iter().rev().find(|p| p.resultado.ends_with(sufixo)).unwrap().resultado.trim_end_matches(sufixo).to_string();
+        assert!(modelo[0].substituido.contains(&format!("cos({}°)", conv("°"))), "{} × {}", modelo[0].substituido, conv("°"));
+        assert!(modelo[1].substituido.starts_with(&format!("v = √({}²", conv(" m/s"))), "{} × {}", modelo[1].substituido, conv(" m/s"));
+        let rf = refazer(modelo);
+        for (refeito, impresso, nome) in [(rf.f.0, &modelo[0].resultado, "f"), (rf.v.0, &modelo[1].resultado, "v")] {
+            let impresso = impresso.trim_end_matches(" m/s");
+            let u = unidades_da_sexta_casa(&formato::memoria(refeito), impresso);
+            assert!(u <= 2, "{nome}: refeito {refeito} × impresso {impresso}");
+        }
+        // último passo: a ±1 na última casa do destaque
+        let impresso = modelo[2].resultado.trim_end_matches(" km/h");
+        let casas = impresso.split_once(',').map_or(0, |(_, d)| d.len() as i32);
+        let refeito = formato::arredondar(rf.kmh.0, casas);
+        if refeito != impresso {
+            kmh_difere += 1;
+            assert!((le(&refeito) - le(impresso)).abs() < 1.5 * 10_f64.powi(-casas), "{refeito} × {impresso}");
+        }
+        assert_eq!(impresso, saida(&r, "v").central.t);
+        casos += 1;
+    }
+    println!("memoria_inteira_fecha_na_calculadora: {casos} casos; entrada difere em {entrada_difere}; destaque em {kmh_difere}");
+    assert_eq!(casos, 60);
 }
 
 // ---------------------------------------------------------------------------
