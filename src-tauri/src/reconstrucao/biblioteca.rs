@@ -1,6 +1,8 @@
 //! Biblioteca de coeficientes citáveis: recurso embutido e versionado (`biblioteca.json`). Cada entrada traz a
 //! fonte completa, o nível de conferência e onde foi conferida. Contrato, (f). Dono: B1.
 //! `faixas_de` já vem pronta da emenda da abertura (o aviso de tela `fora_da_biblioteca` depende dela): não muda.
+//! Semente 2026.11: só o que o B1 leu em fonte aberta (decisão do dono, Q8); o trecho lido de cada número está em
+//! `conferido_em` e em `adendos/f0/B1-construcao.md`. Entrada publicada não muda nem tem o `id` reaproveitado.
 
 use std::sync::OnceLock;
 
@@ -123,5 +125,204 @@ mod testes {
         let f = faixas_de(&n);
         assert!((f[0].min - 0.752).abs() < 1e-3 && (f[0].max - 0.948).abs() < 1e-3);
         assert!(faixas_de(&Biblioteca { versao: "0".into(), entradas: vec![] }).is_empty());
+    }
+
+    // ------------------------------------------------------------------ B1: a semente contra as regras de (f)
+
+    use crate::reconstrucao::modelos;
+
+    /// "AAAA-MM-DD" de uma data que existe.
+    fn data_iso(s: &str) -> bool {
+        let b = s.as_bytes();
+        b.len() == 10 && b[4] == b'-' && b[7] == b'-' && s.chars().filter(char::is_ascii_digit).count() == 8 && chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok()
+    }
+
+    fn snake_case(s: &str) -> bool {
+        s.starts_with(|c: char| c.is_ascii_lowercase()) && s.split('_').all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()))
+    }
+
+    /// Fonte completa de (f), campo a campo: o nome de cada campo que falha.
+    fn falhas_da_fonte(f: &FonteBibliografica) -> Vec<&'static str> {
+        let cheio = |s: &str| !s.trim().is_empty();
+        let tem = |o: &Option<String>| o.as_deref().is_some_and(cheio);
+        let mut r = Vec::new();
+        for (campo, texto) in [("autores", &f.autores), ("titulo", &f.titulo), ("veiculo", &f.veiculo), ("local", &f.local)] {
+            if !cheio(texto) {
+                r.push(campo);
+            }
+        }
+        let ano_do_acesso = f.acessado_em.as_deref().and_then(|d| d.get(..4)?.parse::<u32>().ok()).unwrap_or(2100);
+        if !(1800..=ano_do_acesso).contains(&f.ano) {
+            r.push("ano");
+        }
+        if f.acesso == Acesso::Aberto && !tem(&f.doi) && !tem(&f.url) {
+            r.push("doi_ou_url");
+        }
+        if f.doi.as_deref().is_some_and(|d| !d.starts_with("10.") || !d.contains('/')) {
+            r.push("doi");
+        }
+        if f.url.as_deref().is_some_and(|u| !u.starts_with("https://") && !u.starts_with("http://")) {
+            r.push("url");
+        }
+        // ABNT NBR 6023: documento em linha leva "Acesso em"
+        if (tem(&f.url) && f.acessado_em.is_none()) || f.acessado_em.as_deref().is_some_and(|d| !data_iso(d)) {
+            r.push("acessado_em");
+        }
+        r
+    }
+
+    /// Regras do aceite do B1 para uma entrada; vazio = cumpre. Unidade e domínio contra cada entrada de modelo que
+    /// aceita a grandeza (regra das procedências: a unidade é a da cópia, e o suporte tem de caber no domínio).
+    fn falhas(e: &EntradaBiblioteca) -> Vec<String> {
+        let mut r: Vec<String> = falhas_da_fonte(&e.fonte).into_iter().map(|c| format!("fonte.{c}")).collect();
+        if !snake_case(&e.id) {
+            r.push("id".into());
+        }
+        if e.rotulo.trim().is_empty() {
+            r.push("rotulo".into());
+        }
+        if e.condicao.iter().any(|c| !snake_case(&c.chave) || c.valor.trim().is_empty()) {
+            r.push("condicao".into());
+        }
+        if e.conferencia == NivelConferencia::NaoConferida {
+            r.push("conferencia".into());
+        }
+        // o trecho lido vai entre aspas
+        if !e.conferido_em.find('“').zip(e.conferido_em.rfind('”')).is_some_and(|(a, b)| a < b) {
+            r.push("conferido_em".into());
+        }
+        let forma = matches!(e.distribuicao, Distribuicao::Fixo { .. } | Distribuicao::Uniforme { .. } | Distribuicao::Normal { .. });
+        let valida = forma && distribuicao::validar(&e.distribuicao).is_ok();
+        if !valida {
+            r.push("distribuicao".into());
+        }
+        let mut usos = 0;
+        for m in modelos::registro() {
+            let d = m.descricao();
+            for de in d.entradas.iter().filter(|de| de.biblioteca.contains(&e.grandeza)) {
+                usos += 1;
+                if !de.unidades.contains(&e.unidade) || !grandeza::aceita(de.grandeza, e.unidade) {
+                    r.push(format!("unidade em {}.{}", d.id, de.chave));
+                    continue;
+                }
+                if !valida {
+                    continue;
+                }
+                let (lo, hi) = distribuicao::faixa(&e.distribuicao);
+                let dm = de.dominio;
+                let dentro = |x: f64| {
+                    let x = grandeza::para_si(e.unidade, x);
+                    (x > dm.min || (x == dm.min && !dm.min_aberto)) && (x < dm.max || (x == dm.max && !dm.max_aberto))
+                };
+                if !(dentro(lo) && dentro(hi)) {
+                    r.push(format!("dominio em {}.{}", d.id, de.chave));
+                }
+            }
+        }
+        if usos == 0 {
+            r.push("grandeza".into());
+        }
+        r
+    }
+
+    /// Aceite do B1: toda entrada da biblioteca embutida cumpre (f); `id` único; a versão é a data da semente.
+    #[test]
+    fn semente_cumpre_as_regras_da_biblioteca() {
+        let b = biblioteca();
+        assert_ne!(b.versao, "0");
+        // "AAAA.MM"
+        let mes = b.versao.get(5..).and_then(|m| m.parse::<u32>().ok());
+        assert!(b.versao.len() == 7 && &b.versao[4..5] == "." && b.versao[..4].parse::<u32>().is_ok() && mes.is_some_and(|m| (1..=12).contains(&m)), "versão {}", b.versao);
+        assert!(!b.entradas.is_empty());
+        for (i, e) in b.entradas.iter().enumerate() {
+            assert!(b.entradas[..i].iter().all(|x| x.id != e.id), "id repetido: {}", e.id);
+            assert_eq!(falhas(e), Vec::<String>::new(), "{}", e.id);
+        }
+    }
+
+    /// As regras de `falhas` recusam cada erro (o aceite acima mede o que diz medir).
+    #[test]
+    fn regras_recusam_entrada_errada() {
+        let atrito = achar("atrito_asfalto_seco_automovel_silva_fernandes_2026").unwrap().clone();
+        let g = achar("gravidade_normal_cgpm_1901").unwrap().clone();
+        assert!(falhas(&atrito).is_empty() && falhas(&g).is_empty());
+        // cada erro plantado numa cópia tem de aparecer na lista, com o nome da regra
+        fn recusa(base: &EntradaBiblioteca, esperado: &str, erro: fn(&mut EntradaBiblioteca)) {
+            let mut e = base.clone();
+            erro(&mut e);
+            let f = falhas(&e);
+            assert!(f.iter().any(|x| x == esperado), "{esperado}: {f:?}");
+        }
+        recusa(&atrito, "fonte.autores", |e| e.fonte.autores = "  ".into());
+        recusa(&atrito, "fonte.titulo", |e| e.fonte.titulo.clear());
+        recusa(&atrito, "fonte.veiculo", |e| e.fonte.veiculo.clear());
+        recusa(&atrito, "fonte.local", |e| e.fonte.local = " ".into());
+        recusa(&atrito, "fonte.ano", |e| e.fonte.ano = 0);
+        recusa(&atrito, "fonte.ano", |e| e.fonte.ano = 2027);
+        recusa(&atrito, "fonte.doi_ou_url", |e| (e.fonte.doi, e.fonte.url, e.fonte.acessado_em) = (None, None, None));
+        recusa(&atrito, "fonte.doi", |e| e.fonte.doi = Some("SciELOPreprints.16638".into()));
+        recusa(&atrito, "fonte.url", |e| e.fonte.url = Some("preprints.scielo.org".into()));
+        recusa(&atrito, "fonte.acessado_em", |e| e.fonte.acessado_em = None);
+        recusa(&atrito, "fonte.acessado_em", |e| e.fonte.acessado_em = Some("25/11/2026".into()));
+        recusa(&atrito, "fonte.acessado_em", |e| e.fonte.acessado_em = Some("2026-02-30".into()));
+        recusa(&atrito, "fonte.acessado_em", |e| e.fonte.acessado_em = Some("2026-1-25".into()));
+        recusa(&atrito, "id", |e| e.id = "Atrito-Seco".into());
+        recusa(&atrito, "id", |e| e.id = "atrito__seco".into());
+        recusa(&atrito, "id", |e| e.id = "1_atrito".into());
+        recusa(&atrito, "rotulo", |e| e.rotulo = " ".into());
+        recusa(&atrito, "condicao", |e| e.condicao[0].valor.clear());
+        recusa(&atrito, "conferencia", |e| e.conferencia = NivelConferencia::NaoConferida);
+        recusa(&atrito, "conferido_em", |e| e.conferido_em.clear());
+        recusa(&atrito, "conferido_em", |e| e.conferido_em = "Tabela 1, p. 6".into());
+        recusa(&atrito, "distribuicao", |e| e.distribuicao = Distribuicao::Triangular { min: 0.8, moda: 0.85, max: 0.9 });
+        recusa(&atrito, "distribuicao", |e| e.distribuicao = Distribuicao::Encadeada);
+        recusa(&atrito, "distribuicao", |e| e.distribuicao = Distribuicao::Uniforme { min: 0.9, max: 0.8 });
+        recusa(&atrito, "distribuicao", |e| e.distribuicao = Distribuicao::Normal { media: 0.85, desvio: 0.0, min: None, max: None });
+        recusa(&atrito, "grandeza", |e| e.grandeza = "atrito_pneu_gelo".into());
+        recusa(&atrito, "unidade em frenagem_trecho_unico.mu", |e| e.unidade = Unidade::Pct);
+        recusa(&atrito, "dominio em frenagem_trecho_unico.mu", |e| e.distribuicao = Distribuicao::Uniforme { min: 1.5, max: 2.5 });
+        recusa(&atrito, "dominio em frenagem_trecho_unico.mu", |e| e.distribuicao = Distribuicao::Fixo { valor: 0.0 });
+        recusa(&g, "unidade em frenagem_trecho_unico.g", |e| e.unidade = Unidade::KmH);
+        recusa(&g, "dominio em frenagem_trecho_unico.g", |e| e.distribuicao = Distribuicao::Fixo { valor: 1.62 });
+    }
+
+    /// A semente 2026.11 é o que foi lido nas fontes (relato `adendos/f0/B1-construcao.md`). Entrada publicada não muda.
+    #[test]
+    fn semente_2026_11_e_a_lida_nas_fontes() {
+        use NivelConferencia::{PrimariaAberta, SecundariaAberta};
+        // Silva e Fernandes (2026), seção 3 e Tabela 1: "0,85 ± 0,05"; seção 2.3: "distribuição uniforme centrada no
+        // valor nominal com semi-amplitude igual à incerteza declarada"
+        let mut lidas = vec![("atrito_asfalto_seco_automovel_silva_fernandes_2026".to_string(), SecundariaAberta, Distribuicao::Uniforme { min: 0.80, max: 0.90 })];
+        // Meira (2011), Tabela 2, p. 29 (mínimo, máximo): pista seca < 48, seca > 48, molhada < 48, molhada > 48 km/h
+        let tabela = [
+            ("asfalto_novo", [(0.80, 1.20), (0.65, 1.00), (0.50, 0.80), (0.45, 0.75)]),
+            ("asfalto_antigo", [(0.60, 0.80), (0.55, 0.70), (0.45, 0.70), (0.40, 0.65)]),
+            ("cimento_novo", [(0.80, 1.20), (0.70, 1.00), (0.50, 0.80), (0.40, 0.75)]),
+            ("cimento_antigo", [(0.60, 0.80), (0.60, 0.75), (0.45, 0.70), (0.45, 0.65)]),
+        ];
+        for (linha, faixas) in tabela {
+            for ((estado, lado), (min, max)) in [("seco", "abaixo"), ("seco", "acima"), ("molhado", "abaixo"), ("molhado", "acima")].into_iter().zip(faixas) {
+                lidas.push((format!("atrito_{linha}_{estado}_{lado}_48kmh_meira_2011"), SecundariaAberta, Distribuicao::Uniforme { min, max }));
+            }
+        }
+        // 3ª CGPM (1901), Declaração 2, item 3: 980,665 cm/s²
+        lidas.push(("gravidade_normal_cgpm_1901".to_string(), PrimariaAberta, Distribuicao::Fixo { valor: 9.80665 }));
+        for (id, conferencia, distribuicao) in &lidas {
+            let e = achar(id).unwrap_or_else(|| panic!("falta {id}"));
+            assert_eq!((&e.conferencia, &e.distribuicao), (conferencia, distribuicao), "{id}");
+        }
+        if biblioteca().versao == "2026.11" {
+            assert_eq!(biblioteca().entradas.len(), lidas.len(), "a semente 2026.11 tem só estas entradas");
+        }
+    }
+
+    /// `faixas_de(biblioteca())`: a envoltória esperada de cada grandeza que os modelos pedem.
+    #[test]
+    fn faixas_da_semente() {
+        use modelos::frenagem::{BIB_ATRITO, BIB_GRAVIDADE};
+        let f = faixas_de(biblioteca());
+        let resumo: Vec<(&str, f64, f64)> = f.iter().map(|x| (x.grandeza.as_str(), x.min, x.max)).collect();
+        // atrito: de 0,40 (asfalto antigo molhado, acima de 48 km/h) a 1,20 (novo e seco, abaixo de 48 km/h), Meira (2011)
+        assert_eq!(resumo, [(BIB_ATRITO, 0.40, 1.20), (BIB_GRAVIDADE, 9.80665, 9.80665)]);
     }
 }
