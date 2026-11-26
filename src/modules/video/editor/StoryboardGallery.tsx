@@ -9,6 +9,7 @@ import { formatDuration } from "./format";
 import { frameSrc } from "./VideoStoryboardPanel";
 import { textoDoNumero, type QuadroMostrado } from "./quadroReal";
 import styles from "./StoryboardGallery.module.css";
+import { BotaoCopiarQuadro } from "./CopiarQuadro";
 
 interface Props {
   workspacePath: string;
@@ -18,6 +19,8 @@ interface Props {
   onClose: () => void;
   onGoto: (f: VideoStoryboardFrame) => void;
   onCopyTime: (f: VideoStoryboardFrame) => void;
+  /** Imagem do quadro para a área de transferência. */
+  onCopyImage?: (f: VideoStoryboardFrame) => Promise<unknown>;
   /** Número do quadro de cada registro (pela tabela de quadros). */
   quadroDe?: (f: VideoStoryboardFrame) => QuadroMostrado | null;
 }
@@ -30,6 +33,7 @@ export function StoryboardGallery({
   onClose,
   onGoto,
   onCopyTime,
+  onCopyImage,
   quadroDe,
 }: Props) {
   const [idx, setIdx] = useState(Math.min(Math.max(0, startIndex), frames.length - 1));
@@ -99,6 +103,7 @@ export function StoryboardGallery({
         <button type="button" onClick={() => onCopyTime(f)} title="Copiar o tempo (formato de laudo)">
           <Copy size={14} /> copiar tempo
         </button>
+        {onCopyImage && <BotaoCopiarQuadro key={f.id} size={14} texto="copiar" onCopy={() => onCopyImage(f)} />}
         <button
           type="button"
           onClick={() => {

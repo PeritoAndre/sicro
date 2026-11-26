@@ -49,6 +49,7 @@ import {
   probeStartTime,
 } from "./format";
 import styles from "./MultiCamView.module.css";
+import { IconeCopia, useColetaComCopia } from "./CopiarQuadro";
 import { caminhoDoCaso } from "@core/caminhoDoCaso";
 
 const RATES = [0.1, 0.25, 0.5, 1, 2, 4, 8];
@@ -157,6 +158,7 @@ export function MultiCamView({ workspacePath, a, b, clocks, initialTime, onClose
   // storyboard/eventos de cada lado
   const storeBundle = useVideoStore((s) => s.bundle);
   const collectFrameA = useVideoStore((s) => s.collectFrame);
+  const coleta = useColetaComCopia(3000);
   const [bFrames, setBFrames] = useState<VideoStoryboardFrame[]>([]);
   const [bEvents, setBEvents] = useState<VideoEvent[]>([]);
   useEffect(() => {
@@ -299,14 +301,16 @@ export function MultiCamView({ workspacePath, a, b, clocks, initialTime, onClose
     const c = cam(s);
     const t = c.time();
     const input = { media_hash: c.media.sha256, timestamp_s: t, event_id: null, title: titleFor(s, t, pair) };
-    if (s === "a") {
-      await collectFrameA(workspacePath, input);
-    } else {
+    const coletar = async () => {
+      if (s === "a") return collectFrameA(workspacePath, input);
       const r = await commands.collectVideoFrame(workspacePath, input);
       setBFrames((fs) =>
         [...fs, r.storyboard_frame].sort((x, y) => x.requested_timestamp_s - y.requested_timestamp_s),
       );
-    }
+      return r.storyboard_frame;
+    };
+    // par = dois quadros: não copia (a área de transferência guarda uma imagem)
+    await (pair ? coletar() : coleta.um(workspacePath, coletar));
   };
   const collect = async (s: Side = active) => {
     try {
@@ -593,6 +597,7 @@ export function MultiCamView({ workspacePath, a, b, clocks, initialTime, onClose
         </button>
         <span className={styles.spacer} />
         {feedback && <span className={styles.feedback}>{feedback}</span>}
+        <IconeCopia estado={coleta.estado} />
         <div className={styles.rates}>
           {RATES.map((r) => (
             <button key={r} type="button" className={rate === r ? styles.rateOn : ""} onClick={() => applyRate(r)}>
