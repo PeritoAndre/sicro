@@ -237,11 +237,9 @@ fn avaliar_pura_com_bits_de_ouro() {
 const OURO_V: u64 = 0x4038_428e_f0ae_c243;
 const OURO_F: u64 = 0x3fe4_5b1e_2d6c_b6e6;
 
-/// Numa grade com rampa, eficiência e `v_f`, `avaliar` dá a equação escrita com o `std` (as duas bibliotecas de
-/// seno e cosseno diferem no último bit: 10⁻¹⁴ relativo).
-#[test]
-fn avaliar_e_a_equacao_escrita_por_fora() {
-    let mut casos = 0;
+/// Grade com rampa, eficiência e `v_f`: 2700 casos, entradas em SI.
+fn grade_de_avaliar() -> Vec<[f64; 6]> {
+    let mut casos = Vec::new();
     for d in [1.0, 4.99, 27.5, 63.0, 80.0, 250.0] {
         for mu in [0.3, 0.49, 0.75, 1.0, 1.4] {
             for eta in [1.0, 0.875, 0.5] {
@@ -251,17 +249,67 @@ fn avaliar_e_a_equacao_escrita_por_fora() {
                             let mut x = padrao(d, mu);
                             (x[X_ETA], x[X_THETA], x[X_VF], x[X_G]) =
                                 (eta, grandeza::para_si(Unidade::RampaPct, rampa), grandeza::para_si(Unidade::KmH, vf), g);
-                            let ((v, f), (v0, f0)) = (avaliar(&x).unwrap(), por_fora(&x));
-                            assert!(perto(v, v0, 1e-14) && perto(f, f0, 1e-14), "{x:?}: {v} × {v0}; {f} × {f0}");
-                            casos += 1;
+                            casos.push(x);
                         }
                     }
                 }
             }
         }
     }
-    assert_eq!(casos, 2700);
+    assert_eq!(casos.len(), 2700);
+    casos
 }
+
+/// Numa grade com rampa, eficiência e `v_f`, `avaliar` dá a equação escrita com o `std` (as duas bibliotecas de
+/// seno e cosseno diferem no último bit: 10⁻¹⁴ relativo).
+#[test]
+fn avaliar_e_a_equacao_escrita_por_fora() {
+    for x in grade_de_avaliar() {
+        let ((v, f), (v0, f0)) = (avaliar(&x).unwrap(), por_fora(&x));
+        assert!(perto(v, v0, 1e-14) && perto(f, f0, 1e-14), "{x:?}: {v} × {v0}; {f} × {f0}");
+    }
+}
+
+/// (e): "Ordem das operações como escrita (da esquerda para a direita)". O Refazer compara os números bit a bit e
+/// o resultado tem de ser o mesmo nos dois sistemas: outra associação dos mesmos fatores (`μ·(η·cos θ)`,
+/// `2·g·(d·f)`) muda o último bit em parte dos casos, e tolerância nenhuma enxerga (o caso de ouro acima também
+/// não: as duas trocas passavam em todos os testes). Aqui a conta é reescrita pela fachada na ordem do contrato e
+/// cobrada bit a bit na grade; o caso de ouro da ordem distingue as três associações. Os bits dele foram previstos
+/// pela revisão antes de rodar o Rust (`adendos/f0/N2-revisao-conferencia/ordem.py`: a sequência em f64 com seno e
+/// cosseno corretamente arredondados).
+#[test]
+fn avaliar_na_ordem_escrita() {
+    use super::mat::{cos, raiz, sen};
+    let partes = |x: &[f64; 6]| (x[X_D], x[X_MU], x[X_ETA], x[X_THETA], x[X_VF], x[X_G]);
+    let (mut outra_f, mut outra_v) = (0_u32, 0_u32);
+    for x in grade_de_avaliar() {
+        let (d, mu, eta, t, vf, g) = partes(&x);
+        let (v, f) = avaliar(&x).unwrap();
+        let f0 = mu * eta * cos(t) + sen(t);
+        let v0 = raiz(vf * vf + 2.0 * g * d * f0);
+        assert_eq!((v.to_bits(), f.to_bits()), (v0.to_bits(), f0.to_bits()), "{x:?}");
+        outra_f += u32::from((mu * (eta * cos(t)) + sen(t)).to_bits() != f.to_bits());
+        outra_v += u32::from(raiz(vf * vf + 2.0 * g * (d * f)).to_bits() != v.to_bits());
+    }
+    // a grade enxerga a troca (medido em 25/11/2026: f muda em 72 e v em 343 dos 2700 casos)
+    assert!(outra_f >= 50 && outra_v >= 200, "f muda em {outra_f}, v em {outra_v}");
+
+    let mut x = padrao(12.3, 0.55);
+    x[X_ETA] = grandeza::para_si(Unidade::Pct, 87.5);
+    x[X_THETA] = grandeza::para_si(Unidade::RampaPct, -2.0);
+    x[X_VF] = grandeza::para_si(Unidade::KmH, 35.0);
+    let (d, mu, eta, t, vf, g) = partes(&x);
+    let (v, f) = avaliar(&x).unwrap();
+    assert_eq!((v.to_bits(), f.to_bits()), (ORDEM_V, ORDEM_F), "v = {:#018x} ({v:e}), f = {:#018x} ({f:e})", v.to_bits(), f.to_bits());
+    assert_ne!((mu * (eta * cos(t)) + sen(t)).to_bits(), ORDEM_F);
+    assert_ne!((mu * cos(t) * eta + sen(t)).to_bits(), ORDEM_F);
+    assert_ne!(raiz(vf * vf + 2.0 * g * (d * f)).to_bits(), ORDEM_V);
+}
+
+/// v = 14,346 113 299 121 933 m/s e f = 0,461 157 777 665 778 26 (d = 12,3 m; μ = 0,55; η = 87,5 %; rampa −2 %;
+/// v_f = 35 km/h; g = 9,81).
+const ORDEM_V: u64 = 0x402c_b135_c328_e0f5;
+const ORDEM_F: u64 = 0x3fdd_839b_e957_b734;
 
 // ---------------------------------------------------------------------------
 // Memória de cálculo, (e) e D-R
@@ -387,6 +435,10 @@ fn memoria_com_angulo_negativo() {
     assert!(fora[0].typst.contains(r#"= "−0,8" times ("−0,5") times cos("30°")"#), "{}", fora[0].typst);
     assert!(fora[1].substituido.starts_with("v = √((−2)² + 2 × 9,81 × 27,5 × 0,84641"), "{}", fora[1].substituido);
     assert!(fora[1].typst.contains(r#"sqrt(("−2")^2 + 2 times "9,81""#), "{}", fora[1].typst);
+    (x[X_G], x[X_D]) = (-G, -27.5);
+    let fora = memoria(&x, 1);
+    assert!(fora[1].substituido.starts_with("v = √((−2)² + 2 × (−9,81) × (−27,5) × 0,84641"), "{}", fora[1].substituido);
+    assert!(fora[1].typst.contains(r#"sqrt(("−2")^2 + 2 times ("−9,81") times ("−27,5") times "0,84641")"#), "{}", fora[1].typst);
 }
 
 /// O último passo sai com as casas pedidas (as do destaque); os outros não dependem delas.
@@ -470,8 +522,10 @@ fn memoria_de_10_m_com_eficiencia_fecha() {
 // grade sem rampa nem `v_f`. Isso vale quando os números que entram no passo são os digitados. Com rampa ou
 // `v_f`, o passo recebe um número já arredondado a seis algarismos (θ em graus, f, `v_f` em m/s) e o refeito
 // difere do impresso na sexta casa em 1 de cada 8 casos (medido abaixo). O teste cobra: igualdade onde as
-// entradas do passo são as digitadas; no resto, 10⁻⁵ relativo (seis algarismos dão a cada número impresso um erro
-// de até 5·10⁻⁶: o refeito e o impresso concordam em cinco algarismos); e o último passo a ±1 na última casa, sempre.
+// entradas do passo são as digitadas; no resto, 10⁻⁵ relativo, que vale NESTA grade (f ≥ 0,18: seis algarismos
+// dão a cada número impresso um erro de até 5·10⁻⁶ e nada o amplia; com declive que quase anula o atrito a
+// subtração amplia o erro do ângulo: `memoria_com_declive_que_quase_anula_o_atrito`); e o último passo a ±1 na
+// última casa, sempre.
 #[test]
 fn memoria_fecha_na_calculadora() {
     let base = padrao(1.0, 1.0);
@@ -543,6 +597,36 @@ fn memoria_fecha_na_calculadora() {
     // refaz a conta.
     assert!(f_difere <= 7300 && v_difere <= 8950 && f_unidades <= 1 && v_unidades <= 2, "{medido}");
     assert!(kmh_difere.iter().zip([4, 62, 640]).all(|(n, teto)| *n <= teto), "{medido}");
+}
+
+/// Fora da grade a sexta casa não é teto: com declive que quase anula o atrito (f pequeno), o passo 1 refeito
+/// com o ângulo impresso difere do impresso em várias unidades da sexta casa, porque a subtração amplia o
+/// arredondamento do ângulo (μ = 0,34 em declive de 26,6 %: f = 0,0715132, refeito 0,0715142). Os passos seguintes
+/// partem do f impresso e fecham, e o número do destaque continua a ±1 na última casa. Medido pela revisão em
+/// 400 000 casos sorteados no domínio (`adendos/f0/N2-revisao-conferencia/confere.py`): com f ≥ 0,2, até 2
+/// unidades em f e 3 em v; com f entre 0,05 e 0,2, até 10 em f; o último passo sempre a ±1.
+#[test]
+fn memoria_com_declive_que_quase_anula_o_atrito() {
+    for vf in [0.0, 30.0] {
+        let mut x = padrao(40.0, 0.34);
+        x[X_THETA] = grandeza::para_si(Unidade::RampaPct, -26.6);
+        x[X_VF] = grandeza::para_si(Unidade::KmH, vf);
+        let (v, f) = avaliar(&x).unwrap();
+        let passos = memoria(&x, 1);
+        assert_eq!(passos[0].substituido, "f = 0,34 × 1 × cos(−14,8957°) + sen(−14,8957°)");
+        // o impresso é o valor inteiro, não o refeito
+        assert_eq!((passos[0].resultado.as_str(), formato::memoria(f).as_str()), ("0,0715132", "0,0715132"));
+        // dez unidades da sexta casa (1,3·10⁻⁵): é o que D-R dá com o ângulo em seis algarismos
+        let r = refazer(&passos);
+        assert_eq!(formato::memoria(r.f.0), "0,0715142");
+        assert_eq!(unidades_da_sexta_casa(&formato::memoria(r.f.0), &passos[0].resultado), 10);
+        assert!(!perto(r.f.0, r.f.1, 1e-5) && perto(r.f.0, r.f.1, 2e-5), "f refeito {} × impresso {}", r.f.0, r.f.1);
+        // daqui em diante a conta parte do f impresso e fecha
+        assert_eq!(formato::memoria(r.v.0), formato::memoria(v), "v_f = {vf} km/h");
+        for casas in [0, 1, 2] {
+            assert_eq!(formato::arredondar(r.kmh.0, casas), formato::arredondar(kmh(v), casas), "v_f = {vf} km/h, {casas} casas");
+        }
+    }
 }
 
 /// Casos avulsos para a conferência por fora: `avaliar` e a memória inteira (0, 1 e 2 casas). O script refaz os
@@ -708,14 +792,34 @@ fn g6_pelo_motor_com_incerteza() {
     let r = soma(&|i| (mu1[i] - m1) * (mu2[i] - m2)) / (soma(&|i| (mu1[i] - m1).powi(2)) * soma(&|i| (mu2[i] - m2).powi(2))).sqrt();
     assert!(r.abs() < 4.0 / f64::from(N).sqrt(), "r = {r}");
 
-    // intervalo de 95 %: S = μ₁d₁ + μ₂d₂ é a soma de duas uniformes (larguras 2,75 e 2,5); na ponta,
-    // F(s) = (s − 30,5)²/(2·2,75·2,5), e 2,5 % fica em 30,5 + √0,34375. Erro-padrão do percentil com
-    // N = 200 000: 0,0016 m/s; cobra seis.
-    let ponta = (0.025 * 2.0 * (0.1 * d1) * (0.1 * d2)).sqrt();
-    let (s_min, s_max) = (0.70 * d1 + 0.45 * d2, 0.80 * d1 + 0.55 * d2);
-    let p = b.saidas[Y_V].resumo.percentis;
-    assert!((p[0] - (2.0 * G * (s_min + ponta)).sqrt()).abs() < 0.01, "P2,5 = {}", p[0]);
-    assert!((p[6] - (2.0 * G * (s_max - ponta)).sqrt()).abs() < 0.01, "P97,5 = {}", p[6]);
+    // a distribuição inteira: S = μ₁d₁ + μ₂d₂ é a soma de duas uniformes (larguras l₁ = 2,75 e l₂ = 2,5) a partir
+    // de 30,5. Acumulada de T = S − 30,5: t²/(2·l₁·l₂) até l₂; (t − l₂/2)/l₁ até l₁; 1 − (l₁ + l₂ − t)²/(2·l₁·l₂)
+    // até l₁ + l₂. Os sete percentis saem da inversa (2,5 % fica em 30,5 + √0,34375). Erro-padrão de cada um com
+    // N = 200 000: de 0,0012 a 0,0016 m/s; cobra seis.
+    let (l1, l2, s_min) = (0.1 * d1, 0.1 * d2, 0.70 * d1 + 0.45 * d2);
+    let quantil = |p: f64| {
+        let t = if p <= l2 / (2.0 * l1) {
+            (2.0 * l1 * l2 * p).sqrt()
+        } else if p <= 1.0 - l2 / (2.0 * l1) {
+            l1 * p + l2 / 2.0
+        } else {
+            l1 + l2 - (2.0 * l1 * l2 * (1.0 - p)).sqrt()
+        };
+        (2.0 * G * (s_min + t)).sqrt()
+    };
+    let resumo = &b.saidas[Y_V].resumo;
+    println!("g6_pelo_motor_com_incerteza: média {} desvio {} percentis {:?} u_c {}", resumo.media, resumo.desvio, resumo.percentis, b.gum.incerteza_combinada);
+    for (obtido, p) in resumo.percentis.iter().zip([0.025, 0.05, 0.25, 0.5, 0.75, 0.95, 0.975]) {
+        assert!((obtido - quantil(p)).abs() < 0.01, "P{} = {obtido} × {}", p * 100.0, quantil(p));
+    }
+    assert!(perto(quantil(0.025), 24.696_422, 1e-7) && perto(quantil(0.975), 26.266_171, 1e-7) && perto(quantil(0.5), fechada(0.75, 0.5), 1e-15));
+    // média e desvio de v por integração numérica (ponto médio, 3000 × 3000; `g6.py` da conferência da revisão):
+    // 25,490 036 e 0,412 994 m/s. A média fica 0,0033 abaixo do caso central (a raiz é côncava). Erros-padrão:
+    // 0,000 92 e 0,000 65; cobra seis.
+    assert!((resumo.media - 25.490_036).abs() < 0.0055, "média {}", resumo.media);
+    assert!((resumo.desvio - 0.412_994).abs() < 0.0039, "desvio {}", resumo.desvio);
+    assert!(resumo.minimo >= quantil(0.0) && resumo.maximo <= quantil(1.0), "{} a {}", resumo.minimo, resumo.maximo);
+    assert!(resumo.minimo < quantil(0.001) && resumo.maximo > quantil(0.999), "{} a {}", resumo.minimo, resumo.maximo);
 
     // GUM: u_c = (g/v)·u(μ)·√(d₁² + d₂²) em primeira ordem, com u(μ) = 0,1/√12; a diferença numérica do motor e a
     // curvatura da raiz ficam em 10⁻³; o desvio do Monte Carlo tem erro de 1/√(2N) = 0,16 %
