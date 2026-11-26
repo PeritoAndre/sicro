@@ -27,9 +27,24 @@ export function posicaoNoEixo(v: number, min: number, max: number): number {
 
 const MARCAS = ["p2_5", "p50", "p97_5"] as const;
 
+/** Largura de um caractere do rótulo das marcas (letra mono de 10 unidades: 0,6 em). */
+export const LARGURA_DO_CARACTERE = 6;
+
+/**
+ * Onde escrever o rótulo da marca `i` (0, 1, 2 = à esquerda, centrado, à direita da linha) sem sair do desenho:
+ * com a marca perto da borda (faixa dominada por uma uniforme), o rótulo encosta na borda em vez de ser cortado.
+ */
+export function xDoRotulo(px: number, i: number, rotulo: string): number {
+  const w = rotulo.length * LARGURA_DO_CARACTERE;
+  if (i === 0) return Math.max(px - 3, w);
+  if (i === 2) return Math.min(px + 3, LARGURA - w);
+  return Math.min(Math.max(px, w / 2), LARGURA - w / 2);
+}
+
 export function Histograma({ saida, limite }: HistogramaProps) {
   const h = saida.histograma;
-  if (!h || h.contagens.length === 0) return null;
+  // sem incerteza (mín = máx) não há distribuição a desenhar: só o destaque
+  if (!h || h.contagens.length === 0 || !(h.max > h.min)) return null;
   const maior = Math.max(...h.contagens, 1);
   const largura = LARGURA / h.contagens.length;
   const x = (v: number) => posicaoNoEixo(v, h.min, h.max) * LARGURA;
@@ -47,7 +62,7 @@ export function Histograma({ saida, limite }: HistogramaProps) {
           return (
             <g key={m}>
               <line className={styles.marca} data-marca={m} x1={px} x2={px} y1={TOPO} y2={base} />
-              <text className={styles.marcaTexto} x={px + (i === 0 ? -3 : i === 2 ? 3 : 0)} y={TOPO - 4} textAnchor={ancora}>
+              <text className={styles.marcaTexto} data-rotulo={m} x={xDoRotulo(px, i, SAI.percentis[m])} y={TOPO - 4} textAnchor={ancora}>
                 {SAI.percentis[m]}
               </text>
             </g>
