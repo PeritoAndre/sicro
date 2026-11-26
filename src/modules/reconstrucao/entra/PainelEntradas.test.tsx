@@ -163,6 +163,11 @@ describe("PainelEntradas: editar e \"Ler de novo\"", () => {
     ["mais provável que contém fica", { tipo: "triangular", min: 26, moda: 27.5, max: 30 }, { tipo: "triangular", min: 26, moda: 27.5, max: 30 }],
     ["mais provável que não contém volta a fixo", { tipo: "triangular", min: 26, moda: 27.5, max: 29.8 }, { tipo: "fixo", valor: L2 }],
     ["± truncado que não contém volta a fixo", { tipo: "normal", media: 27.5, desvio: 0.5, min: 26, max: 29 }, { tipo: "fixo", valor: L2 }],
+    // bordas: min ≤ L' ≤ max inclui as pontas
+    ["faixa com o valor novo no máximo fica", { tipo: "uniforme", min: 27, max: L2 }, { tipo: "uniforme", min: 27, max: L2 }],
+    ["faixa com o valor novo no mínimo fica", { tipo: "uniforme", min: L2, max: 31 }, { tipo: "uniforme", min: L2, max: 31 }],
+    ["mais provável com o valor novo no máximo fica", { tipo: "triangular", min: 26, moda: 27.5, max: L2 }, { tipo: "triangular", min: 26, moda: 27.5, max: L2 }],
+    ["± truncado com o valor novo no máximo fica", { tipo: "normal", media: 27.5, desvio: 0.5, min: 26, max: L2 }, { tipo: "normal", media: L2, desvio: 0.5, min: 26, max: L2 }],
   ])("croqui: %s, relendo com a mesma medida da cópia", async (_nome, antes, depois) => {
     const { ler, definir } = await lerDNovo(antes);
     expect(cmd.readCroqui).toHaveBeenCalledWith(WS, copia.croqui_id);

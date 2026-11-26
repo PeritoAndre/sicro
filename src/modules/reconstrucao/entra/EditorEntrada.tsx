@@ -117,6 +117,9 @@ export function EditorEntrada({ workspacePath, descricao, atual, onAplicar, onCa
     if (e.key === "Escape") onCancelar();
   };
 
+  // a origem inicial depende de haver croqui: sem esperar a leitura, a aba trocaria sob o perito
+  if (rascunho == null && croquis == null) return <div className={styles.editor} aria-busy="true" onKeyDown={tecla} />;
+
   const seletor = (() => {
     switch (r.origem) {
       case "croqui":

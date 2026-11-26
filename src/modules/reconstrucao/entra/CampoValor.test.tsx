@@ -4,7 +4,7 @@
  * a tela mostra; confirma no Enter e ao sair; texto que não é número não grava; campo travado não edita.
  */
 
-import { useState } from "react";
+import { act, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { desmontarTudo, digitar, entradaDe, montar, sair, tecla } from "@modules/edicao/inspetor/testeTela";
 import { CampoValor } from "./CampoValor";
@@ -91,6 +91,22 @@ describe("CampoValor", () => {
     await sair(input);
     expect(onChange).not.toHaveBeenCalled();
     expect(input.value).toBe("27,93542536231921");
+  });
+
+  it("valor novo de fora (outra leitura) aparece; durante a digitação não atropela", async () => {
+    let trocar: (v: number) => void = () => {};
+    function DeFora() {
+      const [v, setV] = useState<number | null>(27.5);
+      trocar = setV;
+      return <CampoValor rotulo="Valor" valor={v} unidade="m" onChange={() => {}} />;
+    }
+    const tela = await montar(<DeFora />);
+    const input = entradaDe(tela.raiz, "Valor") as HTMLInputElement;
+    await act(async () => trocar(29.9));
+    expect(input.value).toBe("29,9");
+    await digitar(input, "3");
+    await act(async () => trocar(31));
+    expect(input.value).toBe("3");
   });
 
   it("sem texto de exemplo; rótulo e unidade ao lado", async () => {

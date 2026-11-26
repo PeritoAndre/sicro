@@ -112,7 +112,14 @@ function medidaDe(croquiId: string, doc: SicroCroquiDoc, o: SicroObject, pxPorM:
 export function medidasDoCroqui(croquiId: string, doc: SicroCroquiDoc): MedidaDoCroqui[] {
   const s = escalaDe(doc);
   if (s == null) return [];
-  return doc.objects.flatMap((o) => medidaDe(croquiId, doc, o, s, { tipo: "tracado" }) ?? []);
+  // objeto malformado (sem ponta, por exemplo) fica fora sem tirar o croqui inteiro da lista
+  return doc.objects.flatMap((o) => {
+    try {
+      return medidaDe(croquiId, doc, o, s, { tipo: "tracado" }) ?? [];
+    } catch {
+      return [];
+    }
+  });
 }
 
 /**

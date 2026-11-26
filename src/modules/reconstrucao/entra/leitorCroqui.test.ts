@@ -90,6 +90,18 @@ describe("medidasDoCroqui", () => {
     expect(medidasDoCroqui("c1", croqui([frenagem("f", { x: 0, y: 0 }, { x: 100, y: 0 }, null)]))[0]!.leitura.marcas).toBe(2);
   });
 
+  it("rodas fora de 1, 2 e 4 dão marcas nulas; objeto malformado fica fora sem tirar o croqui", () => {
+    const tres = frenagem("f3", { x: 0, y: 0 }, { x: 100, y: 0 }, 3);
+    const zero = frenagem("f0", { x: 0, y: 10 }, { x: 100, y: 10 }, 0);
+    const quebrada = { ...cota, id: "sem-ponta", p2: undefined };
+    const ms = medidasDoCroqui("c1", croqui([tres, zero, quebrada, cota]));
+    expect(ms.map((m) => [m.leitura.objeto_id, m.leitura.marcas])).toEqual([
+      ["f3", null],
+      ["f0", null],
+      ["m1", null],
+    ]);
+  });
+
   it("rótulo do objeto, ou a sigla com a ordem; resumo com o comprimento do croqui em pt-BR", () => {
     expect(medidas.map((m) => m.resumo)).toEqual(["Cota 1 · 25,0 m", "F1 · 30,1 m", expect.stringMatching(/^F2 · 2\d,\d m$/), "F3 · 10,0 m", expect.stringMatching(/^D1 · 1\d,\d m$/), "Rastro · 10,0 m"]);
     expect(medidas.map((m) => m.leitura.objeto_rotulo)).toEqual(["Cota 1", "F1", "F2", "F3", "D1", "Rastro"]);
