@@ -236,6 +236,8 @@ mod testes {
         assert!(!b.entradas.is_empty());
         for (i, e) in b.entradas.iter().enumerate() {
             assert!(b.entradas[..i].iter().all(|x| x.id != e.id), "id repetido: {}", e.id);
+            // a tela lista pelo rótulo
+            assert!(b.entradas[..i].iter().all(|x| x.rotulo != e.rotulo), "rótulo repetido: {}", e.rotulo);
             assert_eq!(falhas(e), Vec::<String>::new(), "{}", e.id);
         }
     }
@@ -286,13 +288,46 @@ mod testes {
         recusa(&g, "dominio em frenagem_trecho_unico.g", |e| e.distribuicao = Distribuicao::Fixo { valor: 1.62 });
     }
 
-    /// A semente 2026.11 é o que foi lido nas fontes (relato `adendos/f0/B1-construcao.md`). Entrada publicada não muda.
+    /// Referência lida: autores, ano, DOI, URL e local.
+    type Referencia = (&'static str, u32, Option<&'static str>, Option<&'static str>, &'static str);
+    const SILVA_FERNANDES: Referencia = (
+        "Silva, I. N. L.; Fernandes, É.",
+        2026,
+        Some("10.1590/SciELOPreprints.16638"),
+        Some("https://preprints.scielo.org/index.php/scielo/preprint/view/16638"),
+        "Seção 3 e Tabela 1 (valor 0,85, incerteza ± 0,05); seção 2.3 (distribuição uniforme); p. 5–6 do PDF",
+    );
+    const MEIRA: Referencia = (
+        "Meira, H. M.",
+        2011,
+        None,
+        Some("https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/"),
+        "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+    );
+    const CGPM: Referencia = (
+        "Conférence Générale des Poids et Mesures (CGPM)",
+        1901,
+        Some("10.59161/CGPM1901DECL2F"),
+        Some("https://www.bipm.org/fr/committees/cg/cgpm/3-1901/resolution-2"),
+        "Déclaration 2, item 3, p. 70",
+    );
+
+    /// A semente 2026.11 é o que foi lido nas fontes (relato `adendos/f0/B1-construcao.md`): número, referência e
+    /// trecho citado. Entrada publicada não muda.
     #[test]
     fn semente_2026_11_e_a_lida_nas_fontes() {
         use NivelConferencia::{PrimariaAberta, SecundariaAberta};
+        let virgula = |x: f64| format!("{x:.2}").replace('.', ",");
+        // (id, conferência, distribuição, referência, número no trecho citado como a fonte o escreve)
         // Silva e Fernandes (2026), seção 3 e Tabela 1: "0,85 ± 0,05"; seção 2.3: "distribuição uniforme centrada no
         // valor nominal com semi-amplitude igual à incerteza declarada"
-        let mut lidas = vec![("atrito_asfalto_seco_automovel_silva_fernandes_2026".to_string(), SecundariaAberta, Distribuicao::Uniforme { min: 0.80, max: 0.90 })];
+        let mut lidas = vec![(
+            "atrito_asfalto_seco_automovel_silva_fernandes_2026".to_string(),
+            SecundariaAberta,
+            Distribuicao::Uniforme { min: 0.80, max: 0.90 },
+            SILVA_FERNANDES,
+            "adotado foi de 0,85 ± 0,05".to_string(),
+        )];
         // Meira (2011), Tabela 2, p. 29 (mínimo, máximo): pista seca < 48, seca > 48, molhada < 48, molhada > 48 km/h
         let tabela = [
             ("asfalto_novo", [(0.80, 1.20), (0.65, 1.00), (0.50, 0.80), (0.45, 0.75)]),
@@ -302,14 +337,18 @@ mod testes {
         ];
         for (linha, faixas) in tabela {
             for ((estado, lado), (min, max)) in [("seco", "abaixo"), ("seco", "acima"), ("molhado", "abaixo"), ("molhado", "acima")].into_iter().zip(faixas) {
-                lidas.push((format!("atrito_{linha}_{estado}_{lado}_48kmh_meira_2011"), SecundariaAberta, Distribuicao::Uniforme { min, max }));
+                let trecho = format!("“Mínimo” {}, “Máximo” {}", virgula(min), virgula(max));
+                lidas.push((format!("atrito_{linha}_{estado}_{lado}_48kmh_meira_2011"), SecundariaAberta, Distribuicao::Uniforme { min, max }, MEIRA, trecho));
             }
         }
         // 3ª CGPM (1901), Declaração 2, item 3: 980,665 cm/s²
-        lidas.push(("gravidade_normal_cgpm_1901".to_string(), PrimariaAberta, Distribuicao::Fixo { valor: 9.80665 }));
-        for (id, conferencia, distribuicao) in &lidas {
+        lidas.push(("gravidade_normal_cgpm_1901".to_string(), PrimariaAberta, Distribuicao::Fixo { valor: 9.80665 }, CGPM, "pesanteur est 980,665 cm/s²".to_string()));
+        for (id, conferencia, distribuicao, referencia, trecho) in &lidas {
             let e = achar(id).unwrap_or_else(|| panic!("falta {id}"));
             assert_eq!((&e.conferencia, &e.distribuicao), (conferencia, distribuicao), "{id}");
+            let f = &e.fonte;
+            assert_eq!((f.autores.as_str(), f.ano, f.doi.as_deref(), f.url.as_deref(), f.local.as_str()), *referencia, "{id}");
+            assert!(e.conferido_em.contains(trecho.as_str()), "{id}: o trecho citado não traz {trecho}");
         }
         if biblioteca().versao == "2026.11" {
             assert_eq!(biblioteca().entradas.len(), lidas.len(), "a semente 2026.11 tem só estas entradas");
