@@ -373,7 +373,7 @@ pub struct DescricaoGrupo {
     pub tipos: Vec<TipoDeItem>,
 }
 
-/// Tipo de item de um grupo ("Frenagem", "Fator de arrasto"): `entradas` = chaves das entradas do grupo que o item
+/// Tipo de item de um grupo ("Frenagem", "Arrasto"): `entradas` = chaves das entradas do grupo que o item
 /// desse tipo tem, na ordem da descrição. O tipo de um item é o primeiro da lista cujas entradas com padrão estão
 /// todas no documento com aquele item (qualquer procedência); nenhum casa → o primeiro.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

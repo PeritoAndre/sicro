@@ -20,6 +20,9 @@ pub struct Forma {
     itens: Vec<(String, u32)>,
     /// por grupo, a chave do tipo de cada item ("" no grupo sem tipos)
     tipos: Vec<(String, Vec<String>)>,
+    /// por entrada (ordem canônica), a posição cujo sorteio ela usa: ela mesma, ou a primeira entrada igual a ela
+    /// num item anterior do grupo (coeficiente comum, contrato-f1 (e); `calculo::forma_de` preenche)
+    comuns: Vec<usize>,
 }
 
 impl Forma {
@@ -84,12 +87,33 @@ impl Forma {
             }
             v
         };
+        let entradas = expandir(d.entradas.iter().map(|e| (e.chave.as_str(), e.grupo.as_deref())).collect(), true);
         Ok(Forma {
-            entradas: expandir(d.entradas.iter().map(|e| (e.chave.as_str(), e.grupo.as_deref())).collect(), true),
+            comuns: (0..entradas.len()).collect(),
+            entradas,
             saidas: expandir(d.saidas.iter().map(|s| (s.chave.as_str(), s.grupo.as_deref())).collect(), false),
             itens: contagem,
             tipos,
         })
+    }
+
+    /// A mesma forma com as entradas comuns: `comuns[i]` = posição cujo sorteio a entrada `i` usa. Erro
+    /// `entrada_invalida` se o tamanho não bate, se aponta para frente ou para outra chave, ou se encadeia
+    /// (o alvo tem de apontar para si mesmo).
+    pub fn com_comuns(mut self, comuns: Vec<usize>) -> Result<Forma> {
+        let ok = comuns.len() == self.entradas.len()
+            && comuns.iter().enumerate().all(|(i, &j)| j <= i && self.entradas[j].0 == self.entradas[i].0 && comuns[j] == j);
+        if !ok {
+            return Err(avisos::erro(codigo::ENTRADA_INVALIDA, "entradas comuns"));
+        }
+        self.comuns = comuns;
+        Ok(self)
+    }
+
+    /// Posição (na ordem canônica) cujo valor a entrada `i` usa na conta: `i`, ou a da primeira entrada igual num
+    /// item anterior (coeficiente comum). `avaliar` e `memoria` leem toda entrada por aqui: `x[forma.comum(i)]`.
+    pub fn comum(&self, i: usize) -> usize {
+        self.comuns.get(i).copied().unwrap_or(i)
     }
 
     /// Chave do tipo do item no grupo; `None` se o grupo não tem tipos ou não tem o item.
@@ -127,6 +151,20 @@ impl Forma {
 pub fn tipo_do_item(d: &DescricaoModelo, g: &DescricaoGrupo, presentes: &[&str]) -> usize {
     let com_padrao = |c: &String| d.entradas.iter().any(|e| &e.chave == c && e.padrao.is_some());
     g.tipos.iter().position(|t| t.entradas.iter().filter(|c| com_padrao(c)).all(|c| presentes.contains(&c.as_str()))).unwrap_or(0)
+}
+
+/// Símbolo de uma entrada ou saída no item `item` do grupo (memória de cálculo): texto com o índice do item em
+/// dígito subscrito ("μ₁", "f_a₂", "v₃") e o mesmo em matemática Typst ("μ_1", "f_(a,2)", "v_3"). Fora de grupo,
+/// passe `None`: o símbolo como está nos dois.
+pub fn simbolo_no_item(simbolo: &str, item: Option<u32>) -> (String, String) {
+    let Some(item) = item else { return (simbolo.to_string(), simbolo.to_string()) };
+    let k = item + 1;
+    let sub: String = k.to_string().chars().map(|c| char::from_u32(0x2080 + c.to_digit(10).unwrap_or(0)).unwrap_or(c)).collect();
+    let typst = match simbolo.split_once('_') {
+        Some((base, indice)) => format!("{base}_({indice},{k})"),
+        None => format!("{simbolo}_{k}"),
+    };
+    (format!("{simbolo}{sub}"), typst)
 }
 
 /// Rótulo de uma entrada para listas fora do bloco do grupo (o que mais pesa, pontos de virada, PDF, memória): fora

@@ -828,15 +828,6 @@
   ],
   "avisos": [
    {
-    "nivel": "pericial",
-    "codigo": "coeficiente_repetido",
-    "mensagem": "Mesmo coeficiente sorteado em separado em dois trechos",
-    "chave": "fa",
-    "item": 1,
-    "n": null,
-    "origem": null
-   },
-   {
     "nivel": "aviso",
     "codigo": "arrasto_curto",
     "mensagem": "Trecho de arrasto curto",

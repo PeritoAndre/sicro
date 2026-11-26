@@ -1,6 +1,6 @@
 //! Velocidade por vários trechos de frenagem ou de arrasto (contrato-f1, (e)):
 //! `v = √(v_f² + 2·g·Σ dₖ·fₖ)`, com `fₖ = μₖ·ηₖ·cos θₖ + sen θₖ` no trecho de frenagem e `fₖ = f_a,ₖ·cos θₖ + sen θₖ`
-//! no de fator de arrasto; θ com sinal (aclive positivo). Gurgel et al. 2015 (RBEF 37(4):4305): Eq. (16) (vários
+//! no de arrasto; θ com sinal (aclive positivo). Gurgel et al. 2015 (RBEF 37(4):4305): Eq. (16) (vários
 //! trechos, soma das energias), Eqs. (11)/(12) e (15) (rampa), Fig. 5 (caso de dois trechos); Peck, Focha e Gloekler
 //! 2014 (fator de arrasto de motocicleta deitada, mesma equação). A conta corre do último trecho ao primeiro:
 //! `s = v_f²; sₖ = sₖ₊₁ + 2·g·dₖ·fₖ; vₖ = √sₖ`. Descrição pronta (abertura); `avaliar`, `memoria` e `avisos`: pacote M1.
@@ -90,8 +90,8 @@ impl Modelo for TrechosV1 {
             versao: 1,
             pergunta: "velocidade".into(),
             titulo: "Frenagem e arrasto · trechos".into(),
-            formula: "v = √(v_f² + 2·g·Σ dₖ·fₖ); fₖ = μ·η·cos θ + sen θ (frenagem) ou f_a·cos θ + sen θ (fator de arrasto)".into(),
-            formula_typst: r#"v = sqrt(v_f^2 + 2 g sum_k d_k f_k)"#.into(),
+            formula: "v = √(v_f² + 2·g·Σ dₖ·fₖ); fₖ = μₖ·ηₖ·cos θₖ + sen θₖ (frenagem); fₖ = f_a,ₖ·cos θₖ + sen θₖ (arrasto)".into(),
+            formula_typst: r#"v = sqrt(v_f^2 + 2 g sum_k d_k f_k) \ f_k = mu_k eta_k cos theta_k + op("sen") theta_k quad "(frenagem)" \ f_k = f_(a,k) cos theta_k + op("sen") theta_k quad "(arrasto)""#.into(),
             entradas: vec![
                 entrada("d", "d", "Distância", Grandeza::Comprimento, &[Unidade::M], dominio(0.0, 1000.0, true), None, &[], &[Croqui, Video, Informado], IncertezaEsperada::Sempre, t),
                 entrada(
@@ -183,7 +183,7 @@ impl Modelo for TrechosV1 {
                 max: TRECHOS_MAX,
                 tipos: vec![
                     TipoDeItem { chave: TIPO_FRENAGEM.into(), rotulo: "Frenagem".into(), entradas: ["d", "mu", "eta", "theta"].map(String::from).to_vec() },
-                    TipoDeItem { chave: TIPO_ARRASTO.into(), rotulo: "Fator de arrasto".into(), entradas: ["d", "fa", "theta"].map(String::from).to_vec() },
+                    TipoDeItem { chave: TIPO_ARRASTO.into(), rotulo: "Arrasto".into(), entradas: ["d", "fa", "theta"].map(String::from).to_vec() },
                 ],
             }],
             saidas: vec![
@@ -249,8 +249,8 @@ impl Modelo for TrechosV1 {
         }
     }
 
-    // Esqueleto da abertura: o pacote M1 escreve a conta (contrato-f1, (e)). Sem pânico: toda iteração falha e o
-    // cálculo sai recusado pelo motor.
+    // Esqueleto da abertura: o pacote M1 escreve a conta (contrato-f1, (e)); toda entrada se lê por
+    // `x[forma.comum(i)]` (coeficiente comum). Sem pânico: toda iteração falha e o cálculo sai recusado pelo motor.
     fn avaliar(&self, _forma: &Forma, _x: &[f64], _y: &mut [f64]) -> Result<(), Falha> {
         Err(Falha("nao_implementado"))
     }

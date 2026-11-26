@@ -75,7 +75,7 @@ export const ENTRA = {
 } as const;
 
 /** F1: grupo de trechos em "O que entra" (o título de cada trecho e o nome do tipo vêm do modelo: "Trecho 2",
- *  "Fator de arrasto"). */
+ *  "Arrasto"). */
 export const TRECHOS = {
   acrescentar: "Acrescentar trecho",
   tirar: "Tirar trecho",
@@ -203,7 +203,6 @@ export const MENSAGEM: Record<string, string> = {
   grandeza_repetida: "Mesma grandeza com incerteza no cálculo de origem",
   video_assimetrica: "Intervalo do vídeo assimétrico em torno do valor",
   simulacoes_fora_do_dominio: "Iterações fora do domínio do modelo",
-  coeficiente_repetido: "Mesmo coeficiente sorteado em separado em dois trechos",
   origem_desatualizada: "Origem alterada depois da leitura",
   origem_ausente: "Origem não encontrada",
   fora_da_biblioteca: "Valor fora das faixas da biblioteca",
@@ -219,6 +218,7 @@ export const MENSAGEM: Record<string, string> = {
   video_normal_aproximada: "Medida do vídeo aproximada por distribuição normal",
   video_com_ressalvas: "Medida do vídeo com ressalvas próprias",
   repouso_no_fim_dos_trechos: "Velocidade nula admitida no fim do último trecho",
+  coeficiente_comum: "Mesmo coeficiente em mais de um trecho",
 };
 
 /** Texto do código; fora do catálogo, o próprio código. */

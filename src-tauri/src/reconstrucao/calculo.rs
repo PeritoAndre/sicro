@@ -368,7 +368,29 @@ fn forma_de(desc: &DescricaoModelo, entradas: &[EntradaVinculada]) -> Result<For
             (g.chave.as_str(), tipos)
         })
         .collect();
-    Forma::com_tipos(desc, &itens).or_else(|_| Forma::nova(desc, &[]))
+    let forma = Forma::com_tipos(desc, &itens).or_else(|_| Forma::nova(desc, &[]))?;
+    let comuns = comuns_de(desc, &forma, entradas);
+    Ok(forma.clone().com_comuns(comuns).unwrap_or(forma))
+}
+
+/// Coeficiente comum (contrato-f1, (e)): a entrada de grupo com grandeza de biblioteca e com incerteza que é igual
+/// (unidade, distribuição e procedência) à de mesma chave num item anterior usa o sorteio da primeira delas. Fora
+/// de grupo, ou sem igual, a própria posição.
+fn comuns_de(desc: &DescricaoModelo, forma: &Forma, entradas: &[EntradaVinculada]) -> Vec<usize> {
+    let lista = forma.entradas();
+    let doc: Vec<Option<&EntradaVinculada>> = lista.iter().map(|(c, i)| entradas.iter().find(|e| &e.chave == c && e.item == *i)).collect();
+    let candidata = |i: usize| {
+        let d = desc.entradas.iter().find(|d| d.chave == lista[i].0);
+        d.is_some_and(|d| d.grupo.is_some() && !d.biblioteca.is_empty())
+            && doc[i].is_some_and(|e| incerteza_da_entrada(e) != OrigemIncerteza::Nenhuma)
+    };
+    let igual = |a: &EntradaVinculada, b: &EntradaVinculada| a.unidade == b.unidade && a.distribuicao == b.distribuicao && a.procedencia == b.procedencia;
+    (0..lista.len())
+        .map(|i| {
+            let Some(e) = doc[i].filter(|_| candidata(i)) else { return i };
+            (0..i).find(|&j| lista[j].0 == lista[i].0 && candidata(j) && doc[j].is_some_and(|x| igual(x, e))).unwrap_or(i)
+        })
+        .collect()
 }
 
 fn config_valida(c: &ConfigCalculo, desc: &DescricaoModelo, forma: &Forma) -> bool {

@@ -5053,6 +5053,7 @@ dependencies = [
  "uuid",
  "webkit2gtk",
  "which",
+ "wl-clipboard-rs",
  "zip 0.6.6",
 ]
 

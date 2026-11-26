@@ -16,6 +16,7 @@ import {
   tipoDoItem,
   trocarItens,
 } from "./documento";
+import { useReconstrucaoStore } from "./store/reconstrucaoStore";
 import { fixtures } from "./testeFixtures";
 
 const tauri = vi.hoisted(() => ({ invoke: vi.fn() }));
@@ -30,7 +31,7 @@ describe("trechos (F1)", () => {
   it("o modelo de trechos está nas fixtures, com os dois tipos", () => {
     const m = modelo();
     expect(m.id).toBe("velocidade_trechos");
-    expect(m.grupos[0]?.tipos?.map((t) => t.rotulo)).toEqual(["Frenagem", "Fator de arrasto"]);
+    expect(m.grupos[0]?.tipos?.map((t) => t.rotulo)).toEqual(["Frenagem", "Arrasto"]);
     expect(entradasDoTipo(m, G, 1).map((d) => d.chave)).toEqual(["d", "fa", "theta"]);
   });
 
@@ -67,7 +68,7 @@ describe("trechos (F1)", () => {
       ...fixtures.trechos(),
       ciencias: [
         { codigo: "sem_incerteza", chave: "d", item: 0, n: null, ciente_em: "" },
-        { codigo: "coeficiente_repetido", chave: "fa", item: 1, n: null, ciente_em: "" },
+        { codigo: "nao_conferida", chave: "fa", item: 1, n: null, ciente_em: "" },
         { codigo: "sem_incerteza", chave: "v_f", item: 0, n: null, ciente_em: "" },
       ],
     };
@@ -106,5 +107,21 @@ describe("comando novo da F1", () => {
     tauri.invoke.mockReset().mockResolvedValue([]);
     await commands.reconstrucaoResumosBiblioteca();
     expect(tauri.invoke.mock.calls).toEqual([["reconstrucao_resumos_biblioteca", {}]]);
+  });
+});
+
+describe("store: definirItens (F1)", () => {
+  it("calcula a mudança sobre o documento aberto na hora de gravar e manda entradas, ciências e config", async () => {
+    const aberto = fixtures.abertoTrechos();
+    useReconstrucaoStore.setState({ modelos: fixtures.modelos(), aberto, ocupado: false });
+    tauri.invoke.mockReset().mockImplementation(async (cmd: string) => (cmd === "reconstrucao_salvar" ? aberto : cmd === "reconstrucao_listar" ? [] : null));
+    const vistos: string[] = [];
+    await useReconstrucaoStore.getState().definirItens("/caso", (m, doc) => {
+      vistos.push(`${m.id}:${doc.id}`);
+      return semItem(m, doc, G, 0);
+    });
+    expect(vistos).toEqual([`velocidade_trechos:${aberto.doc.id}`]);
+    const salvar = tauri.invoke.mock.calls.find((c) => c[0] === "reconstrucao_salvar")!;
+    expect(nomes(salvar[1].pedido)).toEqual(["v_f0", "g0", "d0", "fa0", "theta0"]);
   });
 });

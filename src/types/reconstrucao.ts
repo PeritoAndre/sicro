@@ -230,7 +230,7 @@ export interface DescricaoGrupo {
   rotulo: string;
   min: number;
   max: number;
-  /** F1: tipos de item ("Frenagem", "Fator de arrasto"); vazio = todo item tem todas as entradas do grupo. */
+  /** F1: tipos de item ("Frenagem", "Arrasto"); vazio = todo item tem todas as entradas do grupo. */
   tipos?: TipoDeItem[];
 }
 

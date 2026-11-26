@@ -149,6 +149,9 @@ typst-pdf = "=0.15.1"
 # WebKit. Ver `allow_local_media` em lib.rs. Mesma versão que o `wry` usa.
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = "2.0"
+# Copiar quadro (F1): saber se o compositor tem o protocolo de controle da área de transferência; sem ele o
+# `wl-copy` precisaria de janela com foco. Mesma versão que o `arboard` já traz.
+wl-clipboard-rs = "0.9.3"
 
 [dev-dependencies]
 tempfile = "3"
