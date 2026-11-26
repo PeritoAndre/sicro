@@ -22,7 +22,7 @@ export interface BlocoGrupoProps {
   grupo: DescricaoGrupo;
   /** A linha (e o editor) de uma entrada do item. */
   linha(d: DescricaoEntrada, item: number): ReactNode;
-  /** Os itens vão mudar de número: o estado das linhas do grupo (editor aberto, erros) deixa de valer. */
+  /** Os itens mudaram de número: o estado das linhas do grupo (editor aberto, erros) deixa de valer. */
   onMudar(): void;
 }
 
@@ -63,24 +63,41 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
     if (menu) raiz.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [menu]);
 
+  // a confirmação vale para o documento em que foi pedida: documento novo (os itens podem ter outro número), fecha
+  useEffect(() => setConfirmacao(null), [doc]);
+
+  // com gravação em curso o clique não faz nada: a tela ainda mostra o documento de antes
+  const ocupado = () => useReconstrucaoStore.getState().ocupado;
+
   const mudar = (f: (m: DescricaoModelo, d: CalculoDoc) => MudancaDeItens, depois: Foco | null) => {
-    onMudar();
+    if (ocupado()) return;
+    const antes = useReconstrucaoStore.getState().aberto?.doc;
     foco.current = depois;
-    // erro de gravação vai para `store.erro` (a faixa do cálculo); "ocupado" não é erro
-    definirItens(workspacePath, f).catch(() => {
-      foco.current = null;
+    // o estado das linhas do grupo só sai se o documento mudou; erro de gravação vai para `store.erro`
+    const fim = () => {
+      if (useReconstrucaoStore.getState().aberto?.doc !== antes) onMudar();
+    };
+    definirItens(workspacePath, f).then(fim, () => {
+      if (foco.current === depois) foco.current = null;
+      fim();
     });
   };
 
   const acrescentar = (tipo: number) => {
+    if (ocupado()) return;
     setMenu(false);
     mudar((m, d) => comItemNovo(m, d, g, tipo), { item: n, alvo: "titulo" });
   };
   const tirar = (item: number) => mudar((m, d) => semItem(m, d, g, item), { item, alvo: "titulo" });
   const trocarTipo = (item: number, tipo: number) => mudar((m, d) => comTipoDoItem(m, d, g, item, tipo), null);
 
-  const pedirTirar = (item: number) => (temValor(modelo, doc, g, item) ? setConfirmacao({ acao: "tirar", item }) : tirar(item));
+  const pedirTirar = (item: number) => {
+    if (ocupado()) return;
+    if (temValor(modelo, doc, g, item)) setConfirmacao({ acao: "tirar", item });
+    else tirar(item);
+  };
   const pedirTipo = (item: number, tipo: number) => {
+    if (ocupado()) return;
     if (tipo === tipoDoItem(modelo, doc.entradas, g, item)) return;
     if (perdidasNaTroca(modelo, doc, g, item, tipo).length > 0) setConfirmacao({ acao: "trocar", item, tipo });
     else trocarTipo(item, tipo);
