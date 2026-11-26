@@ -427,3 +427,23 @@ fn pendencia_3_estado_das_origens_pela_arvore_inteira() {
     assert_eq!(codigos(&aa1.avisos), [(codigo::ORIGEM_AUSENTE, Some("v_f"))]);
     assert_eq!(erro_de(relatorio_impl(&c.conn, &c.occ, &c.ws, &aa.doc.id.to_string(), &m, gerar_falso)), "validation error: ciencia: origem_ausente");
 }
+
+/// Pendência 5: a gravidade tem uma entrada só na biblioteca (envoltória de um ponto): g informado 9,81 ou a
+/// gravidade local não acusam `fora_da_biblioteca`; o padrão do modelo nunca acusa; μ fora da faixa continua.
+#[test]
+fn pendencia_5_fora_da_biblioteca_so_com_faixa() {
+    let c = caso();
+    let m = verdade();
+    let com = |g: Option<f64>, mu: f64| {
+        let a = novo(&c, "", &m);
+        let mut es = vec![informado("d", Unidade::M, Distribuicao::Fixo { valor: 40.0 }, "Trena"), informado("mu", Unidade::Adim, Distribuicao::Fixo { valor: mu }, "Ensaio")];
+        es.extend(g.map(|g| informado("g", Unidade::MS2, Distribuicao::Fixo { valor: g }, "Gravímetro")));
+        let a = com_entradas(&c, &a, es, &m);
+        assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
+        codigos(&a.avisos).into_iter().map(|(x, ch)| (x.to_string(), ch.map(str::to_string))).collect::<Vec<_>>()
+    };
+    assert!(com(None, 0.85).is_empty());
+    assert!(com(Some(9.81), 0.85).is_empty());
+    assert!(com(Some(9.78), 0.85).is_empty());
+    assert_eq!(com(Some(9.78), 0.3), [(codigo::FORA_DA_BIBLIOTECA.to_string(), Some("mu".to_string()))]);
+}

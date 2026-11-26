@@ -304,7 +304,8 @@ pub fn fora_da_biblioteca(entradas: &[EntradaVinculada], r: &ResultadoCalculo, m
             envoltoria = Some(envoltoria.map_or((f.min, f.max), |(a, b)| (if f.min < a { f.min } else { a }, if f.max > b { f.max } else { b })));
         }
         let central = grandeza::para_si(resumo.unidade, resumo.central.v);
-        if envoltoria.is_some_and(|(min, max)| central < min || central > max) {
+        // envoltória de um ponto (uma constante de convenção, como a gravidade normal) não é faixa: não acusa
+        if envoltoria.is_some_and(|(min, max)| min < max && (central < min || central > max)) {
             avisos.push(avisos::aviso_da_entrada(codigo::FORA_DA_BIBLIOTECA, &e.chave, e.item));
         }
     }
