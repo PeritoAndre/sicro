@@ -22,6 +22,9 @@ export interface EditorEntradaProps {
   workspacePath: string;
   descricao: DescricaoEntrada;
   atual: EntradaVinculada | null;
+  // CONTRATO: F1, opcional a mais: o item da entrada em grupo (a entrada que falta num trecho não tem `atual`).
+  /** Item da entrada; ausente = o de `atual`, ou 0. */
+  item?: number;
   /** O valor lido de `atual` (croqui, vídeo) como o Rust formatou (`EstadoOrigem.valor_texto`). */
   textoLido?: string;
   onAplicar(entrada: EntradaVinculada): void;
@@ -53,7 +56,8 @@ function rascunhoDe(origem: TipoProcedencia, d: DescricaoEntrada, atual: Entrada
   return { origem, lida: null, distribuicao: VAZIO, unidade: d.unidades[0]!, fonte: "" };
 }
 
-export function EditorEntrada({ workspacePath, descricao, atual, textoLido, onAplicar, onCancelar }: EditorEntradaProps) {
+export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado, textoLido, onAplicar, onCancelar }: EditorEntradaProps) {
+  const item = itemDado ?? atual?.item ?? 0;
   const biblioteca = useReconstrucaoStore((s) => s.biblioteca);
   const medidas = useReconstrucaoStore((s) => s.medidas);
   const lerOrigem = useReconstrucaoStore((s) => s.lerOrigem);
@@ -94,7 +98,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, textoLido, onAp
     setRascunho({ ...r, lida: null });
     try {
       const leitor = useReconstrucaoStore.getState().aberto?.doc.id;
-      const lida = await lerOrigem(workspacePath, leitor ? comLeitor(p, leitor, descricao.chave, atual?.item ?? 0) : p);
+      const lida = await lerOrigem(workspacePath, leitor ? comLeitor(p, leitor, descricao.chave, item) : p);
       if (meu !== pedido.current) return;
       setRascunho({ origem, lida, distribuicao: lida.distribuicao, unidade: lida.unidade, fonte: "" });
     } catch (e) {
@@ -116,7 +120,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, textoLido, onAp
   const editaIncerteza = r.origem === "informado" || (lendo && travado != null);
 
   const entrada: EntradaVinculada | null = (() => {
-    const base = { chave: descricao.chave, item: atual?.item ?? 0 };
+    const base = { chave: descricao.chave, item };
     if (r.origem === "padrao") return entradaPadrao(descricao, base.item);
     if (r.origem === "informado") return { ...base, unidade: r.unidade, distribuicao: r.distribuicao, procedencia: { tipo: "informado", fonte: r.fonte } };
     if (!lida) return null;

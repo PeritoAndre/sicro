@@ -4,16 +4,19 @@
  * "Ler de novo": lê a mesma origem como está agora (o croqui com a mesma medida da cópia) e grava; objeto que
  * sumiu do croqui marca a linha "Origem não encontrada"; croqui que não se lê ou não se mede e erro do Rust marcam
  * a linha com o erro; nos dois casos a entrada
- * fica como está. Dono: T2.
+ * fica como está. Recusa da leitura de outro cálculo leva o título dele ("<mensagem> · <título>").
+ * F1: o grupo repetível (trechos) vira um bloco no lugar da primeira entrada dele (`BlocoGrupo`); o estado de cada
+ * linha é pela chave e pelo item ("<chave>:<item>"). Dono: T2; F1: T4.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toSicroError } from "@core/errors";
-import type { EntradaVinculada, PedidoLeitura } from "@domain/reconstrucao";
-import { entradaDe, modeloDe, resumoDaEntrada, situacaoDaOrigem, textoLidoDaOrigem } from "../documento";
+import type { DescricaoEntrada, EntradaVinculada, PedidoLeitura } from "@domain/reconstrucao";
+import { entradaDe, grupoDe, modeloDe, resumoDaEntrada, situacaoDaOrigem, textoLidoDaOrigem } from "../documento";
 import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { EditorEntrada } from "./EditorEntrada";
+import { BlocoGrupo } from "./BlocoGrupo";
 import { aplicarReleitura, codigoDe, comLeitor, pedidoDeReleitura } from "./entrada";
 import { lerCroqui, releituraOuMotivo } from "./leitorCroqui";
 import { LinhaEntrada } from "./LinhaEntrada";
@@ -22,6 +25,9 @@ import styles from "./Entra.module.css";
 export interface PainelEntradasProps {
   workspacePath: string;
 }
+
+/** Chave de estado de uma linha: a entrada e o item. */
+const chaveDe = (chave: string, item = 0) => `${chave}:${item}`;
 
 /**
  * Resultado do "Ler de novo" do croqui antes do Rust: o pedido; `ausente` (croqui ou objeto apagado); ou
@@ -63,10 +69,11 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
   if (!aberto || !modelo) return null;
   const doc = aberto.doc;
 
-  const marcar = (chave: string, codigo: string | null, ausente = false) => {
+  /** `erro` = o texto do ícone (já com a mensagem do código). */
+  const marcar = (chave: string, erro: string | null, ausente = false) => {
     setErros((x) => {
       const n = { ...x };
-      if (codigo) n[chave] = mensagemDe(codigo);
+      if (erro) n[chave] = erro;
       else delete n[chave];
       return n;
     });
@@ -79,77 +86,113 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
   };
 
   const aplicar = async (e: EntradaVinculada) => {
+    const k = chaveDe(e.chave, e.item ?? 0);
     try {
       await definirEntrada(workspacePath, e);
-      marcar(e.chave, null);
+      marcar(k, null);
       setEditando(null);
     } catch (err) {
       const c = codigoDe(err);
-      if (c) marcar(e.chave, c);
+      if (c) marcar(k, mensagemDe(c));
     }
   };
 
   const lerDeNovo = async (e: EntradaVinculada) => {
-    setLendo(e.chave);
+    const k = chaveDe(e.chave, e.item ?? 0);
+    const p = e.procedencia;
+    let lendoOrigem = false;
+    setLendo(k);
     try {
-      const pedido = e.procedencia.tipo === "croqui" ? await pedidoDoCroqui(workspacePath, e) : pedidoDeReleitura(e);
+      const pedido = p.tipo === "croqui" ? await pedidoDoCroqui(workspacePath, e) : pedidoDeReleitura(e);
       if (pedido === "ausente") {
-        marcar(e.chave, null, true);
+        marcar(k, null, true);
         return;
       }
       if (pedido === "invalida") {
-        marcar(e.chave, "origem_invalida");
+        marcar(k, mensagemDe("origem_invalida"));
         return;
       }
       if (!pedido) return;
+      lendoOrigem = true;
       const lida = await lerOrigem(workspacePath, comLeitor(pedido, doc.id, e.chave, e.item ?? 0));
+      lendoOrigem = false;
       await definirEntrada(workspacePath, aplicarReleitura(e, lida));
-      marcar(e.chave, null);
+      marcar(k, null);
     } catch (err) {
       const c = codigoDe(err);
-      if (c) marcar(e.chave, c);
+      // a recusa vem da origem (pendência, sem resultado): o título do cálculo de origem, como dado da cópia
+      if (c) marcar(k, lendoOrigem && p.tipo === "calculo" ? `${mensagemDe(c)} · ${p.titulo}` : mensagemDe(c));
     } finally {
       setLendo(null);
     }
   };
 
+  /** Os itens do grupo vão mudar de número: editor, erros e "não encontrada" das linhas do grupo saem. */
+  const limparGrupo = (grupo: string) => {
+    const doGrupo = (k: string) => modelo.entradas.some((d) => d.grupo === grupo && k.startsWith(`${d.chave}:`));
+    if (editando && doGrupo(editando)) setEditando(null);
+    setErros((x) => Object.fromEntries(Object.entries(x).filter(([k]) => !doGrupo(k))));
+    setAusentes((x) => new Set([...x].filter((k) => !doGrupo(k))));
+  };
+
+  const linha = (d: DescricaoEntrada, item: number): ReactNode => {
+    const k = chaveDe(d.chave, item);
+    const entrada = entradaDe(doc, d.chave, item);
+    const aberta = editando === k;
+    const textoLido = textoLidoDaOrigem(aberto.origens, d.chave, item);
+    return (
+      <li key={k} className={styles.item}>
+        <LinhaEntrada
+          descricao={d}
+          entrada={entrada}
+          item={d.grupo ? item : undefined}
+          resumo={resumoDaEntrada(doc, d.chave, item)}
+          origem={ausentes.has(k) ? "ausente" : situacaoDaOrigem(aberto.origens, d.chave, item)}
+          textoLido={textoLido}
+          avisos={aberto.avisos.filter((a) => a.chave === d.chave && (a.item ?? 0) === item)}
+          erro={erros[k] ?? null}
+          aberta={aberta}
+          ocupada={lendo === k}
+          onEditar={() => setEditando(aberta ? null : k)}
+          onLerDeNovo={() => entrada && void lerDeNovo(entrada)}
+        />
+        {aberta ? (
+          <EditorEntrada
+            workspacePath={workspacePath}
+            descricao={d}
+            item={item}
+            atual={entrada}
+            textoLido={textoLido}
+            onAplicar={(e) => void aplicar(e)}
+            onCancelar={() => setEditando(null)}
+          />
+        ) : null}
+      </li>
+    );
+  };
+
+  // o bloco do grupo fica no lugar da primeira entrada dele
+  const blocos: ReactNode[] = [];
+  const grupos = new Set<string>();
+  for (const d of modelo.entradas) {
+    if (!d.grupo) {
+      blocos.push(linha(d, 0));
+      continue;
+    }
+    const g = grupoDe(modelo, d.grupo);
+    if (!g || grupos.has(g.chave)) continue;
+    grupos.add(g.chave);
+    blocos.push(
+      <li key={`grupo:${g.chave}`} className={styles.item}>
+        <BlocoGrupo workspacePath={workspacePath} modelo={modelo} doc={doc} grupo={g} linha={linha} onMudar={() => limparGrupo(g.chave)} />
+      </li>,
+    );
+  }
+
   return (
     <section className={styles.painel} aria-label={ENTRA.titulo}>
       <h3 className={styles.cabecalho}>{ENTRA.titulo}</h3>
-      <ul className={styles.lista}>
-        {modelo.entradas.map((d) => {
-          const entrada = entradaDe(doc, d.chave);
-          const aberta = editando === d.chave;
-          const textoLido = textoLidoDaOrigem(aberto.origens, d.chave);
-          return (
-            <li key={d.chave} className={styles.item}>
-              <LinhaEntrada
-                descricao={d}
-                entrada={entrada}
-                resumo={resumoDaEntrada(doc, d.chave)}
-                origem={ausentes.has(d.chave) ? "ausente" : situacaoDaOrigem(aberto.origens, d.chave)}
-                textoLido={textoLido}
-                avisos={aberto.avisos.filter((a) => a.chave === d.chave && (a.item ?? 0) === 0)}
-                erro={erros[d.chave] ?? null}
-                aberta={aberta}
-                ocupada={lendo === d.chave}
-                onEditar={() => setEditando(aberta ? null : d.chave)}
-                onLerDeNovo={() => entrada && void lerDeNovo(entrada)}
-              />
-              {aberta ? (
-                <EditorEntrada
-                  workspacePath={workspacePath}
-                  descricao={d}
-                  atual={entrada}
-                  textoLido={textoLido}
-                  onAplicar={(e) => void aplicar(e)}
-                  onCancelar={() => setEditando(null)}
-                />
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+      <ul className={styles.lista}>{blocos}</ul>
     </section>
   );
 }

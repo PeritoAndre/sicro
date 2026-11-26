@@ -31,7 +31,8 @@ export interface LinhaEntradaProps {
   /** O editor desta entrada está aberto. */
   aberta?: boolean;
   /** Ação em curso nesta linha ("Ler de novo" desligado). */
-  ocupada?: boolean;
+  ocupada?: boolean;  // CONTRATO: F1, opcional a mais: o item da entrada em grupo (vai em `data-item`; fora de grupo, ausente).
+  item?: number;
 }
 
 const ICONE: Record<TipoProcedencia, ReactNode> = {
@@ -92,14 +93,14 @@ function Icone({ classe, rotulo, children }: { classe: string; rotulo: string; c
   );
 }
 
-export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "", onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false }: LinhaEntradaProps) {
+export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "", onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false, item }: LinhaEntradaProps) {
   const tipo = entrada?.procedencia.tipo ?? null;
   const texto = resumo ? { valor: comUnidade(resumo.central.t, resumo.unidade), faixa: resumo.faixa } : entrada ? (digitado(entrada) ?? lido(entrada, textoLido)) : null;
   const det = entrada ? detalhe(entrada) : "";
   const temIcones = (tipo && RELEITURA.has(tipo)) || avisos.length > 0 || erro;
 
   return (
-    <div className={styles.linha} data-chave={descricao.chave}>
+    <div className={styles.linha} data-chave={descricao.chave} data-item={item}>
       <button type="button" className={styles.abrir} aria-expanded={aberta} onClick={onEditar} onKeyDown={(e) => e.key === "Escape" && aberta && onEditar()}>
         <span className={styles.rotulo}>{descricao.rotulo}</span>
         {entrada ? (
