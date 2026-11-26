@@ -583,7 +583,7 @@ pub async fn reconstrucao_relatorio(workspace_path: String, id: String) -> Resul
 mod testes {
     use super::*;
     use crate::models::reconstrucao::{
-        Ciencia, Distribuicao, EstadoVirada, LeituraBiblioteca, LeituraCalculo, NivelConferencia, ProcInformado, ResultadoCalculo, Unidade, ESQUEMA,
+        Cenario, Ciencia, Distribuicao, EstadoVirada, LeituraBiblioteca, LeituraCalculo, NivelConferencia, ProcInformado, ResultadoCalculo, Unidade, ESQUEMA,
         SEMENTE_MAX,
     };
     use crate::models::{Croqui, CroquiStatus, NewOccurrenceInput, VideoDistanceMeasurement, VideoSpeedCalculation};
@@ -1090,20 +1090,25 @@ mod testes {
         let m = meio_com(&b, calc_fixture);
         let mut atual = gravar(&c, fixture_doc());
         assert_eq!(atual.versoes.sicro, "6.4.0");
-        let mudancas: [(&str, fn(&mut PedidoSalvar)); 4] = [
+        let mudancas: [(&str, fn(&mut PedidoSalvar)); 5] = [
             ("entrada", |p| p.entradas[0].distribuicao = Distribuicao::Normal { media: 27.5, desvio: 0.6, min: None, max: None }),
             ("n", |p| p.config.n = 100_000),
             ("semente", |p| p.config.semente += 1),
             ("condição", |p| p.config.condicoes.clear()),
+            ("cenário", |p| p.cenarios.push(Cenario { chave: "limite_60".into(), rotulo: "60 km/h".into(), substituicoes: Vec::new() })),
         ];
         for (o_que, muda) in mudancas {
             let antes = contas();
             let mut p = pedido_de(&atual);
             muda(&mut p);
-            let (entradas, config) = (p.entradas.clone(), p.config.clone());
+            let (entradas, cenarios, config) = (p.entradas.clone(), p.cenarios.clone(), p.config.clone());
             let a = salvar_impl(&c.conn, &c.occ, &c.ws, p, &m).unwrap();
             assert_eq!(contas(), antes + 1, "{o_que}");
-            assert_eq!((&a.doc.entradas, &a.doc.config, a.doc.versoes.sicro.as_str(), a.doc.revisao), (&entradas, &config, "teste", atual.revisao + 1), "{o_que}");
+            assert_eq!(
+                (&a.doc.entradas, &a.doc.cenarios, &a.doc.config, a.doc.versoes.sicro.as_str(), a.doc.revisao),
+                (&entradas, &cenarios, &config, "teste", atual.revisao + 1),
+                "{o_que}"
+            );
             atual = a.doc;
         }
         // calculadora que falha: nada gravado
@@ -1210,6 +1215,37 @@ mod testes {
         // não grava nada
         assert_eq!(repo::achar(&c.conn, &c.occ, &doc.id).unwrap().unwrap(), doc);
         assert_eq!(auditorias(&c, "reconstrucao.refeito"), 5);
+    }
+
+    /// O banco adulterado: o Refazer recalcula das entradas e acusa o número trocado no resultado gravado; um texto
+    /// trocado não conta.
+    #[test]
+    fn refazer_acusa_o_gravado_adulterado() {
+        let c = caso();
+        let b = bib();
+        let m = meio_com(&b, calc_fixture);
+        let doc = gravar(&c, fixture_doc());
+        let id = doc.id.to_string();
+        let adultera = |muda: fn(&mut ResultadoCalculo)| {
+            let mut r = fixture_doc().resultado.unwrap();
+            muda(&mut r);
+            c.conn
+                .execute("UPDATE reconstrucao_calculos SET resultado_json = ?1 WHERE id = ?2", rusqlite::params![serde_json::to_string(&r).unwrap(), id])
+                .unwrap();
+        };
+        adultera(|r| r.cenarios[0].saidas[0].percentis.p97_5.v = 97.2);
+        let certo = formato::curto(doc.resultado.as_ref().unwrap().cenarios[0].saidas[0].percentis.p97_5.v);
+        assert_eq!(
+            refazer_impl(&c.conn, &c.occ, &id, &m).unwrap(),
+            Comparacao::Diferente {
+                diferencas: vec![Diferenca { campo: "cenarios[0].saidas[0].percentis.p97_5.v".into(), gravado: "97,2".into(), refeito: certo }]
+            }
+        );
+        adultera(|r| {
+            r.cenarios[0].saidas[0].percentis.p97_5.t = "97,2".into();
+            r.avisos[0].mensagem = "outra".into();
+        });
+        assert_eq!(refazer_impl(&c.conn, &c.occ, &id, &m).unwrap(), Comparacao::Igual);
     }
 
     #[test]
@@ -1407,8 +1443,12 @@ mod testes {
         let doc = gravar(&c, doc);
         let estado = || situacoes(&abrir_impl(&c.conn, &c.occ, &c.ws, &doc.id.to_string(), &m).unwrap())[0].1;
         assert_eq!(estado(), SituacaoOrigem::Ausente);
-        let cal = calibracao(&c, c.occ);
-        video_distance_repo::insert_measurement(&c.conn, &distancia(uuid(DISTANCIA), c.occ, cal, agora())).unwrap();
+        // a medida de outro caso não conta
+        let outro = outro_caso(&c);
+        let cal = calibracao(&c, outro);
+        video_distance_repo::insert_measurement(&c.conn, &distancia(uuid(DISTANCIA), outro, cal, agora())).unwrap();
+        assert_eq!(estado(), SituacaoOrigem::Ausente);
+        c.conn.execute("UPDATE video_distance_measurements SET occurrence_id = ?1 WHERE id = ?2", [c.occ.to_string(), DISTANCIA.to_string()]).unwrap();
         assert_eq!(estado(), SituacaoOrigem::Atual);
     }
 

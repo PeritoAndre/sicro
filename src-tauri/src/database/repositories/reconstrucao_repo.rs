@@ -332,7 +332,11 @@ mod testes {
         assert_eq!(achar(&conn, &doc.occurrence_id, &Uuid::new_v4()).unwrap(), None);
         assert!(listar(&conn, &outra).unwrap().is_empty());
         assert!(!excluir(&conn, &outra, &doc.id).unwrap());
-        assert!(achar(&conn, &doc.occurrence_id, &doc.id).unwrap().is_some());
+        // regravar como se fosse de outro caso não grava
+        let mut alheio = doc.clone();
+        (alheio.occurrence_id, alheio.revisao, alheio.titulo) = (outra, doc.revisao + 1, "Alheio".into());
+        assert!(!atualizar(&conn, &alheio, &indice(), doc.revisao).unwrap());
+        assert_eq!(achar(&conn, &doc.occurrence_id, &doc.id).unwrap(), Some(doc));
     }
 
     /// A lista não abre o JSON: com o documento estragado a linha continua na lista, com o índice gravado.
