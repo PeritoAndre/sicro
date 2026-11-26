@@ -59,6 +59,11 @@
 #let palavras(s, w) = s.split(" ").map(p => if p.clusters().len() <= 12 or measure(p).width <= w { p } else { partir(p, w) }).join(" ")
 #let cabe(s) = if type(s) == str { layout(t => palavras(s, t.width)) } else { s }
 #let cabe-linha(s) = context palavras(s, 400pt)
+// Cabeçalho e rodapé: uma linha só (texto do perito longo ou com quebras ficaria fora da página).
+#let uma-linha(s, n) = {
+  let t = s.replace(regex("\s+"), " ").trim()
+  if t.clusters().len() > n { t.clusters().slice(0, n - 1).join() + "…" } else { t }
+}
 #let juntar(partes) = { let p = partes.filter(x => x != none and x != ""); if p.len() == 0 { "" } else { p.join(" · ") } }
 
 // Símbolo e fórmula do modelo: matemática Typst escrita pelo Rust, com o texto alternativo.
@@ -87,7 +92,7 @@
       align: (left + horizon, left + horizon, right + horizon),
       marca(8pt),
       [#text(weight: "bold", fill: marinho, tracking: 0.08em)[SICRO] #h(4pt) Relatório de cálculo],
-      cabe(caso),
+      cabe(uma-linha(caso, 60)),
     )
     v(-3pt)
     line(length: 100%, stroke: 0.6pt + ouro)
@@ -100,7 +105,7 @@
     grid(
       columns: (1fr, auto),
       column-gutter: 10pt,
-      cabe("Cálculo " + d.titulo + " · revisão " + str(d.calculo.revisao)),
+      cabe("Cálculo " + uma-linha(d.titulo, 60) + " · revisão " + str(d.calculo.revisao)),
       [Gerado pelo SICRO #d.sicro.versao #h(6pt) Página #counter(page).display() de #counter(page).final().first()],
     )
   } },
@@ -119,6 +124,9 @@
 })
 #set table(stroke: none, inset: (x: 6pt, y: 5pt))
 #show table.cell: set par(justify: false)
+// Linha de tabela não se parte entre páginas, salvo a que leva texto do perito longo (não caberia numa).
+#set table.cell(breakable: false)
+#let inteira(celulas, tamanho) = celulas.map(c => table.cell(breakable: tamanho > 600, cabe(c)))
 
 #let rotulo(c) = text(font: sans, weight: "bold", size: 0.8em, fill: marinho, c)
 #let tabela(colunas, cabecalho, ..celulas) = table(
@@ -140,7 +148,7 @@
       columns: (coluna, 1fr),
       align: left + top,
       inset: (x: 6pt, y: 3.5pt),
-      ..p.map(((k, v)) => (text(fill: cinza, k), cabe(v))).flatten(),
+      ..p.map(((k, v)) => (text(fill: cinza, k), cabe(v)).map(c => table.cell(breakable: true, c))).flatten(),
     )
   }
 }
@@ -149,16 +157,21 @@
 #let caixa(corpo) = block(width: 100%, fill: fundo, inset: (left: 12pt, rest: 10pt), radius: 2pt, stroke: (left: 2.5pt + ouro), corpo)
 
 // Uma entrada: os campos do contrato e, quando há, o estado da origem e as ressalvas da medida.
-#let entrada(l) = block(breakable: false, width: 100%, above: 0.9em, below: 0.9em, ficha(coluna: 4.2cm, (
-  ("Entrada", [#l.rotulo (#simb(l.simbolo))]),
-  ("Valor central (esperança)", l.valor),
-  ("Incerteza-padrão", l.incerteza_padrao),
-  ("Distribuição", l.distribuicao),
-  ("Procedência", l.procedencia),
-  ("Fonte", l.fonte),
-  ("Estado da origem", l.estado),
-  ("Ressalvas da medida", if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
-)))
+// Inteira numa página; maior que meia página (texto do perito longo), parte-se em vez de sair da folha.
+#let entrada(l) = context {
+  let corpo = ficha(coluna: 4.2cm, (
+    ("Entrada", [#l.rotulo (#simb(l.simbolo))]),
+    ("Valor central (esperança)", l.valor),
+    ("Incerteza-padrão", l.incerteza_padrao),
+    ("Distribuição", l.distribuicao),
+    ("Procedência", l.procedencia),
+    ("Fonte", l.fonte),
+    ("Estado da origem", l.estado),
+    ("Ressalvas da medida", if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
+  ))
+  let alto = measure(corpo, width: page.width - 4.4cm).height
+  block(breakable: alto > 12cm, width: 100%, above: 0.9em, below: 0.9em, corpo)
+}
 
 // Histograma: barras de 2,6 mm a cada 3 mm, altura proporcional à contagem; marcas na fração `pos` da largura.
 #let histograma(h) = {
@@ -266,12 +279,12 @@
     block(width: 100%, above: 1.2em, inset: (left: 8pt), stroke: (left: 1.2pt + ouro), {
       par(justify: false)[#rotulo[Cálculo de origem · nível #o.nivel] \ #cabe-linha(o.titulo) (revisão #o.revisao), saída #o.saida]
       tabela((24%, 13%, 13%, 1fr), ([Entrada], [Valor central (esperança)], [Incerteza-padrão], [Distribuição · procedência · fonte]),
-        ..o.entradas.map(l => (
+        ..o.entradas.map(l => inteira((
           [#l.rotulo (#simb(l.simbolo))],
           l.valor,
           l.incerteza_padrao,
           pilha(l.distribuicao, l.procedencia, l.fonte, if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
-        )).flatten(),
+        ), (l.procedencia, l.fonte, ..l.ressalvas).map(x => x.len()).sum())).flatten(),
       )
     })
   }
@@ -338,7 +351,7 @@
   #for s in inc.saidas.filter(s => not s.principal) { tabela-mc(s) }
 
   = Avisos e ressalvas
-  #tabela-ou([Nenhum aviso.], d.avisos.map(a => (
+  #tabela-ou([Nenhum aviso.], d.avisos.map(a => inteira((
     a.nivel,
     pilha(
       a.texto,
@@ -346,7 +359,7 @@
       if a.origem != none [#text(fill: cinza)[Cálculo de origem:] #cabe-linha(a.origem)],
       if a.ciente_em != none { text(fill: cinza)[ciente em #a.ciente_em] },
     ),
-  )), (auto, 1fr), ([Nível], [Aviso]))
+  ), if a.origem != none { a.origem.len() } else { 0 })), (auto, 1fr), ([Nível], [Aviso]))
 
   = Identificação
   #ficha(d.identificacao.map(p => (p.at(0), p.at(1))), coluna: 4.2cm)

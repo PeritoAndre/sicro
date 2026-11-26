@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::*;
 use crate::models::reconstrucao::{CalculoAberto, EstadoOrigem, IntervaloVideo, CLASSES_HISTOGRAMA};
-use crate::relatorio_pdf::testes::{contem, formas, transbordos};
+use crate::relatorio_pdf::testes::{abaixo_da_margem, contem, formas, transbordos};
 
 fn fixture<T: serde::de::DeserializeOwned>(nome: &str) -> T {
     let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/reconstrucao").join(nome);
@@ -508,6 +508,123 @@ fn procedencia_biblioteca_e_referencia() {
     // referências do modelo: "Acesso em" com a data do acesso
     let refs: Vec<String> = modelo().referencias.iter().map(referencia).collect();
     assert!(refs.iter().all(|r| r.contains("Acesso em 25/11/2026.")), "{refs:?}");
+}
+
+/// Abaixo da área útil só o rodapé, numa linha (a mesma altura em todas as páginas): nada vazou da folha.
+fn so_o_rodape(e: &Entrada) {
+    let baixo = abaixo_da_margem(e, typst::layout::Abs::cm(2.4));
+    let alturas: std::collections::BTreeSet<i64> = baixo.iter().map(|x| x.1).collect();
+    assert_eq!(alturas.len(), 1, "{baixo:?}");
+}
+
+#[test]
+fn texto_longo_do_perito_nao_sai_da_folha() {
+    let a = aberto();
+    so_o_rodape(&entrada(&a, &modelo(), &ident(), momento(), false).unwrap());
+    // linha da tabela de avisos inteira numa página: o texto e a entrada citada juntos
+    let alvo = sem_espacos(avisos::texto_pdf(codigo::VIDEO_NORMAL_APROXIMADA));
+    let pagina = texto_de(&a).split('\n').map(sem_espacos).find(|p| p.contains(&alvo)).unwrap();
+    let fim = pagina.split(&alvo).nth(1).unwrap().to_string();
+    assert!(fim.starts_with("Entrada:Distânciadefrenagem"), "{fim}");
+
+    // 5 000 caracteres com quebras de linha e marcação no título, no croqui, na fonte, na origem e na ressalva
+    let pedaco = "#set text(red) \"a\" \\ $x$ *b* _c_ <d> @e\r\nlinha\n\n= Título falso\n- item\n";
+    let longo: String = pedaco.repeat(5000 / pedaco.chars().count() + 1).chars().take(5000).collect();
+    let mut b = aberto();
+    b.doc.titulo = longo.clone();
+    let Procedencia::Croqui(c) = &mut b.doc.entradas[0].procedencia else { panic!() };
+    c.croqui_titulo = longo.clone();
+    let Procedencia::Informado(p) = &mut b.doc.entradas[3].procedencia else { panic!() };
+    p.fonte = longo.clone();
+    let Procedencia::Calculo(c) = &mut b.doc.entradas[4].procedencia else { panic!() };
+    c.titulo = longo.clone();
+    let Procedencia::Video(v) = &mut c.entradas[0].procedencia else { panic!() };
+    v.ressalvas[0] = longo.clone();
+    let r = b.doc.resultado.as_mut().unwrap();
+    for x in r.avisos.iter_mut().filter(|x| x.origem.is_some()) {
+        x.origem = Some(longo.clone());
+    }
+    let mut id = ident();
+    id.caso.referencia = longo.chars().take(600).collect();
+    let s = gerar(&b, &modelo(), &id, momento()).unwrap();
+    assert!(s.avisos.is_empty() && contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>"), "{:?}", s.avisos);
+    let e = entrada(&b, &modelo(), &id, momento(), false).unwrap();
+    secoes_em_ordem(&relatorio_pdf::texto(&e).unwrap());
+    assert_eq!(transbordos(&e), vec![]);
+    so_o_rodape(&e);
+}
+
+/// Aviso pericial de origem: "ciente em" com a ciência da cópia; com origem e neto de mesmo título (o título
+/// padrão é o do modelo), vale a cópia que tem a ciência.
+#[test]
+fn ciencia_do_aviso_pericial_de_origem() {
+    let pericial = |origem: &str| Aviso {
+        nivel: Nivel::Pericial,
+        codigo: codigo::SEM_FONTE.into(),
+        mensagem: avisos::mensagem(codigo::SEM_FONTE).into(),
+        chave: Some("mu".into()),
+        item: Some(0),
+        n: None,
+        origem: Some(origem.into()),
+    };
+    let ciencia = |quando: &str| Ciencia { codigo: codigo::SEM_FONTE.into(), chave: Some("mu".into()), item: Some(0), n: None, ciente_em: quando.into() };
+    let ultimo = |a: &CalculoAberto| dados_de(a)["avisos"].as_array().unwrap().last().unwrap().clone();
+
+    let mut a = aberto();
+    let Procedencia::Calculo(filho) = &mut a.doc.entradas[4].procedencia else { panic!() };
+    filho.ciencias.push(ciencia("2026-11-20T13:00:00Z"));
+    let titulo = filho.titulo.clone();
+    a.doc.resultado.as_mut().unwrap().avisos.push(pericial(&titulo));
+    let x = ultimo(&a);
+    assert_eq!((x["nivel"].as_str(), x["ciente_em"].as_str(), x["origem"].as_str()), (Some("Aviso pericial"), Some("20/11/2026 10:00"), Some(titulo.as_str())));
+
+    // neto com o mesmo título da origem: a ciência está só no neto
+    let mut b = aberto();
+    let Procedencia::Calculo(mut filho) = b.doc.entradas[4].procedencia.clone() else { panic!() };
+    let mut neto = filho.clone();
+    neto.ciencias = vec![ciencia("2026-11-19T13:00:00Z")];
+    filho.entradas[4] = EntradaVinculada { chave: "v_f".into(), item: 0, unidade: Unidade::MS, distribuicao: Distribuicao::Encadeada, procedencia: Procedencia::Calculo(neto) };
+    b.doc.entradas[4].procedencia = Procedencia::Calculo(filho);
+    b.doc.resultado.as_mut().unwrap().avisos.push(pericial(&titulo));
+    assert_eq!(ultimo(&b)["ciente_em"], "19/11/2026 10:00");
+}
+
+/// Entrada sem descrição no modelo (origem de modelo que o programa não tem): o símbolo sai como texto, nunca
+/// como código Typst.
+#[test]
+fn simbolo_sem_descricao_sai_como_texto() {
+    let mut a = aberto();
+    let Procedencia::Calculo(c) = &mut a.doc.entradas[4].procedencia else { panic!() };
+    c.modelo_id = "modelo_que_nao_existe".into();
+    let chave = "k\") #panic(\"x\") \\ $";
+    c.entradas[1].chave = chave.into();
+    c.resumo[1].chave = chave.into();
+    let texto = texto_de(&a);
+    assert!(texto.contains("k\") #panic(\"x\") \\ $"), "{texto}");
+}
+
+/// Sem caso, sem perito, sem órgão; e um resultado sem histograma, GUM, balanço, condição nem aviso: compila em
+/// PDF/A sem aviso e com as sete seções.
+#[test]
+fn sem_identificacao_e_sem_partes_opcionais() {
+    let mut a = aberto();
+    a.doc.config.condicoes.clear();
+    a.avisos.clear();
+    a.origens.clear();
+    let r = a.doc.resultado.as_mut().unwrap();
+    r.avisos.clear();
+    let c = &mut r.cenarios[0];
+    (c.probabilidades, c.viradas, c.falhas) = (vec![], vec![], vec![]);
+    let s = &mut c.saidas[0];
+    (s.histograma, s.gum, s.balanco) = (None, None, vec![]);
+    let vazio = Identificacao::default();
+    let pdf = gerar(&a, &modelo(), &vazio, momento()).unwrap();
+    assert!(pdf.avisos.is_empty() && contem(&pdf.pdf, b"<pdfaid:part>2</pdfaid:part>"), "{:?}", pdf.avisos);
+    let e = entrada(&a, &modelo(), &vazio, momento(), false).unwrap();
+    let texto = relatorio_pdf::texto(&e).unwrap();
+    secoes_em_ordem(&texto);
+    assert!(texto.contains("Nenhum aviso."));
+    so_o_rodape(&e);
 }
 
 /// A pergunta do PDF é a da tela (`rotulos.PERGUNTA`).

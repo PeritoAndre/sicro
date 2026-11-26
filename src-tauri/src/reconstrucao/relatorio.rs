@@ -170,6 +170,11 @@ fn pergunta(codigo: &str) -> &str {
     }
 }
 
+/// Símbolo sem descrição no modelo (não deveria haver): a chave vai como texto entre aspas, nunca como código.
+fn simbolo_cru(chave: &str) -> String {
+    format!("\"{}\"", chave.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
 fn descricao_da(desc: Option<&DescricaoModelo>, chave: &str) -> Option<DescricaoEntrada> {
     desc.and_then(|m| m.entradas.iter().find(|d| d.chave == chave).cloned())
 }
@@ -338,7 +343,7 @@ fn linha(e: &EntradaVinculada, resumo: Option<&EntradaResumo>, desc: Option<&Des
     let fixa = matches!(e.distribuicao, Distribuicao::Fixo { .. });
     Linha {
         rotulo: desc.map_or_else(|| e.chave.clone(), |d| d.rotulo.clone()),
-        simbolo: desc.map_or_else(|| e.chave.clone(), |d| d.simbolo.clone()),
+        simbolo: desc.map_or_else(|| simbolo_cru(&e.chave), |d| d.simbolo.clone()),
         valor: resumo.map_or_else(|| "—".into(), |r| com(&r.central.t, r.unidade)),
         incerteza_padrao: match resumo {
             Some(r) if !fixa => com(&r.incerteza_padrao.t, r.unidade),
@@ -412,20 +417,25 @@ fn avisos_do_pdf(aberto: &CalculoAberto, modelo: &DescricaoModelo, avisos_do_res
         .into_iter()
         .chain(de_origem)
         .map(|a| {
-            let origem = a.origem.as_deref().and_then(|t| arvore.iter().find(|(_, p)| p.titulo == t).map(|(_, p)| *p));
+            // `origem` é só o título: com dois cálculos de mesmo título na árvore (o título padrão é o do
+            // modelo), vale o que tem a ciência do aviso
+            let mesmo_titulo: Vec<&ProcCalculo> = a.origem.as_deref().map_or_else(Vec::new, |t| arvore.iter().filter(|(_, p)| p.titulo == t).map(|(_, p)| *p).collect());
+            let (origem, ciencia) = if a.origem.is_none() {
+                (None, ciencia_de(a, &doc.ciencias))
+            } else {
+                mesmo_titulo
+                    .iter()
+                    .find_map(|p| ciencia_de(a, &p.ciencias).map(|c| (Some(*p), Some(c))))
+                    .unwrap_or((mesmo_titulo.first().copied(), None))
+            };
             let desc_origem = origem.and_then(modelo_da_origem);
             let desc = if a.origem.is_some() { desc_origem.as_ref() } else { Some(modelo) };
-            let ciencias: &[Ciencia] = match (a.origem.is_some(), origem) {
-                (false, _) => doc.ciencias.as_slice(),
-                (true, Some(p)) => p.ciencias.as_slice(),
-                (true, None) => &[],
-            };
             AvisoPdf {
                 nivel: avisos::nome_do_nivel(a.nivel),
                 texto: avisos::texto_pdf(&a.codigo).to_string(),
                 entrada: a.chave.as_deref().map(|k| descricao_da(desc, k).map_or_else(|| k.to_string(), |d| d.rotulo)),
                 origem: a.origem.clone(),
-                ciente_em: if a.nivel == Nivel::Pericial { ciencia_de(a, ciencias).map(data_da_ciencia) } else { None },
+                ciente_em: if a.nivel == Nivel::Pericial { ciencia.map(data_da_ciencia) } else { None },
             }
         })
         .collect()
@@ -485,7 +495,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
     let u = principal.unidade;
     let com = |t: &str, u: Unidade| formato::com_unidade(t, u);
     let resumo_de = |chave: &str, item: u32| base.entradas.iter().find(|x| x.chave == chave && x.item == item);
-    let simbolo_de = |chave: &str| descricao_da(Some(modelo), chave).map_or_else(|| chave.to_string(), |d| d.simbolo);
+    let simbolo_de = |chave: &str| descricao_da(Some(modelo), chave).map_or_else(|| simbolo_cru(chave), |d| d.simbolo);
     let rotulo_de = |chave: &str| descricao_da(Some(modelo), chave).map_or_else(|| chave.to_string(), |d| d.rotulo);
 
     // Entradas, na ordem canônica do resultado
