@@ -12,6 +12,7 @@ import { formatDuration } from "./format";
 import { textoDoNumero, type QuadroMostrado } from "./quadroReal";
 import styles from "./VideoStoryboardPanel.module.css";
 import { caminhoDoCaso } from "@core/caminhoDoCaso";
+import { BotaoCopiarQuadro } from "./CopiarQuadro";
 
 type ThumbSize = "s" | "m" | "l";
 const SIZE_KEY = "sicro.video.storyboardSize.v1";
@@ -42,6 +43,8 @@ interface Props {
   /** Abre a galeria em tela grande no quadro `index`. */
   onOpenGallery?: (index: number) => void;
   onCopyTime?: (f: VideoStoryboardFrame) => void;
+  /** Imagem do quadro para a área de transferência. */
+  onCopyImage?: (f: VideoStoryboardFrame) => Promise<unknown>;
   /** Número do quadro de cada registro (pela tabela de quadros). */
   quadroDe?: (f: VideoStoryboardFrame) => QuadroMostrado | null;
 }
@@ -54,6 +57,7 @@ export function VideoStoryboardPanel({
   onDelete,
   onOpenGallery,
   onCopyTime,
+  onCopyImage,
   quadroDe,
 }: Props) {
   const [size, setSize] = useState<ThumbSize>(loadSize);
@@ -135,6 +139,7 @@ export function VideoStoryboardPanel({
               onDelete={(deletePng) => void onDelete(f.id, deletePng)}
               onContextMenu={(e) => frameMenu(e, f, i)}
               onOpenBig={onOpenGallery ? () => onOpenGallery(i) : undefined}
+              onCopyImage={onCopyImage ? () => onCopyImage(f) : undefined}
             />
           ))}
         </div>
@@ -152,6 +157,7 @@ function FrameCard({
   onDelete,
   onContextMenu,
   onOpenBig,
+  onCopyImage,
 }: {
   frame: VideoStoryboardFrame;
   quadro: QuadroMostrado | null;
@@ -161,6 +167,7 @@ function FrameCard({
   onDelete: (deletePng: boolean) => void;
   onContextMenu: (e: React.MouseEvent) => void;
   onOpenBig?: () => void;
+  onCopyImage?: () => Promise<unknown>;
 }) {
   const src = frameSrc(workspacePath, frame);
   const [failed, setFailed] = useState(false);
@@ -214,6 +221,7 @@ function FrameCard({
           >
             <Eye size={11} />
           </button>
+          {onCopyImage && <BotaoCopiarQuadro onCopy={onCopyImage} />}
           <button
             type="button"
             title="Remover do storyboard (mantém PNG no disco)"

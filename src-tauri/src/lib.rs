@@ -142,6 +142,7 @@ pub fn run() {
             commands::video_commands::video_thumbnail,
             commands::video_commands::export_video_clip,
             commands::video_commands::delete_video_media,
+            commands::video_copiar_quadro::copy_storyboard_frame_image,
             // edição: diagnóstico da prévia (Configurações > Vídeo)
             commands::edicao_diagnostico_commands::edicao_diagnostico_midias,
             commands::edicao_diagnostico_commands::edicao_diagnostico_salvar,

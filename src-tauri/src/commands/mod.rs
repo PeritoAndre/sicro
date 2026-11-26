@@ -20,6 +20,7 @@ pub mod reconstrucao_commands;
 pub mod registry_commands;
 pub mod settings_commands;
 pub mod video_commands;
+pub mod video_copiar_quadro;
 pub mod video_distance_commands;
 pub mod video_dvr_commands;
 pub mod video_proveniencia_commands;

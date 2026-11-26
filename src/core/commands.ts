@@ -511,6 +511,11 @@ export const commands = {
     });
   },
 
+  /** Põe a imagem do quadro (arquivo do registro, resolução cheia) na área de transferência. */
+  copyStoryboardFrameImage(workspacePath: string, frameId: string): Promise<void> {
+    return safeInvoke<void>("copy_storyboard_frame_image", { workspacePath, frameId });
+  },
+
   updateStoryboardFrame(
     workspacePath: string,
     frameId: string,
