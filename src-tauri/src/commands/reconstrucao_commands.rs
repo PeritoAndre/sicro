@@ -24,6 +24,7 @@ use crate::models::reconstrucao::{
 };
 use crate::reconstrucao::avisos::{self, codigo};
 use crate::reconstrucao::calculo::{self, Calculadora, Contexto, PedidoCalculo};
+use crate::reconstrucao::modelo::Forma;
 use crate::reconstrucao::relatorio::{self, CasoCalculo, Identificacao};
 use crate::reconstrucao::{biblioteca, formato, modelos, ponte};
 use crate::relatorio_pdf::Saida;
@@ -131,25 +132,18 @@ fn posicao(m: Option<&DescricaoModelo>, chave: &str, item: u32) -> (u8, usize, u
     }
 }
 
-/// As entradas de um cálculo novo: os padrões do modelo, na ordem canônica (grupo com o mínimo de itens).
-fn padroes(d: &DescricaoModelo) -> Vec<EntradaVinculada> {
-    let mut v: Vec<EntradaVinculada> = Vec::new();
-    let mut por = |e: &crate::models::reconstrucao::DescricaoEntrada, item: u32| {
-        if let Some(p) = &e.padrao {
-            v.push(EntradaVinculada { chave: e.chave.clone(), item, unidade: p.unidade, distribuicao: p.distribuicao.clone(), procedencia: Procedencia::Padrao });
-        }
-    };
-    for e in d.entradas.iter().filter(|e| e.grupo.is_none()) {
-        por(e, 0);
-    }
-    for g in &d.grupos {
-        for item in 0..g.min {
-            for e in d.entradas.iter().filter(|e| e.grupo.as_deref() == Some(g.chave.as_str())) {
-                por(e, item);
-            }
-        }
-    }
-    v
+/// As entradas de um cálculo novo: as que têm padrão na forma do modelo sem itens informados (grupo com o mínimo
+/// de itens, do primeiro tipo; contrato-f1 (g)), na ordem canônica.
+fn padroes(d: &DescricaoModelo) -> Result<Vec<EntradaVinculada>> {
+    let forma = Forma::com_tipos(d, &[])?;
+    Ok(forma
+        .entradas()
+        .iter()
+        .filter_map(|(chave, item)| {
+            let p = d.entradas.iter().find(|e| &e.chave == chave)?.padrao.as_ref()?;
+            Some(EntradaVinculada { chave: chave.clone(), item: *item, unidade: p.unidade, distribuicao: p.distribuicao.clone(), procedencia: Procedencia::Padrao })
+        })
+        .collect())
 }
 
 /// "sha256:" + SHA-256 do arquivo; `None` se não há arquivo legível.
@@ -223,14 +217,7 @@ fn origens_de(conn: &Connection, occ: &Uuid, ws: &Path, doc: &CalculoDoc, modelo
 /// Avisos de estado (contrato, (c)): origem alterada ou ausente e valor fora das faixas da biblioteca; ordem do
 /// catálogo e, dentro, a canônica.
 fn avisos_de_estado(doc: &CalculoDoc, origens: &[EstadoOrigem], modelo: Option<&DescricaoModelo>, biblioteca: &Biblioteca) -> Vec<Aviso> {
-    let mut v: Vec<Aviso> = origens
-        .iter()
-        .filter_map(|o| match o.situacao {
-            SituacaoOrigem::Desatualizada => Some(avisos::aviso_da_entrada(codigo::ORIGEM_DESATUALIZADA, &o.chave, o.item)),
-            SituacaoOrigem::Ausente => Some(avisos::aviso_da_entrada(codigo::ORIGEM_AUSENTE, &o.chave, o.item)),
-            SituacaoOrigem::Atual => None,
-        })
-        .collect();
+    let mut v: Vec<Aviso> = origens.iter().filter_map(aviso_da_origem).collect();
     if let (Some(r), Some(m)) = (&doc.resultado, modelo) {
         v.extend(calculo::fora_da_biblioteca(&doc.entradas, r, m, &biblioteca::faixas_de(biblioteca)));
     }
@@ -268,6 +255,20 @@ pub(crate) fn listar_impl(conn: &Connection, occ: &Uuid) -> Result<Vec<ResumoCal
     repo::listar(conn, occ)
 }
 
+/// A lista com o estado das origens (D11): a linha de um cálculo `calculado` e legível soma em `pendentes` uma por
+/// origem alterada ou ausente sem ciência (o índice só guarda os do resultado).
+pub(crate) fn listar_com_estado_impl(conn: &Connection, occ: &Uuid, ws: &Path) -> Result<Vec<ResumoCalculo>> {
+    let mut lista = repo::listar(conn, occ)?;
+    for r in lista.iter_mut().filter(|r| r.legivel && r.estado == EstadoCalculo::Calculado) {
+        if let Ok(Some(doc)) = repo::achar(conn, occ, &r.id) {
+            let modelo = modelo_do(&doc);
+            let sem_ciencia = origens_de(conn, occ, ws, &doc, modelo.as_ref()).iter().filter_map(aviso_da_origem).filter(|a| !calculo::ciente(a, &doc.ciencias)).count();
+            r.pendentes = r.pendentes.saturating_add(sem_ciencia as u32);
+        }
+    }
+    Ok(lista)
+}
+
 pub(crate) fn criar_impl(conn: &Connection, occ: &Uuid, ws: &Path, pedido: &PedidoCriar, meio: &Meio) -> Result<CalculoAberto> {
     let d = modelos::atual(&pedido.modelo_id).ok_or_else(|| avisos::erro(codigo::MODELO_DESCONHECIDO, &pedido.modelo_id))?.descricao();
     let titulo = match pedido.titulo.trim() {
@@ -282,7 +283,7 @@ pub(crate) fn criar_impl(conn: &Connection, occ: &Uuid, ws: &Path, pedido: &Pedi
         titulo,
         modelo_id: d.id.clone(),
         modelo_versao: d.versao,
-        entradas: padroes(&d),
+        entradas: padroes(&d)?,
         cenarios: Vec::new(),
         config: ConfigCalculo { n: N_PADRAO, semente: sortear_semente(), condicoes: Vec::new(), correlacoes: Vec::new() },
         ciencias: Vec::new(),
@@ -427,16 +428,21 @@ pub(crate) fn refazer_impl(conn: &Connection, occ: &Uuid, id: &str, meio: &Meio)
     Ok(if dif.is_empty() { Comparacao::Igual } else { Comparacao::Diferente { diferencas: dif } })
 }
 
+/// Aviso pericial de estado de uma origem alterada ou ausente.
+fn aviso_da_origem(o: &EstadoOrigem) -> Option<Aviso> {
+    match o.situacao {
+        SituacaoOrigem::Desatualizada => Some(avisos::aviso_da_entrada(codigo::ORIGEM_DESATUALIZADA, &o.chave, o.item)),
+        SituacaoOrigem::Ausente => Some(avisos::aviso_da_entrada(codigo::ORIGEM_AUSENTE, &o.chave, o.item)),
+        SituacaoOrigem::Atual => None,
+    }
+}
+
 /// Avisos periciais de estado sem ciência de um cálculo (origem alterada ou ausente em algum nível).
 fn pendencias_de_estado(conn: &Connection, occ: &Uuid, ws: &Path, doc: &CalculoDoc) -> Vec<String> {
     let modelo = modelo_do(doc);
     let origens = origens_de(conn, occ, ws, doc, modelo.as_ref());
     let mut cods: Vec<String> = Vec::new();
-    for a in origens.iter().filter_map(|o| match o.situacao {
-        SituacaoOrigem::Desatualizada => Some(avisos::aviso_da_entrada(codigo::ORIGEM_DESATUALIZADA, &o.chave, o.item)),
-        SituacaoOrigem::Ausente => Some(avisos::aviso_da_entrada(codigo::ORIGEM_AUSENTE, &o.chave, o.item)),
-        SituacaoOrigem::Atual => None,
-    }) {
+    for a in origens.iter().filter_map(aviso_da_origem) {
         if !calculo::ciente(&a, &doc.ciencias) && !cods.contains(&a.codigo) {
             cods.push(a.codigo);
         }
@@ -570,11 +576,11 @@ pub async fn reconstrucao_resumos_biblioteca() -> Result<Vec<ResumoBiblioteca>> 
     Ok(biblioteca::resumos(biblioteca::biblioteca()))
 }
 
-/// Cálculos do caso, do mais recente para o mais antigo.
+/// Cálculos do caso, do mais recente para o mais antigo, com as origens alteradas sem ciência em `pendentes`.
 #[tauri::command]
 pub async fn reconstrucao_listar(workspace_path: String) -> Result<Vec<ResumoCalculo>> {
-    let (_, conn, occ) = banco(&workspace_path)?;
-    listar_impl(&conn, &occ)
+    let (ws, conn, occ) = banco(&workspace_path)?;
+    listar_com_estado_impl(&conn, &occ, &ws)
 }
 
 /// Cálculo novo na versão atual do modelo: semente sorteada, entradas no padrão do modelo, `incompleto`.
@@ -1662,5 +1668,115 @@ mod testes {
         assert!(bytes.starts_with(b"%PDF"));
         assert_eq!(r.sha256, sha256_bytes(&bytes));
         assert!(r.paginas >= 1 && r.avisos.is_empty(), "{:?}", r.avisos);
+    }
+
+    // ------------------------------------------------------------------ F1, pacote P2
+
+    fn chaves_e_itens(v: &[EntradaVinculada]) -> Vec<(&str, u32)> {
+        v.iter().map(|e| (e.chave.as_str(), e.item)).collect()
+    }
+
+    /// contrato-f1 (g): `padroes` pela `Forma::com_tipos(desc, &[])`; o item só tem as entradas do primeiro tipo.
+    #[test]
+    fn p2_criar_do_modelo_de_trechos_com_os_padroes_pela_forma() {
+        use crate::reconstrucao::modelos::trechos;
+        let c = caso();
+        let b = bib();
+        let a = criar_impl(&c.conn, &c.occ, &c.ws, &PedidoCriar { modelo_id: trechos::ID.into(), titulo: String::new() }, &meio_com(&b, calc_fixture)).unwrap();
+        let d = modelos::atual(trechos::ID).unwrap().descricao();
+        assert_eq!(chaves_e_itens(&a.doc.entradas), [("v_f", 0), ("g", 0), ("eta", 0), ("theta", 0)]);
+        for e in &a.doc.entradas {
+            let p = d.entradas.iter().find(|x| x.chave == e.chave).unwrap().padrao.as_ref().unwrap();
+            assert_eq!((e.procedencia.clone(), e.unidade, &e.distribuicao), (Procedencia::Padrao, p.unidade, &p.distribuicao), "{}", e.chave);
+        }
+        assert_eq!(repo::achar(&c.conn, &c.occ, &a.doc.id).unwrap().unwrap().entradas, a.doc.entradas);
+
+        // a regra, não o acaso: com padrão no `fa` (só do arrasto), o item de frenagem continua sem ele
+        let padrao_theta = d.entradas.iter().find(|e| e.chave == "theta").unwrap().padrao.clone();
+        let mut com_fa = d.clone();
+        com_fa.entradas.iter_mut().find(|e| e.chave == "fa").unwrap().padrao = padrao_theta;
+        assert_eq!(chaves_e_itens(&padroes(&com_fa).unwrap()), [("v_f", 0), ("g", 0), ("eta", 0), ("theta", 0)]);
+        // primeiro tipo = arrasto: o item vem com o que o arrasto tem de padrão
+        let mut arrasto_antes = com_fa.clone();
+        arrasto_antes.grupos[0].tipos.reverse();
+        assert_eq!(chaves_e_itens(&padroes(&arrasto_antes).unwrap()), [("v_f", 0), ("g", 0), ("fa", 0), ("theta", 0)]);
+        // mínimo de 2 itens: os dois, na ordem canônica
+        let mut dois = d.clone();
+        dois.grupos[0].min = 2;
+        assert_eq!(chaves_e_itens(&padroes(&dois).unwrap()), [("v_f", 0), ("g", 0), ("eta", 0), ("theta", 0), ("eta", 1), ("theta", 1)]);
+        // o modelo sem grupo segue como na F0
+        let f = modelos::atual(frenagem::ID).unwrap().descricao();
+        assert_eq!(chaves_e_itens(&padroes(&f).unwrap()), [("eta", 0), ("theta", 0), ("v_f", 0), ("g", 0)]);
+    }
+
+    /// D11: a lista soma uma pendência por origem alterada ou ausente sem ciência, só em cálculo `calculado`.
+    #[test]
+    fn p2_lista_com_origem_alterada_sem_ciencia() {
+        let c = caso();
+        let b = bib();
+        let m = meio_com(&b, calc_fixture);
+        let (doc, cr) = com_origens(&c);
+        let mut incompleto = fixture_doc();
+        (incompleto.id, incompleto.titulo, incompleto.estado, incompleto.resultado) = (Uuid::new_v4(), "Incompleto".into(), EstadoCalculo::Incompleto, None);
+        let incompleto = gravar(&c, incompleto);
+        let pendentes = |id: Uuid| listar_com_estado_impl(&c.conn, &c.occ, &c.ws).unwrap().into_iter().find(|r| r.id == id).unwrap().pendentes;
+        assert_eq!((pendentes(doc.id), pendentes(uuid(ORIGEM)), pendentes(incompleto.id)), (0, 0, 0), "origens em dia");
+        // o arquivo do croqui mudou: uma pendência; o índice sozinho não vê
+        std::fs::write(c.ws.join(&cr.relative_path), "outro desenho").unwrap();
+        assert_eq!(pendentes(doc.id), 1);
+        assert_eq!(listar_impl(&c.conn, &c.occ).unwrap().iter().find(|r| r.id == doc.id).unwrap().pendentes, 0);
+        // pelo comando
+        let l = tauri::async_runtime::block_on(reconstrucao_listar(c.ws.to_string_lossy().to_string())).unwrap();
+        assert_eq!(l.iter().find(|r| r.id == doc.id).unwrap().pendentes, 1);
+        // a origem de cálculo regravada: uma por origem (o mesmo código duas vezes conta dois)
+        c.conn.execute("UPDATE reconstrucao_calculos SET revisao = 4 WHERE id = ?1", [ORIGEM]).unwrap();
+        assert_eq!(pendentes(doc.id), 2);
+        // cálculo que não está `calculado` não ganha pendência de estado
+        assert_eq!(pendentes(incompleto.id), 0);
+        // Ciente numa: 1; nas duas: 0
+        let ciencia = |chave: &str| Ciencia { codigo: codigo::ORIGEM_DESATUALIZADA.into(), chave: Some(chave.into()), item: Some(0), n: None, ciente_em: String::new() };
+        let mut p = pedido_de(&doc);
+        p.ciencias.push(ciencia("d"));
+        let a = salvar_impl(&c.conn, &c.occ, &c.ws, p, &m).unwrap();
+        assert_eq!(pendentes(doc.id), 1);
+        let mut p = pedido_de(&a.doc);
+        p.ciencias.push(ciencia("v_f"));
+        salvar_impl(&c.conn, &c.occ, &c.ws, p, &m).unwrap();
+        assert_eq!(pendentes(doc.id), 0);
+        // a origem some: aviso novo (ausente), sem ciência
+        c.conn.execute("DELETE FROM reconstrucao_calculos WHERE id = ?1", [ORIGEM]).unwrap();
+        assert_eq!(pendentes(doc.id), 1);
+    }
+
+    /// Custo de `listar` com 50 cálculos calculados, cada um com um croqui (SHA-256 do arquivo) e um cálculo de
+    /// origem (com a árvore dele). Medida para o relato; o teto é folgado (build de teste).
+    #[test]
+    fn p2_custo_de_listar_com_50_calculos() {
+        let c = caso();
+        let (doc, cr) = com_origens(&c);
+        // croqui de ~200 kB, como um desenho grande
+        std::fs::write(c.ws.join(&cr.relative_path), "x".repeat(200_000)).unwrap();
+        for i in 1..50 {
+            let mut d = doc.clone();
+            (d.id, d.titulo) = (Uuid::new_v4(), format!("Cálculo {i}"));
+            gravar(&c, d);
+        }
+        let medir = |f: &dyn Fn() -> usize| {
+            let mut t: Vec<f64> = (0..5)
+                .map(|_| {
+                    let t0 = std::time::Instant::now();
+                    assert_eq!(f(), 51);
+                    t0.elapsed().as_secs_f64() * 1e3
+                })
+                .collect();
+            t.sort_by(f64::total_cmp);
+            t[2]
+        };
+        let so_indice = medir(&|| listar_impl(&c.conn, &c.occ).unwrap().len());
+        let com_estado = medir(&|| listar_com_estado_impl(&c.conn, &c.occ, &c.ws).unwrap().len());
+        let l = listar_com_estado_impl(&c.conn, &c.occ, &c.ws).unwrap();
+        assert_eq!(l.iter().filter(|r| r.pendentes == 1).count(), 50, "o croqui mudou nos 50");
+        println!("listar 51 cálculos (50 com 2 origens): só o índice {so_indice:.1} ms; com o estado das origens {com_estado:.1} ms (medianas de 5)");
+        assert!(com_estado < 5_000.0, "{com_estado} ms");
     }
 }

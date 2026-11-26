@@ -1,5 +1,7 @@
 //! Copiar a imagem de um quadro do storyboard para a área de transferência do sistema.
 //! Os pixels saem do arquivo do quadro (resolução cheia), lido pelo registro no banco do caso.
+//! Linux com Wayland e controle de dados: pelo `wl-copy` (a oferta sobrevive ao leitor que corta e ao fim do SICRO);
+//! todo o resto, e toda falha do `wl-copy`, pelo plugin (contrato-f1 (h), E-7).
 
 use std::path::{Component, Path, PathBuf};
 
@@ -26,11 +28,28 @@ pub async fn copy_storyboard_frame_image(
     workspace_path: String,
     frame_id: String,
 ) -> Result<()> {
-    copiar_quadro(&PathBuf::from(&workspace_path), &frame_id, &|q| {
-        app.clipboard()
-            .write_image(&tauri::image::Image::new(&q.rgba, q.largura, q.altura))
-            .map_err(|e| SicroError::Io(std::io::Error::other(format!("área de transferência: {e}"))))
+    // decodificar, codificar e esperar o `wl-copy` fora da thread do runtime
+    tauri::async_runtime::spawn_blocking(move || {
+        let hoje = |q: &QuadroRgba| -> Result<()> {
+            app.clipboard()
+                .write_image(&tauri::image::Image::new(&q.rgba, q.largura, q.altura))
+                .map_err(|e| SicroError::Io(std::io::Error::other(format!("área de transferência: {e}"))))
+        };
+        copiar_quadro(&PathBuf::from(&workspace_path), &frame_id, &|q| escrever_no_sistema(q, &hoje))
     })
+    .await
+    .map_err(|e| SicroError::Io(std::io::Error::other(format!("copiar quadro: {e}"))))?
+}
+
+#[cfg(target_os = "linux")]
+fn escrever_no_sistema(q: &QuadroRgba, hoje: Escrever<'_>) -> Result<()> {
+    let caminho = wl::escolher(&wl::Ambiente::do_processo(), &wl::sonda_real);
+    wl::escrever(q, &caminho, wl::PRAZO, hoje).map(|_| ())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn escrever_no_sistema(q: &QuadroRgba, hoje: Escrever<'_>) -> Result<()> {
+    hoje(q)
 }
 
 type Escrever<'a> = &'a dyn Fn(&QuadroRgba) -> Result<()>;
@@ -78,6 +97,193 @@ fn dentro_do_caso(ws: &Path, rel: &str) -> Result<PathBuf> {
         return Err(fora());
     }
     Ok(real)
+}
+
+/// O caminho pelo `wl-copy` (só Linux). Ambiente, sonda e escritor entram por parâmetro: os testes passam os de
+/// mentira e nunca tocam a área de transferência nem o compositor.
+#[cfg(target_os = "linux")]
+pub(crate) mod wl {
+    use std::ffi::{OsStr, OsString};
+    use std::io::Write;
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::PathBuf;
+    use std::process::{Command, ExitStatus, Stdio};
+    use std::sync::mpsc;
+    use std::time::{Duration, Instant};
+
+    use wl_clipboard_rs::utils::PrimarySelectionCheckError;
+
+    use super::{Escrever, QuadroRgba};
+    use crate::error::{Result, SicroError};
+
+    /// Prazo único para a escrita do PNG e a saída do processo de frente.
+    pub(crate) const PRAZO: Duration = Duration::from_secs(5);
+    /// Compositor que não responde à sonda = sem controle de dados.
+    const PRAZO_SONDA: Duration = Duration::from_secs(2);
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub(crate) enum Controle {
+        Com,
+        Sem,
+    }
+
+    /// `Ok(_)` ou sem assento: o protocolo está lá; faltar o protocolo ou qualquer outro erro: sem.
+    pub(crate) fn controle_de(r: &std::result::Result<bool, PrimarySelectionCheckError>) -> Controle {
+        match r {
+            Ok(_) | Err(PrimarySelectionCheckError::NoSeats) => Controle::Com,
+            Err(_) => Controle::Sem,
+        }
+    }
+
+    pub(crate) fn sonda_real() -> Controle {
+        let (tx, rx) = mpsc::channel();
+        let sonda = std::thread::Builder::new().name("sonda-wayland".into()).spawn(move || {
+            let _ = tx.send(controle_de(&wl_clipboard_rs::utils::is_primary_selection_supported()));
+        });
+        if sonda.is_err() {
+            return Controle::Sem;
+        }
+        rx.recv_timeout(PRAZO_SONDA).unwrap_or(Controle::Sem)
+    }
+
+    pub(crate) struct Ambiente {
+        pub wayland_display: Option<OsString>,
+        pub path: Option<OsString>,
+    }
+
+    impl Ambiente {
+        pub(crate) fn do_processo() -> Ambiente {
+            Ambiente { wayland_display: std::env::var_os("WAYLAND_DISPLAY"), path: std::env::var_os("PATH") }
+        }
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub(crate) struct WlCopy {
+        /// caminho absoluto do executável
+        pub bin: PathBuf,
+        /// `PATH` do filho: só as entradas absolutas (o `wl-copy` chama `cat` por ele)
+        pub path: OsString,
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub(crate) enum Caminho {
+        WlCopy(WlCopy),
+        Hoje,
+    }
+
+    /// O primeiro arquivo regular executável `wl-copy` nas entradas absolutas do `PATH` (vazia, "." e relativas
+    /// saltam: nada da pasta corrente, que pode ser a do caso).
+    pub(crate) fn achar(path: Option<&OsStr>) -> Option<WlCopy> {
+        let absolutas: Vec<PathBuf> = std::env::split_paths(path?).filter(|p| p.is_absolute()).collect();
+        let executavel = |p: &PathBuf| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0);
+        let bin = absolutas.iter().map(|d| d.join("wl-copy")).find(executavel)?;
+        Some(WlCopy { bin, path: std::env::join_paths(&absolutas).ok()? })
+    }
+
+    /// `wl-copy` só com Wayland, controle de dados e o binário achado; a sonda só roda se o resto já serve.
+    pub(crate) fn escolher(amb: &Ambiente, sonda: &dyn Fn() -> Controle) -> Caminho {
+        if amb.wayland_display.as_deref().is_none_or(OsStr::is_empty) {
+            return Caminho::Hoje;
+        }
+        match achar(amb.path.as_deref()) {
+            Some(w) if sonda() == Controle::Com => Caminho::WlCopy(w),
+            _ => Caminho::Hoje,
+        }
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub(crate) enum Via {
+        WlCopy,
+        Hoje,
+    }
+
+    /// Os campos vão no log, pelo `Debug`.
+    #[derive(Debug)]
+    #[allow(dead_code)]
+    pub(crate) enum Falha {
+        Executar(std::io::Error),
+        Escrita(std::io::Error),
+        Saida(ExitStatus),
+        Prazo,
+    }
+
+    pub(crate) fn png_de(q: &QuadroRgba) -> Result<Vec<u8>> {
+        use image::ImageEncoder as _;
+        let mut png = Vec::new();
+        image::codecs::png::PngEncoder::new(&mut png)
+            .write_image(&q.rgba, q.largura, q.altura, image::ExtendedColorType::Rgba8)
+            .map_err(|e| SicroError::Io(std::io::Error::other(format!("PNG do quadro: {e}"))))?;
+        Ok(png)
+    }
+
+    /// Pelo caminho escolhido; qualquer falha do `wl-copy` cai no caminho de hoje.
+    pub(crate) fn escrever(q: &QuadroRgba, caminho: &Caminho, prazo: Duration, hoje: Escrever<'_>) -> Result<Via> {
+        if let Caminho::WlCopy(w) = caminho {
+            match png_de(q).map(|png| rodar(w, png, prazo)) {
+                Ok(Ok(())) => return Ok(Via::WlCopy),
+                Ok(Err(f)) => tracing::warn!("wl-copy falhou ({f:?}); cópia pelo plugin"),
+                Err(e) => tracing::warn!("{e}; cópia pelo plugin"),
+            }
+        }
+        hoje(q).map(|_| Via::Hoje)
+    }
+
+    /// `wl-copy --type image/png` pelo caminho absoluto, em "/", com o `PATH` filtrado; stdout e stderr nulos (o
+    /// processo de fundo herda o stderr: ler dele prenderia até outra cópia). O PNG vai por uma thread; o prazo
+    /// cobre escrita e saída. Falha: mata o filho pelo PID e espera.
+    pub(crate) fn rodar(w: &WlCopy, png: Vec<u8>, prazo: Duration) -> std::result::Result<(), Falha> {
+        let inicio = Instant::now();
+        let mut filho = Command::new(&w.bin)
+            .args(["--type", "image/png"])
+            .current_dir("/")
+            .env("PATH", &w.path)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(Falha::Executar)?;
+        let entrada = filho.stdin.take();
+        let (tx, rx) = mpsc::channel();
+        let escritor = std::thread::Builder::new().name("wl-copy-png".into()).spawn(move || {
+            let r = match entrada {
+                Some(mut e) => e.write_all(&png).and_then(|_| e.flush()),
+                None => Err(std::io::Error::other("sem stdin")),
+            };
+            // `entrada` fecha aqui: o filho vê o fim
+            let _ = tx.send(r);
+        });
+        let mut escrito = false;
+        let r = match escritor {
+            Err(e) => Err(Falha::Executar(e)),
+            Ok(_) => loop {
+                if !escrito {
+                    match rx.try_recv() {
+                        Ok(Ok(())) => escrito = true,
+                        Ok(Err(e)) => break Err(Falha::Escrita(e)),
+                        Err(mpsc::TryRecvError::Empty) => {}
+                        Err(mpsc::TryRecvError::Disconnected) => break Err(Falha::Escrita(std::io::Error::other("escritor parou"))),
+                    }
+                }
+                match filho.try_wait() {
+                    Ok(Some(st)) if !st.success() => break Err(Falha::Saida(st)),
+                    Ok(Some(_)) if escrito => break Ok(()),
+                    // saiu com 0 e a escrita não acabou: o erro de escrita vem logo (pipe sem leitor)
+                    Ok(_) => {}
+                    Err(e) => break Err(Falha::Executar(e)),
+                }
+                if inicio.elapsed() >= prazo {
+                    break Err(Falha::Prazo);
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            },
+        };
+        if r.is_err() {
+            // pelo PID (o `Child` não sinaliza um PID já recolhido); o escritor, se um neto segura o pipe, fica solto
+            let _ = filho.kill();
+            let _ = filho.wait();
+        }
+        r
+    }
 }
 
 #[cfg(test)]
@@ -278,5 +484,250 @@ mod tests {
         let id = registrar(&ws, "q.png", false);
         let r = copiar_quadro(&ws, &id.to_string(), &|_| Err(SicroError::Io(std::io::Error::other("sem servidor"))));
         assert!(matches!(r, Err(SicroError::Io(_))));
+    }
+}
+
+/// Copiar quadro pelo `wl-copy` (contrato-f1 (k) P2). Os `wl-copy` são falsos, em `sh`, numa pasta temporária;
+/// nenhum toca a área de transferência, e a sonda real nunca roda aqui.
+#[cfg(all(test, target_os = "linux"))]
+mod testes_wl {
+    use super::wl::{self, Ambiente, Caminho, Controle, Via, WlCopy};
+    use super::*;
+    use std::cell::Cell;
+    use std::ffi::{OsStr, OsString};
+    use std::os::unix::fs::PermissionsExt;
+    use std::time::{Duration, Instant};
+    use wl_clipboard_rs::utils::PrimarySelectionCheckError as E;
+
+    const PATH_FILHO: &str = "/usr/bin:/bin";
+
+    /// Ruído: o PNG não comprime e passa do buffer do pipe (64 KiB).
+    fn quadro(w: u32, h: u32) -> QuadroRgba {
+        let mut x = 7u32;
+        let rgba = (0..w * h * 4)
+            .map(|i| {
+                x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                if i % 4 == 3 { 255 } else { (x >> 24) as u8 }
+            })
+            .collect();
+        QuadroRgba { rgba, largura: w, altura: h }
+    }
+
+    fn script(caminho: &Path, corpo: &str, modo: u32) {
+        std::fs::create_dir_all(caminho.parent().unwrap()).unwrap();
+        std::fs::write(caminho, format!("#!/bin/sh\n{corpo}\n")).unwrap();
+        std::fs::set_permissions(caminho, std::fs::Permissions::from_mode(modo)).unwrap();
+    }
+
+    fn falso(dir: &Path, corpo: &str) -> WlCopy {
+        let bin = dir.join("bin").join("wl-copy");
+        script(&bin, corpo, 0o755);
+        WlCopy { bin, path: PATH_FILHO.into() }
+    }
+
+    /// Escreve pelo `wl-copy` falso; devolve a via, se o caminho de hoje foi chamado e o tempo.
+    fn copiar(w: WlCopy, q: &QuadroRgba) -> (Via, bool, Duration) {
+        let chamado = Cell::new(false);
+        let t0 = Instant::now();
+        let via = wl::escrever(q, &Caminho::WlCopy(w), wl::PRAZO, &|_| {
+            chamado.set(true);
+            Ok(())
+        })
+        .unwrap();
+        (via, chamado.get(), t0.elapsed())
+    }
+
+    fn existe(pid: &str) -> bool {
+        Path::new("/proc").join(pid.trim()).exists()
+    }
+
+    // (1) escolha pela tabela
+
+    #[test]
+    fn p2_escolha_pela_tabela() {
+        let tmp = tempfile::tempdir().unwrap();
+        let com = tmp.path().join("com");
+        let sem = tmp.path().join("sem");
+        script(&com.join("wl-copy"), "exit 0", 0o755);
+        std::fs::create_dir_all(&sem).unwrap();
+        let achado = WlCopy { bin: com.join("wl-copy"), path: com.clone().into_os_string() };
+        for wayland in [Some("wayland-1"), Some(""), None] {
+            for controle in [Ok(true), Ok(false), Err(E::NoSeats), Err(E::MissingProtocol), Err(E::SocketOpenError(std::io::Error::other("x")))] {
+                for dir in [&com, &sem] {
+                    let amb = Ambiente { wayland_display: wayland.map(OsString::from), path: Some(dir.clone().into_os_string()) };
+                    let sondas = Cell::new(0);
+                    let c = wl::controle_de(&controle);
+                    let escolhido = wl::escolher(&amb, &|| {
+                        sondas.set(sondas.get() + 1);
+                        c
+                    });
+                    let serve = wayland.is_some_and(|w| !w.is_empty()) && matches!(controle, Ok(_) | Err(E::NoSeats)) && dir == &com;
+                    let esperado = if serve { Caminho::WlCopy(achado.clone()) } else { Caminho::Hoje };
+                    assert_eq!(escolhido, esperado, "{wayland:?} {controle:?} {dir:?}");
+                    // a sonda (que abre conexão com o compositor) só quando Wayland e o binário já servem
+                    assert_eq!(sondas.get(), u32::from(wayland.is_some_and(|w| !w.is_empty()) && dir == &com), "{wayland:?} {dir:?}");
+                }
+            }
+        }
+        // sem PATH
+        let amb = Ambiente { wayland_display: Some("wayland-1".into()), path: None };
+        assert_eq!(wl::escolher(&amb, &|| Controle::Com), Caminho::Hoje);
+    }
+
+    // (2) achar: só entradas absolutas, rodando num processo filho com a pasta corrente = a pasta dos falsos
+
+    const FILHO: &str = "SICRO_P2_FILHO_ACHAR";
+
+    #[test]
+    fn p2_acha_so_nas_entradas_absolutas() {
+        let tmp = tempfile::tempdir().unwrap();
+        let d = tmp.path().canonicalize().unwrap();
+        let marca = |nome: &str| format!("echo x > '{}'", d.join(nome).display());
+        script(&d.join("wl-copy"), &marca("marca-corrente"), 0o755); // "" e "."
+        script(&d.join("rel").join("wl-copy"), &marca("marca-relativa"), 0o755);
+        script(&d.join("naoexec").join("wl-copy"), &marca("marca-naoexec"), 0o644);
+        std::fs::create_dir_all(d.join("pasta").join("wl-copy")).unwrap();
+        let abs = d.join("abs");
+        let saida = d.join("marca-absoluta");
+        script(
+            &abs.join("wl-copy"),
+            &format!("{{ echo \"$PATH\"; pwd; echo \"$@\"; }} > '{0}'; cat > /dev/null; exit 0", saida.display()),
+            0o755,
+        );
+        let st = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "commands::video_copiar_quadro::testes_wl::p2_filho_achar", "--test-threads=1", "--nocapture"])
+            .current_dir(&d)
+            .env(FILHO, &d)
+            .status()
+            .unwrap();
+        assert!(st.success(), "o filho falhou: {st}");
+        for m in ["marca-corrente", "marca-relativa", "marca-naoexec"] {
+            assert!(!d.join(m).exists(), "{m}");
+        }
+        let linhas: Vec<String> = std::fs::read_to_string(&saida).unwrap().lines().map(String::from).collect();
+        let path_filho = format!("{0}/naoexec:{0}/pasta:{0}/abs:/usr/bin:/bin", d.display());
+        assert_eq!(linhas, [path_filho.as_str(), "/", "--type image/png"]);
+    }
+
+    /// Só faz algo chamado por `p2_acha_so_nas_entradas_absolutas`.
+    #[test]
+    fn p2_filho_achar() {
+        let Some(d) = std::env::var_os(FILHO).map(PathBuf::from) else { return };
+        assert_eq!(std::env::current_dir().unwrap(), d);
+        let path = OsString::from(format!(":.:rel:{0}/naoexec:{0}/pasta:{0}/abs:/usr/bin:/bin", d.display()));
+        let w = wl::achar(Some(&path)).expect("achado");
+        assert_eq!(w.bin, d.join("abs").join("wl-copy"));
+        assert_eq!(w.path, OsStr::new(&format!("{0}/naoexec:{0}/pasta:{0}/abs:/usr/bin:/bin", d.display())));
+        wl::rodar(&w, vec![1, 2, 3], wl::PRAZO).unwrap();
+        // só relativas: nada
+        assert_eq!(wl::achar(Some(OsStr::new(":.:rel"))), None);
+    }
+
+    // (3) o processo
+
+    #[test]
+    fn p2_wl_copy_le_tudo_e_sai_0() {
+        let tmp = tempfile::tempdir().unwrap();
+        let png = tmp.path().join("saida.png");
+        let q = quadro(301, 203);
+        let (via, hoje, _) = copiar(falso(tmp.path(), &format!("cat > '{}'; exit 0", png.display())), &q);
+        assert_eq!((via, hoje), (Via::WlCopy, false));
+        let img = image::ImageReader::open(&png).unwrap().with_guessed_format().unwrap();
+        assert_eq!(img.format(), Some(image::ImageFormat::Png));
+        let img = img.decode().unwrap().to_rgba8();
+        assert_eq!((img.width(), img.height()), (301, 203));
+        assert_eq!(img.into_raw(), q.rgba);
+    }
+
+    #[test]
+    fn p2_wl_copy_sai_1() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (via, hoje, _) = copiar(falso(tmp.path(), "cat > /dev/null; exit 1"), &quadro(301, 203));
+        assert_eq!((via, hoje), (Via::Hoje, true));
+    }
+
+    #[test]
+    fn p2_wl_copy_que_dorme_sem_ler_morre_no_prazo() {
+        let tmp = tempfile::tempdir().unwrap();
+        let pid = tmp.path().join("pid");
+        let (via, hoje, t) = copiar(falso(tmp.path(), &format!("echo $$ > '{}'; exec sleep 30", pid.display())), &quadro(301, 203));
+        assert_eq!((via, hoje), (Via::Hoje, true));
+        assert!(t >= wl::PRAZO && t < Duration::from_secs(7), "{t:?}");
+        let pid = std::fs::read_to_string(&pid).unwrap();
+        assert!(!existe(&pid), "o falso {pid} continua vivo");
+    }
+
+    #[test]
+    fn p2_wl_copy_sai_0_sem_ler() {
+        let tmp = tempfile::tempdir().unwrap();
+        let q = quadro(301, 203);
+        assert!(wl::png_de(&q).unwrap().len() > 65_536, "passa do buffer do pipe");
+        let (via, hoje, _) = copiar(falso(tmp.path(), "exit 0"), &q);
+        assert_eq!((via, hoje), (Via::Hoje, true));
+    }
+
+    #[test]
+    fn p2_wl_copy_com_neto_de_stderr_herdado() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (png, neto) = (tmp.path().join("saida.png"), tmp.path().join("neto"));
+        let corpo = format!("cat > '{}'; sleep 30 & echo $! > '{}'; exit 0", png.display(), neto.display());
+        let (via, hoje, t) = copiar(falso(tmp.path(), &corpo), &quadro(301, 203));
+        let neto = std::fs::read_to_string(&neto).unwrap();
+        let vivo = existe(&neto);
+        // o neto é nosso: morto pelo PID
+        std::process::Command::new("/bin/sh").args(["-c", &format!("kill {}", neto.trim())]).status().unwrap();
+        assert_eq!((via, hoje), (Via::WlCopy, false));
+        assert!(t < Duration::from_secs(2), "{t:?}");
+        assert!(vivo, "o neto segurava o stderr enquanto voltamos");
+        assert!(image::open(&png).is_ok());
+    }
+
+    #[test]
+    fn p2_sem_wl_copy_vai_pelo_caminho_de_hoje() {
+        let tmp = tempfile::tempdir().unwrap();
+        let chamado = Cell::new(false);
+        let q = quadro(4, 4);
+        assert_eq!(wl::escrever(&q, &Caminho::Hoje, wl::PRAZO, &|_| { chamado.set(true); Ok(()) }).unwrap(), Via::Hoje);
+        assert!(chamado.get());
+        // binário que some entre achar e rodar: erro de execução, caminho de hoje
+        let w = WlCopy { bin: tmp.path().join("nao-existe"), path: PATH_FILHO.into() };
+        assert_eq!(copiar(w, &q).0, Via::Hoje);
+        // o caminho de hoje que falha: o erro dele volta
+        let r = wl::escrever(&q, &Caminho::Hoje, wl::PRAZO, &|_| Err(SicroError::Io(std::io::Error::other("sem servidor"))));
+        assert!(matches!(r, Err(SicroError::Io(_))));
+    }
+
+    // (4) quadro 4K: tamanho do PNG e tempo (build de teste)
+
+    #[test]
+    fn p2_quadro_4k_pelo_wl_copy() {
+        let tmp = tempfile::tempdir().unwrap();
+        let png = tmp.path().join("saida.png");
+        let q = quadro(3840, 2160);
+        let t0 = Instant::now();
+        let bytes = wl::png_de(&q).unwrap();
+        let codificar = t0.elapsed();
+        let (via, hoje, t) = copiar(falso(tmp.path(), &format!("cat > '{}'; exit 0", png.display())), &q);
+        assert_eq!((via, hoje), (Via::WlCopy, false));
+        let img = image::open(&png).unwrap();
+        assert_eq!((img.width(), img.height()), (3840, 2160));
+        println!(
+            "4K ruído: PNG {:.1} MB; codificar {:.0} ms; codificar + wl-copy falso {:.0} ms",
+            bytes.len() as f64 / 1e6,
+            codificar.as_secs_f64() * 1e3,
+            t.as_secs_f64() * 1e3
+        );
+    }
+
+    /// Com um compositor sem tela (weston/sway/cage), apontado por `WAYLAND_DISPLAY` só neste processo: a sonda real e
+    /// o `wl-copy` de verdade; a oferta sobrevive ao leitor que corta e ao fim do processo.
+    #[test]
+    #[ignore = "fecho F1: compositor sem tela"]
+    fn p2_compositor_sem_tela() {
+        let alvo = std::env::var_os("SICRO_P2_WAYLAND_SEM_TELA").expect("aponte SICRO_P2_WAYLAND_SEM_TELA para o compositor sem tela");
+        assert_eq!(std::env::var_os("WAYLAND_DISPLAY"), Some(alvo), "WAYLAND_DISPLAY tem de ser o compositor sem tela");
+        assert_eq!(wl::sonda_real(), Controle::Com);
+        let Caminho::WlCopy(w) = wl::escolher(&Ambiente::do_processo(), &wl::sonda_real) else { panic!("sem wl-copy") };
+        assert_eq!(copiar(w, &quadro(64, 48)).0, Via::WlCopy);
     }
 }
