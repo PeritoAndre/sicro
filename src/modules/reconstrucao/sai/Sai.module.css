@@ -147,6 +147,11 @@
   border-color: var(--sicro-accent);
 }
 
+/* F1 (D10): simulação travada enquanto calcula */
+.campo input:disabled {
+  opacity: 0.5;
+}
+
 .campoLargo input {
   width: 168px;
 }
@@ -353,4 +358,41 @@
   font: 500 13px var(--formula-font);
   color: var(--sicro-fg);
   overflow-wrap: anywhere;
+}
+
+/* F1 (T5): saída de grupo, uma linha por item (velocidade no início de cada trecho) */
+.porItem {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.porItem th,
+.porItem td {
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+  vertical-align: baseline;
+}
+
+.porItem tbody th {
+  padding-right: 10px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--sicro-fg);
+}
+
+.porItem td {
+  padding-left: 10px;
+  text-align: right;
+}
+
+.porItem thead th {
+  padding-top: 0;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--sicro-fg-dim);
+}
+
+.porItemIntervalo {
+  text-align: right;
 }

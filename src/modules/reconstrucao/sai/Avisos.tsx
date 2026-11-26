@@ -3,12 +3,12 @@
  * erros, avisos periciais, avisos e ressalvas, cada um com o ícone do nível e a mensagem do catálogo (vem pronta em
  * `Aviso.mensagem`). "Ciente" em cada aviso pericial sem ciência (`documento.ciente`): um por aviso, isto é, por
  * código e por entrada. Aviso que veio de um cálculo de origem (`origem`) mostra o título dele e não tem "Ciente".
- * Dono: T3.
+ * Entrada de trecho com o trecho (`rotuloDaEntrada`: "Distância · Trecho 2"). Dono: T3; F1: T5.
  */
 
 import { BadgeCheck, Info, MessageSquareWarning, OctagonX, ShieldAlert } from "lucide-react";
 import type { Aviso, CalculoDoc, Ciencia, DescricaoModelo, Nivel } from "@domain/reconstrucao";
-import { ciente, descricaoDaEntrada } from "../documento";
+import { ciente, rotuloDaEntrada } from "../documento";
 import { NIVEL, SAI } from "../rotulos";
 import styles from "./Sai.module.css";
 
@@ -38,7 +38,7 @@ export function Avisos({ avisos, ciencias, onCiente, modelo, ocupado }: AvisosPr
       <ul className={styles.lista}>
         {avisos.map((a, i) => {
           const Icone = ICONE[a.nivel];
-          const rotulo = a.chave ? (modelo ? descricaoDaEntrada(modelo, a.chave)?.rotulo : null) ?? a.chave : null;
+          const rotulo = a.chave ? (modelo ? rotuloDaEntrada(modelo, a.chave, a.item ?? 0) : a.chave) : null;
           const pede = pedeCiente(a, ciencias);
           const jaCiente = a.nivel === "pericial" && a.origem == null && !pede;
           return (

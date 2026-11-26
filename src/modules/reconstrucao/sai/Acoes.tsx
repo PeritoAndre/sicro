@@ -2,10 +2,11 @@
  * Ações do resultado: "Relatório (PDF)", "Copiar conclusão", "Memória de cálculo", "Refazer" (com o resultado
  * "Igual", "Diferente" ou "Não comparável"; no "Diferente", a lista das diferenças como veio: `campo`, `gravado` e
  * `refeito`, em letra de largura fixa). Relatório e conclusão só com `documento.podeEmitir`. "Abrir pasta" (no
- * aviso de "Relatório gerado") é do `PainelResultado`. Dono: T3.
+ * aviso de "Relatório gerado") é do `PainelResultado`. Cópia da conclusão que falhou: ícone de alerta no botão até a
+ * próxima tentativa (D9). Dono: T3; F1: T5.
  */
 
-import { CircleCheck, CircleSlash, Copy, FileText, RefreshCw, Sigma, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleSlash, ClipboardX, Copy, FileText, RefreshCw, Sigma, TriangleAlert } from "lucide-react";
 import { Button } from "@components/Button/Button";
 import type { Comparacao } from "@domain/reconstrucao";
 import { ACOES, mensagemDe } from "../rotulos";
@@ -15,6 +16,8 @@ export interface AcoesProps {
   podeEmitir: boolean;
   ocupado: boolean;
   refeito: Comparacao | null;
+  /** A última cópia da conclusão falhou. */
+  copiaFalhou?: boolean;
   onRelatorio(): void;
   onCopiar(): void;
   onMemoria(): void;
@@ -59,7 +62,7 @@ function Refeito({ c }: { c: Comparacao }) {
   );
 }
 
-export function Acoes({ podeEmitir, ocupado, refeito, onRelatorio, onCopiar, onMemoria, onRefazer }: AcoesProps) {
+export function Acoes({ podeEmitir, ocupado, refeito, copiaFalhou, onRelatorio, onCopiar, onMemoria, onRefazer }: AcoesProps) {
   const emitir = podeEmitir && !ocupado;
   return (
     <section data-testid="acoes">
@@ -67,7 +70,11 @@ export function Acoes({ podeEmitir, ocupado, refeito, onRelatorio, onCopiar, onM
         <Button variant="primary" leftIcon={<FileText size={15} />} disabled={!emitir} onClick={onRelatorio}>
           {ACOES.relatorio}
         </Button>
-        <Button leftIcon={<Copy size={15} />} disabled={!emitir} onClick={onCopiar}>
+        <Button
+          leftIcon={copiaFalhou ? <ClipboardX size={15} role="img" aria-label={ACOES.naoCopiado} data-copia="erro" className={styles.erro} /> : <Copy size={15} />}
+          disabled={!emitir}
+          onClick={onCopiar}
+        >
           {ACOES.copiar}
         </Button>
         <Button variant="ghost" leftIcon={<Sigma size={15} />} onClick={onMemoria}>

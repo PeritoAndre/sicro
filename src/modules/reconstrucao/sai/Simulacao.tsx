@@ -1,7 +1,8 @@
 /**
  * Barra da simulação: iterações (editável, de N_MIN a N_MAX), semente (editável, inteiro de 0 a SEMENTE_MAX: quem
  * refaz um cálculo a partir do PDF informa a dele) e iterações fora do domínio quando houver. Os dois campos
- * gravam no Enter e ao sair; texto fora da faixa volta ao gravado. Dono: T3.
+ * gravam no Enter e ao sair; texto fora da faixa volta ao gravado; travados enquanto há comando em curso (D10).
+ * Dono: T3; F1: T5.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +19,8 @@ export interface SimulacaoProps {
   falhas: readonly ContagemFalha[];
   /** O total fora do domínio, formatado pelo Rust (`ResultadoCenario.falhas_texto`). */
   falhasTexto: string;
+  /** Comando em curso: os dois campos ficam desligados. */
+  ocupado?: boolean;
   /** Promessa rejeitada (gravação recusada) devolve o campo ao gravado. */
   onIteracoes(n: number): void | Promise<unknown>;
   onSemente(semente: number): void | Promise<unknown>;
@@ -31,8 +34,8 @@ export function inteiroDoTexto(texto: string, min: number, max: number): number 
   return Number.isSafeInteger(v) && v >= min && v <= max ? v : null;
 }
 
-function CampoInteiro(props: { rotulo: string; valor: number; min: number; max: number; largo?: boolean; onGravar(v: number): void | Promise<unknown> }) {
-  const { rotulo, valor, min, max, largo, onGravar } = props;
+function CampoInteiro(props: { rotulo: string; valor: number; min: number; max: number; largo?: boolean; desligado?: boolean; onGravar(v: number): void | Promise<unknown> }) {
+  const { rotulo, valor, min, max, largo, desligado, onGravar } = props;
   const gravado = String(valor);
   const [texto, setTexto] = useState(gravado);
   const confirmado = useRef(gravado);
@@ -64,6 +67,7 @@ function CampoInteiro(props: { rotulo: string; valor: number; min: number; max: 
       <input
         type="text"
         inputMode="numeric"
+        disabled={desligado}
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
         onBlur={confirmar}
@@ -76,11 +80,11 @@ function CampoInteiro(props: { rotulo: string; valor: number; min: number; max: 
   );
 }
 
-export function Simulacao({ n, semente, falhas, falhasTexto, onIteracoes, onSemente }: SimulacaoProps) {
+export function Simulacao({ n, semente, falhas, falhasTexto, ocupado, onIteracoes, onSemente }: SimulacaoProps) {
   return (
     <section className={`${styles.cartao} ${styles.simulacao}`} data-testid="simulacao">
-      <CampoInteiro rotulo={SAI.iteracoes} valor={n} min={N_MIN} max={N_MAX} onGravar={onIteracoes} />
-      <CampoInteiro rotulo={SAI.semente} valor={semente} min={0} max={SEMENTE_MAX} largo onGravar={onSemente} />
+      <CampoInteiro rotulo={SAI.iteracoes} valor={n} min={N_MIN} max={N_MAX} desligado={ocupado} onGravar={onIteracoes} />
+      <CampoInteiro rotulo={SAI.semente} valor={semente} min={0} max={SEMENTE_MAX} largo desligado={ocupado} onGravar={onSemente} />
       {falhas.length > 0 && (
         <span className={styles.item} data-campo={SAI.falhas}>
           <TriangleAlert size={14} className={styles.alerta} aria-hidden="true" />

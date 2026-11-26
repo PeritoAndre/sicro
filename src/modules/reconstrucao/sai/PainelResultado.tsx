@@ -4,6 +4,10 @@
  * texto de número vem pronto do Rust. Sem resultado (incompleto ou inválido), só os avisos e a simulação.
  * Erro de ação fica com a store (`erro`, mostrado pelo T1). Os campos (limite, simulação) renascem a cada cálculo
  * aberto: texto digitado e não confirmado num cálculo não passa para outro. Dono: T3.
+ *
+ * F1 (T5): a saída de grupo (velocidade no início de cada trecho) vem depois do limite, para o destaque e o
+ * histograma ficarem no lugar; "Copiar conclusão" que falha avisa (toast e ícone no botão até a próxima
+ * tentativa, D9); a simulação trava com `ocupado` (D10).
  */
 
 import { useState } from "react";
@@ -22,6 +26,7 @@ import { Limite } from "./Limite";
 import { Memoria } from "./Memoria";
 import { OQueMaisPesa } from "./OQueMaisPesa";
 import { PontosDeVirada } from "./PontosDeVirada";
+import { PorTrecho, saidasPorItem } from "./PorTrecho";
 import { Simulacao } from "./Simulacao";
 import styles from "./Sai.module.css";
 
@@ -53,6 +58,8 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
   const refeito = useReconstrucaoStore((s) => s.refeito);
   const ocupado = useReconstrucaoStore((s) => s.ocupado);
   const [memoria, setMemoria] = useState(false);
+  // id do cálculo cuja última cópia falhou: o ícone fica até a próxima tentativa e não passa para outro cálculo
+  const [copiaFalhou, setCopiaFalhou] = useState<string | null>(null);
   if (!aberto) return null;
   const doc = aberto.doc;
   const modelo = modeloDe(modelos, doc);
@@ -78,7 +85,13 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
   };
   const copiar = async () => {
     const conclusao = doc.resultado?.conclusao;
-    if (conclusao && (await copiarTexto(conclusao))) pushToast("success", ACOES.copiado);
+    if (!conclusao) return;
+    setCopiaFalhou(null);
+    if (await copiarTexto(conclusao)) pushToast("success", ACOES.copiado);
+    else {
+      setCopiaFalhou(doc.id);
+      pushToast("error", ACOES.naoCopiado);
+    }
   };
 
   return (
@@ -89,6 +102,9 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
           <Destaque descricao={principal.descricao} saida={principal.saida} />
           <Histograma saida={principal.saida} limite={condicao?.valor ?? null} />
           <Limite key={doc.id} descricao={principal.descricao} condicao={condicao} resultado={probabilidade} onMudar={mudarLimite} />
+          {saidasPorItem(modelo, base).map((s) => (
+            <PorTrecho key={s.descricao.chave} saida={s} />
+          ))}
           <OQueMaisPesa modelo={modelo} balanco={principal.saida.balanco} />
           <PontosDeVirada modelo={modelo} viradas={viradas} />
         </>
@@ -99,6 +115,7 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
           podeEmitir={podeEmitir(aberto)}
           ocupado={ocupado}
           refeito={refeito}
+          copiaFalhou={copiaFalhou === doc.id}
           onRelatorio={() => void relatorio()}
           onCopiar={() => void copiar()}
           onMemoria={() => setMemoria(true)}
@@ -112,6 +129,7 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
         validas={base?.validas ?? null}
         falhas={base?.falhas ?? []}
         falhasTexto={base?.falhas_texto ?? ""}
+        ocupado={ocupado}
         onIteracoes={(n) => acao().definirIteracoes(ws, n)}
         onSemente={(s) => acao().definirSemente(ws, s)}
       />
