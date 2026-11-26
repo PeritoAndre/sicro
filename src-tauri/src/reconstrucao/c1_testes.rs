@@ -1028,6 +1028,8 @@ fn entrada_fixa_medida_e_digitada() {
     b.centrais_si[X_VF] = 15.523_456;
     let r = montar_com(&es, &[], &b);
     assert_eq!((entrada(&r, "v_f").central.t.as_str(), entrada(&r, "v_f").incerteza_padrao.t.as_str()), ("55,9", "0"));
+    // a faixa da origem (14 a 16 m/s) nas casas da unidade, como o central
+    assert_eq!(entrada(&r, "v_f").faixa, "50,4 – 57,6");
 }
 
 /// Faixa de cada distribuição: fixo; uniforme e triangular como digitadas; normal (digitada, truncada, sobre uma
@@ -1205,6 +1207,9 @@ fn avisos_de_cada_regra() {
     assert!(!tem(&r, codigo::VIDEO_ASSIMETRICA) && tem(&r, codigo::VIDEO_NORMAL_APROXIMADA) && tem(&r, codigo::VIDEO_COM_RESSALVAS));
     let r = vf(video(TipoMedidaVideo::Velocidade, 73.0, Some((60.0, 70.0)), &[]));
     assert!(!tem(&r, codigo::VIDEO_ASSIMETRICA) && !tem(&r, codigo::VIDEO_NORMAL_APROXIMADA) && tem(&r, codigo::SEM_INCERTEZA));
+    // as ressalvas da medida valem também sem intervalo útil
+    let r = vf(video(TipoMedidaVideo::Velocidade, 66.0, None, &["Marcação manual."]));
+    assert!(tem(&r, codigo::VIDEO_COM_RESSALVAS) && !tem(&r, codigo::VIDEO_NORMAL_APROXIMADA));
     // entradas_independentes: duas com incerteza sim, uma não
     assert!(tem(&com(&|_| ()), codigo::ENTRADAS_INDEPENDENTES));
     assert!(!tem(&com(&|es| es[X_D].distribuicao = fixo(63.0)), codigo::ENTRADAS_INDEPENDENTES));
@@ -1229,6 +1234,13 @@ fn falhas_e_poucas_iteracoes() {
     assert!(tem(&montar_com(&es, &[], &b), codigo::POUCAS_ITERACOES));
     b.validas = 200_000;
     assert!(!tem(&montar_com(&es, &[], &b), codigo::POUCAS_ITERACOES));
+    // uma só entrada com incerteza já basta
+    let mut uma = es.clone();
+    uma[X_D].distribuicao = fixo(63.0);
+    let mut b = bruto_de(&uma, 0);
+    b.validas = 199_999;
+    let r = montar_com(&uma, &[], &b);
+    assert!(tem(&r, codigo::POUCAS_ITERACOES) && !tem(&r, codigo::ENTRADAS_INDEPENDENTES));
     let mut fixas = es.clone();
     fixas[X_D].distribuicao = fixo(63.0);
     fixas[X_MU].distribuicao = fixo(0.8);
@@ -1443,6 +1455,83 @@ fn memoria_do_modelo_com_as_casas_das_saidas() {
     assert_eq!(montar_com(&es, &[], &b).cenarios[0].memoria.last().unwrap().substituido, "[0, 4]");
 }
 
+/// O passo de entrada refeito na calculadora com os números impressos: (refeito, impresso), pelo `memoria` de
+/// cada um. `None` no passo sem conta (truncada, encadeada).
+fn refeito(p: &PassoMemoria) -> Option<(String, String)> {
+    let numero = |t: &str| -> f64 {
+        let s: String = t.chars().take_while(|c| c.is_ascii_digit() || *c == ',' || *c == MENOS).collect();
+        s.replace(MENOS, "-").replace(',', ".").parse().unwrap()
+    };
+    let (_, conta) = p.substituido.split_once(" = ")?;
+    let y = if let Some(corpo) = conta.strip_prefix('(').and_then(|c| c.strip_suffix(")/2").or_else(|| c.strip_suffix(")/3"))) {
+        let termos: Vec<f64> = corpo.split(" + ").map(|t| numero(t.trim_matches(|c| c == '(' || c == ')'))).collect();
+        termos.iter().sum::<f64>() / termos.len() as f64
+    } else if let Some(x) = conta.strip_prefix("arctan(").and_then(|c| c.strip_suffix(" ÷ 100)")) {
+        (numero(x) / 100.0).atan().to_degrees()
+    } else if let Some(x) = conta.strip_suffix(" × 180 ÷ π") {
+        numero(x) * 180.0 / std::f64::consts::PI
+    } else if let Some(x) = conta.strip_suffix(" ÷ 3,6") {
+        numero(x) / 3.6
+    } else if let Some(x) = conta.strip_suffix(" ÷ 100") {
+        numero(x) / 100.0
+    } else {
+        return None;
+    };
+    Some((super::formato::memoria(y), super::formato::memoria(numero(&p.resultado))))
+}
+
+/// Linhas de entrada (sem o passo do modelo de mentira) de `simples()` com `v_f`, `θ` e `η` trocados.
+fn linhas_refeitas(vf: Distribuicao, theta: (Unidade, Distribuicao), eta: Distribuicao) -> Vec<(String, String, String)> {
+    let mut es = simples();
+    es[X_VF] = ev("v_f", Unidade::KmH, vf, informado("f"));
+    es[X_THETA] = ev("theta", theta.0, theta.1, informado("f"));
+    es[X_ETA] = ev("eta", Unidade::Pct, eta, informado("f"));
+    let r = montar(&es);
+    let m = &r.cenarios[0].memoria;
+    m[..m.len() - 1].iter().filter_map(|p| refeito(p).map(|(a, b)| (p.substituido.clone(), a, b))).collect()
+}
+
+/// Aceite de propriedade da memória (D-R, "N2 e C1"): cada passo de entrada refeito na calculadora com os números
+/// impressos dá o resultado impresso. Grade de valores digitados (uma casa, como o perito digita): valor central da
+/// uniforme e da triangular, e conversão de km/h, %, rampa % e rad de um valor digitado ou de um central exato.
+#[test]
+fn memoria_de_entrada_fecha_na_calculadora() {
+    let mut linhas = 0;
+    for k in 0..200 {
+        let x = f64::from(k);
+        let (a, b) = ((x * 0.3).round() / 10.0 + 0.5, (x * 0.7).round() / 10.0 + 25.5);
+        let rampa = (x * 0.9).round() / 10.0 - 9.0;
+        let casos = [
+            linhas_refeitas(fixo(b), (Unidade::RampaPct, fixo(rampa)), fixo(70.0 + (x * 1.3).round() / 10.0)),
+            linhas_refeitas(uniforme(a, b), (Unidade::RampaPct, uniforme(rampa, rampa + 3.0)), uniforme(80.0 + x / 10.0, 100.0)),
+            linhas_refeitas(normal(b, 1.5), (Unidade::Rad, fixo(rampa / 100.0)), triangular(80.0, 90.0, 95.0 + x / 50.0)),
+        ];
+        for (sub, refeito, impresso) in casos.iter().flatten() {
+            assert_eq!(refeito, impresso, "{sub}");
+            linhas += 1;
+        }
+    }
+    assert!(linhas > 1500, "{linhas}");
+}
+
+/// A mesma propriedade com o valor central calculado (a média da triangular tem infinitos algarismos): o central
+/// impresso com seis significativos, dividido por 3,6 ou levado ao arco-tangente, muda a última casa da conversão em
+/// cerca de 14 % (km/h) e 22 % (rampa %) da grade, por até duas unidades. O D-R não deixa a montagem resolver isso
+/// sozinha (o resultado da conversão é a substituição no passo do modelo, que recebe o central em SI).
+#[test]
+#[ignore = "fecho F0: orquestrador decide o D-R para a conversão de um valor central calculado (relato da revisão do C1)"]
+fn memoria_de_entrada_fecha_com_central_calculado() {
+    let mut fora = Vec::new();
+    for k in 0..200 {
+        let x = f64::from(k);
+        let m = (x * 0.7).round() / 10.0 + 20.0;
+        let rampa = (x * 0.9).round() / 10.0 - 9.0;
+        let linhas = linhas_refeitas(triangular(m - 5.0, m, m + 12.3), (Unidade::RampaPct, triangular(rampa - 1.5, rampa, rampa + 2.0)), fixo(100.0));
+        fora.extend(linhas.into_iter().filter(|(_, a, b)| a != b));
+    }
+    assert!(fora.is_empty(), "{} linhas: {:?}", fora.len(), &fora[..fora.len().min(5)]);
+}
+
 // ---------------------------------------------------------------------------
 // conclusão (H-C)
 
@@ -1492,6 +1581,10 @@ fn conclusao_com_incerteza() {
         let f = conclusao::frase(&desc, &d.entradas, &r, &c, 200_000);
         assert!(f.ends_with(&format!(" Nas mesmas condições, a probabilidade de esse valor ser {texto} 87,5 km/h é de 62 % (124.318 de 200.000 iterações).")), "{f}");
     }
+    // o limite sai na unidade em que foi gravado, não na da saída
+    let c = [Condicao { unidade: Unidade::MS, valor: 25.0, ..limite("limite", Operador::Maior, 0.0) }];
+    let f = conclusao::frase(&desc, &d.entradas, &r, &c, 200_000);
+    assert!(f.ends_with(" ser superior a 25 m/s é de 62 % (124.318 de 200.000 iterações)."), "{f}");
     // pontas: "> 99 %" e "< 1 %"; duas condições na ordem da configuração
     let mut r5 = r.clone();
     r5.probabilidades[0].texto = "> 99 %".into();
