@@ -92,7 +92,8 @@ impl<'a> Avaliador<'a> {
                 Origem::Sorteada(subfluxo, d) => {
                     subfluxo.preencher(de, &mut u[..len]);
                     for k in 0..len {
-                        let v = grandeza::para_si(e.unidade, distribuicao::quantil(d, u[k]));
+                        // `conferir` recusa a paramétrica encadeada antes; se chegasse, NaN sai do domínio e conta falha
+                        let v = grandeza::para_si(e.unidade, distribuicao::quantil(d, u[k]).unwrap_or(f64::NAN));
                         xi[k] = v;
                         if motivo[k].is_none() && !motor::no_dominio(&e.dominio, v) {
                             motivo[k] = Some(falha::ENTRADA_FORA_DO_DOMINIO);
