@@ -88,7 +88,7 @@ afterEach(() => {
 
 describe("cálculo da F0: a tela fica igual", () => {
   // SHA-256 do HTML montado pelo código de `de5dd72` (antes do T5), com os mesmos casos; gerado por um teste
-  // temporário naquele código e conferido de novo depois (relato T5-construcao.md).
+  // temporário naquele código e refeito pela revisão (T5-revisao.md), que gravou o HTML em `f0-tela/`.
   const BASE: Record<string, string> = {
     calculo: "a44e2b06d62c0b07d9206bddc878ea74ab5ab19530224326b2fa7ad9a8e015be",
     "calculo:memoria": "b0767b91a3446643aec78403e6aaf61b80094ce328fce29944b41d92894bdcd1",
@@ -106,17 +106,25 @@ describe("cálculo da F0: a tela fica igual", () => {
       ["gravadoF0", { doc: fixtures.gravadoF0(), origens: [], avisos: [] }, true],
       ["incompleto", { doc: fixtures.incompleto(), origens: [], avisos: [] }, false],
     ];
+    // o HTML de `de5dd72` está em `f0-tela/` (o hash prova a origem); a comparação é por linha, para o erro mostrar
+    // o que mudou (ícone de outra versão do lucide, nome de classe do vitest) em vez de só um hash diferente
+    const linhas = (h: string) => h.replace(/></g, ">\n<").split("\n");
+    const gravado = (nome: string) => readFileSync(join(process.cwd(), "src/modules/reconstrucao/sai/f0-tela", `${nome.replace(":", ".")}.html`), "utf8");
     const visto: Record<string, string> = {};
     for (const [nome, aberto, memoria] of casos) {
       const { raiz } = await abrir(aberto, { refeito: nome === "calculo" ? fixtures.comparacoes()[0]! : null });
-      visto[nome] = sha(raiz.innerHTML);
+      visto[nome] = raiz.innerHTML;
       if (memoria) {
         await clicar(botao(raiz, ACOES.memoria));
-        visto[`${nome}:memoria`] = sha(sel(document.body, '[data-testid="memoria"]').outerHTML);
+        visto[`${nome}:memoria`] = sel(document.body, '[data-testid="memoria"]').outerHTML;
       }
       desmontarTudo();
     }
-    expect(visto).toEqual(BASE);
+    expect(Object.keys(visto).sort()).toEqual(Object.keys(BASE).sort());
+    for (const [nome, h] of Object.entries(visto)) {
+      expect([nome, sha(gravado(nome))]).toEqual([nome, BASE[nome]]);
+      expect(linhas(h)).toEqual(linhas(gravado(nome)));
+    }
   });
 
   it("sem saída de grupo não há linha por trecho", async () => {
