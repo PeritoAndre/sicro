@@ -178,6 +178,7 @@ export const MENSAGEM: Record<string, string> = {
   sem_resultado: "Cálculo sem resultado",
   ciencia: "Há aviso pericial sem ciência",
   perito_ausente: "Caso sem perito",
+  motor: "Motor de outra versão",
   sem_incerteza: "Entrada sem incerteza",
   sem_fonte: "Entrada informada sem fonte",
   nao_conferida: "Coeficiente não conferido na fonte",

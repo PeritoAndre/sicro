@@ -128,8 +128,10 @@ pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: 
     let do_modelo = problema.modelo.memoria(forma, &bruto.centrais_si, &casas_saida);
     memoria.extend(do_modelo.map_err(|f| avisos::erro(codigo::CENTRO_FORA_DO_DOMINIO, &format!("modelo {}", f.0)))?);
 
+    let total_falhas: u64 = bruto.falhas.iter().map(|(_, n)| u64::from(*n)).sum();
     let cenario = ResultadoCenario {
         chave: CENARIO_BASE.to_string(),
+        falhas_texto: formato::inteiro(total_falhas),
         validas: bruto.validas,
         falhas: bruto.falhas.iter().map(|(codigo, n)| ContagemFalha { codigo: codigo.clone(), n: *n }).collect(),
         entradas,

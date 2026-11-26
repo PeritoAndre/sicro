@@ -111,6 +111,7 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
         semente={doc.config.semente}
         validas={base?.validas ?? null}
         falhas={base?.falhas ?? []}
+        falhasTexto={base?.falhas_texto ?? ""}
         onIteracoes={(n) => acao().definirIteracoes(ws, n)}
         onSemente={(s) => acao().definirSemente(ws, s)}
       />

@@ -469,3 +469,11 @@ fn pendencia_7_valor_lido_com_texto() {
     assert_eq!(ler(&PedidoLeitura::Biblioteca(LeituraBiblioteca { id: "gravidade_normal_cgpm_1901".into() })).valor_texto, "9,80665");
     assert_eq!(ler(&PedidoLeitura::Biblioteca(LeituraBiblioteca { id: "atrito_asfalto_seco_automovel_silva_fernandes_2026".into() })).valor_texto, "");
 }
+
+/// Pendência 10: o Refazer não compara o texto do total de falhas, e o motivo `motor` tem texto no catálogo.
+#[test]
+fn pendencia_10_falhas_em_texto_e_motor_no_catalogo() {
+    assert!(SO_TEXTO.contains(&"falhas_texto"));
+    assert_eq!(avisos::mensagem(codigo::MOTOR), "Motor de outra versão");
+    assert!(avisos::CATALOGO.iter().any(|(c, n, _, _)| *c == codigo::MOTOR && *n == Nivel::Erro));
+}

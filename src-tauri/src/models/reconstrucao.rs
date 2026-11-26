@@ -672,6 +672,10 @@ pub struct ResultadoCenario {
     pub probabilidades: Vec<ResultadoCondicao>,
     pub viradas: Vec<PontoDeVirada>,
     pub memoria: Vec<PassoMemoria>,
+    /// Total de iterações fora do domínio (soma de `falhas`), com ponto de milhar (`formato::inteiro`); emenda do
+    /// fecho: a tela não soma nem formata.
+    #[serde(default)]
+    pub falhas_texto: String,
 }
 
 /// `cenarios[0]` é sempre o "base". `conclusao` = frase-padrão pronta (tela e PDF).

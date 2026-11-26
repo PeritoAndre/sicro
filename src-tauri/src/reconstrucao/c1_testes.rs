@@ -1237,6 +1237,11 @@ fn falhas_e_poucas_iteracoes() {
     let falhas: Vec<(&str, u32)> = r.cenarios[0].falhas.iter().map(|f| (f.codigo.as_str(), f.n)).collect();
     assert_eq!(falhas, [(avisos::falha::ENTRADA_FORA_DO_DOMINIO, 3), (avisos::falha::ARRASTO_NAO_POSITIVO, 2)]);
     assert_eq!(r.cenarios[0].validas, 199_995);
+    // o total em texto vem do Rust (pendência 10 do fecho)
+    assert_eq!(r.cenarios[0].falhas_texto, "5");
+    b.falhas = vec![(avisos::falha::ENTRADA_FORA_DO_DOMINIO.into(), 1_200), (avisos::falha::ARRASTO_NAO_POSITIVO.into(), 8_800)];
+    b.validas = 190_000;
+    assert_eq!(montar_com(&es, &[], &b).cenarios[0].falhas_texto, "10.000");
     // poucas iterações: 199 999 válidas avisam, 200 000 não; sem incerteza, nunca
     let mut b = bruto_de(&es, 0);
     b.validas = 199_999;

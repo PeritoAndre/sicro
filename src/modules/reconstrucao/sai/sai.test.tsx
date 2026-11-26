@@ -30,7 +30,7 @@ import { LARGURA, LARGURA_DO_CARACTERE, posicaoNoEixo } from "./Histograma";
 import { condicaoDoLimite } from "./Limite";
 import { linhasQuePesam } from "./OQueMaisPesa";
 import { PainelResultado } from "./PainelResultado";
-import { inteiro, inteiroDoTexto } from "./Simulacao";
+import { inteiroDoTexto } from "./Simulacao";
 
 const WS = "/caso";
 
@@ -405,6 +405,11 @@ describe("ações", () => {
     }
   });
 
+  it("Não comparável por motor de outra versão mostra o texto do catálogo, não o código (pendência 10 do fecho)", async () => {
+    const { raiz } = await abrir(fixtures.aberto(), { refeito: { tipo: "nao_comparavel", motivo: "motor" } });
+    expect(texto(sel(raiz, '[data-refeito="nao_comparavel"]'))).toBe(`${ACOES.naoComparavel} Motor de outra versão`);
+  });
+
   it("Memória de cálculo mostra a fórmula e os passos como vieram; Fechar e Esc fecham", async () => {
     const { raiz } = await abrir();
     await clicar(botao(raiz, ACOES.memoria));
@@ -472,9 +477,10 @@ describe("simulação", () => {
       { codigo: "entrada_fora_do_dominio", n: 1200 },
       { codigo: "arrasto_nao_positivo", n: 34 },
     ];
+    // o total vem do Rust (pendência 10 do fecho): a tela mostra o texto, não soma
+    base.falhas_texto = "1.234 (texto do Rust)";
     const { raiz } = await abrir({ doc, origens: [], avisos: [] });
-    expect(texto(sel(raiz, `[data-campo="${SAI.falhas}"]`))).toBe(`${SAI.falhas} 1.234`);
-    expect([inteiro(0), inteiro(999), inteiro(200_000), inteiro(1_000_000)]).toEqual(["0", "999", "200.000", "1.000.000"]);
+    expect(texto(sel(raiz, `[data-campo="${SAI.falhas}"]`))).toBe(`${SAI.falhas} 1.234 (texto do Rust)`);
   });
 });
 

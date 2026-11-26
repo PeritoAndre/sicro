@@ -28,6 +28,8 @@ pub mod codigo {
     pub const ORIGEM_INVALIDA: &str = "origem_invalida";
     pub const SEM_RESULTADO: &str = "sem_resultado";
     pub const CIENCIA: &str = "ciencia";
+    /// Refazer de resultado gravado por outra versão do motor (`nao_comparavel{motor}`).
+    pub const MOTOR: &str = "motor";
     pub const PERITO_AUSENTE: &str = "perito_ausente";
     // periciais (pedem "Ciente" antes do relatório e da conclusão)
     pub const SEM_INCERTEZA: &str = "sem_incerteza";
@@ -88,6 +90,7 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
     (codigo::SEM_RESULTADO, Nivel::Erro, "Cálculo sem resultado", ""),
     (codigo::CIENCIA, Nivel::Erro, "Há aviso pericial sem ciência", ""),
     (codigo::PERITO_AUSENTE, Nivel::Erro, "Caso sem perito", ""),
+    (codigo::MOTOR, Nivel::Erro, "Motor de outra versão", ""),
     (codigo::SEM_INCERTEZA, Nivel::Pericial, "Entrada sem incerteza", "Entrada sem incerteza informada: o valor entrou na conta como exato."),
     (codigo::SEM_FONTE, Nivel::Pericial, "Entrada informada sem fonte", "Valor informado pelo perito sem indicação da fonte."),
     (codigo::NAO_CONFERIDA, Nivel::Pericial, "Coeficiente não conferido na fonte", "Coeficiente da biblioteca ainda não conferido na fonte citada."),

@@ -35,7 +35,7 @@ const ESQUEMA_GRAVADO: u32 = 1;
 /// Diferenças que o Refazer devolve, no máximo.
 const DIFERENCAS_MAX: usize = 20;
 /// Chaves de texto que o Refazer não compara (D-A, M19): só os números contam.
-const SO_TEXTO: &[&str] = &["t", "texto", "fracao_texto", "erro_padrao_texto", "sensibilidade_texto", "faixa", "mensagem", "conclusao", "memoria"];
+const SO_TEXTO: &[&str] = &["t", "texto", "fracao_texto", "erro_padrao_texto", "sensibilidade_texto", "falhas_texto", "faixa", "mensagem", "conclusao", "memoria"];
 
 /// O que os comandos usam de fora do banco: quem calcula, a biblioteca, a hora e o perfil das Configurações.
 pub(crate) struct Meio<'a> {
@@ -408,7 +408,7 @@ pub(crate) fn refazer_impl(conn: &Connection, occ: &Uuid, id: &str, meio: &Meio)
         return Ok(nao_comparavel(codigo::MODELO_DESCONHECIDO));
     }
     if doc.versoes.motor != VERSAO_MOTOR {
-        return Ok(nao_comparavel("motor"));
+        return Ok(nao_comparavel(codigo::MOTOR));
     }
     let refeito = match conta(&doc, meio) {
         // CONTRATO: erro do pedido vira o código; falha que não é do pedido sobe como erro
