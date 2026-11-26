@@ -531,6 +531,13 @@ fn procedencia_croqui() {
     assert_eq!(erro_com(d(fixo(30.1), croqui())), so(codigo::VALOR_ALTERADO, "d"));
     assert_eq!(erro_com(d(normal(27.4, 0.5), croqui())), so(codigo::VALOR_ALTERADO, "d"));
     assert_eq!(erro_com(d(uniforme(28.0, 29.0), croqui())), so(codigo::VALOR_ALTERADO, "d"));
+    // normal truncada: o corte tem de conter o valor lido, como a faixa (pendência 4 do fecho)
+    for dist in [truncada(27.5, 0.5, Some(28.0), Some(29.0)), truncada(27.5, 0.5, None, Some(27.4)), truncada(27.5, 0.5, Some(27.6), None)] {
+        assert_eq!(erro_com(d(dist.clone(), croqui())), so(codigo::VALOR_ALTERADO, "d"), "{dist:?}");
+    }
+    for dist in [truncada(27.5, 0.5, Some(27.5), Some(29.0)), truncada(27.5, 0.5, None, Some(27.5))] {
+        assert!(erro_com(d(dist.clone(), croqui())).is_empty(), "{dist:?}");
+    }
     // `tracado_m` diferente do refeito dos pontos
     let mut c = croqui();
     c.tracado_m = 30.0;
@@ -573,7 +580,9 @@ fn procedencia_video() {
     for dist in [fixo(68.0), normal(68.0, 2.0), uniforme(60.0, 70.0), triangular(68.0, 68.0, 70.0)] {
         assert!(erro_com(v_f(dist.clone(), sem.clone())).is_empty(), "{dist:?}");
     }
-    assert_eq!(erro_com(v_f(fixo(68.1), sem)), so(codigo::VALOR_ALTERADO, "v_f"));
+    assert_eq!(erro_com(v_f(fixo(68.1), sem.clone())), so(codigo::VALOR_ALTERADO, "v_f"));
+    assert_eq!(erro_com(v_f(truncada(68.0, 2.0, Some(69.0), None), sem.clone())), so(codigo::VALOR_ALTERADO, "v_f"));
+    assert!(erro_com(v_f(truncada(68.0, 2.0, Some(60.0), Some(70.0)), sem)).is_empty());
     // valor fora do próprio intervalo: o intervalo não serve; entra fixo ou com a incerteza do perito
     let fora = video(Velocidade, 73.0, Some((60.0, 70.0)), &[]);
     assert_eq!(medida_do(&fora), fixo(73.0));
