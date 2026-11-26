@@ -21,7 +21,6 @@ use super::conclusao;
 use super::distribuicao;
 use super::formato;
 use super::grandeza;
-use super::mat;
 use super::medida::{self, Z_975};
 use super::modelo::{ContextoAvisos, FaixaBiblioteca, Forma, Modelo};
 use super::modelos;
@@ -831,20 +830,10 @@ fn balanco(g: &motor::GumBruto, entradas: &[EntradaResumo], un: Unidade, casas: 
 /// Probabilidade da condição `chave`: `k` favoráveis em `m` válidas, com o erro-padrão da simulação (D-E, D-A).
 fn probabilidade(chave: &str, k: u32, m: u32) -> ResultadoCondicao {
     let p = if m > 0 { f64::from(k) / f64::from(m) } else { 0.0 };
-    let erro_padrao = erro_padrao_da_proporcao(k, m);
+    let erro_padrao = super::estatistica::erro_padrao_da_proporcao(k, m);
     // uma probabilidade estimada não tem erro zero: com nenhuma ou todas favoráveis o PDF mostra só "k de M"
     let erro_padrao_texto = if k == 0 || k == m { "—".to_string() } else { format!("{} %", formato::significativos(erro_padrao * 100.0, 2)) };
     ResultadoCondicao { chave: chave.to_string(), favoraveis: k, validas: m, p, erro_padrao, texto: formato::porcento(p), erro_padrao_texto }
-}
-
-// CONTRATO: a conta de `estatistica::erro_padrao_da_proporcao` (D-E, pacote N1), repetida aqui para a montagem não
-// depender da entrega do motor; o teste `erro_padrao_igual_ao_do_motor` (ignorado até o fecho) prende as duas.
-fn erro_padrao_da_proporcao(k: u32, m: u32) -> f64 {
-    if m == 0 {
-        return 0.0;
-    }
-    let p = f64::from(k) / f64::from(m);
-    mat::raiz(p * (1.0 - p) / f64::from(m))
 }
 
 /// Avisos do resultado, na ordem de (c): os do cálculo (regras de C1 e do modelo) por nível, código e entrada;

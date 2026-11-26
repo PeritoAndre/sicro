@@ -1,0 +1,348 @@
+// Ligações do fecho da F0 (contrato, (k)): os comandos com a calculadora, a biblioteca e o gerador de PDF de
+// verdade, num caso temporário. Filho de `reconstrucao_commands::testes` (usa os ajudantes de lá).
+
+use super::*;
+use crate::models::reconstrucao::{LeituraCroqui, MedidaCroqui, PontoPx, ProcCroqui, TipoObjetoCroqui, ENTRE_EIXOS_PADRAO_M};
+use crate::reconstrucao::relatorio::testes::{aparece, nao_sai, textos_de_numero};
+
+const G: f64 = 9.81;
+
+fn verdade() -> Meio<'static> {
+    meio_com(biblioteca::biblioteca(), calculo::calcular)
+}
+
+fn informado(chave: &str, unidade: Unidade, distribuicao: Distribuicao, fonte: &str) -> EntradaVinculada {
+    EntradaVinculada { chave: chave.into(), item: 0, unidade, distribuicao, procedencia: Procedencia::Informado(ProcInformado { fonte: fonte.into() }) }
+}
+
+fn lida(chave: &str, l: EntradaLida) -> EntradaVinculada {
+    EntradaVinculada { chave: chave.into(), item: 0, unidade: l.unidade, distribuicao: l.distribuicao, procedencia: l.procedencia }
+}
+
+/// Troca (ou acrescenta) as entradas e grava.
+fn com_entradas(c: &Caso, a: &CalculoAberto, novas: Vec<EntradaVinculada>, m: &Meio) -> CalculoAberto {
+    let mut p = pedido_de(&a.doc);
+    for e in novas {
+        p.entradas.retain(|x| x.chave != e.chave);
+        p.entradas.push(e);
+    }
+    salvar_impl(&c.conn, &c.occ, &c.ws, p, m).unwrap()
+}
+
+/// Ciente em todo aviso pericial pendente (do resultado e de estado), como a tela faz um a um.
+fn ciente_de_tudo(c: &Caso, a: &CalculoAberto, m: &Meio) -> CalculoAberto {
+    let mut p = pedido_de(&a.doc);
+    let do_resultado = a.doc.resultado.iter().flat_map(|r| r.avisos.iter());
+    for x in do_resultado.chain(a.avisos.iter()).filter(|x| x.nivel == Nivel::Pericial && x.origem.is_none()) {
+        if !calculo::ciente(x, &p.ciencias) {
+            p.ciencias.push(Ciencia { codigo: x.codigo.clone(), chave: x.chave.clone(), item: x.item, n: x.n, ciente_em: String::new() });
+        }
+    }
+    salvar_impl(&c.conn, &c.occ, &c.ws, p, m).unwrap()
+}
+
+fn novo(c: &Caso, titulo: &str, m: &Meio) -> CalculoAberto {
+    criar_impl(&c.conn, &c.occ, &c.ws, &PedidoCriar { modelo_id: frenagem::ID.into(), titulo: titulo.into() }, m).unwrap()
+}
+
+fn v_de(a: &CalculoAberto) -> &crate::models::reconstrucao::ResultadoSaida {
+    a.doc.resultado.as_ref().unwrap().cenarios[0].saidas.iter().find(|s| s.chave == "v").unwrap()
+}
+
+fn tem(a: &CalculoAberto, cod: &str) -> bool {
+    a.doc.resultado.as_ref().is_some_and(|r| r.avisos.iter().any(|x| x.codigo == cod))
+}
+
+fn coluna(c: &Caso, id: &Uuid, col: &str) -> String {
+    c.conn.query_row(&format!("SELECT {col} FROM reconstrucao_calculos WHERE id = ?1"), [id.to_string()], |r| r.get(0)).unwrap()
+}
+
+fn grava_coluna(c: &Caso, id: &Uuid, col: &str, v: &str) {
+    c.conn.execute(&format!("UPDATE reconstrucao_calculos SET {col} = ?1 WHERE id = ?2"), [v, &id.to_string()]).unwrap();
+}
+
+/// Vestígio de frenagem de 4 marcas: 3 segmentos de 100 px a 10 px/m (traçado de 30 m, sem conta redonda no meio).
+fn vestigio(croqui: Uuid, medida: MedidaCroqui) -> PedidoLeitura {
+    PedidoLeitura::Croqui(LeituraCroqui {
+        croqui_id: croqui,
+        objeto_id: "f1".into(),
+        objeto_rotulo: "F1".into(),
+        objeto_tipo: TipoObjetoCroqui::Vestigio,
+        pontos: vec![PontoPx { x: 0.0, y: 0.0 }, PontoPx { x: 60.0, y: 80.0 }, PontoPx { x: 140.0, y: 140.0 }, PontoPx { x: 240.0, y: 140.0 }],
+        px_por_m: 10.0,
+        marcas: Some(4),
+        medida,
+    })
+}
+
+thread_local! {
+    static TEXTO_DO_PDF: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// O gerador de verdade, guardando o texto corrido do mesmo documento.
+fn gerar_e_ler(a: &CalculoAberto, m: &DescricaoModelo, i: &Identificacao, momento: DateTime<Utc>) -> Result<Saida> {
+    let t = relatorio::texto_do_pdf(a, m, i, momento)?;
+    TEXTO_DO_PDF.with(|x| *x.borrow_mut() = t);
+    relatorio::gerar(a, m, i, momento)
+}
+
+fn texto_do_pdf() -> String {
+    TEXTO_DO_PDF.with(|x| x.borrow().clone())
+}
+
+/// Cada texto de número do resultado aparece no texto do PDF (a incerteza de entrada fixa sai "—").
+fn numeros_no_pdf(doc: &CalculoDoc, texto: &str) {
+    let mut v = serde_json::to_value(doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut v, "", &mut todos, &mut |_: &str, _: &str| None);
+    assert!(todos.len() > 40, "{}", todos.len());
+    for (caminho, t) in &todos {
+        // a faixa da entrada só sai no ponto de virada (pendência 11 do fecho)
+        let faixa_da_entrada = caminho.contains(".entradas[") && caminho.ends_with(".faixa");
+        assert!(nao_sai(caminho, doc) || faixa_da_entrada || aparece(texto, t), "{caminho} = {t:?}");
+    }
+}
+
+/// Despeja o resultado e o texto do PDF para a conferência por fora (`FECHO_DESPEJO=<pasta>`).
+fn despejar(nome: &str, doc: &CalculoDoc, texto: &str) {
+    if let Some(p) = std::env::var_os("FECHO_DESPEJO") {
+        let p = PathBuf::from(p);
+        std::fs::write(p.join(format!("{nome}.json")), serde_json::to_string_pretty(doc.resultado.as_ref().unwrap()).unwrap()).unwrap();
+        std::fs::write(p.join(format!("{nome}.txt")), texto).unwrap();
+    }
+}
+
+// ------------------------------------------------------------------ L1
+
+/// L1: criar → salvar com d = 63 m e μ = 0,8 fixos → "113,2 km/h"; com μ uniforme 0,7–0,8 → central 109,6 e os
+/// percentis analíticos 106,083 e 113,028 km/h (v = 3,6·√(2·g·63·μ) com μ nos quantis 0,7025 e 0,7975).
+#[test]
+fn l1_comandos_com_a_calculadora_de_verdade() {
+    let c = caso();
+    let m = verdade();
+    let a = novo(&c, "", &m);
+    assert_eq!(a.doc.estado, EstadoCalculo::Incompleto);
+    let a = com_entradas(&c, &a, vec![informado("d", Unidade::M, Distribuicao::Fixo { valor: 63.0 }, "Trena"), informado("mu", Unidade::Adim, Distribuicao::Fixo { valor: 0.8 }, "Ensaio")], &m);
+    assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
+    assert_eq!(listar_impl(&c.conn, &c.occ).unwrap()[0].destaque.as_deref(), Some("113,2 km/h"));
+    assert_eq!(a.doc.resultado.as_ref().unwrap().cenarios[0].memoria.last().unwrap().resultado, "113,2 km/h");
+    let a = pdf_conferido(&c, &a, &m, "g1");
+    let a = com_entradas(&c, &a, vec![informado("mu", Unidade::Adim, Distribuicao::Uniforme { min: 0.7, max: 0.8 }, "Ensaio")], &m);
+    let v = v_de(&a);
+    let analitico = |mu: f64| 3.6 * (2.0 * G * 63.0 * mu).sqrt();
+    assert_eq!(v.central.t, "109,6");
+    assert!((analitico(0.7025) - 106.083).abs() < 5e-4 && (analitico(0.7975) - 113.028).abs() < 5e-4);
+    assert!((v.percentis.p2_5.v - analitico(0.7025)).abs() < 0.02, "{}", v.percentis.p2_5.v);
+    assert!((v.percentis.p97_5.v - analitico(0.7975)).abs() < 0.02, "{}", v.percentis.p97_5.v);
+    assert_eq!(listar_impl(&c.conn, &c.occ).unwrap()[0].destaque.as_deref(), Some(format!("109,6 km/h · {}–{}", v.percentis.p2_5.t, v.percentis.p97_5.t).as_str()));
+    pdf_conferido(&c, &a, &m, "uniforme");
+}
+
+/// Ciente nos periciais, relatório de verdade, números do resultado no texto do PDF e despejo para a conferência.
+fn pdf_conferido(c: &Caso, a: &CalculoAberto, m: &Meio, nome: &str) -> CalculoAberto {
+    let a = ciente_de_tudo(c, a, m);
+    let r = relatorio_impl(&c.conn, &c.occ, &c.ws, &a.doc.id.to_string(), m, gerar_e_ler).unwrap();
+    assert!(r.avisos.is_empty(), "{:?}", r.avisos);
+    let texto = texto_do_pdf();
+    numeros_no_pdf(&a.doc, &texto);
+    despejar(nome, &a.doc, &texto);
+    a
+}
+
+// ------------------------------------------------------------------ L2
+
+/// L2: G6 com incerteza pelos comandos. B = trecho 2 (μ₂ uniforme 0,45–0,55; 25 m); A = trecho 1 (μ₁ 0,70–0,80;
+/// 27,5 m) com `v_f` lido de B. Central = √(2g(μ₁d₁ + μ₂d₂)) (Gurgel 2015, Eq. (16)); A acusa `grandeza_repetida`;
+/// com a semente de B, `semente_repetida`. A amostra a amostra e a correlação dos μ estão em
+/// `n2_testes::g6_pelo_motor_com_incerteza`, que monta o mesmo problema por `calculo::preparar`.
+#[test]
+fn l2_g6_encadeado_pelos_comandos() {
+    let c = caso();
+    let m = verdade();
+    let b = novo(&c, "Trecho 2", &m);
+    let b = com_entradas(&c, &b, vec![informado("d", Unidade::M, Distribuicao::Fixo { valor: 25.0 }, "Trena"), informado("mu", Unidade::Adim, Distribuicao::Uniforme { min: 0.45, max: 0.55 }, "Ensaio")], &m);
+    // sem o Ciente do d fixo, B não se lê como origem
+    let pede = PedidoLeitura::Calculo(LeituraCalculo { id: b.doc.id, saida: "v".into(), item: 0 });
+    assert_eq!(erro_de(ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, &m)), "validation error: ciencia: sem_incerteza");
+    let b = ciente_de_tudo(&c, &b, &m);
+    let v_f = ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, &m).unwrap();
+    let a = novo(&c, "Trecho 1", &m);
+    let a = com_entradas(
+        &c,
+        &a,
+        vec![informado("d", Unidade::M, Distribuicao::Fixo { valor: 27.5 }, "Trena"), informado("mu", Unidade::Adim, Distribuicao::Uniforme { min: 0.70, max: 0.80 }, "Ensaio"), lida("v_f", v_f)],
+        &m,
+    );
+    assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
+    let fechada = (2.0 * G * (0.75 * 27.5 + 0.5 * 25.0)).sqrt();
+    assert!((fechada - 25.493_381_494).abs() < 1e-8);
+    let central = v_de(&a).central.v / 3.6;
+    assert!((central - fechada).abs() <= 1e-12 * fechada, "{central} × {fechada}");
+    assert!(tem(&a, codigo::GRANDEZA_REPETIDA));
+    assert!(a.doc.resultado.as_ref().unwrap().avisos.iter().any(|x| x.codigo == codigo::GRANDEZA_REPETIDA && x.chave.as_deref() == Some("mu")));
+    assert_eq!(situacoes(&a), [("v_f", SituacaoOrigem::Atual)]);
+    // a mesma semente nos dois: recusado
+    let mut p = pedido_de(&a.doc);
+    p.config.semente = b.doc.config.semente;
+    let a2 = salvar_impl(&c.conn, &c.occ, &c.ws, p, &m).unwrap();
+    assert_eq!(a2.doc.estado, EstadoCalculo::Invalido);
+    assert!(a2.doc.problemas.iter().any(|x| x.codigo == codigo::SEMENTE_REPETIDA), "{:?}", a2.doc.problemas);
+}
+
+// ------------------------------------------------------------------ L3
+
+/// L3: Refazer de verdade.
+#[test]
+fn l3_refazer_de_verdade() {
+    let c = caso();
+    let m = verdade();
+    let a = novo(&c, "", &m);
+    let a = com_entradas(&c, &a, vec![informado("d", Unidade::M, Distribuicao::Normal { media: 40.0, desvio: 0.5, min: None, max: None }, "Trena"), informado("mu", Unidade::Adim, Distribuicao::Uniforme { min: 0.7, max: 0.8 }, "Ensaio")], &m);
+    let id = a.doc.id;
+    let refazer = || refazer_impl(&c.conn, &c.occ, &id.to_string(), &m).unwrap();
+    assert_eq!(refazer(), Comparacao::Igual);
+    // renomear não recalcula: o resultado gravado fica byte a byte
+    let antes = coluna(&c, &id, "resultado_json");
+    let mut p = pedido_de(&abrir_impl(&c.conn, &c.occ, &c.ws, &id.to_string(), &m).unwrap().doc);
+    p.titulo = "Outro título".into();
+    salvar_impl(&c.conn, &c.occ, &c.ws, p, &m).unwrap();
+    assert_eq!(coluna(&c, &id, "resultado_json"), antes);
+    // só textos mudados: igual
+    let mut r: Value = serde_json::from_str(&antes).unwrap();
+    r["cenarios"][0]["saidas"][0]["media"]["t"] = "999".into();
+    r["avisos"][0]["mensagem"] = "outra".into();
+    grava_coluna(&c, &id, "resultado_json", &r.to_string());
+    assert_eq!(refazer(), Comparacao::Igual);
+    // um número mudado: diferente, no campo mudado
+    let gravado = r["cenarios"][0]["saidas"][0]["media"]["v"].as_f64().unwrap();
+    r["cenarios"][0]["saidas"][0]["media"]["v"] = (gravado + 1.0).into();
+    grava_coluna(&c, &id, "resultado_json", &r.to_string());
+    let Comparacao::Diferente { diferencas } = refazer() else { panic!() };
+    assert_eq!(diferencas.len(), 1);
+    assert_eq!(diferencas[0].campo, "cenarios[0].saidas[0].media.v");
+    assert_eq!((diferencas[0].gravado.clone(), diferencas[0].refeito.clone()), (formato::curto(gravado + 1.0), formato::curto(gravado)));
+    // motor de outra versão: não comparável
+    grava_coluna(&c, &id, "resultado_json", &antes);
+    let mut ver: Value = serde_json::from_str(&coluna(&c, &id, "versoes_json")).unwrap();
+    ver["motor"] = (VERSAO_MOTOR + 1).into();
+    grava_coluna(&c, &id, "versoes_json", &ver.to_string());
+    assert_eq!(refazer(), Comparacao::NaoComparavel { motivo: "motor".into() });
+}
+
+// ------------------------------------------------------------------ L4 e a ponta a ponta
+
+/// L4 e a ponta a ponta do integrador: criar → d do croqui (marca de 4 rodas nas duas medidas) → μ informado com
+/// fonte → resultado → PDF de verdade (PDF/A-2b + PDF/UA-1 sem aviso; números do resultado no texto; SHA-256) →
+/// Refazer = Igual; croqui alterado → recusa sem Ciente e, com ele, imprime o estado.
+#[test]
+fn l4_croqui_resultado_pdf_e_refazer() {
+    let c = caso();
+    let m = verdade();
+    let cr = croqui(&c, uuid(CROQUI), c.occ, "{\"croqui\": \"local\"}");
+    let ler = |p: &PedidoLeitura| ler_origem_impl(&c.conn, &c.occ, &c.ws, p, &m);
+    // traçado: 10 + 10 + 10 = 30 m
+    let tracado = ler(&vestigio(cr.id, MedidaCroqui::Tracado)).unwrap();
+    assert_eq!(tracado.distribuicao, Distribuicao::Fixo { valor: 30.0 });
+    let desc = ler(&vestigio(cr.id, MedidaCroqui::Descontado { entre_eixos_m: ENTRE_EIXOS_PADRAO_M, padrao: true })).unwrap();
+    let Procedencia::Croqui(ProcCroqui { tracado_m, carimbo: k, .. }) = &desc.procedencia else { panic!() };
+    assert_eq!((*tracado_m, k.clone()), (30.0, carimbo(&c, &cr)));
+    let l = 30.0 - ENTRE_EIXOS_PADRAO_M;
+    assert_eq!(desc.distribuicao, Distribuicao::Fixo { valor: l });
+    // entre-eixos maior que o traçado: recusado
+    assert!(erro_de(ler(&vestigio(cr.id, MedidaCroqui::Descontado { entre_eixos_m: 31.0, padrao: false }))).starts_with("validation error: origem_invalida"));
+
+    let a = novo(&c, "Frenagem do automóvel", &m);
+    // pelo traçado: a marca sem desconto pede Ciente
+    let a = com_entradas(&c, &a, vec![lida("d", tracado), informado("mu", Unidade::Adim, Distribuicao::Uniforme { min: 0.7, max: 0.8 }, "Ensaio de frenagem no local")], &m);
+    assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
+    assert!(tem(&a, codigo::MARCA_SEM_DESCONTO));
+    // descontado do entre-eixos padrão, com incerteza do perito em torno do valor lido
+    let mut d = lida("d", desc);
+    d.distribuicao = Distribuicao::Normal { media: l, desvio: 0.3, min: None, max: None };
+    let a = com_entradas(&c, &a, vec![d], &m);
+    assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
+    assert!(!tem(&a, codigo::MARCA_SEM_DESCONTO) && tem(&a, codigo::ENTRE_EIXOS_PADRAO));
+    assert_eq!(situacoes(&a), [("d", SituacaoOrigem::Atual)]);
+    assert_eq!(pendencias(&a), Vec::<String>::new());
+
+    let id = a.doc.id.to_string();
+    let r = relatorio_impl(&c.conn, &c.occ, &c.ws, &id, &m, gerar_e_ler).unwrap();
+    assert!(r.avisos.is_empty(), "PDF/A ou PDF/UA recusado: {:?}", r.avisos);
+    assert!(r.relativo.starts_with("Exportações/Reconstrução/Frenagem do automóvel - "), "{}", r.relativo);
+    let bytes = std::fs::read(r.relativo.split('/').fold(c.ws.clone(), |p, x| p.join(x))).unwrap();
+    assert!(bytes.starts_with(b"%PDF") && r.paginas >= 2);
+    assert_eq!(r.sha256, sha256_bytes(&bytes));
+    let texto = texto_do_pdf();
+    numeros_no_pdf(&a.doc, &texto);
+    assert!(texto.contains(&a.doc.resultado.as_ref().unwrap().conclusao), "conclusão");
+    assert!(texto.contains("traçado 30,00 m − entre-eixos 2,60 m (padrão) = 27,40 m"), "{texto}");
+    assert!(texto.contains("origem conferida na emissão"));
+    despejar("l4", &a.doc, &texto);
+    assert_eq!(refazer_impl(&c.conn, &c.occ, &id, &m).unwrap(), Comparacao::Igual);
+
+    // o croqui muda depois da leitura: o relatório recusa sem Ciente
+    std::fs::write(c.ws.join(&cr.relative_path), "{\"croqui\": \"outro\"}").unwrap();
+    let a = abrir_impl(&c.conn, &c.occ, &c.ws, &id, &m).unwrap();
+    assert_eq!(situacoes(&a), [("d", SituacaoOrigem::Desatualizada)]);
+    assert_eq!(erro_de(relatorio_impl(&c.conn, &c.occ, &c.ws, &id, &m, gerar_e_ler)), "validation error: ciencia: origem_desatualizada");
+    let a = ciente_de_tudo(&c, &a, &m);
+    let r = relatorio_impl(&c.conn, &c.occ, &c.ws, &a.doc.id.to_string(), &m, gerar_e_ler).unwrap();
+    assert!(r.avisos.is_empty(), "{:?}", r.avisos);
+    let texto = texto_do_pdf();
+    assert!(texto.contains("Origem alterada depois da leitura"), "{texto}");
+    assert!(texto.contains(avisos::texto_pdf(codigo::ORIGEM_DESATUALIZADA)), "{texto}");
+}
+
+// ------------------------------------------------------------------ L5
+
+/// L5: μ da biblioteca de verdade vira cópia no documento; outra biblioteca no programa não muda o resultado
+/// gravado nem o Refazer.
+#[test]
+fn l5_biblioteca_de_verdade_na_conta() {
+    let c = caso();
+    let m = verdade();
+    let id_bib = "atrito_asfalto_seco_automovel_silva_fernandes_2026";
+    let mu = ler_origem_impl(&c.conn, &c.occ, &c.ws, &PedidoLeitura::Biblioteca(LeituraBiblioteca { id: id_bib.into() }), &m).unwrap();
+    assert_eq!(mu.distribuicao, Distribuicao::Uniforme { min: 0.80, max: 0.90 });
+    let a = novo(&c, "", &m);
+    let a = com_entradas(&c, &a, vec![informado("d", Unidade::M, Distribuicao::Normal { media: 40.0, desvio: 0.5, min: None, max: None }, "Trena"), lida("mu", mu)], &m);
+    assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
+    let Procedencia::Biblioteca(p) = &a.doc.entradas.iter().find(|e| e.chave == "mu").unwrap().procedencia else { panic!() };
+    assert_eq!((p.versao.as_str(), p.entrada.id.as_str()), (biblioteca::biblioteca().versao.as_str(), id_bib));
+    assert_eq!(&p.entrada, biblioteca::achar(id_bib).unwrap());
+    let antes = coluna(&c, &a.doc.id, "resultado_json");
+    // outra biblioteca no programa: a entrada some e o número muda
+    let mut outra = biblioteca::biblioteca().clone();
+    outra.versao = "2099.01".into();
+    outra.entradas.retain(|e| e.id != id_bib);
+    let m2 = meio_com(&outra, calculo::calcular);
+    let id = a.doc.id.to_string();
+    assert_eq!(refazer_impl(&c.conn, &c.occ, &id, &m2).unwrap(), Comparacao::Igual);
+    let reaberto = abrir_impl(&c.conn, &c.occ, &c.ws, &id, &m2).unwrap();
+    assert_eq!(coluna(&c, &a.doc.id, "resultado_json"), antes);
+    assert_eq!(reaberto.doc.resultado, a.doc.resultado);
+}
+
+// ------------------------------------------------------------------ L6
+
+/// L6: `fora_da_biblioteca` com a biblioteca de verdade (atrito de 0,40 a 1,20): μ informado 0,3 dá o aviso de
+/// estado, e não no resultado nem no PDF; 0,85, não.
+#[test]
+fn l6_fora_da_biblioteca_com_a_biblioteca_de_verdade() {
+    let c = caso();
+    let m = verdade();
+    let com_mu = |mu: f64| {
+        let a = novo(&c, "", &m);
+        com_entradas(&c, &a, vec![informado("d", Unidade::M, Distribuicao::Fixo { valor: 40.0 }, "Trena"), informado("mu", Unidade::Adim, Distribuicao::Fixo { valor: mu }, "Ensaio")], &m)
+    };
+    let a = com_mu(0.3);
+    assert_eq!(a.doc.estado, EstadoCalculo::Calculado);
+    assert_eq!(codigos(&a.avisos), [(codigo::FORA_DA_BIBLIOTECA, Some("mu"))]);
+    assert!(!tem(&a, codigo::FORA_DA_BIBLIOTECA));
+    let modelo = modelo_do(&a.doc).unwrap();
+    let ident = Identificacao { perito: a.doc.autor.clone(), caso: identidade(&c.conn, &c.occ, &m).1, sicro_versao: "teste".into(), sicro_commit: String::new() };
+    let dados = relatorio::dados(&a, &modelo, &ident, agora()).unwrap().to_string();
+    assert!(!dados.contains(avisos::mensagem(codigo::FORA_DA_BIBLIOTECA)) && !dados.contains(codigo::FORA_DA_BIBLIOTECA));
+    let a = com_mu(0.85);
+    assert!(a.avisos.is_empty(), "{:?}", a.avisos);
+}

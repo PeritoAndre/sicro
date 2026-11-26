@@ -916,6 +916,11 @@ mod testes {
         v.iter().map(|a| (a.codigo.as_str(), a.chave.as_deref())).collect()
     }
 
+    /// Ligações do fecho da F0 (contrato, (k)).
+    mod fecho {
+        include!("reconstrucao_fecho_testes.rs");
+    }
+
     // ------------------------------------------------------------------ testes
 
     #[test]

@@ -698,6 +698,12 @@ fn entrada(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identificac
     })
 }
 
+/// Texto corrido do PDF que `gerar` produziria (para os testes do fecho, que passam pelo comando).
+#[cfg(test)]
+pub(crate) fn texto_do_pdf(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identificacao, momento: DateTime<Utc>) -> Result<String> {
+    relatorio_pdf::texto(&entrada(aberto, modelo, ident, momento, false)?)
+}
+
 #[cfg(test)]
 #[path = "relatorio_testes.rs"]
-mod testes;
+pub(crate) mod testes;
