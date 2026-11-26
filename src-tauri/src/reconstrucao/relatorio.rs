@@ -48,6 +48,8 @@ struct Linha {
     simbolo: String,
     valor: String,
     incerteza_padrao: String,
+    /// `EntradaResumo.faixa` como veio (a encadeada: P2,5–P97,5 da origem); emenda do fecho.
+    faixa: String,
     distribuicao: String,
     procedencia: String,
     fonte: String,
@@ -349,6 +351,7 @@ fn linha(e: &EntradaVinculada, resumo: Option<&EntradaResumo>, desc: Option<&Des
             Some(r) if !fixa => com(&r.incerteza_padrao.t, r.unidade),
             _ => "—".into(),
         },
+        faixa: resumo.map_or_else(|| "—".into(), |r| r.faixa.clone()),
         distribuicao: texto_da_distribuicao(&e.distribuicao, resumo),
         procedencia: texto_da_procedencia(e, desc),
         fonte: texto_da_fonte(e),

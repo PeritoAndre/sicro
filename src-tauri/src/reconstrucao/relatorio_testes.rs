@@ -207,7 +207,7 @@ fn conclusao_e_textos_fixos() {
         "26,53 m (dentro da faixa)",
         "96,56 % (fora da faixa)",
         "não vira",
-        "Valor central (esperança) 27,50 m Incerteza-padrão 0,50 m Distribuição normal, incerteza-padrão 0,50",
+        "Valor central (esperança) 27,50 m Incerteza-padrão 0,50 m Faixa u = 0,50 Distribuição normal, incerteza-padrão 0,50",
         "uniforme de 0,7 a 0,8",
         "triangular de −3 a −1, mais provável −2",
         "distribuição da saída do cálculo de origem",
