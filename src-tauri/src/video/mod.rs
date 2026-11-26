@@ -8,6 +8,7 @@ pub mod measure;
 pub mod ort_env;
 pub mod pessoas;
 pub mod probe;
+pub mod quadro_real;
 pub mod realce;
 pub mod speed;
 pub mod thumbnail;

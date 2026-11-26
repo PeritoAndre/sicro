@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   cameraClockAt,
   clockSyncOffset,
-  estimateFrameIndex,
   formatClock,
   formatLaudoTime,
   parseClockInput,
@@ -28,21 +27,19 @@ describe("parseTimeInput", () => {
     expect(parseTimeInput("#10", null)).toBeNull();
   });
 
+  it("quadro pelo conversor quando há (número de 1, pela tabela)", () => {
+    const conv = (n: number) => (n === 7 ? 0.25 : null);
+    expect(parseTimeInput("#7", 30, conv)).toBe(0.25);
+    expect(parseTimeInput("quadro 999", 30, conv)).toBeNull();
+    expect(parseTimeInput("12,5", 30, conv)).toBe(12.5);
+  });
+
   it("recusa lixo e campos fora do lugar", () => {
     expect(parseTimeInput("", 25)).toBeNull();
     expect(parseTimeInput("abc", 25)).toBeNull();
     expect(parseTimeInput("1:75", 25)).toBeNull();
     expect(parseTimeInput("1.5:10", 25)).toBeNull();
     expect(parseTimeInput("1:2:3:4", 25)).toBeNull();
-  });
-});
-
-describe("estimateFrameIndex", () => {
-  it("usa round(t × fps), como o Rust", () => {
-    expect(estimateFrameIndex(1, 30)).toBe(30);
-    expect(estimateFrameIndex(2.5, 30)).toBe(75);
-    expect(estimateFrameIndex(1, null)).toBeNull();
-    expect(estimateFrameIndex(1, 0)).toBeNull();
   });
 });
 

@@ -41,6 +41,8 @@ import medirStyles from "./medir/Medir.module.css";
 import { useMedirStore } from "./medir/medirStore";
 import { ClockDialog, ExportClipDialog, SequenceDialog } from "./AnalysisDialogs";
 import { StoryboardGallery } from "./StoryboardGallery";
+import { instanteDoQuadro, quadroDoRegistro, quadroNoInstante, textoDoNumero } from "./quadroReal";
+import { useTabelaDoVideo } from "./useTabelaDoVideo";
 import { RealcePanel } from "./realce/RealcePanel";
 import { RealceStage } from "./realce/RealceStage";
 import { useRealceStore } from "./realce/realceStore";
@@ -51,7 +53,6 @@ import { segmentos } from "./pessoas/pessoasMath";
 import { MultiCamView } from "./MultiCamView";
 import {
   cameraClockAt,
-  estimateFrameIndex,
   formatClock,
   formatDuration,
   formatLaudoTime,
@@ -305,6 +306,11 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
     () => probeStartTime(media0?.raw_probe_json),
     [media0?.raw_probe_json],
   );
+  // número real do quadro: a tabela chega em segundo plano; até lá, a estimativa com "≈"
+  const tabela = useTabelaDoVideo(workspacePath, media0?.sha256 ?? null);
+  const quadroEm = (t: number) => quadroNoInstante(tabela, t, fpsDeclared, startTime);
+  const quadroDoFrame = (f: VideoStoryboardFrame) => quadroDoRegistro(f, tabela, fpsDeclared, startTime);
+  const quadroAtual = quadroEm(currentTime);
 
   // trecho entrada/saída (I/O) + repetição
   const [markIn, setMarkIn] = useState<number | null>(null);
@@ -343,7 +349,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
     setGotoOpen(true);
   };
   const submitGoto = () => {
-    const t = parseTimeInput(gotoText, fpsDeclared);
+    const t = parseTimeInput(gotoText, fpsDeclared, (n) => instanteDoQuadro(tabela, n, fpsDeclared, startTime));
     if (t == null) {
       setGotoError(true);
       return;
@@ -466,9 +472,11 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
     }
   };
   /** Texto no formato de laudo para o instante `t` (com relógio, se vinculado). */
-  const timeText = (t: number) => {
-    const idx = estimateFrameIndex(t, fpsDeclared);
-    let text = `${formatLaudoTime(t)}${idx != null ? ` (quadro ≈ ${idx})` : ""}`;
+  const timeText = (instante: number) => {
+    // tempo e relógio do quadro exibido (o pts dele), não da posição do player
+    const q = quadroEm(instante);
+    const t = q?.pts_s ?? instante;
+    let text = `${formatLaudoTime(t)}${q ? ` (quadro ${textoDoNumero(q)})` : ""}`;
     if (clock) {
       const cam = cameraClockAt(t, clock);
       let date = "";
@@ -982,6 +990,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
             onClose={() => setGalleryIndex(null)}
             onGoto={(f) => handleSeek(f.actual_timestamp_s ?? f.requested_timestamp_s)}
             onCopyTime={(f) => void copyFrameTime(f)}
+            quadroDe={quadroDoFrame}
           />
         )}
         <main className={styles.main}>
@@ -1115,11 +1124,11 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
                   onClick={openGoto}
                   title="Ir para um tempo ou quadro (Ctrl+G)"
                 >
-                  tempo atual: <code>{formatDuration(currentTime)}</code>
+                  tempo atual: <code>{formatDuration(quadroAtual?.pts_s ?? currentTime)}</code>
                 </button>
               )}
-              <span title="Estimado: round(tempo × fps declarado) — mesma conta do storyboard">
-                quadro ≈ <code>{estimateFrameIndex(currentTime, media.fps_declared) ?? "—"}</code>
+              <span>
+                quadro <code>{quadroAtual ? textoDoNumero(quadroAtual) : "—"}</code>
               </span>
               <button
                 type="button"
@@ -1318,6 +1327,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
             onDelete={handleDeleteFrame}
             onOpenGallery={(i) => setGalleryIndex(i)}
             onCopyTime={(f) => void copyFrameTime(f)}
+            quadroDe={quadroDoFrame}
           />
           </>
           )}

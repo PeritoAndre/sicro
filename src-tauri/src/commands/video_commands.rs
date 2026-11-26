@@ -19,7 +19,8 @@ use crate::models::{
     VideoClockCalibration, VideoEvent, VideoExport, VideoMedia, VideoOperationLog,
     VideoStoryboardFrame,
 };
-use crate::video::{extract_frame, probe_media, ExtractFrameOptions};
+use crate::video::frame_export::estimate_frame_index;
+use crate::video::{extract_frame, probe_media, quadro_real, ExtractFrameOptions};
 use crate::workspace::manifest::Manifest;
 use crate::workspace::paths::{REL_VIDEOS_FRAMES, REL_VIDEOS_ORIGINAIS, REL_VIDEOS_TRECHOS, dir_videos_frames, dir_videos_originais, dir_videos_trechos, resolver_relativo, sqlite_path};
 use crate::workspace::open_workspace;
@@ -433,7 +434,14 @@ pub async fn collect_video_frame(
     };
     video_repo::insert_export(&conn, &export)?;
 
-    let frame_idx_est = estimate_frame_index(input.timestamp_s, media.fps_declared);
+    // Número real quando a tabela do decodificador já está na memória e o quadro extraído é o exibido; senão a
+    // estimativa antiga (de 0), marcada. Sidecar que não aceitou o número: o registro também fica na estimativa.
+    let real = quadro_real::na_coleta(&media.sha256, input.timestamp_s, extracted.actual_timestamp_s)
+        .filter(|&(q, tb)| anotar_quadro_no_sidecar(&sidecar_target, q, tb).is_ok());
+    let (frame_idx, estimado, pts, time_base) = match real {
+        Some((q, tb)) => (Some(q.numero as i64), false, Some(q.pts), Some(format!("{}/{}", tb.num, tb.den))),
+        None => (estimate_frame_index(input.timestamp_s, media.fps_declared), true, None, media.time_base.clone()),
+    };
     let storyboard_frame = VideoStoryboardFrame {
         id: Uuid::new_v4(),
         occurrence_id,
@@ -452,11 +460,11 @@ pub async fn collect_video_frame(
         requested_timestamp_s: extracted.requested_timestamp_s,
         actual_timestamp_s: extracted.actual_timestamp_s,
         delta_s: extracted.delta_s,
-        observed_frame_index: frame_idx_est,
+        observed_frame_index: frame_idx,
         estimated_total_frames: media.frame_count,
-        frame_index_is_estimated: true,
-        pts: None,
-        time_base: media.time_base.clone(),
+        frame_index_is_estimated: estimado,
+        pts,
+        time_base,
         output_path: export.output_path.clone(),
         sidecar_json_path: export.sidecar_json_path.clone(),
         reviewed: false,
@@ -476,6 +484,7 @@ pub async fn collect_video_frame(
             "requested_timestamp_s": export.requested_timestamp_s,
             "actual_timestamp_s": export.actual_timestamp_s,
             "delta_s": export.delta_s,
+            "frame_number": real.map(|(q, _)| q.numero),
         })
         .to_string(),
     )?;
@@ -989,6 +998,21 @@ fn validate_category(raw: &str) -> Result<String> {
     Ok(c)
 }
 
+/// Sidecar da coleta com o número real: `frame_number` (de 1), `frame_pts` na base `frame_time_base`; a
+/// estimativa antiga sai.
+fn anotar_quadro_no_sidecar(sidecar: &Path, q: quadro_real::QuadroReal, tb: crate::edicao::modelo::Racional) -> Result<()> {
+    let mut v: serde_json::Value = serde_json::from_slice(&std::fs::read(sidecar)?)?;
+    if let Some(m) = v.as_object_mut() {
+        m.remove("estimated_frame_index");
+        m.insert("frame_index_is_estimated".into(), json!(false));
+        m.insert("frame_number".into(), json!(q.numero));
+        m.insert("frame_pts".into(), json!(q.pts));
+        m.insert("frame_time_base".into(), json!(format!("{}/{}", tb.num, tb.den)));
+        m.insert("frame_table".into(), json!("decodificador"));
+    }
+    crate::filesystem::atomic_write_bytes(sidecar, &serde_json::to_vec_pretty(&v)?)
+}
+
 fn format_seconds(s: f64) -> String {
     let s = s.max(0.0);
     let total_ms = (s * 1000.0).round() as i64;
@@ -998,14 +1022,6 @@ fn format_seconds(s: f64) -> String {
     let min = (total_s / 60) % 60;
     let hr = total_s / 3600;
     format!("{hr:02}:{min:02}:{sec:02}.{ms:03}")
-}
-
-fn estimate_frame_index(ts: f64, fps: Option<f64>) -> Option<i64> {
-    let fps = fps?;
-    if !fps.is_finite() || fps <= 0.0 {
-        return None;
-    }
-    Some((ts * fps).round() as i64)
 }
 
 // ---------------------------------------------------------------------------
