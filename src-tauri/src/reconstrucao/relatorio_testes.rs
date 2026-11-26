@@ -639,7 +639,6 @@ fn pergunta_igual_a_da_tela() {
 
 /// Fecho: os números do PDF contra um resultado de verdade (G1 com μ em faixa; contrato, (k) L1).
 #[test]
-#[ignore = "fecho F0: C1 + N1 + N2"]
 fn fecho_numeros_de_um_resultado_de_verdade() {
     use crate::models::reconstrucao::{Biblioteca, ProcInformado};
     let mut a = aberto();

@@ -1684,7 +1684,6 @@ fn conclusao_sem_saida_principal() {
 
 /// O erro-padrão da montagem é o do motor (D-E), bit a bit.
 #[test]
-#[ignore = "fecho F0: N1 (estatistica::erro_padrao_da_proporcao)"]
 fn erro_padrao_igual_ao_do_motor() {
     for (k, m) in [(124_318, 200_000), (1, 1_000), (999, 1_000), (0, 5), (5, 5), (3, 7)] {
         let r = montar_com(&simples(), &[limite("l", Operador::Maior, 1.0)], &{
@@ -1700,7 +1699,6 @@ fn erro_padrao_igual_ao_do_motor() {
 /// Ponta a ponta com o motor e o modelo de verdade: G1 fixo dá 113,2 km/h; com μ de 0,7 a 0,8, o segundo
 /// exemplo de (h) (os percentis analíticos 106,083 e 113,028, L1).
 #[test]
-#[ignore = "fecho F0: N1 + N2"]
 fn calcular_de_ponta_a_ponta() {
     let mut es = vec![
         ev("d", Unidade::M, fixo(63.0), informado("Trena")),
