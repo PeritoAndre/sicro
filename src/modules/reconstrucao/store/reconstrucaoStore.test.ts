@@ -275,6 +275,16 @@ describe("uma ação por vez, erro e revisão", () => {
     expect([st().aberto, st().refeito, st().erro, st().ocupado]).toEqual([gravadoEmOutraJanela, null, { codigo: "revisao", detalhe: "" }, false]);
   });
 
+  it("relatório ou leitura recusados por aviso pericial sem ciência reabrem o cálculo: a tela mostra o aviso que o Rust viu", async () => {
+    const comOrigemAlterada: CalculoAberto = { ...fixtures.aberto(), avisos: fixtures.avisosDeEstado() };
+    cmd.reconstrucaoRelatorio.mockRejectedValue(erroDoRust("ciencia: origem_desatualizada"));
+    cmd.reconstrucaoAbrir.mockResolvedValue(comOrigemAlterada);
+    useReconstrucaoStore.setState({ aberto: { ...fixtures.aberto(), avisos: [] } });
+    await expect(st().relatorio(WS)).rejects.toThrow(/^ciencia: origem_desatualizada$/);
+    expect(cmd.reconstrucaoAbrir.mock.calls).toEqual([[WS, fixtures.calculo().id]]);
+    expect([st().aberto, st().erro, st().ocupado]).toEqual([comOrigemAlterada, { codigo: "ciencia", detalhe: "origem_desatualizada" }, false]);
+  });
+
   it("fechado enquanto gravava: a resposta não reabre, nem o conflito de revisão", async () => {
     let soltar!: (v: CalculoAberto) => void;
     cmd.reconstrucaoSalvar.mockReturnValue(new Promise((r) => (soltar = r)));
