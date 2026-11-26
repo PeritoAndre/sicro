@@ -1,4 +1,775 @@
 {
-  "versao": "0",
-  "entradas": []
+  "versao": "2026.11",
+  "entradas": [
+    {
+      "id": "atrito_asfalto_seco_automovel_silva_fernandes_2026",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Asfalto seco · automóvel leve",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "asfalto"
+        },
+        {
+          "chave": "estado",
+          "valor": "seco"
+        },
+        {
+          "chave": "veiculo",
+          "valor": "automóvel leve"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.8,
+        "max": 0.9
+      },
+      "fonte": {
+        "autores": "Silva, I. N. L.; Fernandes, É.",
+        "ano": 2026,
+        "titulo": "Estudo da causa determinante em acidentes de trânsito envolvendo atropelamentos: excesso de velocidade",
+        "veiculo": "SciELO Preprints, versão 1 (preprint)",
+        "local": "Seção 3 e Tabela 1 (valor 0,85, incerteza ± 0,05); seção 2.3 (distribuição uniforme); p. 5–6 do PDF",
+        "doi": "10.1590/SciELOPreprints.16638",
+        "url": "https://preprints.scielo.org/index.php/scielo/preprint/view/16638",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“O coeficiente de atrito adotado foi de 0,85 ± 0,05, compatível com automóvel leve em pavimento asfáltico seco (Fricke, 2010; Irureta, 1996).” (seção 3, p. 5–6 do PDF; na Tabela 1, “Coeficiente de atrito – μ”, valor nominal 0,85, incerteza (±) 0,05); e “atribuindo a cada variável de entrada uma distribuição uniforme centrada no valor nominal com semi-amplitude igual à incerteza declarada” (seção 2.3, p. 5 do PDF). Lido no PDF do SciELO Preprints; Fricke (2010) e Irureta (1996) não foram abertos.",
+      "observacao": "Preprint, sem revisão por pares. Valor adotado pelos autores num caso adaptado de Aragão (2009), não medido. O ± do artigo é a semi-amplitude de uma uniforme: de 0,80 a 0,90.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_asfalto_novo_seco_abaixo_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Asfalto novo seco · abaixo de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "asfalto"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "novo"
+        },
+        {
+          "chave": "estado",
+          "valor": "seco"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "abaixo de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.8,
+        "max": 1.2
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Novo”, colunas “Pista Seca”, “Menos de 48 km/h”: “Mínimo” 0,80, “Máximo” 1,20 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_asfalto_novo_seco_acima_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Asfalto novo seco · acima de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "asfalto"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "novo"
+        },
+        {
+          "chave": "estado",
+          "valor": "seco"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "acima de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.65,
+        "max": 1.0
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Novo”, colunas “Pista Seca”, “Mais de 48 km/h”: “Mínimo” 0,65, “Máximo” 1,00 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_asfalto_novo_molhado_abaixo_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Asfalto novo molhado · abaixo de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "asfalto"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "novo"
+        },
+        {
+          "chave": "estado",
+          "valor": "molhado"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "abaixo de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.5,
+        "max": 0.8
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Novo”, colunas “Pista Molhada”, “Menos de 48 km/h”: “Mínimo” 0,50, “Máximo” 0,80 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_asfalto_novo_molhado_acima_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Asfalto novo molhado · acima de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "asfalto"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "novo"
+        },
+        {
+          "chave": "estado",
+          "valor": "molhado"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "acima de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.45,
+        "max": 0.75
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Novo”, colunas “Pista Molhada”, “Mais de 48 km/h”: “Mínimo” 0,45, “Máximo” 0,75 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_asfalto_antigo_seco_abaixo_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Asfalto antigo seco · abaixo de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "asfalto"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "antigo"
+        },
+        {
+          "chave": "estado",
+          "valor": "seco"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "abaixo de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.6,
+        "max": 0.8
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Antigo”, colunas “Pista Seca”, “Menos de 48 km/h”: “Mínimo” 0,60, “Máximo” 0,80 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_asfalto_antigo_seco_acima_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Asfalto antigo seco · acima de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "asfalto"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "antigo"
+        },
+        {
+          "chave": "estado",
+          "valor": "seco"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "acima de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.55,
+        "max": 0.7
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Antigo”, colunas “Pista Seca”, “Mais de 48 km/h”: “Mínimo” 0,55, “Máximo” 0,70 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_asfalto_antigo_molhado_abaixo_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Asfalto antigo molhado · abaixo de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "asfalto"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "antigo"
+        },
+        {
+          "chave": "estado",
+          "valor": "molhado"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "abaixo de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.45,
+        "max": 0.7
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Antigo”, colunas “Pista Molhada”, “Menos de 48 km/h”: “Mínimo” 0,45, “Máximo” 0,70 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_asfalto_antigo_molhado_acima_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Asfalto antigo molhado · acima de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "asfalto"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "antigo"
+        },
+        {
+          "chave": "estado",
+          "valor": "molhado"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "acima de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.4,
+        "max": 0.65
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Asfalto”, “Antigo”, colunas “Pista Molhada”, “Mais de 48 km/h”: “Mínimo” 0,40, “Máximo” 0,65 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_cimento_novo_seco_abaixo_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Cimento novo seco · abaixo de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "cimento"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "novo"
+        },
+        {
+          "chave": "estado",
+          "valor": "seco"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "abaixo de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.8,
+        "max": 1.2
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Novo”, colunas “Pista Seca”, “Menos de 48 km/h”: “Mínimo” 0,80, “Máximo” 1,20 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_cimento_novo_seco_acima_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Cimento novo seco · acima de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "cimento"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "novo"
+        },
+        {
+          "chave": "estado",
+          "valor": "seco"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "acima de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.7,
+        "max": 1.0
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Novo”, colunas “Pista Seca”, “Mais de 48 km/h”: “Mínimo” 0,70, “Máximo” 1,00 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_cimento_novo_molhado_abaixo_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Cimento novo molhado · abaixo de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "cimento"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "novo"
+        },
+        {
+          "chave": "estado",
+          "valor": "molhado"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "abaixo de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.5,
+        "max": 0.8
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Novo”, colunas “Pista Molhada”, “Menos de 48 km/h”: “Mínimo” 0,50, “Máximo” 0,80 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_cimento_novo_molhado_acima_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Cimento novo molhado · acima de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "cimento"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "novo"
+        },
+        {
+          "chave": "estado",
+          "valor": "molhado"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "acima de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.4,
+        "max": 0.75
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Novo”, colunas “Pista Molhada”, “Mais de 48 km/h”: “Mínimo” 0,40, “Máximo” 0,75 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_cimento_antigo_seco_abaixo_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Cimento antigo seco · abaixo de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "cimento"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "antigo"
+        },
+        {
+          "chave": "estado",
+          "valor": "seco"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "abaixo de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.6,
+        "max": 0.8
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Antigo”, colunas “Pista Seca”, “Menos de 48 km/h”: “Mínimo” 0,60, “Máximo” 0,80 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_cimento_antigo_seco_acima_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Cimento antigo seco · acima de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "cimento"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "antigo"
+        },
+        {
+          "chave": "estado",
+          "valor": "seco"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "acima de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.6,
+        "max": 0.75
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Antigo”, colunas “Pista Seca”, “Mais de 48 km/h”: “Mínimo” 0,60, “Máximo” 0,75 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_cimento_antigo_molhado_abaixo_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Cimento antigo molhado · abaixo de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "cimento"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "antigo"
+        },
+        {
+          "chave": "estado",
+          "valor": "molhado"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "abaixo de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.45,
+        "max": 0.7
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Antigo”, colunas “Pista Molhada”, “Menos de 48 km/h”: “Mínimo” 0,45, “Máximo” 0,70 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "atrito_cimento_antigo_molhado_acima_48kmh_meira_2011",
+      "grandeza": "atrito_pneu_pavimento",
+      "rotulo": "Cimento antigo molhado · acima de 48 km/h",
+      "condicao": [
+        {
+          "chave": "pavimento",
+          "valor": "cimento"
+        },
+        {
+          "chave": "desgaste",
+          "valor": "antigo"
+        },
+        {
+          "chave": "estado",
+          "valor": "molhado"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "acima de 48 km/h"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.45,
+        "max": 0.65
+      },
+      "fonte": {
+        "autores": "Meira, H. M.",
+        "ano": 2011,
+        "titulo": "Reconstrução de acidentes de trânsito utilizando vestígios de frenagem de veículos com ABS",
+        "veiculo": "Trabalho de formatura (Engenharia Mecânica), Escola Politécnica da Universidade de São Paulo",
+        "local": "Tabela 2, Coeficientes de Fricção, adaptada de Dukkipati et al. (2008), p. 29",
+        "doi": null,
+        "url": "https://bdta.abcd.usp.br/directbitstream/4e0c733c-cb11-4fda-8adb-f8e63bfca17c/",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "“Tabela 2 - Coeficientes de Fricção. Adaptado de (DUKKIPATI, et al., 2008)”, linha “Cimento”, “Antigo”, colunas “Pista Molhada”, “Mais de 48 km/h”: “Mínimo” 0,45, “Máximo” 0,65 (p. 29). Lido no PDF do repositório da USP; Dukkipati et al. (2008) não foi aberta.",
+      "observacao": "Trabalho de graduação; tabela adaptada pelo autor, sem a origem dos ensaios. Só os limites são dados: uniforme entre o mínimo e o máximo (GUM 4.3.7). A faixa de velocidade é a do veículo na frenagem.",
+      "conjunto": null
+    },
+    {
+      "id": "gravidade_normal_cgpm_1901",
+      "grandeza": "gravidade",
+      "rotulo": "Gravidade normal",
+      "condicao": [],
+      "unidade": "m_s2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 9.80665
+      },
+      "fonte": {
+        "autores": "Conférence Générale des Poids et Mesures (CGPM)",
+        "ano": 1901,
+        "titulo": "Déclaration relative à l'unité de masse et à la définition du poids ; valeur conventionnelle de gₙ",
+        "veiculo": "Comptes rendus des séances de la 3e Conférence générale des poids et mesures (texto oficial publicado pelo BIPM)",
+        "local": "Déclaration 2, item 3, p. 70",
+        "doi": "10.59161/CGPM1901DECL2F",
+        "url": "https://www.bipm.org/fr/committees/cg/cgpm/3-1901/resolution-2",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-25"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "“Le nombre adopté dans le Service international des Poids et Mesures pour la valeur de l'accélération normale de la pesanteur est 980,665 cm/s², nombre sanctionné déjà par quelques législations.” (Déclaration 2 de la 3e CGPM, item 3, texto oficial em francês, na página do BIPM). O mesmo valor na versão inglesa da página e na Brochura do SI, 9. ed., v. 4.01, Apêndice 1, p. 154. 980,665 cm/s² = 9,806 65 m/s².",
+      "observacao": "Valor convencional, exato por definição; não é a gravidade do local.",
+      "conjunto": null
+    }
+  ]
 }
