@@ -707,6 +707,8 @@ mod testes {
         let _h: Box<dyn Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
             reconstrucao_modelos,
             reconstrucao_biblioteca,
+            // CONTRATO: M-F1-2 (inventário): o comando novo da F1 (abertura)
+            reconstrucao_resumos_biblioteca,
             reconstrucao_listar,
             reconstrucao_criar,
             reconstrucao_abrir,
