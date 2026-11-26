@@ -38,6 +38,10 @@ mod c1_testes;
 #[cfg(test)]
 mod contrato_testes;
 #[cfg(test)]
+mod f1_testes;
+#[cfg(test)]
+mod m1_testes;
+#[cfg(test)]
 mod n1_testes;
 #[cfg(test)]
 mod n2_testes;

@@ -30,7 +30,7 @@
       "assetProtocol": {
         "enable": true,
         "scope": {
-          "allow": ["**", "$APPCACHE/edicao/**"],
+          "allow": ["**", "$APPCACHE/edicao/**", "$APPCACHE/video_thumbs/**", "$APPCACHE/realce/**"],
           "deny": []
         }
       }

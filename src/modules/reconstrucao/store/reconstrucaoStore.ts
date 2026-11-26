@@ -31,7 +31,7 @@ import type {
   RelatorioGerado,
   ResumoCalculo,
 } from "@domain/reconstrucao";
-import { cienciaDe, codigoDoErro, comEntrada, modeloDe, pedidoSalvar, semEntrada, type ErroReconstrucao } from "../documento";
+import { cienciaDe, codigoDoErro, comEntrada, modeloDe, pedidoSalvar, semEntrada, type ErroReconstrucao, type MudancaDeItens } from "../documento";
 
 export interface ReconstrucaoState {
   modelos: DescricaoModelo[];
@@ -59,6 +59,8 @@ export interface ReconstrucaoState {
   definirEntrada(workspacePath: string, entrada: EntradaVinculada): Promise<void>;
   /** Tira a entrada: volta ao padrão do modelo, ou fica faltando. */
   removerEntrada(workspacePath: string, chave: string, item?: number): Promise<void>;
+  /** F1: grava de uma vez a mudança de itens de um grupo (acrescentar, tirar, ordem, tipo: `documento.comItemNovo`…). */
+  definirItens(workspacePath: string, mudanca: MudancaDeItens): Promise<void>;
   /** Lê uma medida da origem (não grava): o editor da entrada mostra antes de aplicar. */
   lerOrigem(workspacePath: string, pedido: PedidoLeitura): Promise<EntradaLida>;
   definirIteracoes(workspacePath: string, n: number): Promise<void>;
@@ -185,6 +187,8 @@ export const useReconstrucaoStore = create<ReconstrucaoState>((set, get) => {
     definirEntrada: (ws, entrada) => salvar(ws, (doc) => ({ entradas: comEntrada(modeloAberto(doc), doc.entradas, entrada) })),
 
     removerEntrada: (ws, chave, item = 0) => salvar(ws, (doc) => ({ entradas: semEntrada(modeloAberto(doc), doc.entradas, chave, item) })),
+
+    definirItens: (ws, mudanca) => salvar(ws, () => ({ entradas: mudanca.entradas, ciencias: mudanca.ciencias, config: mudanca.config })),
 
     lerOrigem: (ws, pedido) => executar(ws, () => commands.reconstrucaoLerOrigem(ws, pedido)),
 

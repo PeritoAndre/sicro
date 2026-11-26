@@ -11,6 +11,7 @@ import type {
   Ciencia,
   ConfigCalculo,
   DescricaoEntrada,
+  DescricaoGrupo,
   DescricaoModelo,
   DescricaoSaida,
   EntradaResumo,
@@ -156,4 +157,153 @@ export function semEntrada(modelo: DescricaoModelo, entradas: readonly EntradaVi
   const resto = entradas.filter((e) => !mesmoItem(e, chave, item));
   if (!padrao) return resto;
   return comEntrada(modelo, resto, { chave, item, unidade: padrao.unidade, distribuicao: padrao.distribuicao, procedencia: { tipo: "padrao" } });
+}
+
+// ---------------------------------------------------------------------------
+// F1: grupos repetíveis com tipos de item (trechos). A regra do tipo é a de `reconstrucao::modelo::tipo_do_item`;
+// renumerar itens leva junto as ciências e as condições que citam o item. Dono: abertura da F1.
+
+/** O que uma operação de item muda no documento (vai para `pedidoSalvar`). */
+export interface MudancaDeItens {
+  entradas: EntradaVinculada[];
+  ciencias: Ciencia[];
+  config: ConfigCalculo;
+}
+
+export function grupoDe(modelo: DescricaoModelo, chave: string): DescricaoGrupo | null {
+  return modelo.grupos.find((g) => g.chave === chave) ?? null;
+}
+
+const doGrupo = (modelo: DescricaoModelo, grupo: string, chave: string) => modelo.entradas.some((d) => d.chave === chave && d.grupo === grupo);
+const saidaDoGrupo = (modelo: DescricaoModelo, grupo: string, chave: string) => modelo.saidas.some((s) => s.chave === chave && s.grupo === grupo);
+
+/** Itens do grupo no documento: o maior item citado + 1, no mínimo o `min` (como `calculo::forma_de`). */
+export function contagemDeItens(modelo: DescricaoModelo, entradas: readonly EntradaVinculada[], grupo: string): number {
+  const g = grupoDe(modelo, grupo);
+  if (!g) return 0;
+  const n = entradas.filter((e) => doGrupo(modelo, grupo, e.chave)).reduce((m, e) => Math.max(m, (e.item ?? 0) + 1), 0);
+  return n < g.min || n > g.max ? g.min : n;
+}
+
+/** Índice do tipo do item: o primeiro tipo cujas entradas com padrão estão todas no item; nenhum casa → 0. */
+export function tipoDoItem(modelo: DescricaoModelo, entradas: readonly EntradaVinculada[], grupo: string, item: number): number {
+  const tipos = grupoDe(modelo, grupo)?.tipos ?? [];
+  const presentes = new Set(entradas.filter((e) => (e.item ?? 0) === item && doGrupo(modelo, grupo, e.chave)).map((e) => e.chave));
+  const comPadrao = (c: string) => descricaoDaEntrada(modelo, c)?.padrao != null;
+  const i = tipos.findIndex((t) => t.entradas.filter(comPadrao).every((c) => presentes.has(c)));
+  return i < 0 ? 0 : i;
+}
+
+/** Descrições das entradas que o item do tipo `tipo` tem, na ordem da descrição (grupo sem tipos: todas). */
+export function entradasDoTipo(modelo: DescricaoModelo, grupo: string, tipo: number): DescricaoEntrada[] {
+  const t = grupoDe(modelo, grupo)?.tipos?.[tipo];
+  return modelo.entradas.filter((d) => d.grupo === grupo && (!t || t.entradas.includes(d.chave)));
+}
+
+/** "<rótulo> · <rótulo do grupo> <item + 1>" no grupo; fora dele, o rótulo (`modelo::rotulo_da_entrada`). */
+export function rotuloDaEntrada(modelo: DescricaoModelo, chave: string, item = 0): string {
+  const d = descricaoDaEntrada(modelo, chave);
+  if (!d) return chave;
+  const g = d.grupo ? grupoDe(modelo, d.grupo) : null;
+  return g ? `${d.rotulo} · ${g.rotulo} ${item + 1}` : d.rotulo;
+}
+
+/** O mesmo de `rotuloDaEntrada` para uma saída (`modelo::rotulo_da_saida`). */
+export function rotuloDaSaida(modelo: DescricaoModelo, chave: string, item = 0): string {
+  const s = modelo.saidas.find((x) => x.chave === chave);
+  if (!s) return chave;
+  const g = s.grupo ? grupoDe(modelo, s.grupo) : null;
+  return g ? `${s.rotulo} · ${g.rotulo} ${item + 1}` : s.rotulo;
+}
+
+/** As entradas com padrão do tipo, no item, na procedência `padrao`. */
+function padroesDoItem(modelo: DescricaoModelo, grupo: string, tipo: number, item: number): EntradaVinculada[] {
+  return entradasDoTipo(modelo, grupo, tipo).flatMap((d) =>
+    d.padrao ? [{ chave: d.chave, item, unidade: d.padrao.unidade, distribuicao: d.padrao.distribuicao, procedencia: { tipo: "padrao" as const } }] : [],
+  );
+}
+
+/** Renumera os itens do grupo por `novo(item)` (`null` = o item sai), nas entradas, nas ciências e nas condições. */
+function renumerar(modelo: DescricaoModelo, doc: CalculoDoc, grupo: string, novo: (item: number) => number | null): MudancaDeItens {
+  const entradas: EntradaVinculada[] = [];
+  for (const e of doc.entradas) {
+    if (!doGrupo(modelo, grupo, e.chave)) entradas.push(e);
+    else {
+      const n = novo(e.item ?? 0);
+      if (n != null) entradas.push({ ...e, item: n });
+    }
+  }
+  const ciencias: Ciencia[] = [];
+  for (const c of doc.ciencias ?? []) {
+    if (c.chave == null || !doGrupo(modelo, grupo, c.chave)) ciencias.push(c);
+    else {
+      const n = novo(c.item ?? 0);
+      if (n != null) ciencias.push({ ...c, item: n });
+    }
+  }
+  const condicoes = [];
+  for (const c of doc.config.condicoes ?? []) {
+    if (!saidaDoGrupo(modelo, grupo, c.saida)) condicoes.push(c);
+    else {
+      const n = novo(c.item ?? 0);
+      if (n != null) condicoes.push({ ...c, item: n });
+    }
+  }
+  return { entradas: ordenadas(modelo, entradas), ciencias, config: { ...doc.config, condicoes } };
+}
+
+/** Ordem canônica: fora de grupo na ordem da descrição; depois por grupo, item e descrição. */
+function ordenadas(modelo: DescricaoModelo, entradas: readonly EntradaVinculada[]): EntradaVinculada[] {
+  const chave = (e: EntradaVinculada): [number, number, number, number] => {
+    const i = modelo.entradas.findIndex((d) => d.chave === e.chave);
+    const d = modelo.entradas[i];
+    if (!d?.grupo) return [0, i, 0, 0];
+    return [1, modelo.grupos.findIndex((g) => g.chave === d.grupo), e.item ?? 0, i];
+  };
+  return [...entradas].sort((a, b) => {
+    const x = chave(a);
+    const y = chave(b);
+    for (let k = 0; k < 4; k++) if (x[k] !== y[k]) return x[k]! - y[k]!;
+    return 0;
+  });
+}
+
+/** Acrescenta um item do tipo `tipo` no fim do grupo, com os padrões do tipo; no teto (`max`), nada muda. */
+export function comItemNovo(modelo: DescricaoModelo, doc: CalculoDoc, grupo: string, tipo: number): MudancaDeItens {
+  const g = grupoDe(modelo, grupo);
+  const n = contagemDeItens(modelo, doc.entradas, grupo);
+  const base = renumerar(modelo, doc, grupo, (i) => i);
+  if (!g || n >= g.max) return base;
+  return { ...base, entradas: ordenadas(modelo, [...base.entradas, ...padroesDoItem(modelo, grupo, tipo, n)]) };
+}
+
+/** Tira o item (as entradas, as ciências e as condições dele) e renumera os seguintes; no `min`, nada muda. */
+export function semItem(modelo: DescricaoModelo, doc: CalculoDoc, grupo: string, item: number): MudancaDeItens {
+  const g = grupoDe(modelo, grupo);
+  const n = contagemDeItens(modelo, doc.entradas, grupo);
+  if (!g || n <= g.min || item < 0 || item >= n) return renumerar(modelo, doc, grupo, (i) => i);
+  return renumerar(modelo, doc, grupo, (i) => (i === item ? null : i > item ? i - 1 : i));
+}
+
+/** Troca dois itens de lugar (subir e descer). */
+export function trocarItens(modelo: DescricaoModelo, doc: CalculoDoc, grupo: string, a: number, b: number): MudancaDeItens {
+  const n = contagemDeItens(modelo, doc.entradas, grupo);
+  if (a < 0 || b < 0 || a >= n || b >= n) return renumerar(modelo, doc, grupo, (i) => i);
+  return renumerar(modelo, doc, grupo, (i) => (i === a ? b : i === b ? a : i));
+}
+
+/** Entradas do item que a troca para o tipo `tipo` tira (as que o tipo novo não tem); vazio = troca sem perda. */
+export function perdidasNaTroca(modelo: DescricaoModelo, doc: CalculoDoc, grupo: string, item: number, tipo: number): EntradaVinculada[] {
+  const ficam = new Set(entradasDoTipo(modelo, grupo, tipo).map((d) => d.chave));
+  return doc.entradas.filter((e) => (e.item ?? 0) === item && doGrupo(modelo, grupo, e.chave) && !ficam.has(e.chave) && e.procedencia.tipo !== "padrao");
+}
+
+/** Troca o tipo do item: ficam as entradas que o tipo novo tem; entram os padrões dele que faltam. As ciências do
+ *  item ficam (o Rust tira as que não cobrem mais nenhum aviso). */
+export function comTipoDoItem(modelo: DescricaoModelo, doc: CalculoDoc, grupo: string, item: number, tipo: number): MudancaDeItens {
+  const ficam = new Set(entradasDoTipo(modelo, grupo, tipo).map((d) => d.chave));
+  const base = renumerar(modelo, doc, grupo, (i) => i);
+  const entradas = base.entradas.filter((e) => !doGrupo(modelo, grupo, e.chave) || (e.item ?? 0) !== item || ficam.has(e.chave));
+  const faltam = padroesDoItem(modelo, grupo, tipo, item).filter((p) => !entradas.some((e) => mesmoItem(e, p.chave, item)));
+  return { ...base, entradas: ordenadas(modelo, [...entradas, ...faltam]) };
 }

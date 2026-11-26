@@ -39,6 +39,8 @@ pub mod codigo {
     pub const GRANDEZA_REPETIDA: &str = "grandeza_repetida";
     pub const VIDEO_ASSIMETRICA: &str = "video_assimetrica";
     pub const SIMULACOES_FORA_DO_DOMINIO: &str = "simulacoes_fora_do_dominio";
+    /// F1: o mesmo coeficiente com incerteza em dois itens do grupo, sorteado em separado.
+    pub const COEFICIENTE_REPETIDO: &str = "coeficiente_repetido";
     // periciais de estado (não entram no resultado gravado: `CalculoAberto.avisos`)
     pub const ORIGEM_DESATUALIZADA: &str = "origem_desatualizada";
     pub const ORIGEM_AUSENTE: &str = "origem_ausente";
@@ -47,6 +49,8 @@ pub mod codigo {
     pub const MARCA_CURTA: &str = "marca_curta";
     pub const GUM_DIVERGE: &str = "gum_diverge";
     pub const POUCAS_ITERACOES: &str = "poucas_iteracoes";
+    /// F1: trecho de fator de arrasto abaixo de `trechos::ARRASTO_CURTO_M`.
+    pub const ARRASTO_CURTO: &str = "arrasto_curto";
     // ressalvas (acompanham o resultado)
     pub const ENTRADAS_INDEPENDENTES: &str = "entradas_independentes";
     pub const ENERGIA_ANTES_DA_MARCA: &str = "energia_antes_da_marca";
@@ -55,6 +59,8 @@ pub mod codigo {
     pub const ENTRE_EIXOS_PADRAO: &str = "entre_eixos_padrao";
     pub const VIDEO_NORMAL_APROXIMADA: &str = "video_normal_aproximada";
     pub const VIDEO_COM_RESSALVAS: &str = "video_com_ressalvas";
+    /// F1: `v_f` no padrão no modelo de vários trechos.
+    pub const REPOUSO_NO_FIM_DOS_TRECHOS: &str = "repouso_no_fim_dos_trechos";
 }
 
 /// Falhas de uma iteração (o `codigo` de `ContagemFalha`).
@@ -119,6 +125,12 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         "Parte das iterações do Monte Carlo caiu fora do domínio do modelo e não entrou no resultado; as contagens e os motivos estão na seção Incerteza.",
     ),
     (
+        codigo::COEFICIENTE_REPETIDO,
+        Nivel::Pericial,
+        "Mesmo coeficiente sorteado em separado em dois trechos",
+        "O mesmo coeficiente, com a mesma distribuição e a mesma procedência, entra com incerteza em mais de um trecho e foi sorteado em separado em cada um. Se for a mesma grandeza física (o mesmo pavimento, por exemplo), o intervalo calculado fica mais estreito que o correto.",
+    ),
+    (
         codigo::ORIGEM_DESATUALIZADA,
         Nivel::Pericial,
         "Origem alterada depois da leitura",
@@ -143,6 +155,12 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Aviso,
         "Iterações abaixo do recomendado",
         "Número de iterações válidas inferior a 200.000, o mínimo recomendado para um intervalo de abrangência de 95 % (JCGM 101:2008, 7.2.2).",
+    ),
+    (
+        codigo::ARRASTO_CURTO,
+        Nivel::Aviso,
+        "Trecho de arrasto curto",
+        "Trecho de arrasto inferior a 5 m (limiar do programa). Em arrasto curto, o erro na posição do primeiro contato com o solo e na da parada pesa mais no fator de arrasto (Peck, Focha e Gloekler, 2014).",
     ),
     (
         codigo::ENTRADAS_INDEPENDENTES,
@@ -185,6 +203,12 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Ressalva,
         "Medida do vídeo com ressalvas próprias",
         "A medida do vídeo foi gravada com ressalvas técnicas próprias, transcritas com a entrada.",
+    ),
+    (
+        codigo::REPOUSO_NO_FIM_DOS_TRECHOS,
+        Nivel::Ressalva,
+        "Velocidade nula admitida no fim do último trecho",
+        "A conta admite o veículo parado no fim do último trecho. Se o último trecho termina numa colisão ou o veículo seguiu em movimento, a velocidade calculada é um valor mínimo.",
     ),
 ];
 

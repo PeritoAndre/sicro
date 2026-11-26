@@ -60,6 +60,7 @@ import type {
 } from "@domain/video_distance";
 import type {
   Biblioteca,
+  ResumoBiblioteca,
   CalculoAberto,
   Comparacao,
   DescricaoModelo,
@@ -1716,6 +1717,11 @@ export const commands = {
 
   reconstrucaoBiblioteca(): Promise<Biblioteca> {
     return safeInvoke<Biblioteca>("reconstrucao_biblioteca", {});
+  },
+
+  /** F1: o valor de cada entrada da biblioteca pronto para a lista de escolha. */
+  reconstrucaoResumosBiblioteca(): Promise<ResumoBiblioteca[]> {
+    return safeInvoke<ResumoBiblioteca[]>("reconstrucao_resumos_biblioteca", {});
   },
 
   reconstrucaoListar(workspacePath: string): Promise<ResumoCalculo[]> {

@@ -237,5 +237,309 @@
     ],
     "titulo": "Frenagem · trecho único",
     "versao": 1
+  },
+  {
+    "conclusao": "valor_com_intervalo",
+    "entradas": [
+      {
+        "biblioteca": [],
+        "chave": "d",
+        "dominio": {
+          "max": 1000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "comprimento",
+        "grupo": "trecho",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "croqui",
+          "video",
+          "informado"
+        ],
+        "rotulo": "Distância",
+        "simbolo": "d",
+        "unidades": [
+          "m"
+        ]
+      },
+      {
+        "biblioteca": [
+          "atrito_pneu_pavimento"
+        ],
+        "chave": "mu",
+        "dominio": {
+          "max": 2.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "coeficiente",
+        "grupo": "trecho",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Atrito pneu–pavimento",
+        "simbolo": "μ",
+        "unidades": [
+          "adim"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "eta",
+        "dominio": {
+          "max": 1.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "fracao",
+        "grupo": "trecho",
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 100.0
+          },
+          "unidade": "pct"
+        },
+        "premissa": null,
+        "procedencias": [
+          "padrao",
+          "informado"
+        ],
+        "rotulo": "Eficiência de frenagem",
+        "simbolo": "η",
+        "unidades": [
+          "pct",
+          "adim"
+        ]
+      },
+      {
+        "biblioteca": [
+          "arrasto_motocicleta"
+        ],
+        "chave": "fa",
+        "dominio": {
+          "max": 2.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "coeficiente",
+        "grupo": "trecho",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Fator de arrasto",
+        "simbolo": "f_a",
+        "unidades": [
+          "adim"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "theta",
+        "dominio": {
+          "max": 0.5235987755982989,
+          "max_aberto": false,
+          "min": -0.5235987755982989,
+          "min_aberto": false
+        },
+        "grandeza": "inclinacao",
+        "grupo": "trecho",
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 0.0
+          },
+          "unidade": "rampa_pct"
+        },
+        "premissa": null,
+        "procedencias": [
+          "padrao",
+          "informado"
+        ],
+        "rotulo": "Inclinação da via",
+        "simbolo": "θ",
+        "unidades": [
+          "rampa_pct",
+          "grau"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "v_f",
+        "dominio": {
+          "max": 100.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": false
+        },
+        "grandeza": "velocidade",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 0.0
+          },
+          "unidade": "km_h"
+        },
+        "premissa": "admitida velocidade nula no fim do último trecho",
+        "procedencias": [
+          "padrao",
+          "video",
+          "calculo",
+          "informado"
+        ],
+        "rotulo": "Velocidade no fim do último trecho",
+        "simbolo": "v_f",
+        "unidades": [
+          "km_h",
+          "m_s"
+        ]
+      },
+      {
+        "biblioteca": [
+          "gravidade"
+        ],
+        "chave": "g",
+        "dominio": {
+          "max": 9.9,
+          "max_aberto": false,
+          "min": 9.7,
+          "min_aberto": false
+        },
+        "grandeza": "aceleracao",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 9.81
+          },
+          "unidade": "m_s2"
+        },
+        "premissa": null,
+        "procedencias": [
+          "padrao",
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Gravidade",
+        "simbolo": "g",
+        "unidades": [
+          "m_s2"
+        ]
+      }
+    ],
+    "formula": "v = √(v_f² + 2·g·Σ dₖ·fₖ); fₖ = μ·η·cos θ + sen θ (frenagem) ou f_a·cos θ + sen θ (fator de arrasto)",
+    "formula_typst": "v = sqrt(v_f^2 + 2 g sum_k d_k f_k)",
+    "grupos": [
+      {
+        "chave": "trecho",
+        "max": 6,
+        "min": 1,
+        "rotulo": "Trecho",
+        "tipos": [
+          {
+            "chave": "frenagem",
+            "entradas": [
+              "d",
+              "mu",
+              "eta",
+              "theta"
+            ],
+            "rotulo": "Frenagem"
+          },
+          {
+            "chave": "arrasto",
+            "entradas": [
+              "d",
+              "fa",
+              "theta"
+            ],
+            "rotulo": "Fator de arrasto"
+          }
+        ]
+      }
+    ],
+    "id": "velocidade_trechos",
+    "pergunta": "velocidade",
+    "referencias": [
+      {
+        "acessado_em": "2026-11-26",
+        "acesso": "aberto",
+        "ano": 2015,
+        "autores": "Gurgel, W. P.; Gomes, L. M.; Ferreira, F. C. L.; Gester, R. M.",
+        "doi": "10.1590/S1806-11173741966",
+        "local": "Eqs. (11), (12), (15) e (16); Fig. 5; a fonte não traz o fator η",
+        "titulo": "Cálculo de velocidades em acidentes de trânsito: um software para investigação em física forense",
+        "url": "https://repositorio.ufpa.br/bitstream/2011/7209/1/Artigo_CalculoVelocidadesAcidentes.pdf",
+        "veiculo": "Revista Brasileira de Ensino de Física, v. 37, n. 4, 4305"
+      },
+      {
+        "acessado_em": "2026-11-26",
+        "acesso": "aberto",
+        "ano": 2014,
+        "autores": "Peck, L. R.; Focha, B.; Gloekler, T. L.",
+        "doi": null,
+        "local": "p. 69 (fator de arrasto pela velocidade inicial e pela distância de deslizamento)",
+        "titulo": "Motorcycle Sliding Friction for Accident Investigation",
+        "url": "https://www.ifz.de/wordpress/wp-content/uploads/2020/10/ifz_Forschungsheft_16.pdf",
+        "veiculo": "Proceedings of the 10th International Motorcycle Conference, Institut für Zweiradsicherheit (ifz), Forschungshefte Zweiradsicherheit n. 16"
+      },
+      {
+        "acessado_em": "2026-11-25",
+        "acesso": "aberto",
+        "ano": 2004,
+        "autores": "Hight, P. V.",
+        "doi": null,
+        "local": "C16",
+        "titulo": "Changes in Scientific Concepts in Accident Reconstruction Since the 1960s",
+        "url": "https://www.aafs.org/sites/default/files/media/documents/AAFS-2004-C16.pdf",
+        "veiculo": "Proceedings of the American Academy of Forensic Sciences, Engineering Sciences Section"
+      }
+    ],
+    "saidas": [
+      {
+        "chave": "v",
+        "frase": "a velocidade do veículo no início do primeiro trecho",
+        "grandeza": "velocidade",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "principal",
+        "rotulo": "Velocidade no início do primeiro trecho",
+        "simbolo": "v",
+        "unidade": "km_h"
+      },
+      {
+        "chave": "v_t",
+        "frase": "a velocidade do veículo no início do trecho",
+        "grandeza": "velocidade",
+        "grupo": "trecho",
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Velocidade no início do trecho",
+        "simbolo": "v_t",
+        "unidade": "km_h"
+      }
+    ],
+    "titulo": "Frenagem e arrasto · trechos",
+    "versao": 1
   }
 ]

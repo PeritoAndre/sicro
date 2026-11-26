@@ -289,6 +289,7 @@ pub fn run() {
             // reconstrução (a lista do teste `comandos_registraveis`)
             commands::reconstrucao_commands::reconstrucao_modelos,
             commands::reconstrucao_commands::reconstrucao_biblioteca,
+            commands::reconstrucao_commands::reconstrucao_resumos_biblioteca,
             commands::reconstrucao_commands::reconstrucao_listar,
             commands::reconstrucao_commands::reconstrucao_criar,
             commands::reconstrucao_commands::reconstrucao_abrir,

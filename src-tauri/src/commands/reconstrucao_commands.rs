@@ -20,7 +20,7 @@ use crate::hashing::sha256::{sha256_bytes, sha256_file};
 use crate::models::reconstrucao::{
     AutorCalculo, Aviso, Biblioteca, CalculoAberto, CalculoDoc, Comparacao, ConfigCalculo, DescricaoModelo, Diferenca, EntradaLida, EntradaVinculada,
     EstadoCalculo, EstadoOrigem, MedidasDisponiveis, Nivel, PedidoCriar, PedidoLeitura, PedidoSalvar, Procedencia, RelatorioGerado, ResumoCalculo,
-    SituacaoOrigem, TipoMedidaVideo, Versoes, ENTRADAS_MAX, N_PADRAO, PROFUNDIDADE_MAX, VERSAO_MOTOR,
+    ResumoBiblioteca, SituacaoOrigem, TipoMedidaVideo, Versoes, ENTRADAS_MAX, N_PADRAO, PROFUNDIDADE_MAX, VERSAO_MOTOR,
 };
 use crate::reconstrucao::avisos::{self, codigo};
 use crate::reconstrucao::calculo::{self, Calculadora, Contexto, PedidoCalculo};
@@ -564,6 +564,12 @@ pub async fn reconstrucao_biblioteca() -> Result<Biblioteca> {
     Ok(biblioteca::biblioteca().clone())
 }
 
+/// O valor de cada entrada da biblioteca pronto para a lista de escolha (F1).
+#[tauri::command]
+pub async fn reconstrucao_resumos_biblioteca() -> Result<Vec<ResumoBiblioteca>> {
+    Ok(biblioteca::resumos(biblioteca::biblioteca()))
+}
+
 /// Cálculos do caso, do mais recente para o mais antigo.
 #[tauri::command]
 pub async fn reconstrucao_listar(workspace_path: String) -> Result<Vec<ResumoCalculo>> {
@@ -1000,7 +1006,8 @@ mod testes {
         tauri::async_runtime::block_on(async {
             assert!(reconstrucao_listar(ws.clone()).await.unwrap().is_empty());
             let ms = reconstrucao_modelos().await.unwrap();
-            assert_eq!(ms.iter().map(|m| (m.id.as_str(), m.versao)).collect::<Vec<_>>(), [(frenagem::ID, 1)]);
+            // CONTRATO: F1 acrescenta o modelo de vários trechos ao registro (contrato-f1, (a) M-F1-2)
+            assert_eq!(ms.iter().map(|m| (m.id.as_str(), m.versao)).collect::<Vec<_>>(), [(frenagem::ID, 1), (crate::reconstrucao::modelos::trechos::ID, 1)]);
             assert_eq!(&reconstrucao_biblioteca().await.unwrap(), biblioteca::biblioteca());
             assert_eq!(erro_de(reconstrucao_abrir(ws.clone(), "x".into()).await), "validation error: calculo_ausente");
             assert_eq!(erro_de(reconstrucao_excluir(ws.clone(), Uuid::new_v4().to_string()).await), "validation error: calculo_ausente");
