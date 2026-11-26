@@ -101,9 +101,16 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
     const k = chaveDe(e.chave, e.item ?? 0);
     const p = e.procedencia;
     let lendoOrigem = false;
+    // a leitura do croqui corre fora da store: um trecho tirado ou movido nesse meio põe outra entrada neste item
+    const ainda = () => {
+      const agora = useReconstrucaoStore.getState().aberto?.doc;
+      const x = agora?.id === doc.id ? entradaDe(agora, e.chave, e.item ?? 0) : null;
+      return x != null && JSON.stringify(x) === JSON.stringify(e);
+    };
     setLendo(k);
     try {
       const pedido = p.tipo === "croqui" ? await pedidoDoCroqui(workspacePath, e) : pedidoDeReleitura(e);
+      if (!ainda()) return;
       if (pedido === "ausente") {
         marcar(k, null, true);
         return;
@@ -116,12 +123,13 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
       lendoOrigem = true;
       const lida = await lerOrigem(workspacePath, comLeitor(pedido, doc.id, e.chave, e.item ?? 0));
       lendoOrigem = false;
+      if (!ainda()) return;
       await definirEntrada(workspacePath, aplicarReleitura(e, lida));
       marcar(k, null);
     } catch (err) {
       const c = codigoDe(err);
-      // a recusa vem da origem (pendência, sem resultado): o título do cálculo de origem, como dado da cópia
-      if (c) marcar(k, lendoOrigem && p.tipo === "calculo" ? `${mensagemDe(c)} · ${p.titulo}` : mensagemDe(c));
+      // recusa por pendência na origem (contrato-f1 (h)): o título do cálculo de origem, como dado da cópia
+      if (c && ainda()) marcar(k, lendoOrigem && p.tipo === "calculo" && c === "ciencia" ? `${mensagemDe(c)} · ${p.titulo}` : mensagemDe(c));
     } finally {
       setLendo(null);
     }

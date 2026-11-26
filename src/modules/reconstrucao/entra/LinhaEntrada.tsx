@@ -31,7 +31,8 @@ export interface LinhaEntradaProps {
   /** O editor desta entrada está aberto. */
   aberta?: boolean;
   /** Ação em curso nesta linha ("Ler de novo" desligado). */
-  ocupada?: boolean;  // CONTRATO: F1, opcional a mais: o item da entrada em grupo (vai em `data-item`; fora de grupo, ausente).
+  ocupada?: boolean;
+  // CONTRATO: F1, opcional a mais: o item da entrada em grupo (vai em `data-item`; fora de grupo, ausente).
   item?: number;
 }
 
