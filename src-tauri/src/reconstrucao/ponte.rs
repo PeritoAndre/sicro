@@ -45,6 +45,17 @@ pub fn de_croqui(leitura: &LeituraCroqui, croqui_titulo: &str, carimbo: &str, ag
     })
 }
 
+/// O valor lido de uma entrada já gravada, formatado como na leitura (`EntradaLida.valor_texto`): a distância da
+/// cópia do croqui e o valor da medida do vídeo, nas casas da unidade. Vazio nas demais procedências e na cópia
+/// que `medida` recusa.
+pub fn valor_texto_da_copia(e: &EntradaVinculada) -> String {
+    match &e.procedencia {
+        Procedencia::Croqui(p) => medida::distancia_da_copia(p).map(|d| formato::arredondar(d.distancia_m, grandeza::casas(Unidade::M))).unwrap_or_default(),
+        Procedencia::Video(p) => formato::arredondar(p.valor, grandeza::casas(e.unidade)),
+        _ => String::new(),
+    }
+}
+
 /// Os dois limites, se os dois foram gravados.
 fn par(a: Option<f64>, b: Option<f64>, origem: OrigemIntervalo) -> Option<IntervaloVideo> {
     Some(IntervaloVideo { min: a?, max: b?, origem })

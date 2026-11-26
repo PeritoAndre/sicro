@@ -22,6 +22,8 @@ export interface EditorEntradaProps {
   workspacePath: string;
   descricao: DescricaoEntrada;
   atual: EntradaVinculada | null;
+  /** O valor lido de `atual` (croqui, vídeo) como o Rust formatou (`EstadoOrigem.valor_texto`). */
+  textoLido?: string;
   onAplicar(entrada: EntradaVinculada): void;
   onCancelar(): void;
 }
@@ -37,11 +39,12 @@ interface Rascunho {
 const VAZIO: Distribuicao = { tipo: "fixo", valor: Number.NaN };
 
 /** O rascunho de uma origem: o da entrada gravada, se é dela; senão vazio. */
-function rascunhoDe(origem: TipoProcedencia, d: DescricaoEntrada, atual: EntradaVinculada | null): Rascunho {
+function rascunhoDe(origem: TipoProcedencia, d: DescricaoEntrada, atual: EntradaVinculada | null, textoLido = ""): Rascunho {
   if (atual && atual.procedencia.tipo === origem) {
+    const lida = leituraGravada(atual);
     return {
       origem,
-      lida: leituraGravada(atual),
+      lida: lida && textoLido ? { ...lida, valor_texto: textoLido } : lida,
       distribuicao: atual.distribuicao,
       unidade: atual.unidade,
       fonte: atual.procedencia.tipo === "informado" ? atual.procedencia.fonte : "",
@@ -50,7 +53,7 @@ function rascunhoDe(origem: TipoProcedencia, d: DescricaoEntrada, atual: Entrada
   return { origem, lida: null, distribuicao: VAZIO, unidade: d.unidades[0]!, fonte: "" };
 }
 
-export function EditorEntrada({ workspacePath, descricao, atual, onAplicar, onCancelar }: EditorEntradaProps) {
+export function EditorEntrada({ workspacePath, descricao, atual, textoLido, onAplicar, onCancelar }: EditorEntradaProps) {
   const biblioteca = useReconstrucaoStore((s) => s.biblioteca);
   const medidas = useReconstrucaoStore((s) => s.medidas);
   const lerOrigem = useReconstrucaoStore((s) => s.lerOrigem);
@@ -76,12 +79,12 @@ export function EditorEntrada({ workspacePath, descricao, atual, onAplicar, onCa
   const origens = origensDisponiveis(descricao, { croquis, medidas, biblioteca }, atualTipo);
   // entrada no padrão abre na primeira outra origem (quem clica nela quer trocar)
   const inicial = atualTipo && atualTipo !== "padrao" && origens.includes(atualTipo) ? atualTipo : (origens.find((o) => o !== "padrao") ?? "informado");
-  const r = rascunho ?? rascunhoDe(inicial, descricao, atual);
+  const r = rascunho ?? rascunhoDe(inicial, descricao, atual, textoLido);
 
   const trocarOrigem = (o: TipoProcedencia) => {
     pedido.current++;
     setErro(null);
-    setRascunho(rascunhoDe(o, descricao, atual));
+    setRascunho(rascunhoDe(o, descricao, atual, textoLido));
   };
 
   const escolher = async (p: PedidoLeitura) => {

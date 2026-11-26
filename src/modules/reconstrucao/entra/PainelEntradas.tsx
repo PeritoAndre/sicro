@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { toSicroError } from "@core/errors";
 import type { EntradaVinculada, PedidoLeitura } from "@domain/reconstrucao";
-import { entradaDe, modeloDe, resumoDaEntrada, situacaoDaOrigem } from "../documento";
+import { entradaDe, modeloDe, resumoDaEntrada, situacaoDaOrigem, textoLidoDaOrigem } from "../documento";
 import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { EditorEntrada } from "./EditorEntrada";
@@ -120,6 +120,7 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
         {modelo.entradas.map((d) => {
           const entrada = entradaDe(doc, d.chave);
           const aberta = editando === d.chave;
+          const textoLido = textoLidoDaOrigem(aberto.origens, d.chave);
           return (
             <li key={d.chave} className={styles.item}>
               <LinhaEntrada
@@ -127,6 +128,7 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
                 entrada={entrada}
                 resumo={resumoDaEntrada(doc, d.chave)}
                 origem={ausentes.has(d.chave) ? "ausente" : situacaoDaOrigem(aberto.origens, d.chave)}
+                textoLido={textoLido}
                 avisos={aberto.avisos.filter((a) => a.chave === d.chave && (a.item ?? 0) === 0)}
                 erro={erros[d.chave] ?? null}
                 aberta={aberta}
@@ -139,6 +141,7 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
                   workspacePath={workspacePath}
                   descricao={d}
                   atual={entrada}
+                  textoLido={textoLido}
                   onAplicar={(e) => void aplicar(e)}
                   onCancelar={() => setEditando(null)}
                 />

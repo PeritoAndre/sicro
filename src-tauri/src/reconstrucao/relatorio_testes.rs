@@ -348,7 +348,7 @@ fn estado_das_origens_na_emissao() {
     assert!(texto.contains("Estado da origem origem conferida na emissão"));
     // origem ausente
     let mut b = aberto();
-    b.origens = vec![EstadoOrigem { chave: "d".into(), item: 0, situacao: SituacaoOrigem::Ausente }];
+    b.origens = vec![EstadoOrigem { chave: "d".into(), item: 0, situacao: SituacaoOrigem::Ausente, valor_texto: String::new() }];
     let d = dados_de(&b);
     let e = d["entradas"].as_array().unwrap();
     assert_eq!(e[0]["estado"], "Origem não encontrada");

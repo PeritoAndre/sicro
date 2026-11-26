@@ -468,6 +468,39 @@ fn pendencia_7_valor_lido_com_texto() {
     assert_eq!(ler(&PedidoLeitura::Biblioteca(LeituraBiblioteca { id: "atrito_asfalto_seco_automovel_silva_fernandes_2026".into() })).valor_texto, "");
 }
 
+/// Verificação final (ponto 1): a entrada lida já gravada volta com o texto do valor lido em `origens` (o editor
+/// reaberto mostrava os 17 algarismos do número cru), igual ao da leitura; vazio no outro cálculo.
+#[test]
+fn entrada_gravada_volta_com_o_texto_do_valor_lido() {
+    let c = caso();
+    let m = verdade();
+    let cr = croqui(&c, uuid(CROQUI), c.occ, "{}");
+    let PedidoLeitura::Croqui(mut l) = vestigio(cr.id, MedidaCroqui::Tracado) else { panic!() };
+    l.pontos = vec![PontoPx { x: 0.0, y: 0.0 }, PontoPx { x: 100.0, y: 37.0 }, PontoPx { x: 271.0, y: 52.0 }];
+    let lido = ler_origem_impl(&c.conn, &c.occ, &c.ws, &PedidoLeitura::Croqui(l.clone()), &m).unwrap();
+    assert_eq!(lido.valor_texto, "27,83");
+    let Distribuicao::Fixo { valor } = lido.distribuicao.clone() else { panic!() };
+    // sem resultado ainda (falta o atrito) e com a incerteza do perito em volta: o texto é o do valor lido
+    let incompleto = com_entradas(&c, &novo(&c, "B", &m), vec![lida("d", lido.clone())], &m);
+    assert_eq!(incompleto.doc.estado, EstadoCalculo::Incompleto);
+    let texto = |a: &CalculoAberto, chave: &str| a.origens.iter().find(|o| o.chave == chave).map(|o| o.valor_texto.clone());
+    assert_eq!(texto(&incompleto, "d").as_deref(), Some("27,83"));
+    let mut com_u = lida("d", lido);
+    com_u.distribuicao = Distribuicao::Normal { media: valor, desvio: 0.3, min: None, max: None };
+    let mu = informado("mu", Unidade::Adim, Distribuicao::Uniforme { min: 0.7, max: 0.8 }, "fonte");
+    let b = com_entradas(&c, &incompleto, vec![com_u, mu.clone()], &m);
+    assert_eq!(texto(&b, "d").as_deref(), Some("27,83"));
+    assert_eq!(texto(&reaberto(&c, &b, &m), "d").as_deref(), Some("27,83"));
+    // descontado: o texto é o da distância (traçado − entre-eixos), não o do traçado
+    l.medida = MedidaCroqui::Descontado { entre_eixos_m: 2.5, padrao: false };
+    let descontado = ler_origem_impl(&c.conn, &c.occ, &c.ws, &PedidoLeitura::Croqui(l), &m).unwrap();
+    let d = com_entradas(&c, &b, vec![lida("d", descontado)], &m);
+    assert_eq!(texto(&d, "d").as_deref(), Some("25,33"));
+    // outro cálculo: não há um valor só
+    let a = lendo_de(&c, &ciente_de_tudo(&c, &d, &m), "A", &m);
+    assert_eq!(texto(&a, "v_f").as_deref(), Some(""));
+}
+
 /// Pendência 10: o Refazer não compara o texto do total de falhas, e o motivo `motor` tem texto no catálogo.
 #[test]
 fn pendencia_10_falhas_em_texto_e_motor_no_catalogo() {

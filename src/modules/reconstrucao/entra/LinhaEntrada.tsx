@@ -2,7 +2,8 @@
  * Uma entrada em "O que entra": rótulo, valor central com a unidade, faixa, chip de procedência colorido, o ícone
  * do estado da origem e o ícone de cada aviso de estado da entrada (`CalculoAberto.avisos`). Os textos de valor e
  * faixa vêm prontos do resultado (`EntradaResumo`); sem resultado (cálculo incompleto ou inválido), o valor
- * digitado como foi digitado (`textoDoValor`), só no valor fixo e na média, nunca uma conta. Dono: T2.
+ * digitado como foi digitado (`textoDoValor`), só no valor fixo e na média, e o valor lido do croqui ou do vídeo
+ * como o Rust formatou (`EstadoOrigem.valor_texto`); nunca uma conta. Dono: T2.
  */
 
 import type { ReactNode } from "react";
@@ -18,6 +19,8 @@ export interface LinhaEntradaProps {
   entrada: EntradaVinculada | null;
   resumo: EntradaResumo | null;
   origem: SituacaoOrigem | null;
+  /** O valor lido da entrada (croqui, vídeo) como o Rust formatou; mostrado quando ainda não há resultado. */
+  textoLido?: string;
   onEditar(): void;
   onLerDeNovo(): void;
   // CONTRATO: quatro campos opcionais a mais (o cabeçalho pede o ícone dos avisos de estado e "o erro aparece" no "Ler de novo").
@@ -75,6 +78,12 @@ function digitado(e: EntradaVinculada): { valor: string; faixa: string } | null 
   return null;
 }
 
+/** Sem resultado: o valor lido do croqui ou do vídeo, no texto do Rust. */
+function lido(e: EntradaVinculada, texto: string): { valor: string; faixa: string } | null {
+  if (!texto || (e.procedencia.tipo !== "croqui" && e.procedencia.tipo !== "video")) return null;
+  return { valor: comUnidade(texto, e.unidade), faixa: e.distribuicao.tipo === "fixo" ? ENTRA.fixo : "" };
+}
+
 function Icone({ classe, rotulo, children }: { classe: string; rotulo: string; children: ReactNode }) {
   return (
     <span className={`${styles.icone} ${classe}`} role="img" aria-label={rotulo} title={rotulo}>
@@ -83,9 +92,9 @@ function Icone({ classe, rotulo, children }: { classe: string; rotulo: string; c
   );
 }
 
-export function LinhaEntrada({ descricao, entrada, resumo, origem, onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false }: LinhaEntradaProps) {
+export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "", onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false }: LinhaEntradaProps) {
   const tipo = entrada?.procedencia.tipo ?? null;
-  const texto = resumo ? { valor: comUnidade(resumo.central.t, resumo.unidade), faixa: resumo.faixa } : entrada ? digitado(entrada) : null;
+  const texto = resumo ? { valor: comUnidade(resumo.central.t, resumo.unidade), faixa: resumo.faixa } : entrada ? (digitado(entrada) ?? lido(entrada, textoLido)) : null;
   const det = entrada ? detalhe(entrada) : "";
   const temIcones = (tipo && RELEITURA.has(tipo)) || avisos.length > 0 || erro;
 

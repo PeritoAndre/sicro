@@ -2,11 +2,13 @@
  {
   "chave": "d",
   "item": 0,
-  "situacao": "desatualizada"
+  "situacao": "desatualizada",
+  "valor_texto": "27,50"
  },
  {
   "chave": "v_f",
   "item": 0,
-  "situacao": "atual"
+  "situacao": "atual",
+  "valor_texto": ""
  }
 ]

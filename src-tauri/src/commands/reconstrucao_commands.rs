@@ -212,7 +212,9 @@ fn origens_de(conn: &Connection, occ: &Uuid, ws: &Path, doc: &CalculoDoc, modelo
     let mut v: Vec<EstadoOrigem> = doc
         .entradas
         .iter()
-        .filter_map(|e| situacao(conn, occ, ws, &e.procedencia).map(|situacao| EstadoOrigem { chave: e.chave.clone(), item: e.item, situacao }))
+        .filter_map(|e| {
+            situacao(conn, occ, ws, &e.procedencia).map(|situacao| EstadoOrigem { chave: e.chave.clone(), item: e.item, situacao, valor_texto: ponte::valor_texto_da_copia(e) })
+        })
         .collect();
     v.sort_by_key(|o| posicao(modelo, &o.chave, o.item));
     v
