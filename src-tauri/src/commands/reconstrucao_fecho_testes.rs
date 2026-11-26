@@ -346,3 +346,84 @@ fn l6_fora_da_biblioteca_com_a_biblioteca_de_verdade() {
     let a = com_mu(0.85);
     assert!(a.avisos.is_empty(), "{:?}", a.avisos);
 }
+
+// ------------------------------------------------------------------ pendências do fecho
+
+/// Um cálculo de frenagem com `d` lido do vestígio (pelo traçado, 30 m) e μ em faixa; Ciente nos periciais.
+fn do_croqui(c: &Caso, cr: &Croqui, titulo: &str, m: &Meio) -> CalculoAberto {
+    let d = ler_origem_impl(&c.conn, &c.occ, &c.ws, &vestigio(cr.id, MedidaCroqui::Tracado), m).unwrap();
+    let a = novo(c, titulo, m);
+    let a = com_entradas(c, &a, vec![lida("d", d), informado("mu", Unidade::Adim, Distribuicao::Uniforme { min: 0.7, max: 0.8 }, "Ensaio")], m);
+    assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
+    ciente_de_tudo(c, &a, m)
+}
+
+/// Um cálculo com `v_f` lido da saída `v` de `origem`; Ciente nos periciais.
+fn lendo_de(c: &Caso, origem: &CalculoAberto, titulo: &str, m: &Meio) -> CalculoAberto {
+    let pede = PedidoLeitura::Calculo(LeituraCalculo { id: origem.doc.id, saida: "v".into(), item: 0 });
+    let v_f = ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, m).unwrap();
+    let a = novo(c, titulo, m);
+    let a = com_entradas(c, &a, vec![informado("d", Unidade::M, Distribuicao::Normal { media: 20.0, desvio: 0.2, min: None, max: None }, "Trena"), informado("mu", Unidade::Adim, Distribuicao::Uniforme { min: 0.6, max: 0.7 }, "Ensaio"), lida("v_f", v_f)], m);
+    assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
+    ciente_de_tudo(c, &a, m)
+}
+
+fn reaberto(c: &Caso, a: &CalculoAberto, m: &Meio) -> CalculoAberto {
+    abrir_impl(&c.conn, &c.occ, &c.ws, &a.doc.id.to_string(), m).unwrap()
+}
+
+/// Pendência 3: o estado das origens é o da árvore inteira. Croqui → B → A: o croqui muda, B e A acusam origem
+/// alterada; o relatório de A recusa sem Ciente; B não se lê nem se oferece como origem; "Ler de novo" em A só
+/// resolve com B em dia. Três níveis (croqui → C → B → A) e a origem apagada no meio.
+#[test]
+fn pendencia_3_estado_das_origens_pela_arvore_inteira() {
+    use SituacaoOrigem::{Atual, Ausente, Desatualizada};
+    let c = caso();
+    let m = verdade();
+    let cr = croqui(&c, uuid(CROQUI), c.occ, "{\"croqui\": 1}");
+    let b = do_croqui(&c, &cr, "B", &m);
+    let a = lendo_de(&c, &b, "A", &m);
+    assert_eq!(situacoes(&reaberto(&c, &a, &m)), [("v_f", Atual)]);
+    assert!(relatorio_impl(&c.conn, &c.occ, &c.ws, &a.doc.id.to_string(), &m, gerar_falso).is_ok());
+
+    std::fs::write(c.ws.join(&cr.relative_path), "{\"croqui\": 2}").unwrap();
+    assert_eq!(situacoes(&reaberto(&c, &b, &m)), [("d", Desatualizada)]);
+    let a1 = reaberto(&c, &a, &m);
+    assert_eq!(situacoes(&a1), [("v_f", Desatualizada)]);
+    assert_eq!(codigos(&a1.avisos), [(codigo::ORIGEM_DESATUALIZADA, Some("v_f"))]);
+    assert_eq!(erro_de(relatorio_impl(&c.conn, &c.occ, &c.ws, &a.doc.id.to_string(), &m, gerar_falso)), "validation error: ciencia: origem_desatualizada");
+    // B não serve de origem enquanto a origem dele estiver alterada sem Ciente
+    let pede = PedidoLeitura::Calculo(LeituraCalculo { id: b.doc.id, saida: "v".into(), item: 0 });
+    assert_eq!(erro_de(ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, &m)), "validation error: ciencia: origem_desatualizada");
+    let outro = novo(&c, "outro", &m);
+    assert!(medidas_impl(&c.conn, &c.occ, &c.ws, &outro.doc.id.to_string()).unwrap().calculos.iter().all(|s| s.calculo_id != b.doc.id));
+    // com o Ciente em A, o relatório de A sai e imprime o estado
+    let a2 = ciente_de_tudo(&c, &a1, &m);
+    assert!(relatorio_impl(&c.conn, &c.occ, &c.ws, &a2.doc.id.to_string(), &m, gerar_falso).is_ok());
+    // B lê o croqui de novo: B em dia; A continua alterada (a revisão de B mudou) até ler B de novo
+    let d = ler_origem_impl(&c.conn, &c.occ, &c.ws, &vestigio(cr.id, MedidaCroqui::Tracado), &m).unwrap();
+    let b2 = com_entradas(&c, &reaberto(&c, &b, &m), vec![lida("d", d)], &m);
+    assert_eq!(situacoes(&b2), [("d", Atual)]);
+    assert_eq!(situacoes(&reaberto(&c, &a, &m)), [("v_f", Desatualizada)]);
+    let v_f = ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, &m).unwrap();
+    let a3 = com_entradas(&c, &reaberto(&c, &a, &m), vec![lida("v_f", v_f)], &m);
+    assert_eq!(situacoes(&a3), [("v_f", Atual)]);
+
+    // três níveis: croqui → C → B' → A'; o croqui muda e os três acusam
+    let cr2 = croqui(&c, Uuid::new_v4(), c.occ, "{\"croqui\": \"x\"}");
+    let cc = do_croqui(&c, &cr2, "C", &m);
+    let bb = lendo_de(&c, &cc, "B'", &m);
+    let aa = lendo_de(&c, &bb, "A'", &m);
+    assert_eq!(situacoes(&reaberto(&c, &aa, &m)), [("v_f", Atual)]);
+    std::fs::write(c.ws.join(&cr2.relative_path), "{\"croqui\": \"y\"}").unwrap();
+    assert_eq!(situacoes(&reaberto(&c, &cc, &m)), [("d", Desatualizada)]);
+    assert_eq!(situacoes(&reaberto(&c, &bb, &m)), [("v_f", Desatualizada)]);
+    assert_eq!(situacoes(&reaberto(&c, &aa, &m)), [("v_f", Desatualizada)]);
+    // a origem apagada no meio: C some, B' e A' ficam com a origem ausente
+    excluir_impl(&c.conn, &c.occ, &cc.doc.id.to_string()).unwrap();
+    assert_eq!(situacoes(&reaberto(&c, &bb, &m)), [("v_f", Ausente)]);
+    let aa1 = reaberto(&c, &aa, &m);
+    assert_eq!(situacoes(&aa1), [("v_f", Ausente)]);
+    assert_eq!(codigos(&aa1.avisos), [(codigo::ORIGEM_AUSENTE, Some("v_f"))]);
+    assert_eq!(erro_de(relatorio_impl(&c.conn, &c.occ, &c.ws, &aa.doc.id.to_string(), &m, gerar_falso)), "validation error: ciencia: origem_ausente");
+}

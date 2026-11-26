@@ -20,7 +20,7 @@ use crate::hashing::sha256::{sha256_bytes, sha256_file};
 use crate::models::reconstrucao::{
     AutorCalculo, Aviso, Biblioteca, CalculoAberto, CalculoDoc, Comparacao, ConfigCalculo, DescricaoModelo, Diferenca, EntradaLida, EntradaVinculada,
     EstadoCalculo, EstadoOrigem, MedidasDisponiveis, Nivel, PedidoCriar, PedidoLeitura, PedidoSalvar, Procedencia, RelatorioGerado, ResumoCalculo,
-    SituacaoOrigem, TipoMedidaVideo, Versoes, N_PADRAO, VERSAO_MOTOR,
+    SituacaoOrigem, TipoMedidaVideo, Versoes, N_PADRAO, PROFUNDIDADE_MAX, VERSAO_MOTOR,
 };
 use crate::reconstrucao::avisos::{self, codigo};
 use crate::reconstrucao::calculo::{self, Calculadora, Contexto, PedidoCalculo};
@@ -157,7 +157,21 @@ fn carimbo_do_arquivo(p: &Path) -> Option<String> {
     p.is_file().then(|| sha256_file(p).ok()).flatten().map(|h| format!("sha256:{h}"))
 }
 
+/// Estado da origem pela árvore inteira (M18 em qualquer nível): um cálculo de origem em dia herda o pior estado
+/// das origens dele (ausente acima de alterada), sem olhar a ciência dada lá.
 fn situacao(conn: &Connection, occ: &Uuid, ws: &Path, p: &Procedencia) -> Option<SituacaoOrigem> {
+    situacao_em(conn, occ, ws, p, 1)
+}
+
+fn pior(v: impl Iterator<Item = SituacaoOrigem>) -> SituacaoOrigem {
+    v.fold(SituacaoOrigem::Atual, |a, b| match (a, b) {
+        (SituacaoOrigem::Ausente, _) | (_, SituacaoOrigem::Ausente) => SituacaoOrigem::Ausente,
+        (SituacaoOrigem::Desatualizada, _) | (_, SituacaoOrigem::Desatualizada) => SituacaoOrigem::Desatualizada,
+        _ => SituacaoOrigem::Atual,
+    })
+}
+
+fn situacao_em(conn: &Connection, occ: &Uuid, ws: &Path, p: &Procedencia, nivel: u32) -> Option<SituacaoOrigem> {
     use SituacaoOrigem::{Atual, Ausente, Desatualizada};
     Some(match p {
         Procedencia::Croqui(c) => match croqui_repo::find_by_id(conn, &c.croqui_id) {
@@ -181,6 +195,10 @@ fn situacao(conn: &Connection, occ: &Uuid, ws: &Path, p: &Procedencia) -> Option
         }
         // ilegível (esquema mais novo, JSON estragado) conta como ausente
         Procedencia::Calculo(c) => match repo::achar(conn, occ, &c.calculo_id) {
+            // a mesma revisão: as entradas do banco são as da cópia; o nível fica no limite do encadeamento
+            Ok(Some(o)) if o.revisao == c.revisao && nivel <= PROFUNDIDADE_MAX => {
+                pior(o.entradas.iter().filter_map(|e| situacao_em(conn, occ, ws, &e.procedencia, nivel + 1)))
+            }
             Ok(Some(o)) if o.revisao == c.revisao => Atual,
             Ok(Some(_)) => Desatualizada,
             _ => Ausente,
@@ -407,7 +425,24 @@ pub(crate) fn refazer_impl(conn: &Connection, occ: &Uuid, id: &str, meio: &Meio)
     Ok(if dif.is_empty() { Comparacao::Igual } else { Comparacao::Diferente { diferencas: dif } })
 }
 
-pub(crate) fn medidas_impl(conn: &Connection, occ: &Uuid, id: &str) -> Result<MedidasDisponiveis> {
+/// Avisos periciais de estado sem ciência de um cálculo (origem alterada ou ausente em algum nível).
+fn pendencias_de_estado(conn: &Connection, occ: &Uuid, ws: &Path, doc: &CalculoDoc) -> Vec<String> {
+    let modelo = modelo_do(doc);
+    let origens = origens_de(conn, occ, ws, doc, modelo.as_ref());
+    let mut cods: Vec<String> = Vec::new();
+    for a in origens.iter().filter_map(|o| match o.situacao {
+        SituacaoOrigem::Desatualizada => Some(avisos::aviso_da_entrada(codigo::ORIGEM_DESATUALIZADA, &o.chave, o.item)),
+        SituacaoOrigem::Ausente => Some(avisos::aviso_da_entrada(codigo::ORIGEM_AUSENTE, &o.chave, o.item)),
+        SituacaoOrigem::Atual => None,
+    }) {
+        if !calculo::ciente(&a, &doc.ciencias) && !cods.contains(&a.codigo) {
+            cods.push(a.codigo);
+        }
+    }
+    cods
+}
+
+pub(crate) fn medidas_impl(conn: &Connection, occ: &Uuid, ws: &Path, id: &str) -> Result<MedidasDisponiveis> {
     let proprio = id_de(id)?;
     let mut video: Vec<_> = video_speed_repo::list_calculations_for_occurrence(conn, occ)?.iter().map(ponte::resumo_da_velocidade).collect();
     video.extend(video_distance_repo::list_measurements_for_occurrence(conn, occ)?.iter().map(ponte::resumo_da_distancia));
@@ -418,7 +453,7 @@ pub(crate) fn medidas_impl(conn: &Connection, occ: &Uuid, id: &str) -> Result<Me
             continue;
         }
         let Ok(Some(doc)) = repo::achar(conn, occ, &r.id) else { continue };
-        if doc.resultado.as_ref().is_some_and(|res| calculo::pendentes(res, &doc.ciencias) == 0) {
+        if doc.resultado.as_ref().is_some_and(|res| calculo::pendentes(res, &doc.ciencias) == 0) && pendencias_de_estado(conn, occ, ws, &doc).is_empty() {
             calculos.extend(ponte::saidas_de(&doc));
         }
     }
@@ -444,7 +479,16 @@ pub(crate) fn ler_origem_impl(conn: &Connection, occ: &Uuid, ws: &Path, pedido: 
             let m = video_distance_repo::find_measurement_by_id(conn, &v.id)?.filter(|m| m.occurrence_id == *occ).ok_or_else(|| origem_invalida("vídeo"))?;
             Ok(ponte::de_video_distancia(&m, meio.agora))
         }
-        PedidoLeitura::Calculo(c) => ponte::de_calculo(&documento(conn, occ, &c.id)?, &c.saida, c.item, meio.agora),
+        PedidoLeitura::Calculo(c) => {
+            let origem = documento(conn, occ, &c.id)?;
+            let lida = ponte::de_calculo(&origem, &c.saida, c.item, meio.agora)?;
+            // CONTRATO: a origem com aviso pericial de estado sem ciência também é recusada (M18 em qualquer nível)
+            let estado = pendencias_de_estado(conn, occ, ws, &origem);
+            if !estado.is_empty() {
+                return Err(avisos::erro(codigo::CIENCIA, &estado.join(", ")));
+            }
+            Ok(lida)
+        }
         PedidoLeitura::Biblioteca(b) => ponte::de_biblioteca(meio.biblioteca, &b.id),
     }
 }
@@ -556,8 +600,8 @@ pub async fn reconstrucao_refazer(workspace_path: String, id: String) -> Result<
 /// Medidas do caso oferecidas como entrada do cálculo `id`: as do vídeo e as saídas dos outros cálculos.
 #[tauri::command]
 pub async fn reconstrucao_medidas(workspace_path: String, id: String) -> Result<MedidasDisponiveis> {
-    let (_, conn, occ) = banco(&workspace_path)?;
-    medidas_impl(&conn, &occ, &id)
+    let (ws, conn, occ) = banco(&workspace_path)?;
+    medidas_impl(&conn, &occ, &ws, &id)
 }
 
 /// Lê uma medida da origem e devolve a distribuição com a procedência e a cópia do que foi lido.
@@ -823,13 +867,23 @@ mod testes {
         p.carimbo = k.to_string();
     }
 
+    /// O documento da fixture sem origens próprias (d informado, v_f no padrão): o estado de quem o lê como origem
+    /// vale pela árvore inteira (pendência 3 do fecho), e os testes do primeiro nível não querem o nível de baixo.
+    fn sem_origens(mut doc: CalculoDoc) -> CalculoDoc {
+        doc.entradas.retain(|e| e.chave != "v_f");
+        for e in doc.entradas.iter_mut().filter(|e| matches!(e.procedencia, Procedencia::Croqui(_))) {
+            e.procedencia = Procedencia::Informado(ProcInformado { fonte: "Trena".into() });
+        }
+        doc
+    }
+
     /// O documento da fixture com as duas origens em dia: o croqui (arquivo com o carimbo da entrada `d`) e o
     /// cálculo do `v_f` na revisão da cópia.
     fn com_origens(c: &Caso) -> (CalculoDoc, Croqui) {
         let cr = croqui(c, uuid(CROQUI), c.occ, "{\"croqui\": 1}");
         let mut origem = fixture_doc();
         (origem.id, origem.revisao, origem.titulo) = (uuid(ORIGEM), 3, "Arrasto depois do impacto".into());
-        gravar(c, origem);
+        gravar(c, sem_origens(origem));
         let mut doc = fixture_doc();
         com_carimbo(&mut doc, &carimbo(c, &cr));
         (gravar(c, doc), cr)
@@ -957,7 +1011,7 @@ mod testes {
             assert_eq!(erro_de(relatorio_impl(&c.conn, &c.occ, &c.ws, id, &m, gerar_falso)), aus);
         }
         for id in ["", "abc"] {
-            assert_eq!(erro_de(medidas_impl(&c.conn, &c.occ, id)), aus);
+            assert_eq!(erro_de(medidas_impl(&c.conn, &c.occ, &c.ws, id)), aus);
         }
         let mut p = pedido_de(&fixture_doc());
         p.id = Uuid::new_v4();
@@ -1294,8 +1348,8 @@ mod testes {
         let cal2 = calibracao(&c, outro);
         video_distance_repo::insert_measurement(&c.conn, &distancia(Uuid::new_v4(), outro, cal2, as_(16))).unwrap();
         // cálculos: A e E completos; B com aviso pericial sem ciência; C incompleto; D de esquema mais novo
-        let a = gravar(&c, fixture_doc());
-        let mut e = fixture_doc();
+        let a = gravar(&c, sem_origens(fixture_doc()));
+        let mut e = sem_origens(fixture_doc());
         (e.id, e.titulo) = (uuid(ORIGEM), "Arrasto depois do impacto".into());
         let e = gravar(&c, e);
         let mut bb = fixture_doc();
@@ -1309,7 +1363,7 @@ mod testes {
         gravar(&c, dd.clone());
         c.conn.execute("UPDATE reconstrucao_calculos SET esquema = 2 WHERE id = ?1", [dd.id.to_string()]).unwrap();
 
-        let md = medidas_impl(&c.conn, &c.occ, &a.id.to_string()).unwrap();
+        let md = medidas_impl(&c.conn, &c.occ, &c.ws, &a.id.to_string()).unwrap();
         let forma: MedidasDisponiveis = fixture("medidas-forma.json");
         assert_eq!(md.video.len(), 3);
         assert_eq!(md.video[..2], forma.video[..], "as mais novas primeiro; rótulo e resumo de D-A");
@@ -1317,7 +1371,7 @@ mod testes {
         assert_eq!(md.calculos, ponte::saidas_de(&e), "sem o próprio, sem pendência, sem incompleto, sem ilegível");
         assert_eq!(md.calculos.iter().map(|s| (s.saida.as_str(), s.calculo_id)).collect::<Vec<_>>(), [("v", e.id), ("f", e.id)]);
         // do ponto de vista do E, o A aparece
-        let md = medidas_impl(&c.conn, &c.occ, &e.id.to_string()).unwrap();
+        let md = medidas_impl(&c.conn, &c.occ, &c.ws, &e.id.to_string()).unwrap();
         assert!(!md.calculos.is_empty() && md.calculos.iter().all(|s| s.calculo_id == a.id));
     }
 
@@ -1366,7 +1420,7 @@ mod testes {
         assert_eq!(erro_de(ler(&PedidoLeitura::VideoVelocidade(crate::models::reconstrucao::LeituraVideo { id: alheia }))), "validation error: origem_invalida: vídeo");
         assert_eq!(erro_de(ler(&PedidoLeitura::VideoDistancia(crate::models::reconstrucao::LeituraVideo { id: uuid(VELOCIDADE) }))), "validation error: origem_invalida: vídeo");
         // cálculo: a cópia; com pendência, recusa
-        let mut origem = fixture_doc();
+        let mut origem = sem_origens(fixture_doc());
         (origem.id, origem.revisao) = (uuid(ORIGEM), 3);
         let origem = gravar(&c, origem);
         let lida = ler(&leituras[3]).unwrap();
