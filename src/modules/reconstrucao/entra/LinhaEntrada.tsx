@@ -100,7 +100,7 @@ export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "
 
   return (
     <div className={styles.linha} data-chave={descricao.chave}>
-      <button type="button" className={styles.abrir} aria-expanded={aberta} onClick={onEditar}>
+      <button type="button" className={styles.abrir} aria-expanded={aberta} onClick={onEditar} onKeyDown={(e) => e.key === "Escape" && aberta && onEditar()}>
         <span className={styles.rotulo}>{descricao.rotulo}</span>
         {entrada ? (
           <>
