@@ -897,3 +897,33 @@ fn pedido_do_g6() -> DocumentoG6 {
         config: ConfigCalculo { n: N_PADRAO, semente: 1, condicoes: vec![], correlacoes: vec![] },
     }
 }
+
+/// Pendência 6 do fecho: atrito que cancela o declive (μ·η·cos θ = −sen θ na matemática) deixa em f64 um resto da
+/// ordem de 10⁻¹⁷; abaixo de `ARRASTO_MIN` (10⁻⁹) o fator não freia nada e é `arrasto_nao_positivo`. A revisão do
+/// N2 achou 48 de 218 combinações com resto positivo; aqui, a grade inteira e o exemplo dela.
+#[test]
+fn arrasto_que_cancela_o_declive_nao_freia() {
+    let mut casos = 0;
+    for mu in (5..=40).map(|k| f64::from(k) / 100.0) {
+        for eta in [70.0, 87.5, 100.0] {
+            let mut x = padrao(50.0, mu);
+            x[X_ETA] = grandeza::para_si(Unidade::Pct, eta);
+            // tan θ = −μ·η: o declive que anula o atrito
+            x[X_THETA] = -super::mat::atan(mu * x[X_ETA]);
+            let f = mu * x[X_ETA] * super::mat::cos(x[X_THETA]) + super::mat::sen(x[X_THETA]);
+            assert!(f.abs() < 1e-15, "μ = {mu}, η = {eta}: f = {f}");
+            assert_eq!(avaliar(&x).unwrap_err().0, falha::ARRASTO_NAO_POSITIVO, "μ = {mu}, η = {eta}: f = {f}");
+            casos += 1;
+        }
+    }
+    assert_eq!(casos, 108);
+    let mut x = padrao(87.0, 0.11);
+    x[X_ETA] = grandeza::para_si(Unidade::Pct, 70.0);
+    x[X_THETA] = grandeza::para_si(Unidade::RampaPct, -7.7);
+    assert_eq!(avaliar(&x).unwrap_err().0, falha::ARRASTO_NAO_POSITIVO);
+    // logo acima do limiar a conta segue
+    let mut x = padrao(87.0, 0.11);
+    x[X_ETA] = grandeza::para_si(Unidade::Pct, 70.0);
+    x[X_THETA] = grandeza::para_si(Unidade::RampaPct, -7.69);
+    assert!(avaliar(&x).is_ok());
+}
