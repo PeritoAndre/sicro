@@ -261,6 +261,20 @@ describe("PainelEntradas: editar e \"Ler de novo\"", () => {
     expect(definir).toHaveBeenLastCalledWith({ chave: "v_f", item: 0, ...semTexto(lidaCalc) });
   });
 
+  it("Esc fecha o editor também com o foco na linha (quem acabou de clicar nela ainda não entrou no editor)", async () => {
+    preparar({ doc: fixtures.incompleto(), origens: [], avisos: [] });
+    const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
+    const abrir = linha(raiz, "d").querySelector("button")!;
+    await tecla(abrir, "Escape");
+    expect(abrir.getAttribute("aria-expanded")).toBe("false");
+    await clicar(abrir);
+    await esperar();
+    expect(abrir.getAttribute("aria-expanded")).toBe("true");
+    await tecla(abrir, "Escape");
+    expect(abrir.getAttribute("aria-expanded")).toBe("false");
+    expect([...raiz.querySelectorAll("button")].some((x) => x.textContent === ENTRA.aplicar)).toBe(false);
+  });
+
   it("clicar na linha abre o editor; Aplicar grava pela store e fecha", async () => {
     const { definir } = preparar({ doc: fixtures.incompleto(), origens: [], avisos: [] });
     const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
