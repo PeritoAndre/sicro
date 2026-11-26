@@ -405,7 +405,8 @@ mod tests {
         let ini = texto.find("fn comandos_registraveis").unwrap();
         let fim = ini + texto[ini..].find("]);").unwrap();
         let lista: Vec<&str> = texto[ini..fim].lines().map(str::trim).filter_map(|l| l.strip_suffix(',')).filter(|n| n.starts_with("reconstrucao_")).collect();
-        assert_eq!(lista.len(), 12, "{lista:?}");
+        // CONTRATO: M-F1-2 (inventário): + reconstrucao_resumos_biblioteca (abertura da F1)
+        assert_eq!(lista.len(), 13, "{lista:?}");
         for c in &lista {
             assert!(corpo.contains(&format!("commands::reconstrucao_commands::{c},")), "{c} fora do invoke_handler");
         }
@@ -438,6 +439,8 @@ mod tests {
         assert!(aceita(&alvo));
         assert!(aceita("/casos/A.sicro/Mídias/Vídeos/a.mp4"));
         assert!(!glob::Pattern::new("**").unwrap().matches_with(&alvo, opcoes), "só o ** não basta");
-        assert!(!aceita(&format!("{cache}/realce/x.png")), "só a pasta da Edição");
+        // CONTRATO: M-F1-2 (inventário): a abertura da F1 abriu as miniaturas e o realce do Vídeo (contrato-f1 (h))
+        assert!(aceita(&format!("{cache}/realce/x.png")) && aceita(&format!("{cache}/video_thumbs/a/1.jpg")));
+        assert!(!aceita(&format!("{cache}/outra/x.png")), "só as pastas da Edição e do Vídeo");
     }
 }
