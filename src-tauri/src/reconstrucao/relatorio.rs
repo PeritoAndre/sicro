@@ -1,15 +1,24 @@
 //! Relatório de cálculo em PDF: monta os dados do modelo Typst `relatorio_pdf/reconstrucao.typ` a partir do
-//! documento. Nenhum número é refeito aqui: os textos vêm do `ResultadoCalculo`. O texto do perito entra como
-//! dado, nunca como código Typst. Contrato, (i). Dono: R1.
+//! documento. Nenhum número é refeito aqui: os textos vêm do `ResultadoCalculo`, e os poucos que não estão nele
+//! (comprimentos do croqui, medida do vídeo) seguem as regras do contrato. O texto do perito entra como dado,
+//! nunca como código Typst. Contrato, (i). Dono: R1.
+
+use std::collections::VecDeque;
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
+use serde_json::Value;
 
 use crate::error::Result;
-use crate::models::reconstrucao::{AutorCalculo, CalculoAberto, DescricaoModelo};
-use crate::relatorio_pdf::Saida;
+use crate::models::reconstrucao::{
+    AutorCalculo, Aviso, CalculoAberto, CalculoDoc, Ciencia, DescricaoEntrada, DescricaoModelo, Distribuicao, EntradaResumo, EntradaVinculada,
+    EstadoCalculo, EstadoVirada, FonteBibliografica, Histograma, MedidaCroqui, Nivel, NivelConferencia, Operador, OrigemIntervalo,
+    ProcCalculo, ProcCroqui, ProcVideo, Procedencia, ResultadoSaida, SituacaoOrigem, TipoMedidaVideo, TipoObjetoCroqui, Unidade, ESQUEMA,
+};
+use crate::relatorio_pdf::{self, Entrada, Saida};
 
-use super::avisos;
+use super::avisos::{self, codigo};
+use super::{calculo, formato, grandeza, medida, modelos};
 
 /// Contrato dos dados que o modelo Typst lê (`dados.json`).
 pub const ESQUEMA_RELATORIO: &str = "sicro.relatorio_reconstrucao/1";
@@ -32,13 +41,653 @@ pub struct Identificacao {
     pub sicro_commit: String,
 }
 
-/// `dados.json` do relatório (forma em (i) do contrato). `aberto` traz o documento e o estado das origens na
-/// emissão (`origens` e `avisos` de estado). Erro `sem_resultado` se o cálculo não tem resultado.
-pub fn dados(_aberto: &CalculoAberto, _modelo: &DescricaoModelo, _ident: &Identificacao, _momento: DateTime<Utc>) -> Result<serde_json::Value> {
-    Err(avisos::nao_implementado("relatorio::dados"))
+/// Uma entrada no PDF (contrato, (i)): tudo texto pronto.
+#[derive(Debug, Serialize)]
+struct Linha {
+    rotulo: String,
+    simbolo: String,
+    valor: String,
+    incerteza_padrao: String,
+    distribuicao: String,
+    procedencia: String,
+    fonte: String,
+    estado: String,
+    ressalvas: Vec<String>,
 }
 
-/// O PDF em memória (`relatorio_pdf::gerar` com `Modelo::Reconstrucao`). Bloqueia: chamar de `spawn_blocking`.
-pub fn gerar(_aberto: &CalculoAberto, _modelo: &DescricaoModelo, _ident: &Identificacao, _momento: DateTime<Utc>) -> Result<Saida> {
-    Err(avisos::nao_implementado("relatorio::gerar"))
+/// Subtabela de um cálculo de origem; `nivel` 1 = origem direta.
+#[derive(Debug, Serialize)]
+struct OrigemPdf {
+    nivel: u32,
+    titulo: String,
+    revisao: String,
+    saida: String,
+    entradas: Vec<Linha>,
 }
+
+#[derive(Debug, Serialize)]
+struct AvisoPdf {
+    nivel: &'static str,
+    texto: String,
+    entrada: Option<String>,
+    origem: Option<String>,
+    ciente_em: Option<String>,
+}
+
+/// Números de uma saída, como vieram (`Numero.t`); `unidade` vai no título da tabela.
+#[derive(Debug, Serialize)]
+struct SaidaPdf {
+    rotulo: String,
+    unidade: &'static str,
+    principal: bool,
+    central: String,
+    media: String,
+    desvio: String,
+    mediana: String,
+    minimo: String,
+    maximo: String,
+    p2_5: String,
+    p5: String,
+    p25: String,
+    p75: String,
+    p95: String,
+    p97_5: String,
+}
+
+/// Marca no histograma; `pos` = fração da largura (regra de três sobre `v`, a geometria que o Typst não faz).
+#[derive(Debug, Serialize)]
+struct MarcaPdf {
+    rotulo: String,
+    texto: String,
+    pos: f64,
+    limite: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct HistogramaPdf {
+    contagens: Vec<u32>,
+    minimo: String,
+    maximo: String,
+    marcas: Vec<MarcaPdf>,
+}
+
+#[derive(Debug, Serialize)]
+struct BalancoPdf {
+    rotulo: String,
+    simbolo: String,
+    incerteza: String,
+    sensibilidade: String,
+    contribuicao: String,
+    fracao: String,
+}
+
+#[derive(Debug, Serialize)]
+struct GumPdf {
+    incerteza: String,
+    minimo: String,
+    maximo: String,
+}
+
+#[derive(Debug, Serialize)]
+struct LinhaVirada {
+    rotulo: String,
+    simbolo: String,
+    faixa: String,
+    vira: String,
+}
+
+#[derive(Debug, Serialize)]
+struct ViradaPdf {
+    condicao: String,
+    linhas: Vec<LinhaVirada>,
+}
+
+#[derive(Debug, Serialize)]
+struct FalhaPdf {
+    texto: String,
+    n: String,
+}
+
+#[derive(Debug, Serialize)]
+struct PassoPdf {
+    descricao: String,
+    expressao: String,
+    typst: String,
+    alt: String,
+}
+
+#[derive(Debug, Serialize)]
+struct EquacaoPdf {
+    typst: String,
+    alt: String,
+}
+
+/// Pergunta do modelo: o texto de `rotulos.PERGUNTA` (tela e PDF dizem o mesmo).
+fn pergunta(codigo: &str) -> &str {
+    match codigo {
+        "velocidade" => "Qual era a velocidade?",
+        outro => outro,
+    }
+}
+
+fn descricao_da(desc: Option<&DescricaoModelo>, chave: &str) -> Option<DescricaoEntrada> {
+    desc.and_then(|m| m.entradas.iter().find(|d| d.chave == chave).cloned())
+}
+
+fn rotulo_da_saida(desc: Option<&DescricaoModelo>, chave: &str) -> String {
+    desc.and_then(|m| m.saidas.iter().find(|s| s.chave == chave)).map_or_else(|| chave.to_string(), |s| s.rotulo.clone())
+}
+
+fn modelo_da_origem(p: &ProcCalculo) -> Option<DescricaoModelo> {
+    modelos::achar(&p.modelo_id, p.modelo_versao).map(|m| m.descricao())
+}
+
+/// "fixo"; "uniforme de 0,7 a 0,8"; "normal, incerteza-padrão 0,50"; truncada com os parâmetros digitados;
+/// "triangular de −3 a −1, mais provável −2"; encadeada. Contrato, (i).
+fn texto_da_distribuicao(d: &Distribuicao, resumo: Option<&EntradaResumo>) -> String {
+    use formato::curto;
+    match d {
+        Distribuicao::Fixo { .. } => "fixo".into(),
+        Distribuicao::Uniforme { min, max } => format!("uniforme de {} a {}", curto(*min), curto(*max)),
+        Distribuicao::Normal { min: None, max: None, .. } => {
+            format!("normal, incerteza-padrão {}", resumo.map_or("—", |r| r.incerteza_padrao.t.as_str()))
+        }
+        Distribuicao::Normal { media, desvio, min, max } => {
+            let corte = match (min, max) {
+                (Some(a), Some(b)) => format!("truncada de {} a {}", curto(*a), curto(*b)),
+                (Some(a), None) => format!("truncada no mínimo {}", curto(*a)),
+                (None, _) => format!("truncada no máximo {}", max.map_or_else(String::new, curto)),
+            };
+            format!("normal de média {} e desvio-padrão {}, {corte}", curto(*media), curto(*desvio))
+        }
+        Distribuicao::Triangular { min, moda, max } => format!("triangular de {} a {}, mais provável {}", curto(*min), curto(*max), curto(*moda)),
+        Distribuicao::Encadeada => "distribuição da saída do cálculo de origem".into(),
+    }
+}
+
+/// "AAAA-MM-DD" → "DD/MM/AAAA"; outro formato fica como veio.
+fn data_de_acesso(s: &str) -> String {
+    let p: Vec<&str> = s.split('-').collect();
+    if p.len() == 3 && p[0].len() == 4 && p[1].len() == 2 && p[2].len() == 2 && s.chars().all(|c| c.is_ascii_digit() || c == '-') {
+        format!("{}/{}/{}", p[2], p[1], p[0])
+    } else {
+        s.to_string()
+    }
+}
+
+/// Referência completa: autores, ano, título, veículo, local, DOI ou URL e "Acesso em" quando há.
+fn referencia(f: &FonteBibliografica) -> String {
+    let ponto = |s: &str| if s.ends_with('.') || s.ends_with('?') { s.to_string() } else { format!("{s}.") };
+    let mut r = format!("{} ({}). {} {} {}", f.autores.trim(), f.ano, ponto(f.titulo.trim()), ponto(f.veiculo.trim()), ponto(f.local.trim()));
+    if let Some(doi) = f.doi.as_deref().map(str::trim).filter(|x| !x.is_empty()) {
+        r.push_str(&format!(" DOI {doi}."));
+    }
+    if let Some(url) = f.url.as_deref().map(str::trim).filter(|x| !x.is_empty()) {
+        r.push_str(&format!(" Disponível em {url}."));
+    }
+    if let Some(a) = f.acessado_em.as_deref().map(str::trim).filter(|x| !x.is_empty()) {
+        r.push_str(&format!(" Acesso em {}.", data_de_acesso(a)));
+    }
+    r
+}
+
+fn texto_da_conferencia(n: NivelConferencia) -> &'static str {
+    match n {
+        NivelConferencia::PrimariaAberta => "conferido na fonte primária",
+        NivelConferencia::SecundariaAberta => "conferido em fonte secundária",
+        NivelConferencia::NaoConferida => "não conferido na fonte",
+    }
+}
+
+/// Linha do croqui: o traçado e, na marca de 4 rodas, o desconto do entre-eixos (ou a falta dele).
+fn texto_do_croqui(c: &ProcCroqui) -> String {
+    let m2 = |x: f64| formato::arredondar(x, 2);
+    let tipo = match c.objeto_tipo {
+        TipoObjetoCroqui::Cota => "cota",
+        TipoObjetoCroqui::Vestigio => "vestígio",
+        TipoObjetoCroqui::Linha => "linha",
+    };
+    let quatro = c.marcas == Some(4);
+    let tracado = m2(c.tracado_m);
+    let conta = match &c.medida {
+        MedidaCroqui::Tracado if quatro => format!("traçado {tracado} m, sem desconto do entre-eixos"),
+        MedidaCroqui::Tracado => format!("traçado {tracado} m"),
+        MedidaCroqui::Descontado { entre_eixos_m, padrao } => {
+            let l = medida::distancia_da_copia(c).map_or_else(|_| "—".to_string(), |x| m2(x.distancia_m));
+            let de_quem = if *padrao { "padrão" } else { "informado" };
+            format!("traçado {tracado} m {} entre-eixos {} m ({de_quem}) = {l} m", formato::MENOS, m2(*entre_eixos_m))
+        }
+    };
+    format!(
+        "croqui {}, {tipo} {}{}: {conta}, lido em {}",
+        c.croqui_titulo,
+        c.objeto_rotulo,
+        if quatro { " (4 marcas)" } else { "" },
+        formato::data_hora(c.lido_em)
+    )
+}
+
+/// Linha do vídeo: o valor e, havendo, o intervalo gravado e o que a conta usou.
+fn texto_do_video(v: &ProcVideo) -> String {
+    let (nome, u) = match v.medida {
+        TipoMedidaVideo::Velocidade => ("velocidade", Unidade::KmH),
+        TipoMedidaVideo::Distancia => ("distância", Unidade::M),
+    };
+    let n = |x: f64| formato::arredondar(x, grandeza::casas(u));
+    let hash: String = v.media_hash.chars().take(8).collect();
+    let mut s = format!("vídeo, {nome} de {}, mídia {hash}: {}", formato::data_hora(v.criado_em), formato::com_unidade(&n(v.valor), u));
+    if let Some(i) = &v.intervalo {
+        let origem = match i.origem {
+            OrigemIntervalo::MonteCarlo => "Monte Carlo",
+            OrigemIntervalo::Regressao => "ajuste",
+        };
+        s.push_str(&format!(", intervalo de 95 % gravado de {} a {} ({origem})", n(i.min), formato::com_unidade(&n(i.max), u)));
+        if medida::intervalo_util(v).is_some() {
+            s.push_str("; usado: normal de mesma largura centrada no valor, desvio-padrão = largura/3,92");
+        } else if v.valor < i.min || v.valor > i.max {
+            s.push_str("; não usado (o valor está fora dele)");
+        } else {
+            s.push_str("; não usado");
+        }
+    }
+    s
+}
+
+fn texto_da_procedencia(e: &EntradaVinculada, desc: Option<&DescricaoEntrada>) -> String {
+    match &e.procedencia {
+        Procedencia::Padrao => match desc.and_then(|d| d.premissa.as_deref()) {
+            Some(p) => format!("padrão do modelo ({p})"),
+            None => "padrão do modelo".into(),
+        },
+        Procedencia::Informado(_) => "informado pelo perito".into(),
+        Procedencia::Biblioteca(b) => {
+            let por_cima = if e.distribuicao != b.entrada.distribuicao { ", incerteza informada pelo perito" } else { "" };
+            format!("biblioteca {}, {}{por_cima}", b.versao, b.entrada.rotulo)
+        }
+        Procedencia::Croqui(c) => texto_do_croqui(c),
+        Procedencia::Video(v) => texto_do_video(v),
+        Procedencia::Calculo(p) => {
+            format!("cálculo {} (revisão {}), saída {}", p.titulo, p.revisao, rotulo_da_saida(modelo_da_origem(p).as_ref(), &p.saida))
+        }
+    }
+}
+
+fn texto_da_fonte(e: &EntradaVinculada) -> String {
+    match &e.procedencia {
+        Procedencia::Informado(p) => p.fonte.clone(),
+        Procedencia::Biblioteca(b) => format!("{} ({})", referencia(&b.entrada.fonte), texto_da_conferencia(b.entrada.conferencia)),
+        _ => String::new(),
+    }
+}
+
+/// Estado da origem na emissão (só croqui, vídeo e cálculo; `situacao` = a linha de `CalculoAberto.origens`).
+fn texto_do_estado(e: &EntradaVinculada, situacao: Option<SituacaoOrigem>) -> String {
+    if !matches!(e.procedencia, Procedencia::Croqui(_) | Procedencia::Video(_) | Procedencia::Calculo(_)) {
+        return String::new();
+    }
+    match situacao {
+        Some(SituacaoOrigem::Atual) => "origem conferida na emissão".into(),
+        Some(SituacaoOrigem::Desatualizada) => avisos::mensagem(codigo::ORIGEM_DESATUALIZADA).into(),
+        Some(SituacaoOrigem::Ausente) => avisos::mensagem(codigo::ORIGEM_AUSENTE).into(),
+        None => String::new(),
+    }
+}
+
+fn linha(e: &EntradaVinculada, resumo: Option<&EntradaResumo>, desc: Option<&DescricaoEntrada>, situacao: Option<SituacaoOrigem>) -> Linha {
+    let com = |n: &str, u: Unidade| formato::com_unidade(n, u);
+    let fixa = matches!(e.distribuicao, Distribuicao::Fixo { .. });
+    Linha {
+        rotulo: desc.map_or_else(|| e.chave.clone(), |d| d.rotulo.clone()),
+        simbolo: desc.map_or_else(|| e.chave.clone(), |d| d.simbolo.clone()),
+        valor: resumo.map_or_else(|| "—".into(), |r| com(&r.central.t, r.unidade)),
+        incerteza_padrao: match resumo {
+            Some(r) if !fixa => com(&r.incerteza_padrao.t, r.unidade),
+            _ => "—".into(),
+        },
+        distribuicao: texto_da_distribuicao(&e.distribuicao, resumo),
+        procedencia: texto_da_procedencia(e, desc),
+        fonte: texto_da_fonte(e),
+        estado: texto_do_estado(e, situacao),
+        ressalvas: match &e.procedencia {
+            Procedencia::Video(v) => v.ressalvas.clone(),
+            _ => Vec::new(),
+        },
+    }
+}
+
+/// Os cálculos de origem da árvore, por nível (primeiro os diretos), cada um com o nível dele.
+fn calculos_de(es: &[EntradaVinculada]) -> Vec<&ProcCalculo> {
+    es.iter()
+        .filter_map(|e| match &e.procedencia {
+            Procedencia::Calculo(p) => Some(p),
+            _ => None,
+        })
+        .collect()
+}
+
+fn origens_da_arvore(entradas: &[EntradaVinculada]) -> Vec<(u32, &ProcCalculo)> {
+    let de = calculos_de;
+    let mut fila: VecDeque<(u32, &ProcCalculo)> = de(entradas).into_iter().map(|p| (1, p)).collect();
+    let mut todas = Vec::new();
+    while let Some((nivel, p)) = fila.pop_front() {
+        fila.extend(de(&p.entradas).into_iter().map(|q| (nivel + 1, q)));
+        todas.push((nivel, p));
+    }
+    todas
+}
+
+/// A ciência que cobre o aviso (a mesma regra de `calculo::ciente`), sem olhar a origem.
+fn ciencia_de<'a>(a: &Aviso, ciencias: &'a [Ciencia]) -> Option<&'a Ciencia> {
+    let sem_origem = Aviso { origem: None, ..a.clone() };
+    ciencias.iter().find(|c| calculo::ciente(&sem_origem, std::slice::from_ref(*c)))
+}
+
+fn data_da_ciencia(c: &Ciencia) -> String {
+    DateTime::parse_from_rfc3339(&c.ciente_em).map_or_else(|_| c.ciente_em.clone(), |d| formato::data_hora(d.with_timezone(&Utc)))
+}
+
+fn posto(n: Nivel) -> u8 {
+    match n {
+        Nivel::Erro => 0,
+        Nivel::Pericial => 1,
+        Nivel::Aviso => 2,
+        Nivel::Ressalva => 3,
+    }
+}
+
+/// Avisos do PDF: os do próprio cálculo e os de estado da emissão (menos `fora_da_biblioteca`, só de tela), por
+/// nível e ordem do catálogo; depois os de origem, como vieram. Ciência: a do documento; nos de origem, a da cópia.
+fn avisos_do_pdf(aberto: &CalculoAberto, modelo: &DescricaoModelo, avisos_do_resultado: &[Aviso]) -> Vec<AvisoPdf> {
+    let doc = &aberto.doc;
+    let arvore = origens_da_arvore(&doc.entradas);
+    let mut proprios: Vec<&Aviso> = avisos_do_resultado
+        .iter()
+        .filter(|a| a.origem.is_none())
+        .chain(aberto.avisos.iter().filter(|a| a.codigo != codigo::FORA_DA_BIBLIOTECA && a.origem.is_none()))
+        .filter(|a| a.nivel != Nivel::Erro)
+        .collect();
+    proprios.sort_by_key(|a| (posto(a.nivel), avisos::ordem(&a.codigo)));
+    let de_origem = avisos_do_resultado.iter().filter(|a| a.origem.is_some() && a.nivel != Nivel::Erro);
+    proprios
+        .into_iter()
+        .chain(de_origem)
+        .map(|a| {
+            let origem = a.origem.as_deref().and_then(|t| arvore.iter().find(|(_, p)| p.titulo == t).map(|(_, p)| *p));
+            let desc_origem = origem.and_then(modelo_da_origem);
+            let desc = if a.origem.is_some() { desc_origem.as_ref() } else { Some(modelo) };
+            let ciencias: &[Ciencia] = match (a.origem.is_some(), origem) {
+                (false, _) => doc.ciencias.as_slice(),
+                (true, Some(p)) => p.ciencias.as_slice(),
+                (true, None) => &[],
+            };
+            AvisoPdf {
+                nivel: avisos::nome_do_nivel(a.nivel),
+                texto: avisos::texto_pdf(&a.codigo).to_string(),
+                entrada: a.chave.as_deref().map(|k| descricao_da(desc, k).map_or_else(|| k.to_string(), |d| d.rotulo)),
+                origem: a.origem.clone(),
+                ciente_em: if a.nivel == Nivel::Pericial { ciencia_de(a, ciencias).map(data_da_ciencia) } else { None },
+            }
+        })
+        .collect()
+}
+
+fn saida_pdf(s: &ResultadoSaida, modelo: &DescricaoModelo, principal: bool) -> SaidaPdf {
+    let p = &s.percentis;
+    SaidaPdf {
+        rotulo: rotulo_da_saida(Some(modelo), &s.chave),
+        unidade: grandeza::simbolo(s.unidade),
+        principal,
+        central: formato::com_unidade(&s.central.t, s.unidade),
+        media: s.media.t.clone(),
+        desvio: s.desvio.t.clone(),
+        mediana: p.p50.t.clone(),
+        minimo: s.minimo.t.clone(),
+        maximo: s.maximo.t.clone(),
+        p2_5: p.p2_5.t.clone(),
+        p5: p.p5.t.clone(),
+        p25: p.p25.t.clone(),
+        p75: p.p75.t.clone(),
+        p95: p.p95.t.clone(),
+        p97_5: p.p97_5.t.clone(),
+    }
+}
+
+/// Fração da largura do histograma em que cai `v`; fora do histograma, nada.
+fn posicao(v: f64, h: &Histograma) -> Option<f64> {
+    if h.max > h.min {
+        let p = (v - h.min) / (h.max - h.min);
+        (0.0..=1.0).contains(&p).then_some(p)
+    } else {
+        (v == h.min).then_some(0.0)
+    }
+}
+
+fn operador(o: Operador) -> &'static str {
+    match o {
+        Operador::Maior => "superior a",
+        Operador::MaiorIgual => "igual ou superior a",
+        Operador::Menor => "inferior a",
+        Operador::MenorIgual => "igual ou inferior a",
+    }
+}
+
+/// `dados.json` do relatório (forma em (i) do contrato). `aberto` traz o documento e o estado das origens na
+/// emissão (`origens` e `avisos` de estado). Erro `sem_resultado` se o cálculo não tem resultado.
+pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identificacao, momento: DateTime<Utc>) -> Result<Value> {
+    let doc: &CalculoDoc = &aberto.doc;
+    if doc.esquema > ESQUEMA {
+        return Err(avisos::erro(codigo::ESQUEMA, &doc.esquema.to_string()));
+    }
+    let sem_resultado = || avisos::erro(codigo::SEM_RESULTADO, "");
+    let r = doc.resultado.as_ref().filter(|_| doc.estado == EstadoCalculo::Calculado).ok_or_else(sem_resultado)?;
+    let base = calculo::cenario_base(r).ok_or_else(sem_resultado)?;
+    let principal = calculo::saida_principal(base, modelo).ok_or_else(sem_resultado)?;
+    let u = principal.unidade;
+    let com = |t: &str, u: Unidade| formato::com_unidade(t, u);
+    let resumo_de = |chave: &str, item: u32| base.entradas.iter().find(|x| x.chave == chave && x.item == item);
+    let simbolo_de = |chave: &str| descricao_da(Some(modelo), chave).map_or_else(|| chave.to_string(), |d| d.simbolo);
+    let rotulo_de = |chave: &str| descricao_da(Some(modelo), chave).map_or_else(|| chave.to_string(), |d| d.rotulo);
+
+    // Entradas, na ordem canônica do resultado
+    let situacao = |e: &EntradaVinculada| aberto.origens.iter().find(|o| o.chave == e.chave && o.item == e.item).map(|o| o.situacao);
+    let mut entradas: Vec<Linha> = base
+        .entradas
+        .iter()
+        .filter_map(|r| doc.entradas.iter().find(|e| e.chave == r.chave && e.item == r.item).map(|e| (e, r)))
+        .map(|(e, r)| linha(e, Some(r), descricao_da(Some(modelo), &e.chave).as_ref(), situacao(e)))
+        .collect();
+    // entrada do documento que o resultado não resume (não deveria haver): sai sem números
+    for e in doc.entradas.iter().filter(|e| resumo_de(&e.chave, e.item).is_none()) {
+        entradas.push(linha(e, None, descricao_da(Some(modelo), &e.chave).as_ref(), situacao(e)));
+    }
+
+    let origens: Vec<OrigemPdf> = origens_da_arvore(&doc.entradas)
+        .into_iter()
+        .map(|(nivel, p)| {
+            let desc = modelo_da_origem(p);
+            let linhas = p
+                .resumo
+                .iter()
+                .filter_map(|r| p.entradas.iter().find(|e| e.chave == r.chave && e.item == r.item).map(|e| (e, r)))
+                .map(|(e, r)| linha(e, Some(r), descricao_da(desc.as_ref(), &e.chave).as_ref(), None))
+                .collect();
+            OrigemPdf { nivel, titulo: p.titulo.clone(), revisao: p.revisao.to_string(), saida: rotulo_da_saida(desc.as_ref(), &p.saida), entradas: linhas }
+        })
+        .collect();
+
+    // Incerteza
+    let mut saidas = vec![saida_pdf(principal, modelo, true)];
+    saidas.extend(base.saidas.iter().filter(|s| !std::ptr::eq(*s, principal)).map(|s| saida_pdf(s, modelo, false)));
+    let desc_principal = modelo.saidas.iter().find(|s| s.chave == principal.chave);
+    let condicoes_da_principal: Vec<_> = doc.config.condicoes.iter().filter(|c| c.saida == principal.chave && c.item == principal.item).collect();
+    let histograma = principal.histograma.as_ref().map(|h| {
+        let p = &principal.percentis;
+        let mut marcas: Vec<MarcaPdf> = [("2,5 %", &p.p2_5), ("50 %", &p.p50), ("97,5 %", &p.p97_5)]
+            .into_iter()
+            .filter_map(|(rotulo, n)| posicao(n.v, h).map(|pos| MarcaPdf { rotulo: rotulo.into(), texto: com(&n.t, u), pos, limite: false }))
+            .collect();
+        for c in &condicoes_da_principal {
+            let v = grandeza::de_si(u, grandeza::para_si(c.unidade, c.valor));
+            if let Some(pos) = posicao(v, h) {
+                marcas.push(MarcaPdf { rotulo: "Limite".into(), texto: com(&formato::curto(c.valor), c.unidade), pos, limite: true });
+            }
+        }
+        HistogramaPdf { contagens: h.contagens.clone(), minimo: com(&principal.minimo.t, u), maximo: com(&principal.maximo.t, u), marcas }
+    });
+    let balanco: Vec<BalancoPdf> = principal
+        .balanco
+        .iter()
+        .map(|b| BalancoPdf {
+            rotulo: rotulo_de(&b.chave),
+            simbolo: simbolo_de(&b.chave),
+            incerteza: resumo_de(&b.chave, b.item).map_or_else(|| b.incerteza_padrao.t.clone(), |r| com(&b.incerteza_padrao.t, r.unidade)),
+            sensibilidade: b.sensibilidade_texto.clone().unwrap_or_else(|| "—".into()),
+            contribuicao: com(&b.contribuicao.t, u),
+            fracao: b.fracao_texto.clone(),
+        })
+        .collect();
+    let gum = principal.gum.as_ref().map(|g| GumPdf {
+        incerteza: com(&g.incerteza_combinada.t, u),
+        minimo: com(&g.intervalo_min.t, u),
+        maximo: com(&g.intervalo_max.t, u),
+    });
+    let condicao_de = |chave: &str| doc.config.condicoes.iter().find(|c| c.chave == chave);
+    let probabilidades: Vec<String> = base
+        .probabilidades
+        .iter()
+        .map(|p| {
+            let alvo = condicao_de(&p.chave).map_or_else(
+                || p.chave.clone(),
+                |c| {
+                    let frase = modelo.saidas.iter().find(|s| s.chave == c.saida).map_or(c.saida.as_str(), |s| s.frase.as_str());
+                    format!("{frase} ser {} {}", operador(c.operador), com(&formato::curto(c.valor), c.unidade))
+                },
+            );
+            let mut s = format!("Probabilidade de {alvo}: {} ({} de {} iterações)", p.texto, formato::inteiro(p.favoraveis.into()), formato::inteiro(p.validas.into()));
+            if p.erro_padrao_texto != "—" {
+                s.push_str(&format!("; erro-padrão da simulação {}", p.erro_padrao_texto));
+            }
+            s
+        })
+        .collect();
+    let mut viradas: Vec<ViradaPdf> = Vec::new();
+    for c in &doc.config.condicoes {
+        let linhas: Vec<LinhaVirada> = base
+            .viradas
+            .iter()
+            .filter(|v| v.condicao == c.chave)
+            .map(|v| {
+                let faixa = resumo_de(&v.chave, v.item).map_or_else(String::new, |r| if r.faixa == "fixo" { r.faixa.clone() } else { com(&r.faixa, r.unidade) });
+                let valor = v.valor.as_ref().map_or_else(|| "—".to_string(), |n| com(&n.t, v.unidade));
+                LinhaVirada {
+                    rotulo: rotulo_de(&v.chave),
+                    simbolo: simbolo_de(&v.chave),
+                    faixa,
+                    vira: match v.estado {
+                        EstadoVirada::NaFaixa => format!("{valor} (dentro da faixa)"),
+                        EstadoVirada::ForaDaFaixa => format!("{valor} (fora da faixa)"),
+                        EstadoVirada::NaoVira => "não vira".into(),
+                    },
+                }
+            })
+            .collect();
+        if !linhas.is_empty() {
+            let saida = rotulo_da_saida(Some(modelo), &c.saida);
+            viradas.push(ViradaPdf { condicao: format!("{saida} {} {}", operador(c.operador), com(&formato::curto(c.valor), c.unidade)), linhas });
+        }
+    }
+    let falhas: Vec<FalhaPdf> =
+        base.falhas.iter().map(|f| FalhaPdf { texto: avisos::texto_da_falha(&f.codigo).to_string(), n: formato::inteiro(f.n.into()) }).collect();
+
+    let memoria: Vec<PassoPdf> = base
+        .memoria
+        .iter()
+        .map(|p| PassoPdf { descricao: p.descricao.clone(), expressao: p.expressao.clone(), typst: p.typst.clone(), alt: format!("{} = {}", p.substituido, p.resultado) })
+        .collect();
+
+    let commit = ident.sicro_commit.trim();
+    let sicro = if commit.is_empty() { ident.sicro_versao.clone() } else { format!("{} (commit {commit})", ident.sicro_versao) };
+    let caso = [ident.caso.numero.trim(), ident.caso.referencia.trim()].iter().filter(|x| !x.is_empty()).copied().collect::<Vec<_>>().join(" · ");
+    let mut identificacao: Vec<(&str, String)> = vec![
+        ("Perito", ident.perito.nome.clone()),
+        ("Cargo", ident.perito.cargo.clone()),
+        ("Matrícula", ident.perito.matricula.clone()),
+        ("Órgão", ident.caso.orgao.clone()),
+        ("Caso", caso),
+        ("Requisitante", ident.caso.requisitante.clone()),
+        ("SICRO", sicro),
+        ("Calculado com", format!("SICRO {}, motor de incerteza versão {}", doc.versoes.sicro, doc.versoes.motor)),
+        ("Biblioteca", doc.versoes.biblioteca.clone()),
+        ("Cálculo", doc.id.to_string()),
+        ("Revisão", doc.revisao.to_string()),
+        ("Criado em", formato::data_hora(doc.criado_em)),
+        ("Atualizado em", formato::data_hora(doc.atualizado_em)),
+        ("Emitido em", formato::data_hora(momento)),
+    ];
+    let autor = doc.autor.nome.trim();
+    if !autor.is_empty() && autor.to_lowercase() != ident.perito.nome.trim().to_lowercase() {
+        identificacao.insert(3, ("Autor do cálculo", autor.to_string()));
+    }
+
+    Ok(serde_json::json!({
+        "esquema": ESQUEMA_RELATORIO,
+        "gerado_em": formato::data_hora(momento),
+        "perito": ident.perito,
+        "caso": ident.caso,
+        "sicro": { "versao": ident.sicro_versao, "commit": ident.sicro_commit },
+        "modelo": modelo,
+        "calculo": doc,
+        "pergunta": pergunta(&modelo.pergunta),
+        "entradas": entradas,
+        "origens": origens,
+        "avisos": avisos_do_pdf(aberto, modelo, &r.avisos),
+        // o resto da forma é do R1
+        "titulo": doc.titulo,
+        "conclusao": r.conclusao,
+        "destaque": calculo::destaque(r, modelo).unwrap_or_default(),
+        "metodo": {
+            "modelo": format!("{}, versão {}", modelo.titulo, modelo.versao),
+            "formula": EquacaoPdf { typst: modelo.formula_typst.clone(), alt: modelo.formula.clone() },
+            "referencias": modelo.referencias.iter().map(referencia).collect::<Vec<_>>(),
+        },
+        "memoria": memoria,
+        "incerteza": {
+            "iteracoes": formato::inteiro(r.n.into()),
+            "validas": formato::inteiro(base.validas.into()),
+            // identificador: os dígitos, sem separador
+            "semente": doc.config.semente.to_string(),
+            "motor": doc.versoes.motor.to_string(),
+            "saidas": saidas,
+            "intervalo": format!("de {} a {}", com(&principal.percentis.p2_5.t, u), com(&principal.percentis.p97_5.t, u)),
+            "histograma": histograma,
+            "balanco": balanco,
+            "gum": gum,
+            "probabilidades": probabilidades,
+            "viradas": viradas,
+            "falhas": falhas,
+            "saida_principal": desc_principal.map_or_else(String::new, |s| s.rotulo.clone()),
+        },
+        "identificacao": identificacao,
+    }))
+}
+
+/// O PDF em memória (`relatorio_pdf::gerar` com `Modelo::Reconstrucao`), em PDF/A-2b + PDF/UA-1; recusado o
+/// padrão, sai o PDF comum com o motivo em `avisos`. Bloqueia: chamar de `spawn_blocking`.
+pub fn gerar(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identificacao, momento: DateTime<Utc>) -> Result<Saida> {
+    relatorio_pdf::gerar(&entrada(aberto, modelo, ident, momento, true)?)
+}
+
+fn entrada(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identificacao, momento: DateTime<Utc>, pdf_a: bool) -> Result<Entrada> {
+    Ok(Entrada {
+        modelo: relatorio_pdf::Modelo::Reconstrucao,
+        dados: dados(aberto, modelo, ident, momento)?,
+        arquivos: Vec::new(),
+        momento,
+        ident: format!("{}:{}", aberto.doc.id, aberto.doc.revisao),
+        pdf_a,
+    })
+}
+
+#[cfg(test)]
+#[path = "relatorio_testes.rs"]
+mod testes;

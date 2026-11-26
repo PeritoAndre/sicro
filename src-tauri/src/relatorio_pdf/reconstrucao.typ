@@ -1,33 +1,362 @@
-// Relatório de cálculo da Reconstrução. Casca da abertura da F0: o modelo inteiro é do pacote R1
-// (seções e rótulos no contrato-f0.md, (i)). Os dados chegam em dados.json; texto do perito é dado, nunca código.
-// A casca já prova o que o R1 precisa do gerador: fórmula em modo matemático com a fonte de matemática embutida
-// (PDF/A-2b e PDF/UA-1 sem aviso), número entre aspas dentro da fórmula, texto alternativo em cada equação, e
-// forma desenhada (as barras do histograma).
-
+// Relatório de cálculo da Reconstrução (contrato sicro.relatorio_reconstrucao/1; contrato-f0.md, (i)). Dados em
+// dados.json, já em texto: todo número veio do Rust e nada aqui arredonda. A única conta é a geometria do
+// histograma. Texto do perito é dado, nunca código: só as fórmulas do modelo e da memória (escritas pelo Rust)
+// passam por eval, e toda equação leva `alt` (sem ele o PDF/UA-1 recusa o documento). Dono: R1.
 #let d = json("dados.json")
+#assert(d.esquema == "sicro.relatorio_reconstrucao/1", message: "dados de outro contrato: " + str(d.esquema))
+// Sem "pergunta": só equações e barras soltas (a prova do gerador da abertura, teste casca_do_relatorio_compila).
+#let completo = "pergunta" in d
 
-#set document(title: "Relatório de cálculo")
-#set page(paper: "a4", margin: 2.2cm)
-#set text(font: "Libertinus Serif", size: 11pt, lang: "pt", region: "br")
+// Identidade do SICRO, a mesma do relatório do júri: marinho, filetes dourados e o logotipo em vetor.
+#let marinho = rgb("#111f35")
+#let ouro = rgb("#d7a84f")
+#let cinza = luma(95)
+#let linha = luma(190)
+#let fina = luma(222)
+#let fundo = rgb("#f5f6f8")
+#let sans = "Inter"
+
+#let s-logo(u, cor) = polygon(fill: cor, stroke: none,
+  (0 * u, 0 * u), (560 * u, 0 * u), (560 * u, 128 * u), (128 * u, 128 * u), (128 * u, 188 * u), (560 * u, 188 * u),
+  (560 * u, 504 * u), (0 * u, 504 * u), (0 * u, 376 * u), (432 * u, 376 * u), (432 * u, 316 * u), (0 * u, 316 * u))
+#let logo(tam) = {
+  let u = tam / 1024
+  box(width: tam, height: tam, fill: rgb("#1b1f26"), radius: tam * 0.16, {
+    place(top + left, dx: 220 * u, dy: 196 * u, rect(width: 320 * u, height: 14 * u, fill: rgb("#c36a3f")))
+    place(top + left, dx: 232 * u, dy: 260 * u, s-logo(u, rgb("#ecece8")))
+  })
+}
+#let marca(alt) = {
+  let u = alt / 564
+  box(width: 572 * u, height: alt, baseline: 12%, {
+    place(top + left, rect(width: 320 * u, height: 24 * u, fill: ouro))
+    place(top + left, dx: 12 * u, dy: 60 * u, s-logo(u, marinho))
+  })
+}
+
+// Nada passa da margem: palavra sem pausa mais larga que `w` sai em pedaços, de preferência depois de / _ - . , : =.
+#let partir(p, w) = {
+  let linhas = ()
+  let atual = ""
+  let sep = none
+  for c in p.clusters() {
+    if atual != "" and measure(atual + c).width > w {
+      if sep != none and measure(atual.slice(sep) + c).width <= w {
+        linhas.push(atual.slice(0, sep))
+        atual = atual.slice(sep)
+      } else {
+        linhas.push(atual)
+        atual = ""
+      }
+      sep = none
+    }
+    atual += c
+    if c in ("/", "\\", "_", "-", ".", ",", ":", "=") { sep = atual.len() }
+  }
+  linhas.push(atual)
+  linhas.join(linebreak())
+}
+#let palavras(s, w) = s.split(" ").map(p => if p.clusters().len() <= 12 or measure(p).width <= w { p } else { partir(p, w) }).join(" ")
+#let cabe(s) = if type(s) == str { layout(t => palavras(s, t.width)) } else { s }
+#let cabe-linha(s) = context palavras(s, 400pt)
+#let juntar(partes) = { let p = partes.filter(x => x != none and x != ""); if p.len() == 0 { "" } else { p.join(" · ") } }
+
+// Símbolo e fórmula do modelo: matemática Typst escrita pelo Rust, com o texto alternativo.
+#let simb(s) = math.equation(block: false, alt: s, eval(s, mode: "math"))
+#let formula(e) = math.equation(block: true, alt: e.alt, eval(e.typst, mode: "math"))
+
+#let caso = if completo { juntar((d.caso.numero, d.caso.referencia)) } else { "" }
+#set document(
+  title: if completo { "Relatório de cálculo — " + d.titulo } else { "Relatório de cálculo" },
+  author: if completo and d.perito.nome != "" { d.perito.nome } else { () },
+  keywords: ("SICRO", "reconstrução", "relatório de cálculo"),
+)
+// sem hifenização: o número e a frase do laudo saem inteiros
+#set text(lang: "pt", region: "BR", font: "Libertinus Serif", size: 10.5pt, hyphenate: false)
 #show math.equation: set text(font: "New Computer Modern Math")
+#set par(justify: true, leading: 0.62em, spacing: 0.9em)
+#set page(
+  paper: "a4",
+  margin: (top: 2.8cm, bottom: 2.4cm, x: 2.2cm),
+  header: if completo { context if here().page() > 1 {
+    set text(font: sans, size: 7.5pt, fill: cinza)
+    set par(justify: false)
+    grid(
+      columns: (auto, auto, 1fr),
+      column-gutter: 6pt,
+      align: (left + horizon, left + horizon, right + horizon),
+      marca(8pt),
+      [#text(weight: "bold", fill: marinho, tracking: 0.08em)[SICRO] #h(4pt) Relatório de cálculo],
+      cabe(caso),
+    )
+    v(-3pt)
+    line(length: 100%, stroke: 0.6pt + ouro)
+  } },
+  footer: if completo { context {
+    set text(font: sans, size: 7.5pt, fill: cinza)
+    set par(justify: false)
+    line(length: 100%, stroke: 0.4pt + linha)
+    v(-3pt)
+    grid(
+      columns: (1fr, auto),
+      column-gutter: 10pt,
+      cabe("Cálculo " + d.titulo + " · revisão " + str(d.calculo.revisao)),
+      [Gerado pelo SICRO #d.sicro.versao #h(6pt) Página #counter(page).display() de #counter(page).final().first()],
+    )
+  } },
+)
+#set heading(numbering: "1.1")
+#show heading.where(level: 1): it => block(above: 1.7em, below: 0.8em, sticky: true, {
+  block(below: 0.55em, width: 1.9em, height: 1.6pt, fill: ouro)
+  set text(font: sans, size: 11.5pt, weight: "bold", fill: marinho)
+  if it.numbering != none { counter(heading).display(it.numbering); h(0.55em) }
+  it.body
+})
+#show heading.where(level: 2): it => block(above: 1.3em, below: 0.6em, sticky: true, {
+  set text(font: sans, size: 9.5pt, weight: "bold", fill: marinho)
+  if it.numbering != none { counter(heading).display(it.numbering); h(0.5em) }
+  it.body
+})
+#set table(stroke: none, inset: (x: 6pt, y: 5pt))
+#show table.cell: set par(justify: false)
 
-= Relatório de cálculo
+#let rotulo(c) = text(font: sans, weight: "bold", size: 0.8em, fill: marinho, c)
+#let tabela(colunas, cabecalho, ..celulas) = table(
+  columns: colunas,
+  align: left + top,
+  stroke: (_, y) => if y > 1 { (top: 0.3pt + fina) },
+  table.hline(stroke: 0.8pt + marinho),
+  table.header(..cabecalho.map(rotulo)),
+  table.hline(stroke: 0.4pt + marinho),
+  ..celulas.pos().map(cabe),
+  table.hline(stroke: 0.8pt + marinho),
+)
+#let tabela-ou(vazio, linhas, colunas, cabecalho) = if linhas.len() == 0 { par(vazio) } else { tabela(colunas, cabecalho, ..linhas.flatten()) }
+// Chave e valor; o que não existe (nada, texto vazio) não vira linha.
+#let ficha(pares, coluna: auto) = {
+  let p = pares.filter(((k, v)) => v != none and v != "")
+  if p.len() > 0 {
+    table(
+      columns: (coluna, 1fr),
+      align: left + top,
+      inset: (x: 6pt, y: 3.5pt),
+      ..p.map(((k, v)) => (text(fill: cinza, k), cabe(v))).flatten(),
+    )
+  }
+}
+// Partes de uma célula, uma embaixo da outra; a vazia não ocupa lugar.
+#let pilha(..partes) = stack(spacing: 0.5em, ..partes.pos().filter(p => p != none and p != "").map(cabe))
+#let caixa(corpo) = block(width: 100%, fill: fundo, inset: (left: 12pt, rest: 10pt), radius: 2pt, stroke: (left: 2.5pt + ouro), corpo)
 
-#d.at("esquema", default: "")
+// Uma entrada: os campos do contrato e, quando há, o estado da origem e as ressalvas da medida.
+#let entrada(l) = block(breakable: false, width: 100%, above: 0.9em, below: 0.9em, ficha(coluna: 4.2cm, (
+  ("Entrada", [#l.rotulo (#simb(l.simbolo))]),
+  ("Valor central (esperança)", l.valor),
+  ("Incerteza-padrão", l.incerteza_padrao),
+  ("Distribuição", l.distribuicao),
+  ("Procedência", l.procedencia),
+  ("Fonte", l.fonte),
+  ("Estado da origem", l.estado),
+  ("Ressalvas da medida", if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
+)))
 
-// Fórmulas e passos da memória: só o modelo e o `calculo` escrevem estes textos (nunca o perito).
-// Toda equação leva `alt` (a mesma fórmula em texto): sem ele o PDF/UA-1 recusa o documento.
-#for e in d.at("equacoes", default: ()) [
-  #math.equation(block: true, alt: e.at("alt", default: none), eval(e.typst, mode: "math"))
-]
-
-// Barras: altura proporcional à contagem (a única conta do modelo Typst).
-#let barras = d.at("barras", default: ())
-#if barras.len() > 0 {
-  let maior = calc.max(..barras)
-  box(height: 3cm, width: 100%, {
-    for (i, n) in barras.enumerate() {
-      place(bottom + left, dx: i * 3mm, rect(width: 2.6mm, height: 3cm * n / maior, fill: luma(60%), stroke: none))
+// Histograma: barras de 2,6 mm a cada 3 mm, altura proporcional à contagem; marcas na fração `pos` da largura.
+#let histograma(h) = {
+  let n = h.contagens.len()
+  let maior = calc.max(1, ..h.contagens)
+  let passo = 3mm
+  let alto = 3.2cm
+  let topo = 1.2em
+  let largura = passo * n
+  block(breakable: false, above: 1em, below: 1em, {
+    box(width: largura, height: topo + alto, {
+      for (i, c) in h.contagens.enumerate() {
+        let a = alto * c / maior
+        place(top + left, dx: i * passo, dy: topo + alto - a, rect(width: 2.6mm, height: a, fill: luma(72%), stroke: none))
+      }
+      for m in h.marcas {
+        let x = largura * m.pos
+        place(top + left, dx: x, dy: topo, line(start: (0pt, 0pt), end: (0pt, alto), stroke: (paint: if m.limite { ouro } else { marinho }, thickness: 0.8pt, dash: if m.limite { "dashed" } else { none })))
+        if not m.limite {
+          place(top + left, dx: x - 1cm, dy: 0pt, box(width: 2cm, align(center, text(font: sans, size: 6.5pt, fill: marinho, m.rotulo))))
+        }
+      }
+    })
+    v(-0.2em)
+    line(length: largura, stroke: 0.5pt + marinho)
+    v(-0.5em)
+    box(width: largura, grid(columns: (1fr, 1fr), align(left, text(size: 8.5pt, h.minimo)), align(right, text(size: 8.5pt, h.maximo))))
+    if h.marcas.len() > 0 {
+      par(text(size: 9pt, fill: cinza, h.marcas.map(m => m.rotulo + ": " + m.texto).join(" · ")))
     }
   })
 }
+
+#let tabela-mc(s) = {
+  let rotulo-u = if s.unidade != "" { " (" + s.unidade + ")" } else { "" }
+  block(breakable: false, width: 100%, {
+    heading(level: 2, "Monte Carlo · " + s.rotulo + rotulo-u)
+    par[Caso central: #s.central]
+    table(
+      columns: (auto, 1fr, auto, 1fr),
+      align: left + top,
+      inset: (x: 6pt, y: 3.5pt),
+      stroke: (_, y) => if y > 0 { (top: 0.3pt + fina) },
+      table.hline(stroke: 0.8pt + marinho),
+      text(fill: cinza)[Média], s.media, text(fill: cinza)[P2,5], s.p2_5,
+      text(fill: cinza)[Incerteza-padrão], s.desvio, text(fill: cinza)[P5], s.p5,
+      text(fill: cinza)[Mediana], s.mediana, text(fill: cinza)[P25], s.p25,
+      text(fill: cinza)[Mínimo], s.minimo, text(fill: cinza)[P75], s.p75,
+      text(fill: cinza)[Máximo], s.maximo, text(fill: cinza)[P95], s.p95,
+      [], [], text(fill: cinza)[P97,5], s.p97_5,
+      table.hline(stroke: 0.8pt + marinho),
+    )
+  })
+}
+
+#if not completo {
+  // a prova do gerador: equações com o texto alternativo e as barras
+  for e in d.at("equacoes", default: ()) { formula(e) }
+  let barras = d.at("barras", default: ())
+  if barras.len() > 0 {
+    let maior = calc.max(..barras)
+    box(height: 3cm, width: 100%, {
+      for (i, n) in barras.enumerate() {
+        place(bottom + left, dx: i * 3mm, rect(width: 2.6mm, height: 3cm * n / maior, fill: luma(60%), stroke: none))
+      }
+    })
+  }
+} else [
+  #let quem = (d.perito.nome, d.perito.cargo, if d.perito.matricula != "" { "matrícula " + d.perito.matricula } else { "" }).filter(x => x != "")
+
+  // ---------- Abertura ----------
+  #grid(
+    columns: (auto, 1fr),
+    column-gutter: 9pt,
+    align: horizon,
+    logo(1.15cm),
+    {
+      set text(font: sans)
+      set par(justify: false, leading: 0.4em)
+      text(size: 13pt, weight: "bold", fill: marinho, tracking: 0.12em)[SICRO]
+      linebreak()
+      text(size: 7.5pt, fill: cinza, tracking: 0.04em)[Suíte Pericial · gerado pelo SICRO #d.sicro.versao]
+    },
+  )
+  #v(1.1em)
+  #block(below: 0.7em, width: 2.2cm, height: 2pt, fill: ouro)
+  #block(below: 0.75em, text(font: sans, size: 17pt, weight: "bold", fill: marinho)[Relatório de cálculo])
+  #block(below: 0.6em, text(size: 12pt, cabe(d.titulo)))
+  #if caso != "" { block(below: 0.6em, text(size: 11pt, cabe(caso))) }
+  #ficha((
+    ("Órgão", d.caso.orgao),
+    ("Requisitante", d.caso.requisitante),
+    ("Perito", quem.join(", ")),
+    ("Emitido em", d.gerado_em),
+  ))
+
+  = Pergunta e conclusão
+  #block(below: 0.8em, text(font: sans, size: 11pt, weight: "bold", fill: marinho, d.pergunta))
+  #if d.destaque != "" { block(below: 0.8em, text(size: 15pt, weight: "bold", d.destaque)) }
+  #caixa(cabe(d.conclusao))
+
+  = Entradas
+  #for l in d.entradas { entrada(l) }
+  #for o in d.origens {
+    block(width: 100%, above: 1.2em, inset: (left: 8pt), stroke: (left: 1.2pt + ouro), {
+      par(justify: false)[#rotulo[Cálculo de origem · nível #o.nivel] \ #cabe-linha(o.titulo) (revisão #o.revisao), saída #o.saida]
+      tabela((24%, 13%, 13%, 1fr), ([Entrada], [Valor central (esperança)], [Incerteza-padrão], [Distribuição · procedência · fonte]),
+        ..o.entradas.map(l => (
+          [#l.rotulo (#simb(l.simbolo))],
+          l.valor,
+          l.incerteza_padrao,
+          pilha(l.distribuicao, l.procedencia, l.fonte, if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
+        )).flatten(),
+      )
+    })
+  }
+
+  = Método
+  #ficha((("Modelo", d.metodo.modelo),))
+  #formula(d.metodo.formula)
+  #par[Propagação de distribuições pelo método de Monte Carlo (JCGM 101:2008); conferência pela lei de propagação de incertezas (JCGM 100:2008).]
+  #if d.metodo.referencias.len() > 0 [
+    #par(rotulo[Referências do modelo])
+    #for r in d.metodo.referencias [- #cabe(r)]
+  ]
+
+  = Memória de cálculo
+  #for p in d.memoria {
+    block(breakable: false, width: 100%, above: 0.9em, {
+      par(justify: false)[*#p.descricao* #h(0.4em) #text(fill: cinza, p.expressao)]
+      formula(p)
+    })
+  }
+  #par(text(fill: cinza)[Os valores aparecem com seis algarismos significativos; a conta foi feita com a precisão inteira.])
+
+  = Incerteza
+  #let inc = d.incerteza
+  #ficha((
+    ("Iterações", inc.iteracoes),
+    ("Válidas", inc.validas),
+    ("Semente", inc.semente),
+    ("Gerador", "ChaCha20 (RFC 8439), um subfluxo por entrada"),
+    ("Motor de incerteza", "versão " + inc.motor),
+  ), coluna: 4.2cm)
+  #for s in inc.saidas.filter(s => s.principal) {
+    tabela-mc(s)
+    par[Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): #inc.intervalo]
+    if inc.histograma != none { histograma(inc.histograma) }
+  }
+  #if inc.balanco.len() > 0 [
+    == Balanço de incerteza
+    #tabela((1fr, auto, auto, auto, auto), ([Entrada], [Incerteza-padrão], [Coeficiente de sensibilidade], [Contribuição], [Fração]),
+      ..inc.balanco.map(b => ([#b.rotulo (#simb(b.simbolo))], b.incerteza, b.sensibilidade, b.contribuicao, b.fracao)).flatten(),
+    )
+  ]
+  #if inc.gum != none [
+    == Propagação analítica (GUM)
+    #par[Incerteza-padrão combinada u#sub[c] = #(inc.gum.incerteza + ";") incerteza expandida U = k·u#sub[c] com fator de abrangência k = 1,96 (distribuição normal admitida): de #inc.gum.minimo a #inc.gum.maximo.]
+  ]
+  #if inc.probabilidades.len() > 0 [
+    == Probabilidade
+    #for p in inc.probabilidades { block(cabe(p)) }
+  ]
+  #if inc.viradas.len() > 0 [
+    == Ponto de virada
+    #for v in inc.viradas {
+      par(justify: false, text(fill: cinza, v.condicao))
+      tabela((1fr, auto, auto), ([Entrada], [Faixa], [Vira em]),
+        ..v.linhas.map(l => ([#l.rotulo (#simb(l.simbolo))], l.faixa, l.vira)).flatten(),
+      )
+    }
+  ]
+  #if inc.falhas.len() > 0 [
+    == Iterações fora do domínio
+    #tabela((1fr, auto), ([Motivo], [Iterações]), ..inc.falhas.map(f => (f.texto, f.n)).flatten())
+  ]
+  #for s in inc.saidas.filter(s => not s.principal) { tabela-mc(s) }
+
+  = Avisos e ressalvas
+  #tabela-ou([Nenhum aviso.], d.avisos.map(a => (
+    a.nivel,
+    pilha(
+      a.texto,
+      if a.entrada != none [#text(fill: cinza)[Entrada:] #a.entrada],
+      if a.origem != none [#text(fill: cinza)[Cálculo de origem:] #cabe-linha(a.origem)],
+      if a.ciente_em != none { text(fill: cinza)[ciente em #a.ciente_em] },
+    ),
+  )), (auto, 1fr), ([Nível], [Aviso]))
+
+  = Identificação
+  #ficha(d.identificacao.map(p => (p.at(0), p.at(1))), coluna: 4.2cm)
+
+  #if quem.len() > 0 {
+    v(1.6cm)
+    align(center, block(width: 8cm, breakable: false, {
+      line(length: 100%, stroke: 0.5pt)
+      v(-0.4em)
+      quem.join(linebreak())
+    }))
+  }
+]
