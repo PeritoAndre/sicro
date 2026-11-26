@@ -99,6 +99,13 @@ export function EditorEntrada({ workspacePath, descricao, atual, onAplicar, onCa
     }
   };
 
+  // objeto realçado sem medida escolhida: a leitura anterior não pode ficar na tela nem ser aplicada
+  const limpar = () => {
+    pedido.current++;
+    setErro(null);
+    setRascunho({ ...r, lida: null, distribuicao: VAZIO });
+  };
+
   const lida = r.lida;
   const travado = centroLido(lida);
   const lendo = r.origem !== "informado" && r.origem !== "padrao";
@@ -124,7 +131,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, onAplicar, onCa
   const seletor = (() => {
     switch (r.origem) {
       case "croqui":
-        return <SeletorCroqui workspacePath={workspacePath} croquis={croquis} onEscolher={escolher} />;
+        return <SeletorCroqui workspacePath={workspacePath} croquis={croquis} onEscolher={escolher} onLimpar={limpar} />;
       case "video":
         return <SeletorVideo medidas={medidas} grandeza={descricao.grandeza} onEscolher={escolher} />;
       case "biblioteca":

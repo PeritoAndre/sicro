@@ -14,6 +14,8 @@ import styles from "./Entra.module.css";
 
 export interface SeletorProps {
   onEscolher(pedido: PedidoLeitura): void;
+  /** A escolha anterior deixou de valer e ainda não há outra (marca de 4 rodas tocada, medida por escolher). */
+  onLimpar?(): void;
 }
 
 /**
@@ -31,7 +33,7 @@ export interface SeletorCroquiProps extends SeletorProps {
 
 const chaveDe = (l: Pick<LeituraCroqui, "croqui_id" | "objeto_id">) => `${l.croqui_id}/${l.objeto_id}`;
 
-export function SeletorCroqui({ workspacePath, onEscolher, croquis: dados }: SeletorCroquiProps) {
+export function SeletorCroqui({ workspacePath, onEscolher, onLimpar, croquis: dados }: SeletorCroquiProps) {
   const [lidos, setLidos] = useState<readonly CroquiLido[] | null>(dados ?? null);
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const [medida, setMedida] = useState<MedidaCroqui | null>(null);
@@ -59,8 +61,9 @@ export function SeletorCroqui({ workspacePath, onEscolher, croquis: dados }: Sel
   const tocar = (l: LeituraCroqui) => {
     setEscolhido(chaveDe(l));
     setMedida(null);
-    // só a marca de 4 rodas tem as duas medidas: o perito escolhe antes de ler
+    // só a marca de 4 rodas tem as duas medidas: o perito escolhe antes de ler, e a leitura de outro objeto sai da tela
     if (l.marcas !== 4) pedir(l, { tipo: "tracado" });
+    else onLimpar?.();
   };
 
   return (
