@@ -1,0 +1,350 @@
+/* "O que sai": coluna direita do cálculo (maquete: .verdict, .scen, .prob, .sens, .actions). Dono: T3.
+   Em 1366×768 a coluna tem cerca de 400 px: nada de largura fixa maior que isso; texto longo quebra. */
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0;
+  font: 600 12px var(--font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sicro-fg-muted);
+}
+
+.cartao {
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--sicro-surface-2);
+  border: 1px solid var(--sicro-border);
+  border-radius: 11px;
+}
+
+.cabecalho {
+  margin: 0 0 10px;
+  font: 600 12px var(--font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sicro-fg-muted);
+}
+
+/* destaque */
+.destaque {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--sicro-surface-2);
+  border: 1px solid var(--sicro-border);
+  border-radius: 11px;
+}
+
+.rotuloSaida {
+  font-size: 12.5px;
+  color: var(--sicro-fg-muted);
+}
+
+.central {
+  font: 700 30px var(--font-mono);
+  line-height: 1.1;
+  color: var(--sicro-fg);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.unidade {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--sicro-fg-dim);
+}
+
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--sicro-fg-muted);
+}
+
+.numero {
+  font: 600 12.5px var(--font-mono);
+  color: var(--sicro-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* histograma */
+.histograma {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.barra {
+  fill: var(--sicro-accent);
+  opacity: 0.55;
+}
+
+.marca {
+  stroke: var(--sicro-fg-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.marcaTexto {
+  fill: var(--sicro-fg-dim);
+  font: 500 10px var(--font-mono);
+}
+
+.limiteLinha {
+  stroke: var(--sicro-danger);
+  stroke-width: 2;
+}
+
+.eixo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  font: 500 10.5px var(--font-mono);
+  color: var(--sicro-fg-faint);
+}
+
+/* limite */
+.limite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.campo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--sicro-fg-muted);
+}
+
+.campo input {
+  width: 96px;
+  padding: 5px 8px;
+  font: 500 13px var(--font-mono);
+  color: var(--sicro-fg);
+  background: var(--sicro-surface-1);
+  border: 1px solid var(--sicro-border);
+  border-radius: 6px;
+}
+
+.campo input:focus {
+  outline: none;
+  border-color: var(--sicro-accent);
+}
+
+.campoLargo input {
+  width: 168px;
+}
+
+.probabilidade {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--sicro-fg-muted);
+}
+
+.probabilidadeValor {
+  font: 700 24px var(--font-mono);
+  color: var(--sicro-success);
+  font-variant-numeric: tabular-nums;
+}
+
+/* o que mais pesa */
+.pesos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.peso {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+  font-size: 12.5px;
+}
+
+.pesoRotulo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--sicro-fg);
+}
+
+.pesoTrilho {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--sicro-surface-1);
+  overflow: hidden;
+}
+
+.pesoBarra {
+  height: 100%;
+  background: var(--sicro-accent);
+}
+
+/* virada e avisos: linhas com ícone */
+.lista {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--sicro-fg-muted);
+}
+
+.item > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.itemTexto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.itemDado {
+  color: var(--sicro-fg-dim);
+}
+
+.alerta {
+  color: var(--sicro-warning);
+}
+
+.erro {
+  color: var(--sicro-danger);
+}
+
+.pericial {
+  color: var(--sicro-warning);
+}
+
+.aviso {
+  color: var(--sicro-info);
+}
+
+.ressalva {
+  color: var(--sicro-fg-dim);
+}
+
+.ok {
+  color: var(--sicro-success);
+}
+
+.ciente {
+  flex: none;
+  padding: 2px 9px;
+  font: 600 11.5px var(--font-ui);
+  color: var(--sicro-accent);
+  background: var(--sicro-accent-soft);
+  border: 1px solid color-mix(in srgb, var(--sicro-accent) 40%, transparent);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ciente:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ações */
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.refeito {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.diferencas {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 11.5px var(--font-mono);
+  color: var(--sicro-fg-muted);
+}
+
+.diferenca {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* simulação */
+.simulacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+/* memória de cálculo */
+.formula {
+  margin: 0 0 12px;
+  font: 600 14px var(--font-mono);
+  color: var(--sicro-fg);
+  overflow-wrap: anywhere;
+}
+
+.passos {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passo {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.passoDescricao {
+  font-size: 12px;
+  color: var(--sicro-fg-dim);
+}
+
+.passoConta {
+  font: 500 13px var(--font-mono);
+  color: var(--sicro-fg);
+  overflow-wrap: anywhere;
+}
