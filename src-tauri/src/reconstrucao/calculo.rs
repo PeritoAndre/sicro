@@ -473,10 +473,11 @@ fn suporte_no_dominio(dist: &Distribuicao, unidade: Unidade, d: &Dominio) -> boo
     [a, b].into_iter().flatten().all(|x| no_dominio(grandeza::para_si(unidade, x), d))
 }
 
-/// A incerteza do perito em torno de um valor lido `v`: normal de média `v`, ou faixa que contém `v`.
+/// A incerteza do perito em torno de um valor lido `v`: normal de média `v` (truncada: o corte contém `v`, emenda
+/// do fecho), ou faixa que contém `v`.
 fn em_torno(dist: &Distribuicao, v: f64) -> bool {
     match *dist {
-        Distribuicao::Normal { media, .. } => media == v,
+        Distribuicao::Normal { media, min, max, .. } => media == v && min.is_none_or(|a| a <= v) && max.is_none_or(|b| v <= b),
         Distribuicao::Uniforme { min, max } | Distribuicao::Triangular { min, max, .. } => min <= v && v <= max,
         Distribuicao::Fixo { .. } | Distribuicao::Encadeada => false,
     }
