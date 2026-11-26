@@ -1,10 +1,12 @@
 /**
  * Listas de onde uma entrada pode vir: objetos medidos de um croqui com escala, medidas do vídeo, entradas da
  * biblioteca (as `nao_conferida` não aparecem) e saídas de outros cálculos. Cada escolha devolve o
- * `PedidoLeitura`; quem lê é o Rust (`store.lerOrigem`). Dono: T2.
+ * `PedidoLeitura`; quem lê é o Rust (`store.lerOrigem`). F1: a biblioteca mostra a faixa (resumo do Rust) ao lado do
+ * rótulo. Dono: T2; F1: T4.
  */
 
 import { useEffect, useState } from "react";
+import { commands } from "@core/commands";
 import { ENTRE_EIXOS_PADRAO_M, type Biblioteca, type Grandeza, type LeituraCroqui, type MedidaCroqui, type MedidasDisponiveis, type PedidoLeitura } from "@domain/reconstrucao";
 import { ENTRA, UNIDADE } from "../rotulos";
 import { CampoValor } from "./CampoValor";
@@ -167,8 +169,27 @@ export interface SeletorBibliotecaProps extends SeletorProps {
   atual?: string | null;
 }
 
+/** F1: a faixa de cada entrada da biblioteca, no texto do Rust; lida uma vez por montagem. Falha = sem o texto. */
+function useResumosBiblioteca(): ReadonlyMap<string, string> {
+  const [resumos, setResumos] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    let vivo = true;
+    Promise.resolve()
+      .then(() => commands.reconstrucaoResumosBiblioteca())
+      .then(
+        (l) => vivo && setResumos(new Map(l.map((r) => [r.id, r.texto]))),
+        () => {},
+      );
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  return resumos;
+}
+
 export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher, atual }: SeletorBibliotecaProps) {
   const [escolhido, setEscolhido] = useState<string | null>(atual ?? null);
+  const resumos = useResumosBiblioteca();
   return (
     <ul className={styles.opcoes}>
       {bibliotecaPara(biblioteca, grandezas).map((e) => (
@@ -182,7 +203,14 @@ export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher, atual }: 
               onEscolher({ tipo: "biblioteca", id: e.id });
             }}
           >
-            <span data-dado>{e.rotulo}</span>
+            <span className={styles.opcaoTopo}>
+              <span data-dado>{e.rotulo}</span>
+              {resumos.get(e.id) ? (
+                <span className={styles.opcaoFaixa} data-dado>
+                  {resumos.get(e.id)}
+                </span>
+              ) : null}
+            </span>
             <small data-dado>{`${e.fonte.autores}, ${e.fonte.ano}`}</small>
           </button>
         </li>
