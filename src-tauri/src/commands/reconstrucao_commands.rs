@@ -2,7 +2,10 @@
 //! `*_impl` (testáveis, sem Tauri); o resultado numérico vem de `reconstrucao::calculo`. Erro de comando =
 //! `Validation("<código>[: detalhe]")`, códigos de `reconstrucao::avisos`. Contrato, (g). Dono: P1.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use chrono::{DateTime, Utc};
 use rusqlite::Connection;
@@ -153,8 +156,37 @@ fn carimbo_do_arquivo(p: &Path) -> Option<String> {
 
 /// Estado da origem pela árvore inteira (M18 em qualquer nível): um cálculo de origem em dia herda o pior estado
 /// das origens dele (ausente acima de alterada), sem olhar a ciência dada lá.
-fn situacao(conn: &Connection, occ: &Uuid, ws: &Path, p: &Procedencia) -> Option<SituacaoOrigem> {
-    situacao_em(conn, occ, ws, p, 1)
+fn situacao(conn: &Connection, occ: &Uuid, ws: &Path, p: &Procedencia, memo: &Memo) -> Option<SituacaoOrigem> {
+    situacao_em(conn, occ, ws, p, 1, memo)
+}
+
+/// Leituras de uma passada (uma abertura ou a lista inteira): cada documento de origem e cada arquivo de croqui
+/// uma vez só. Sem isto a lista relia a cadeia de origens e refazia o SHA-256 do croqui por linha.
+#[derive(Default)]
+struct Memo {
+    docs: RefCell<HashMap<Uuid, Option<Rc<CalculoDoc>>>>,
+    carimbos: RefCell<HashMap<PathBuf, Option<String>>>,
+}
+
+impl Memo {
+    /// O documento legível, ou `None` (ausente, esquema mais novo, JSON estragado).
+    fn doc(&self, conn: &Connection, occ: &Uuid, id: &Uuid) -> Option<Rc<CalculoDoc>> {
+        if let Some(d) = self.docs.borrow().get(id) {
+            return d.clone();
+        }
+        let d = repo::achar(conn, occ, id).ok().flatten().map(Rc::new);
+        self.docs.borrow_mut().insert(*id, d.clone());
+        d
+    }
+
+    fn carimbo(&self, p: PathBuf) -> Option<String> {
+        if let Some(k) = self.carimbos.borrow().get(&p) {
+            return k.clone();
+        }
+        let k = carimbo_do_arquivo(&p);
+        self.carimbos.borrow_mut().insert(p, k.clone());
+        k
+    }
 }
 
 fn pior(v: impl Iterator<Item = SituacaoOrigem>) -> SituacaoOrigem {
@@ -165,11 +197,11 @@ fn pior(v: impl Iterator<Item = SituacaoOrigem>) -> SituacaoOrigem {
     })
 }
 
-fn situacao_em(conn: &Connection, occ: &Uuid, ws: &Path, p: &Procedencia, nivel: u32) -> Option<SituacaoOrigem> {
+fn situacao_em(conn: &Connection, occ: &Uuid, ws: &Path, p: &Procedencia, nivel: u32, memo: &Memo) -> Option<SituacaoOrigem> {
     use SituacaoOrigem::{Atual, Ausente, Desatualizada};
     Some(match p {
         Procedencia::Croqui(c) => match croqui_repo::find_by_id(conn, &c.croqui_id) {
-            Ok(Some(cr)) if cr.occurrence_id == *occ => match carimbo_do_arquivo(&resolver_relativo(ws, &cr.relative_path)) {
+            Ok(Some(cr)) if cr.occurrence_id == *occ => match memo.carimbo(resolver_relativo(ws, &cr.relative_path)) {
                 Some(k) if k == c.carimbo => Atual,
                 Some(_) => Desatualizada,
                 None => Ausente,
@@ -188,14 +220,14 @@ fn situacao_em(conn: &Connection, occ: &Uuid, ws: &Path, p: &Procedencia, nivel:
             }
         }
         // ilegível (esquema mais novo, JSON estragado) conta como ausente
-        Procedencia::Calculo(c) => match repo::achar(conn, occ, &c.calculo_id) {
+        Procedencia::Calculo(c) => match memo.doc(conn, occ, &c.calculo_id) {
             // a mesma revisão: as entradas do banco são as da cópia; o nível fica no limite do encadeamento
-            Ok(Some(o)) if o.revisao == c.revisao && nivel <= PROFUNDIDADE_MAX => {
-                pior(o.entradas.iter().filter_map(|e| situacao_em(conn, occ, ws, &e.procedencia, nivel + 1)))
+            Some(o) if o.revisao == c.revisao && nivel <= PROFUNDIDADE_MAX => {
+                pior(o.entradas.iter().filter_map(|e| situacao_em(conn, occ, ws, &e.procedencia, nivel + 1, memo)))
             }
-            Ok(Some(o)) if o.revisao == c.revisao => Atual,
-            Ok(Some(_)) => Desatualizada,
-            _ => Ausente,
+            Some(o) if o.revisao == c.revisao => Atual,
+            Some(_) => Desatualizada,
+            None => Ausente,
         },
         Procedencia::Padrao | Procedencia::Informado(_) | Procedencia::Biblioteca(_) => return None,
     })
@@ -203,11 +235,15 @@ fn situacao_em(conn: &Connection, occ: &Uuid, ws: &Path, p: &Procedencia, nivel:
 
 /// Uma linha por entrada lida de croqui, vídeo ou outro cálculo, na ordem canônica.
 fn origens_de(conn: &Connection, occ: &Uuid, ws: &Path, doc: &CalculoDoc, modelo: Option<&DescricaoModelo>) -> Vec<EstadoOrigem> {
+    origens_com(conn, occ, ws, doc, modelo, &Memo::default())
+}
+
+fn origens_com(conn: &Connection, occ: &Uuid, ws: &Path, doc: &CalculoDoc, modelo: Option<&DescricaoModelo>, memo: &Memo) -> Vec<EstadoOrigem> {
     let mut v: Vec<EstadoOrigem> = doc
         .entradas
         .iter()
         .filter_map(|e| {
-            situacao(conn, occ, ws, &e.procedencia).map(|situacao| EstadoOrigem { chave: e.chave.clone(), item: e.item, situacao, valor_texto: ponte::valor_texto_da_copia(e) })
+            situacao(conn, occ, ws, &e.procedencia, memo).map(|situacao| EstadoOrigem { chave: e.chave.clone(), item: e.item, situacao, valor_texto: ponte::valor_texto_da_copia(e) })
         })
         .collect();
     v.sort_by_key(|o| posicao(modelo, &o.chave, o.item));
@@ -258,11 +294,12 @@ pub(crate) fn listar_impl(conn: &Connection, occ: &Uuid) -> Result<Vec<ResumoCal
 /// A lista com o estado das origens (D11): a linha de um cálculo `calculado` e legível soma em `pendentes` uma por
 /// origem alterada ou ausente sem ciência (o índice só guarda os do resultado).
 pub(crate) fn listar_com_estado_impl(conn: &Connection, occ: &Uuid, ws: &Path) -> Result<Vec<ResumoCalculo>> {
-    let mut lista = repo::listar(conn, occ)?;
+    let mut lista = listar_impl(conn, occ)?;
+    let memo = Memo::default();
     for r in lista.iter_mut().filter(|r| r.legivel && r.estado == EstadoCalculo::Calculado) {
-        if let Ok(Some(doc)) = repo::achar(conn, occ, &r.id) {
+        if let Some(doc) = memo.doc(conn, occ, &r.id) {
             let modelo = modelo_do(&doc);
-            let sem_ciencia = origens_de(conn, occ, ws, &doc, modelo.as_ref()).iter().filter_map(aviso_da_origem).filter(|a| !calculo::ciente(a, &doc.ciencias)).count();
+            let sem_ciencia = origens_com(conn, occ, ws, &doc, modelo.as_ref(), &memo).iter().filter_map(aviso_da_origem).filter(|a| !calculo::ciente(a, &doc.ciencias)).count();
             r.pendentes = r.pendentes.saturating_add(sem_ciencia as u32);
         }
     }
@@ -1778,5 +1815,50 @@ mod testes {
         assert_eq!(l.iter().filter(|r| r.pendentes == 1).count(), 50, "o croqui mudou nos 50");
         println!("listar 51 cálculos (50 com 2 origens): só o índice {so_indice:.1} ms; com o estado das origens {com_estado:.1} ms (medianas de 5)");
         assert!(com_estado < 5_000.0, "{com_estado} ms");
+    }
+
+    /// Revisão do P2: 500 cálculos em cadeia (o `v_f` de cada um vem do anterior), um par em ciclo, um documento
+    /// estragado e um de esquema mais novo. A lista não falha, os ilegíveis ficam com o índice, a cadeia herda o
+    /// estado do croqui e o custo vai para o relato.
+    #[test]
+    fn p2_lista_com_500_em_cadeia_ciclo_estragado_e_esquema_novo() {
+        let c = caso();
+        let (doc0, cr) = com_origens(&c);
+        let de = |o: &CalculoDoc| -> CalculoDoc {
+            let mut d = doc0.clone();
+            d.id = Uuid::new_v4();
+            let Procedencia::Calculo(p) = &mut d.entradas.iter_mut().find(|e| e.chave == "v_f").unwrap().procedencia else { panic!() };
+            (p.calculo_id, p.revisao) = (o.id, o.revisao);
+            d
+        };
+        let mut ant = doc0.clone();
+        for _ in 1..500 {
+            ant = gravar(&c, de(&ant));
+        }
+        // ciclo: x lê y e y lê x, nas revisões gravadas
+        let (mut x, mut y) = (de(&doc0), de(&doc0));
+        let (xid, yid) = (x.id, y.id);
+        for (a, b) in [(&mut x, yid), (&mut y, xid)] {
+            let Procedencia::Calculo(p) = &mut a.entradas.iter_mut().find(|e| e.chave == "v_f").unwrap().procedencia else { panic!() };
+            p.calculo_id = b;
+        }
+        let (x, y) = (gravar(&c, x), gravar(&c, y));
+        let estragado = gravar(&c, de(&doc0));
+        c.conn.execute("UPDATE reconstrucao_calculos SET entradas_json = '[' WHERE id = ?1", [estragado.id.to_string()]).unwrap();
+        let novo = gravar(&c, de(&doc0));
+        c.conn.execute("UPDATE reconstrucao_calculos SET esquema = ?2, pendentes = 5 WHERE id = ?1", rusqlite::params![novo.id.to_string(), ESQUEMA + 1]).unwrap();
+
+        let l = listar_com_estado_impl(&c.conn, &c.occ, &c.ws).unwrap();
+        assert_eq!(l.len(), 505);
+        let p = |id: Uuid| l.iter().find(|r| r.id == id).unwrap().pendentes;
+        assert_eq!((p(ant.id), p(x.id), p(y.id), p(estragado.id), p(novo.id)), (0, 0, 0, 0, 5));
+        std::fs::write(c.ws.join(&cr.relative_path), "outro desenho").unwrap();
+        let t0 = std::time::Instant::now();
+        let l = listar_com_estado_impl(&c.conn, &c.occ, &c.ws).unwrap();
+        let ms = t0.elapsed().as_secs_f64() * 1e3;
+        let p = |id: Uuid| l.iter().find(|r| r.id == id).unwrap().pendentes;
+        // o próprio `d` e o `v_f` que herda o croqui de baixo; o primeiro lê ORIGEM (sem croqui): só o `d`
+        assert_eq!((p(doc0.id), p(ant.id), p(x.id), p(y.id), p(estragado.id), p(novo.id)), (1, 2, 2, 2, 0, 5));
+        println!("listar 505 cálculos (500 em cadeia, ciclo, estragado, esquema novo): {ms:.1} ms");
     }
 }
