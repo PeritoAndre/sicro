@@ -516,6 +516,8 @@ export interface EstadoOrigem {
   chave: string;
   item?: number;
   situacao: SituacaoOrigem;
+  /** O valor lido da cópia (croqui, vídeo) já formatado pelo Rust; vazio no outro cálculo. */
+  valor_texto?: string;
 }
 
 /** `avisos` = avisos de estado (origem alterada ou ausente, valor fora das faixas da biblioteca): não se gravam. */

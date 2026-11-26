@@ -63,6 +63,11 @@ export function situacaoDaOrigem(origens: readonly EstadoOrigem[], chave: string
   return origens.find((o) => mesmoItem(o, chave, item))?.situacao ?? null;
 }
 
+/** O valor lido da entrada (croqui, vídeo) como o Rust formatou; vazio se não há um valor só. */
+export function textoLidoDaOrigem(origens: readonly EstadoOrigem[], chave: string, item = 0): string {
+  return origens.find((o) => mesmoItem(o, chave, item))?.valor_texto ?? "";
+}
+
 export function cenarioBase(doc: CalculoDoc): ResultadoCenario | null {
   return doc.resultado?.cenarios.find((c) => c.chave === CENARIO_BASE) ?? null;
 }

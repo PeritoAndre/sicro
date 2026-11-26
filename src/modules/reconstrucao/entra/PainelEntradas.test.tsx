@@ -96,6 +96,24 @@ describe("PainelEntradas: linhas", () => {
     expect(linha(raiz, "eta").textContent).not.toContain(ENTRA.escolher);
   });
 
+  it("entrada lida já gravada: sem resultado a linha mostra o valor lido, e o editor reaberto trava no texto do Rust (nada de 17 algarismos)", async () => {
+    const L = 27.93542536231921;
+    const croqui = lidas[0]!.procedencia;
+    const d: EntradaVinculada = { chave: "d", item: 0, unidade: "m", distribuicao: { tipo: "fixo", valor: L }, procedencia: croqui };
+    const doc = { ...fixtures.incompleto(), entradas: [...fixtures.incompleto().entradas, d] };
+    preparar({ doc, origens: [{ chave: "d", item: 0, situacao: "atual", valor_texto: "27,94" }], avisos: [] });
+    const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
+    expect(textos(raiz, "d").slice(0, 1)).toEqual(["27,94 m"]);
+    expect(linha(raiz, "d").textContent).not.toContain("27,9354");
+    await clicar(linha(raiz, "d").querySelector("button")!);
+    await esperar();
+    const v = entradaDe(raiz, ENTRA.campo.valor) as HTMLInputElement;
+    expect([v.readOnly, v.value]).toEqual([true, "27,94"]);
+    // com a incerteza do perito em volta, o centro travado é o mesmo texto
+    await clicar(botao(raiz, ENTRA.distribuicao.normal));
+    expect((entradaDe(raiz, ENTRA.campo.valor) as HTMLInputElement).value).toBe("27,94");
+  });
+
   it("ícone da origem e dos avisos de estado; \"Ler de novo\" só nas origens que mudam fora do documento", async () => {
     preparar(fixtures.abertoComEstado());
     const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);

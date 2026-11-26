@@ -774,6 +774,10 @@ pub struct EstadoOrigem {
     #[serde(default)]
     pub item: u32,
     pub situacao: SituacaoOrigem,
+    /// O valor lido da cópia (croqui, vídeo) já formatado, como o `EntradaLida.valor_texto` da leitura: o editor
+    /// reaberto e a linha sem resultado mostram este texto (emenda da verificação); vazio no outro cálculo.
+    #[serde(default)]
+    pub valor_texto: String,
 }
 
 /// O documento com o que depende do que está fora dele e por isso não se grava: o estado das origens e os
