@@ -183,6 +183,12 @@ export interface Biblioteca {
   entradas: EntradaBiblioteca[];
 }
 
+/** F1: valor de uma entrada da biblioteca pronto para a lista ("0,8 – 1,2", "0,45 · u = 0,09"). */
+export interface ResumoBiblioteca {
+  id: string;
+  texto: string;
+}
+
 // ----- Descrição de um modelo -----
 
 /** Domínio válido em SI. */
@@ -224,6 +230,16 @@ export interface DescricaoGrupo {
   rotulo: string;
   min: number;
   max: number;
+  /** F1: tipos de item ("Frenagem", "Fator de arrasto"); vazio = todo item tem todas as entradas do grupo. */
+  tipos?: TipoDeItem[];
+}
+
+/** Tipo de item de um grupo: as entradas do grupo que o item desse tipo tem. O tipo de um item é o primeiro cujas
+ *  entradas com padrão estão todas no documento com aquele item; nenhum casa → o primeiro (`documento.tipoDoItem`). */
+export interface TipoDeItem {
+  chave: string;
+  rotulo: string;
+  entradas: string[];
 }
 
 export type PapelSaida = "principal" | "intermediaria";

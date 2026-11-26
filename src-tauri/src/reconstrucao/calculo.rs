@@ -348,18 +348,27 @@ pub(super) fn validar_com(pedido: &PedidoCalculo, achar: Achar) -> Vec<Aviso> {
 }
 
 /// Forma do cálculo: em cada grupo repetível, os itens que as entradas citam (no mínimo o `min`); contagem acima
-/// do `max` fica no mínimo, e as entradas além dele, fora da forma, são recusadas. Na F0 nenhum modelo tem grupo.
+/// do `max` fica no mínimo, e as entradas além dele, fora da forma, são recusadas. Num grupo com tipos (F1), o tipo
+/// de cada item sai das entradas que ele tem (`modelo::tipo_do_item`).
 fn forma_de(desc: &DescricaoModelo, entradas: &[EntradaVinculada]) -> Result<Forma> {
-    let itens: Vec<(&str, u32)> = desc
+    let itens: Vec<(&str, Vec<usize>)> = desc
         .grupos
         .iter()
         .map(|g| {
             let do_grupo = |e: &&EntradaVinculada| desc.entradas.iter().any(|d| d.chave == e.chave && d.grupo.as_deref() == Some(g.chave.as_str()));
             let n = entradas.iter().filter(do_grupo).map(|e| e.item.saturating_add(1)).max().unwrap_or(g.min);
-            (g.chave.as_str(), if n < g.min { g.min } else { n })
+            // acima do máximo: fica o mínimo (as entradas de fora são recusadas), sem alocar pelo item pedido
+            let n = if n < g.min || n > g.max { g.min } else { n };
+            let tipos = (0..n)
+                .map(|k| {
+                    let presentes: Vec<&str> = entradas.iter().filter(do_grupo).filter(|e| e.item == k).map(|e| e.chave.as_str()).collect();
+                    super::modelo::tipo_do_item(desc, g, &presentes)
+                })
+                .collect();
+            (g.chave.as_str(), tipos)
         })
         .collect();
-    Forma::nova(desc, &itens).or_else(|_| Forma::nova(desc, &[]))
+    Forma::com_tipos(desc, &itens).or_else(|_| Forma::nova(desc, &[]))
 }
 
 fn config_valida(c: &ConfigCalculo, desc: &DescricaoModelo, forma: &Forma) -> bool {

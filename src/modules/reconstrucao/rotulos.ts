@@ -74,6 +74,21 @@ export const ENTRA = {
   entreEixos: "Entre-eixos",
 } as const;
 
+/** F1: grupo de trechos em "O que entra" (o título de cada trecho e o nome do tipo vêm do modelo: "Trecho 2",
+ *  "Fator de arrasto"). */
+export const TRECHOS = {
+  acrescentar: "Acrescentar trecho",
+  tirar: "Tirar trecho",
+  tirarTitulo: "Tirar trecho?",
+  tirarConfirma: "Tirar",
+  subir: "Subir",
+  descer: "Descer",
+  tipo: "Tipo do trecho",
+  trocarTitulo: "Trocar o tipo do trecho?",
+  trocarConfirma: "Trocar",
+  cancelar: "Cancelar",
+} as const;
+
 /** Chip de procedência de cada entrada. */
 export const PROCEDENCIA: Record<TipoProcedencia, string> = {
   padrao: "padrão",
@@ -133,6 +148,8 @@ export const ACOES = {
   naoComparavel: "Não comparável",
   /** Avisos de retorno (toast). */
   copiado: "Conclusão copiada",
+  /** F1 (D9): a cópia falhou. */
+  naoCopiado: "Conclusão não copiada",
   relatorioGerado: "Relatório gerado",
   abrirPasta: "Abrir pasta",
 } as const;
@@ -186,12 +203,14 @@ export const MENSAGEM: Record<string, string> = {
   grandeza_repetida: "Mesma grandeza com incerteza no cálculo de origem",
   video_assimetrica: "Intervalo do vídeo assimétrico em torno do valor",
   simulacoes_fora_do_dominio: "Iterações fora do domínio do modelo",
+  coeficiente_repetido: "Mesmo coeficiente sorteado em separado em dois trechos",
   origem_desatualizada: "Origem alterada depois da leitura",
   origem_ausente: "Origem não encontrada",
   fora_da_biblioteca: "Valor fora das faixas da biblioteca",
   marca_curta: "Marca curta",
   gum_diverge: "Monte Carlo e propagação analítica divergem",
   poucas_iteracoes: "Iterações abaixo do recomendado",
+  arrasto_curto: "Trecho de arrasto curto",
   entradas_independentes: "Entradas tratadas como independentes",
   energia_antes_da_marca: "Energia dissipada antes da marca visível não contabilizada",
   repouso_no_fim_da_marca: "Velocidade nula admitida no fim da marca",
@@ -199,6 +218,7 @@ export const MENSAGEM: Record<string, string> = {
   entre_eixos_padrao: "Entre-eixos no valor padrão",
   video_normal_aproximada: "Medida do vídeo aproximada por distribuição normal",
   video_com_ressalvas: "Medida do vídeo com ressalvas próprias",
+  repouso_no_fim_dos_trechos: "Velocidade nula admitida no fim do último trecho",
 };
 
 /** Texto do código; fora do catálogo, o próprio código. */

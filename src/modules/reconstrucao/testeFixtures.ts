@@ -49,4 +49,10 @@ export const fixtures = {
   comparacoes: () => lerFixture<Comparacao[]>("comparacoes-forma.json"),
   pedidoSalvar: () => lerFixture<PedidoSalvar>("pedido-salvar-forma.json"),
   relatorio: () => lerFixture<RelatorioGerado>("relatorio-gerado-forma.json"),
+  /** F1: cálculo de dois trechos (frenagem e fator de arrasto), com resultado ilustrativo. */
+  trechos: () => lerFixture<CalculoDoc>("f1-trechos-forma.json"),
+  /** F1: o mesmo cálculo aberto, sem aviso de estado. */
+  abertoTrechos: (): CalculoAberto => ({ doc: fixtures.trechos(), origens: [], avisos: [] }),
+  /** F1: cálculo gravado pelo código da F0 (`f796d80`), com resultado de verdade. */
+  gravadoF0: () => lerFixture<CalculoDoc>("f0-gravado-frenagem.json"),
 };

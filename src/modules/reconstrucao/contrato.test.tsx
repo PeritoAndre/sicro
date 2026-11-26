@@ -78,7 +78,8 @@ describe("fixtures de forma", () => {
 
   it("modelos, lista e avisos têm rótulo", () => {
     const modelos = fixtures.modelos();
-    expect(modelos.map((m) => m.id)).toEqual(["frenagem_trecho_unico"]);
+    // CONTRATO: F1 acrescenta o modelo de vários trechos (contrato-f1, (a))
+    expect(modelos.map((m) => m.id)).toEqual(["frenagem_trecho_unico", "velocidade_trechos"]);
     for (const m of modelos) expect(PERGUNTA[m.pergunta]).toBeTypeOf("string");
     expect(ORDEM_DAS_PERGUNTAS.every((p) => PERGUNTA[p])).toBe(true);
     const todos = [...avisosDe(fixtures.calculo(), fixtures.avisosDeEstado()), ...avisosDe(fixtures.incompleto())];
@@ -260,7 +261,8 @@ describe("comandos reconstrucao_*", () => {
       ["reconstrucao_relatorio", { workspacePath: ws, id: "id" }],
     ]);
     const metodos = Object.keys(commands).filter((k) => k.startsWith("reconstrucao"));
-    expect(metodos).toHaveLength(12);
+    // CONTRATO: F1 acrescenta `reconstrucaoResumosBiblioteca` (contrato-f1, (g))
+    expect(metodos).toHaveLength(13);
   });
 
   it("o erro do Rust chega normalizado", async () => {

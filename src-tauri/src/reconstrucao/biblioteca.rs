@@ -6,9 +6,10 @@
 
 use std::sync::OnceLock;
 
-use crate::models::reconstrucao::{Biblioteca, Distribuicao, EntradaBiblioteca, NivelConferencia};
+use crate::models::reconstrucao::{Biblioteca, Distribuicao, EntradaBiblioteca, NivelConferencia, ResumoBiblioteca};
 
 use super::distribuicao;
+use super::formato;
 use super::grandeza;
 use super::modelo::FaixaBiblioteca;
 
@@ -49,6 +50,23 @@ pub fn faixas_de(b: &Biblioteca) -> Vec<FaixaBiblioteca> {
         }
     }
     faixas
+}
+
+/// Valor da entrada para a lista de escolha (F1, abertura): fixo "9,80665 m/s²"; faixa "0,8 – 1,2"; normal
+/// "0,45 · u = 0,09" (média e incerteza-padrão, como digitadas; o corte da truncada fica no editor). Encadeada: vazio.
+pub fn resumo_de(e: &EntradaBiblioteca) -> String {
+    use formato::{com_unidade, curto};
+    match e.distribuicao {
+        Distribuicao::Fixo { valor } => com_unidade(&curto(valor), e.unidade),
+        Distribuicao::Uniforme { min, max } | Distribuicao::Triangular { min, max, .. } => com_unidade(&formato::faixa(&curto(min), &curto(max)), e.unidade),
+        Distribuicao::Normal { media, desvio, .. } => format!("{} · u = {}", com_unidade(&curto(media), e.unidade), com_unidade(&curto(desvio), e.unidade)),
+        Distribuicao::Encadeada => String::new(),
+    }
+}
+
+/// Os resumos de todas as entradas de `b`, na ordem delas (comando `reconstrucao_resumos_biblioteca`).
+pub fn resumos(b: &Biblioteca) -> Vec<ResumoBiblioteca> {
+    b.entradas.iter().map(|e| ResumoBiblioteca { id: e.id.clone(), texto: resumo_de(e) }).collect()
 }
 
 #[cfg(test)]
@@ -363,5 +381,22 @@ mod testes {
         let resumo: Vec<(&str, f64, f64)> = f.iter().map(|x| (x.grandeza.as_str(), x.min, x.max)).collect();
         // atrito: de 0,40 (asfalto antigo molhado, acima de 48 km/h) a 1,20 (novo e seco, abaixo de 48 km/h), Meira (2011)
         assert_eq!(resumo, [(BIB_ATRITO, 0.40, 1.20), (BIB_GRAVIDADE, 9.80665, 9.80665)]);
+    }
+
+    #[test]
+    fn resumo_de_cada_distribuicao() {
+        let mut e = biblioteca().entradas[0].clone();
+        let com = |e: &mut EntradaBiblioteca, d: Distribuicao, u: Unidade| {
+            e.distribuicao = d;
+            e.unidade = u;
+            resumo_de(e)
+        };
+        assert_eq!(com(&mut e, Distribuicao::Uniforme { min: 0.8, max: 1.2 }, Unidade::Adim), "0,8 – 1,2");
+        assert_eq!(com(&mut e, Distribuicao::Fixo { valor: 9.80665 }, Unidade::MS2), "9,80665 m/s²");
+        assert_eq!(com(&mut e, Distribuicao::Normal { media: 0.45, desvio: 0.09, min: None, max: None }, Unidade::Adim), "0,45 · u = 0,09");
+        assert_eq!(com(&mut e, Distribuicao::Triangular { min: -3.0, moda: -2.0, max: -1.0 }, Unidade::Pct), "−3 a −1 %");
+        let r = resumos(biblioteca());
+        assert_eq!(r.len(), biblioteca().entradas.len());
+        assert!(r.iter().zip(&biblioteca().entradas).all(|(r, e)| r.id == e.id && !r.texto.is_empty()));
     }
 }

@@ -306,6 +306,14 @@ pub struct Biblioteca {
     pub entradas: Vec<EntradaBiblioteca>,
 }
 
+/// Valor de uma entrada da biblioteca pronto para a lista de escolha (F1; comando `reconstrucao_resumos_biblioteca`,
+/// `biblioteca::resumo_de`): "0,8 – 1,2", "0,45 · u = 0,09", "9,80665 m/s²". Não vai para o documento.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ResumoBiblioteca {
+    pub id: String,
+    pub texto: String,
+}
+
 // ---------------------------------------------------------------------------
 // Descrição de um modelo (para a tela e o PDF)
 
@@ -353,13 +361,26 @@ pub struct DescricaoEntrada {
     pub grupo: Option<String>,
 }
 
-/// Grupo repetível de entradas (trechos, estações, veículos): de `min` a `max` itens.
+/// Grupo repetível de entradas (trechos, estações, veículos): de `min` a `max` itens. `tipos` (F1): cada item é de um
+/// tipo, que diz quais entradas do grupo ele tem; vazio = todo item tem todas (a regra do tipo: `modelo::tipo_do_item`).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct DescricaoGrupo {
     pub chave: String,
     pub rotulo: String,
     pub min: u32,
     pub max: u32,
+    #[serde(default)]
+    pub tipos: Vec<TipoDeItem>,
+}
+
+/// Tipo de item de um grupo ("Frenagem", "Fator de arrasto"): `entradas` = chaves das entradas do grupo que o item
+/// desse tipo tem, na ordem da descrição. O tipo de um item é o primeiro da lista cujas entradas com padrão estão
+/// todas no documento com aquele item (qualquer procedência); nenhum casa → o primeiro.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct TipoDeItem {
+    pub chave: String,
+    pub rotulo: String,
+    pub entradas: Vec<String>,
 }
 
 /// `principal` = a do destaque, da conclusão, do balanço e dos pontos de virada (uma por modelo; em grupo, uma por item).

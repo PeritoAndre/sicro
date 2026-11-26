@@ -2,10 +2,11 @@
 //! cálculo gravado com a v1 refaz com a v1 para sempre. Dono: N2 (a lista da F0 já está aqui).
 
 pub mod frenagem;
+pub mod trechos;
 
 use super::modelo::Modelo;
 
-static REGISTRO: &[&dyn Modelo] = &[&frenagem::FrenagemV1];
+static REGISTRO: &[&dyn Modelo] = &[&frenagem::FrenagemV1, &trechos::TrechosV1];
 
 /// Todos os modelos, em ordem fixa (a da tela "Novo cálculo").
 pub fn registro() -> &'static [&'static dyn Modelo] {

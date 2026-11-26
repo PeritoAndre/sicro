@@ -2,7 +2,7 @@
 //! em `modelos`. Modelo publicado é imutável: mudança de comportamento = versão nova. Contrato, (c). Dono: abertura.
 
 use crate::error::Result;
-use crate::models::reconstrucao::{Aviso, DescricaoModelo, PassoMemoria};
+use crate::models::reconstrucao::{Aviso, DescricaoGrupo, DescricaoModelo, PassoMemoria};
 
 use super::avisos::{self, codigo};
 
@@ -11,45 +11,91 @@ use super::avisos::{self, codigo};
 pub struct Falha(pub &'static str);
 
 /// Ordem canônica das entradas e saídas de um cálculo: primeiro as fora de grupo, na ordem da descrição; depois,
-/// para cada grupo (ordem da descrição) e cada item (0, 1, …), as do grupo na ordem da descrição.
+/// para cada grupo (ordem da descrição) e cada item (0, 1, …), as do grupo na ordem da descrição. Num grupo com
+/// `tipos` (F1), o item só tem as entradas do tipo dele.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Forma {
     entradas: Vec<(String, u32)>,
     saidas: Vec<(String, u32)>,
     itens: Vec<(String, u32)>,
+    /// por grupo, a chave do tipo de cada item ("" no grupo sem tipos)
+    tipos: Vec<(String, Vec<String>)>,
 }
 
 impl Forma {
-    /// Forma do modelo com `itens` em cada grupo repetível (grupo ausente da lista = `min` do grupo).
-    /// Erro `entrada_invalida` se a contagem sai de `min..=max` ou cita grupo que o modelo não tem.
+    /// Forma do modelo com `itens` em cada grupo repetível (grupo ausente da lista = `min` do grupo); todo item com
+    /// todas as entradas do grupo, sem olhar os tipos (a regra da F0). Erro `entrada_invalida` se a contagem sai de
+    /// `min..=max` ou cita grupo que o modelo não tem.
     pub fn nova(d: &DescricaoModelo, itens: &[(&str, u32)]) -> Result<Forma> {
+        // contagem fora do grupo conferida antes de alocar
+        for (g, n) in itens {
+            if let Some(x) = d.grupos.iter().find(|x| x.chave == *g).filter(|x| *n > x.max) {
+                return Err(avisos::erro(codigo::ENTRADA_INVALIDA, &format!("grupo {}: {n} itens", x.chave)));
+            }
+        }
+        let com: Vec<(&str, Vec<usize>)> = itens.iter().map(|(g, n)| (*g, vec![0; if d.grupos.iter().any(|x| x.chave == *g) { *n as usize } else { 0 }])).collect();
+        Forma::montar(d, &com, false)
+    }
+
+    /// Forma com o tipo de cada item (índice em `DescricaoGrupo.tipos`; ignorado no grupo sem tipos): o item só tem
+    /// as entradas do tipo dele. Grupo ausente = `min` itens do primeiro tipo. Erro `entrada_invalida` também com
+    /// tipo fora da lista.
+    pub fn com_tipos(d: &DescricaoModelo, itens: &[(&str, Vec<usize>)]) -> Result<Forma> {
+        Forma::montar(d, itens, true)
+    }
+
+    fn montar(d: &DescricaoModelo, itens: &[(&str, Vec<usize>)], por_tipo: bool) -> Result<Forma> {
         for (g, _) in itens {
             if !d.grupos.iter().any(|x| x.chave == *g) {
                 return Err(avisos::erro(codigo::ENTRADA_INVALIDA, &format!("grupo {g}")));
             }
         }
         let mut contagem = Vec::with_capacity(d.grupos.len());
+        let mut tipos = Vec::with_capacity(d.grupos.len());
         for g in &d.grupos {
-            let n = itens.iter().find(|(c, _)| *c == g.chave).map_or(g.min, |(_, n)| *n);
+            let lista: Vec<usize> = itens.iter().find(|(c, _)| *c == g.chave).map_or_else(|| vec![0; g.min as usize], |(_, t)| t.clone());
+            let n = lista.len() as u32;
             if n < g.min || n > g.max {
                 return Err(avisos::erro(codigo::ENTRADA_INVALIDA, &format!("grupo {}: {n} itens", g.chave)));
             }
+            let mut chaves = Vec::with_capacity(lista.len());
+            for t in &lista {
+                match (g.tipos.is_empty() || !por_tipo, g.tipos.get(*t)) {
+                    (true, _) => chaves.push(String::new()),
+                    (false, Some(tipo)) => chaves.push(tipo.chave.clone()),
+                    (false, None) => return Err(avisos::erro(codigo::ENTRADA_INVALIDA, &format!("grupo {}: tipo {t}", g.chave))),
+                }
+            }
             contagem.push((g.chave.clone(), n));
+            tipos.push((g.chave.clone(), chaves));
         }
-        let expandir = |nomes: Vec<(&str, Option<&str>)>| -> Vec<(String, u32)> {
+        // a entrada `c` do grupo `g` está no item de tipo `t` ("" = grupo sem tipos: todas)
+        let no_tipo = |g: &str, t: &str, c: &str| {
+            t.is_empty() || d.grupos.iter().find(|x| x.chave == g).and_then(|x| x.tipos.iter().find(|y| y.chave == t)).is_some_and(|y| y.entradas.iter().any(|e| e == c))
+        };
+        let expandir = |nomes: Vec<(&str, Option<&str>)>, filtrar: bool| -> Vec<(String, u32)> {
             let mut v: Vec<(String, u32)> = nomes.iter().filter(|(_, g)| g.is_none()).map(|(c, _)| (c.to_string(), 0)).collect();
-            for (g, n) in &contagem {
-                for item in 0..*n {
-                    v.extend(nomes.iter().filter(|(_, x)| *x == Some(g.as_str())).map(|(c, _)| (c.to_string(), item)));
+            for (g, chaves) in &tipos {
+                for (item, t) in chaves.iter().enumerate() {
+                    v.extend(
+                        nomes.iter().filter(|(c, x)| *x == Some(g.as_str()) && (!filtrar || no_tipo(g, t, c))).map(|(c, _)| (c.to_string(), item as u32)),
+                    );
                 }
             }
             v
         };
         Ok(Forma {
-            entradas: expandir(d.entradas.iter().map(|e| (e.chave.as_str(), e.grupo.as_deref())).collect()),
-            saidas: expandir(d.saidas.iter().map(|s| (s.chave.as_str(), s.grupo.as_deref())).collect()),
+            entradas: expandir(d.entradas.iter().map(|e| (e.chave.as_str(), e.grupo.as_deref())).collect(), true),
+            saidas: expandir(d.saidas.iter().map(|s| (s.chave.as_str(), s.grupo.as_deref())).collect(), false),
             itens: contagem,
+            tipos,
         })
+    }
+
+    /// Chave do tipo do item no grupo; `None` se o grupo não tem tipos ou não tem o item.
+    pub fn tipo(&self, grupo: &str, item: u32) -> Option<&str> {
+        let (_, chaves) = self.tipos.iter().find(|(g, _)| g == grupo)?;
+        chaves.get(item as usize).map(String::as_str).filter(|t| !t.is_empty())
     }
 
     pub fn entradas(&self) -> &[(String, u32)] {
@@ -73,6 +119,33 @@ impl Forma {
     /// Itens do grupo (0 se o modelo não tem o grupo).
     pub fn itens(&self, grupo: &str) -> u32 {
         self.itens.iter().find(|(g, _)| g == grupo).map_or(0, |(_, n)| *n)
+    }
+}
+
+/// Tipo de um item do grupo `g` (índice em `g.tipos`; 0 sem tipos): o primeiro tipo cujas entradas com padrão no
+/// modelo estão todas em `presentes` (as chaves que o documento tem com aquele item); nenhum casa → o primeiro.
+pub fn tipo_do_item(d: &DescricaoModelo, g: &DescricaoGrupo, presentes: &[&str]) -> usize {
+    let com_padrao = |c: &String| d.entradas.iter().any(|e| &e.chave == c && e.padrao.is_some());
+    g.tipos.iter().position(|t| t.entradas.iter().filter(|c| com_padrao(c)).all(|c| presentes.contains(&c.as_str()))).unwrap_or(0)
+}
+
+/// Rótulo de uma entrada para listas fora do bloco do grupo (o que mais pesa, pontos de virada, PDF, memória): fora
+/// de grupo, o rótulo; no grupo, "<rótulo> · <rótulo do grupo> <item + 1>" ("Distância · Trecho 2").
+pub fn rotulo_da_entrada(d: &DescricaoModelo, chave: &str, item: u32) -> String {
+    let Some(e) = d.entradas.iter().find(|e| e.chave == chave) else { return chave.to_string() };
+    com_item(d, &e.rotulo, e.grupo.as_deref(), item)
+}
+
+/// O mesmo de `rotulo_da_entrada` para uma saída.
+pub fn rotulo_da_saida(d: &DescricaoModelo, chave: &str, item: u32) -> String {
+    let Some(s) = d.saidas.iter().find(|s| s.chave == chave) else { return chave.to_string() };
+    com_item(d, &s.rotulo, s.grupo.as_deref(), item)
+}
+
+fn com_item(d: &DescricaoModelo, rotulo: &str, grupo: Option<&str>, item: u32) -> String {
+    match grupo.and_then(|g| d.grupos.iter().find(|x| x.chave == g)) {
+        Some(g) => format!("{rotulo} · {} {}", g.rotulo, item + 1),
+        None => rotulo.to_string(),
     }
 }
 
@@ -159,7 +232,7 @@ mod testes {
             formula: String::new(),
             formula_typst: String::new(),
             entradas: vec![entrada("d", Some("trecho")), entrada("g", None), entrada("mu", Some("trecho"))],
-            grupos: vec![DescricaoGrupo { chave: "trecho".into(), rotulo: "Trecho".into(), min: 1, max: 3 }],
+            grupos: vec![DescricaoGrupo { chave: "trecho".into(), rotulo: "Trecho".into(), min: 1, max: 3, tipos: vec![] }],
             saidas: vec![saida("v", None), saida("f", Some("trecho"))],
             referencias: vec![],
             conclusao: TipoConclusao::ValorComIntervalo,
