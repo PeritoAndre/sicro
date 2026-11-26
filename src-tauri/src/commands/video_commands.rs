@@ -436,7 +436,9 @@ pub async fn collect_video_frame(
 
     // Número real quando a tabela do decodificador já está na memória e o quadro extraído é o exibido; senão a
     // estimativa antiga (de 0), marcada. Sidecar que não aceitou o número: o registro também fica na estimativa.
-    let real = quadro_real::na_coleta(&media.sha256, input.timestamp_s, extracted.actual_timestamp_s)
+    let real = quadro_real::tempo_do_player_confiavel(&media.raw_probe_json)
+        .then(|| quadro_real::na_coleta(&media.sha256, input.timestamp_s, extracted.actual_timestamp_s))
+        .flatten()
         .filter(|&(q, tb)| anotar_quadro_no_sidecar(&sidecar_target, q, tb).is_ok());
     let (frame_idx, estimado, pts, time_base) = match real {
         Some((q, tb)) => (Some(q.numero as i64), false, Some(q.pts), Some(format!("{}/{}", tb.num, tb.den))),

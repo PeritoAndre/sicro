@@ -1,7 +1,7 @@
 //! Número real do quadro (contado de 1, na ordem do `ffmpeg -fps_mode passthrough`) e o pts dele, pela
-//! `TabelaQuadros` da Edição. Quadro exibido em `t` = maior pts ≤ t, com a folga de meio tick de `exibido`
-//! (a mesma regra da coleta da Edição). `t` é o tempo do player = pts·tb (início ≠ 0 e lista de edição já
-//! estão nos pts da tabela).
+//! `TabelaQuadros` da Edição. Tempo de um quadro já extraído (pts·tb com 6 casas) → quadro: `quadro_exibido`,
+//! com a folga de meio tick de `exibido`. Tempo do player → quadro na tela: `quadro_na_tela`, em ns sem folga.
+//! O tempo do player é pts·tb (início ≠ 0 e lista de edição já estão nos pts da tabela), salvo MPEG-TS/PS.
 
 use serde::Serialize;
 
@@ -38,10 +38,32 @@ pub fn quadro_numero(tab: &TabelaQuadros, numero: u32) -> Option<QuadroReal> {
     Some(QuadroReal { numero, pts, pts_s: tab.tempo(j) })
 }
 
-/// Número de um quadro coletado: o exibido no instante `pedido`, só quando o tempo do quadro extraído cai nele
-/// (a extração por tempo erra em casos de borda, como o início de MP4 com lista de edição: aí, nenhum).
+/// Quadro na tela do player (WebKitGTK/GStreamer) no `currentTime` `t`: maior pts com pts em ns (chão, como o
+/// GStreamer converte) ≤ t em ns. Sem a folga de meio tick: depois de um passo o WebKit para 1 ns antes do pts
+/// seguinte e mostra o anterior; com base grossa (AVI 1/25) meio tick é meio quadro.
+pub fn quadro_na_tela(tab: &TabelaQuadros, t: f64) -> Option<QuadroReal> {
+    if tab.pts.is_empty() || !t.is_finite() {
+        return None;
+    }
+    let alvo = (t * 1e9).round() as i128;
+    let ns = |p: i64| (p as i128 * tab.tb.num as i128 * 1_000_000_000).div_euclid(tab.tb.den as i128);
+    let j = tab.pts.partition_point(|&p| ns(p) <= alvo).saturating_sub(1);
+    Some(QuadroReal { numero: u32::try_from(j + 1).ok()?, pts: tab.pts[j], pts_s: tab.tempo(j) })
+}
+
+/// Contêineres em que o `currentTime` do WebKitGTK não é o pts do ffmpeg (MPEG-TS/PS: o GStreamer começa perto
+/// do 0; medido 0,7 s num TS que começa em 3602,8 s). Neles, nenhum número de quadro.
+pub fn tempo_do_player_confiavel(raw_probe_json: &str) -> bool {
+    let v: serde_json::Value = serde_json::from_str(raw_probe_json).unwrap_or_default();
+    let nome = v["format"]["format_name"].as_str().unwrap_or("");
+    !nome.split(',').any(|n| matches!(n, "mpegts" | "mpeg" | "mpegvideo"))
+}
+
+/// Número de um quadro coletado: o que estava na tela no instante `pedido`, só quando o tempo do quadro extraído
+/// cai nele (a extração por tempo erra em casos de borda, como o início de MP4 com lista de edição, e pega o
+/// seguinte quando o player para 1 ns antes de um pts: aí, nenhum).
 pub fn da_coleta(tab: &TabelaQuadros, pedido: f64, extraido: Option<f64>) -> Option<QuadroReal> {
-    let q = quadro_exibido(tab, pedido)?;
+    let q = quadro_na_tela(tab, pedido)?;
     (quadro_exibido(tab, extraido?)? == q).then_some(q)
 }
 
@@ -147,6 +169,42 @@ mod testes {
         assert_eq!(da_coleta(&tab, pedido, Some(q514.pts_s)), None, "extraído é outro quadro");
         assert_eq!(da_coleta(&tab, pedido, None), None);
         assert_eq!(na_coleta(&"ab".repeat(32), 1.0, Some(1.0)), None, "sem a tabela na memória");
+        // player parado 1 ns antes do pts do 514º (passo do WebKit): na tela, o 513º; o extraído (514º) não é ele
+        let antes = ((q514.pts_s * 1e9).round() - 1.0) / 1e9;
+        assert_eq!(da_coleta(&tab, antes, Some(seis(q514.pts_s))), None);
+        assert_eq!(da_coleta(&tab, antes, Some(seis(q513.pts_s))), Some(q513));
+    }
+
+    /// Medido no WebKitGTK 2.52 (GStreamer 1.28): o quadro na tela é o de maior pts em ns (chão) ≤ currentTime em
+    /// ns; um passo de 1/30 s para em 0,099999999 e mostra o 3º, não o 4º (pts 0,1).
+    #[test]
+    fn na_tela_em_ns_sem_folga() {
+        let tab = apoio::tabela((1, 15360), apoio::pts_regulares(300, (1, 30), (1, 15360), 0));
+        let n = |t: f64| quadro_na_tela(&tab, t).unwrap().numero;
+        assert_eq!((n(0.099999999), n(0.1), n(0.133333332), n(0.133333333)), (3, 4, 4, 5));
+        assert_eq!((n(-1.0), n(1e6)), (1, 300));
+        assert_eq!(quadro_na_tela(&tab, f64::NAN), None);
+        // base grossa (AVI a 25 q/s em 1/25): 0,6 quadro depois do pts ainda é o mesmo (meio tick diria o seguinte)
+        let avi = apoio::tabela((1, 25), (0..100).collect());
+        assert_eq!((quadro_na_tela(&avi, 2.024).unwrap().numero, quadro_exibido(&avi, 2.024).unwrap().numero), (51, 52));
+        // pts que não cabe em ns (1001/30000): o chão em ns iguala o currentTime truncado
+        let ntsc = apoio::tabela((1, 30000), (0..100).map(|k| k * 1001).collect());
+        assert_eq!((quadro_na_tela(&ntsc, 0.033366666).unwrap().numero, quadro_na_tela(&ntsc, 0.033366665).unwrap().numero), (2, 1));
+        // 3 h a 1/90000 começando em 3601 s: sem estouro
+        let longo = apoio::tabela((1, 90000), (0..324_000i64).map(|k| 324_090_000 + k * 3000).collect());
+        let k = 300_000usize;
+        let tk = longo.tempo(k);
+        assert_eq!((quadro_na_tela(&longo, tk).unwrap().numero, quadro_na_tela(&longo, tk - 1e-6).unwrap().numero), (k as u32 + 1, k as u32));
+    }
+
+    #[test]
+    fn mpeg_ts_e_ps_sem_numero() {
+        let p = |nome: &str| format!(r#"{{"format":{{"format_name":"{nome}"}}}}"#);
+        assert!(!tempo_do_player_confiavel(&p("mpegts")));
+        assert!(!tempo_do_player_confiavel(&p("mpeg")));
+        assert!(tempo_do_player_confiavel(&p("mov,mp4,m4a,3gp,3g2,mj2")));
+        assert!(tempo_do_player_confiavel(&p("matroska,webm")));
+        assert!(tempo_do_player_confiavel(""));
     }
 
     /// Número N = N-ésimo quadro que o `ffmpeg -fps_mode passthrough` entrega (contado pelo `select` do próprio
