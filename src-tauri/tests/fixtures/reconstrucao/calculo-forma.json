@@ -939,7 +939,8 @@
       "resultado": "91,0 km/h",
       "typst": "v = \"3,6\" times \"25,2793\" = \"91,0 km/h\""
      }
-    ]
+    ],
+    "falhas_texto": "0"
    }
   ],
   "avisos": [

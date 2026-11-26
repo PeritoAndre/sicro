@@ -444,6 +444,8 @@ export interface ResultadoCenario {
   probabilidades: ResultadoCondicao[];
   viradas: PontoDeVirada[];
   memoria: PassoMemoria[];
+  /** Total de iterações fora do domínio, já formatado pelo Rust. */
+  falhas_texto?: string;
 }
 
 /** `cenarios[0]` é sempre o "base". */

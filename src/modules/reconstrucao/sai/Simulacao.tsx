@@ -16,6 +16,8 @@ export interface SimulacaoProps {
   semente: number;
   validas: number | null;
   falhas: readonly ContagemFalha[];
+  /** O total fora do domínio, formatado pelo Rust (`ResultadoCenario.falhas_texto`). */
+  falhasTexto: string;
   /** Promessa rejeitada (gravação recusada) devolve o campo ao gravado. */
   onIteracoes(n: number): void | Promise<unknown>;
   onSemente(semente: number): void | Promise<unknown>;
@@ -27,11 +29,6 @@ export function inteiroDoTexto(texto: string, min: number, max: number): number 
   if (!/^\d+$/.test(t)) return null;
   const v = Number(t);
   return Number.isSafeInteger(v) && v >= min && v <= max ? v : null;
-}
-
-/** Contagem com ponto de milhar, como `formato::inteiro` do Rust (só agrupa os dígitos). */
-export function inteiro(n: number): string {
-  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
 function CampoInteiro(props: { rotulo: string; valor: number; min: number; max: number; largo?: boolean; onGravar(v: number): void | Promise<unknown> }) {
@@ -79,17 +76,16 @@ function CampoInteiro(props: { rotulo: string; valor: number; min: number; max: 
   );
 }
 
-export function Simulacao({ n, semente, falhas, onIteracoes, onSemente }: SimulacaoProps) {
-  const foraDoDominio = falhas.reduce((s, f) => s + f.n, 0);
+export function Simulacao({ n, semente, falhas, falhasTexto, onIteracoes, onSemente }: SimulacaoProps) {
   return (
     <section className={`${styles.cartao} ${styles.simulacao}`} data-testid="simulacao">
       <CampoInteiro rotulo={SAI.iteracoes} valor={n} min={N_MIN} max={N_MAX} onGravar={onIteracoes} />
       <CampoInteiro rotulo={SAI.semente} valor={semente} min={0} max={SEMENTE_MAX} largo onGravar={onSemente} />
-      {foraDoDominio > 0 && (
+      {falhas.length > 0 && (
         <span className={styles.item} data-campo={SAI.falhas}>
           <TriangleAlert size={14} className={styles.alerta} aria-hidden="true" />
           <span>{SAI.falhas}</span>{" "}
-          <span className={styles.numero}>{inteiro(foraDoDominio)}</span>
+          <span className={styles.numero}>{falhasTexto}</span>
         </span>
       )}
     </section>
