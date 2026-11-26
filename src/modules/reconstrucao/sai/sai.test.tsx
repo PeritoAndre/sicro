@@ -26,7 +26,8 @@ import { ACOES, mensagemDe, NIVEL, SAI, VIRADA } from "../rotulos";
 import { ESTADO_INICIAL, useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { fixtures } from "../testeFixtures";
 import { Destaque, separadorDaFaixa } from "./Destaque";
-import { LARGURA, posicaoNoEixo } from "./Histograma";
+import { LARGURA, LARGURA_DO_CARACTERE, posicaoNoEixo } from "./Histograma";
+import { condicaoDoLimite } from "./Limite";
 import { linhasQuePesam } from "./OQueMaisPesa";
 import { PainelResultado } from "./PainelResultado";
 import { inteiro, inteiroDoTexto } from "./Simulacao";
@@ -153,6 +154,35 @@ describe("histograma", () => {
     expect(posicaoNoEixo(Number.NaN, 0, 1)).toBe(0);
   });
 
+  it("marca perto da borda (faixa dominada por uma uniforme): o rótulo fica inteiro dentro do desenho", async () => {
+    // L1: μ uniforme 0,7–0,8 → v de 105,9 a 113,2 km/h, P2,5 a 106,1 e P97,5 a 113,0 (1,4 % e 98 % do eixo)
+    const doc = comPrincipal((s) => ({
+      ...s,
+      histograma: { ...s.histograma!, min: 105.89, max: 113.21 },
+      percentis: { ...s.percentis, p2_5: { v: 106.08, t: "106,1" }, p50: { v: 109.6, t: "109,6" }, p97_5: { v: 113.03, t: "113,0" } },
+    }));
+    const { raiz } = await abrir({ doc, origens: [], avisos: [] });
+    for (const m of ["p2_5", "p50", "p97_5"] as const) {
+      const t = sel(raiz, `text[data-rotulo="${m}"]`);
+      const x = Number(t.getAttribute("x"));
+      const w = SAI.percentis[m].length * LARGURA_DO_CARACTERE;
+      const ancora = t.getAttribute("text-anchor");
+      const [esq, dir] = ancora === "end" ? [x - w, x] : ancora === "start" ? [x, x + w] : [x - w / 2, x + w / 2];
+      expect([m, esq >= 0, dir <= LARGURA]).toEqual([m, true, true]);
+    }
+  });
+
+  it("sem incerteza (mín = máx) não há histograma", async () => {
+    const doc = comPrincipal((s) => ({
+      ...s,
+      desvio: { v: 0, t: "0" },
+      histograma: { min: 113.2, max: 113.2, contagens: [200_000, ...Array<number>(CLASSES_HISTOGRAMA - 1).fill(0)] },
+    }));
+    const { raiz } = await abrir({ doc, origens: [], avisos: [] });
+    expect(raiz.querySelector('[data-testid="histograma"]')).toBeNull();
+    expect(raiz.querySelector('[data-testid="destaque"]')).not.toBeNull();
+  });
+
   it("sem limite não há linha do limite", async () => {
     const doc = fixtures.calculo();
     const { raiz } = await abrir({ doc: { ...doc, config: { ...doc.config, condicoes: [] } }, origens: [], avisos: [] });
@@ -208,6 +238,23 @@ describe("limite", () => {
     await tecla(campo, "Enter");
     await esperar();
     expect(campo.value).toBe("90");
+  });
+
+  it("a condição leva a unidade e a chave da saída", () => {
+    const saida = { ...fixtures.modelos()[0]!.saidas[0]!, chave: "w", unidade: "m_s" as const };
+    expect(condicaoDoLimite(saida, 25)).toEqual({ chave: CONDICAO_LIMITE, saida: "w", item: 0, operador: "maior", valor: 25, unidade: "m_s" });
+  });
+
+  it("texto não confirmado não passa para outro cálculo aberto", async () => {
+    const { raiz, acoes } = await abrir();
+    const campo = entradaDe(raiz, SAI.limite) as HTMLInputElement;
+    await digitar(campo, "120");
+    // outro cálculo, com o mesmo limite gravado
+    await esperar(() => useReconstrucaoStore.setState({ aberto: { ...fixtures.aberto(), doc: { ...fixtures.calculo(), id: "outro" } } }));
+    const agora = entradaDe(raiz, SAI.limite) as HTMLInputElement;
+    expect(agora.value).toBe("90");
+    await sair(agora);
+    expect(acoes.definirCondicao).not.toHaveBeenCalled();
   });
 
   it("probabilidade mostra o `texto`; sem condição não há probabilidade nem virada", async () => {

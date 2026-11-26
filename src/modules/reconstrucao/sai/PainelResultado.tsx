@@ -2,7 +2,8 @@
  * "O que sai": o destaque (valor e intervalo de 95 %), o histograma, o limite com a probabilidade, o que mais
  * pesa, os pontos de virada, os avisos com "Ciente", as ações e a simulação. Lê o cálculo aberto da store; todo
  * texto de número vem pronto do Rust. Sem resultado (incompleto ou inválido), só os avisos e a simulação.
- * Erro de ação fica com a store (`erro`, mostrado pelo T1). Dono: T3.
+ * Erro de ação fica com a store (`erro`, mostrado pelo T1). Os campos (limite, simulação) renascem a cada cálculo
+ * aberto: texto digitado e não confirmado num cálculo não passa para outro. Dono: T3.
  */
 
 import { useState } from "react";
@@ -87,7 +88,7 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
         <>
           <Destaque descricao={principal.descricao} saida={principal.saida} />
           <Histograma saida={principal.saida} limite={condicao?.valor ?? null} />
-          <Limite descricao={principal.descricao} condicao={condicao} resultado={probabilidade} onMudar={mudarLimite} />
+          <Limite key={doc.id} descricao={principal.descricao} condicao={condicao} resultado={probabilidade} onMudar={mudarLimite} />
           <OQueMaisPesa modelo={modelo} balanco={principal.saida.balanco} />
           <PontosDeVirada modelo={modelo} viradas={viradas} />
         </>
@@ -105,6 +106,7 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
         />
       )}
       <Simulacao
+        key={doc.id}
         n={doc.config.n}
         semente={doc.config.semente}
         validas={base?.validas ?? null}
