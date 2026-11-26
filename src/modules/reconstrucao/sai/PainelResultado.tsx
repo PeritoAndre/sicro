@@ -10,7 +10,7 @@
  * tentativa, D9); a simulação trava com `ocupado` (D10).
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { pushToast } from "@components/toast/toastStore";
 import { revealExported } from "@core/reveal";
@@ -60,6 +60,8 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
   const [memoria, setMemoria] = useState(false);
   // id do cálculo cuja última cópia falhou: o ícone fica até a próxima tentativa e não passa para outro cálculo
   const [copiaFalhou, setCopiaFalhou] = useState<string | null>(null);
+  // só a última tentativa responde: uma anterior que volta depois não troca o ícone nem avisa
+  const tentativa = useRef(0);
   if (!aberto) return null;
   const doc = aberto.doc;
   const modelo = modeloDe(modelos, doc);
@@ -86,8 +88,11 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
   const copiar = async () => {
     const conclusao = doc.resultado?.conclusao;
     if (!conclusao) return;
+    const esta = ++tentativa.current;
     setCopiaFalhou(null);
-    if (await copiarTexto(conclusao)) pushToast("success", ACOES.copiado);
+    const copiou = await copiarTexto(conclusao);
+    if (esta !== tentativa.current) return;
+    if (copiou) pushToast("success", ACOES.copiado);
     else {
       setCopiaFalhou(doc.id);
       pushToast("error", ACOES.naoCopiado);
@@ -109,7 +114,7 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
           <PontosDeVirada modelo={modelo} viradas={viradas} />
         </>
       )}
-      <Avisos avisos={avisosDe(doc, aberto.avisos)} ciencias={doc.ciencias ?? []} onCiente={darCiencia} modelo={modelo} ocupado={ocupado} />
+      <Avisos avisos={avisosDe(doc, aberto.avisos)} ciencias={doc.ciencias ?? []} onCiente={darCiencia} modelo={modelo} ocupado={ocupado} entradas={doc.entradas} modelos={modelos} />
       {principal && doc.resultado && (
         <Acoes
           podeEmitir={podeEmitir(aberto)}
