@@ -1,10 +1,16 @@
 /**
  * Uma entrada em "O que entra": rótulo, valor central com a unidade, faixa, chip de procedência colorido, o ícone
  * do estado da origem e o ícone de cada aviso de estado da entrada (`CalculoAberto.avisos`). Os textos de valor e
- * faixa vêm prontos do resultado (`EntradaResumo`). Dono: T2. Peça vazia da abertura.
+ * faixa vêm prontos do resultado (`EntradaResumo`); sem resultado (cálculo incompleto ou inválido), o valor
+ * digitado como foi digitado (`textoDoValor`), só no valor fixo e na média, nunca uma conta. Dono: T2.
  */
 
-import type { DescricaoEntrada, EntradaResumo, EntradaVinculada, SituacaoOrigem } from "@domain/reconstrucao";
+import type { ReactNode } from "react";
+import { BookOpen, Calculator, CircleAlert, CircleCheck, CircleOff, Info, MapPin, PenLine, RefreshCw, SlidersHorizontal, TriangleAlert, Video } from "lucide-react";
+import type { Aviso, DescricaoEntrada, EntradaResumo, EntradaVinculada, SituacaoOrigem, TipoProcedencia } from "@domain/reconstrucao";
+import { comUnidade, ENTRA, NIVEL, ORIGEM, PROCEDENCIA } from "../rotulos";
+import { textoDoValor } from "./CampoValor";
+import styles from "./Entra.module.css";
 
 export interface LinhaEntradaProps {
   descricao: DescricaoEntrada;
@@ -14,8 +20,129 @@ export interface LinhaEntradaProps {
   origem: SituacaoOrigem | null;
   onEditar(): void;
   onLerDeNovo(): void;
+  // CONTRATO: dois campos opcionais a mais (o cabeçalho pede o ícone dos avisos de estado e "o erro aparece" no "Ler de novo").
+  /** Avisos de estado desta entrada. */
+  avisos?: readonly Aviso[];
+  /** Mensagem do erro da última ação desta linha (ícone). */
+  erro?: string | null;
+  /** O editor desta entrada está aberto. */
+  aberta?: boolean;
+  /** Ação em curso nesta linha ("Ler de novo" desligado). */
+  ocupada?: boolean;
 }
 
-export function LinhaEntrada(_props: LinhaEntradaProps) {
+const ICONE: Record<TipoProcedencia, ReactNode> = {
+  croqui: <MapPin size={13} aria-hidden />,
+  video: <Video size={13} aria-hidden />,
+  biblioteca: <BookOpen size={13} aria-hidden />,
+  calculo: <Calculator size={13} aria-hidden />,
+  informado: <PenLine size={13} aria-hidden />,
+  padrao: <SlidersHorizontal size={13} aria-hidden />,
+};
+
+const ICONE_ORIGEM: Record<SituacaoOrigem, ReactNode> = {
+  atual: <CircleCheck size={15} aria-hidden />,
+  desatualizada: <TriangleAlert size={15} aria-hidden />,
+  ausente: <CircleOff size={15} aria-hidden />,
+};
+
+/** Origens que se leem de novo (o croqui, o vídeo e o outro cálculo mudam fora do documento). */
+export const RELEITURA: ReadonlySet<TipoProcedencia> = new Set<TipoProcedencia>(["croqui", "video", "calculo"]);
+
+/** Detalhe da procedência, como dado: o objeto do croqui, a entrada da biblioteca, o cálculo, a fonte do perito. */
+function detalhe(e: EntradaVinculada): string {
+  const p = e.procedencia;
+  switch (p.tipo) {
+    case "croqui":
+      return p.objeto_rotulo;
+    case "biblioteca":
+      return p.entrada.rotulo;
+    case "calculo":
+      return p.titulo;
+    case "informado":
+      return p.fonte.trim();
+    default:
+      return "";
+  }
+}
+
+/** Sem resultado: o número como o perito digitou (só procedência digitada, valor fixo ou média). */
+function digitado(e: EntradaVinculada): { valor: string; faixa: string } | null {
+  if (e.procedencia.tipo !== "padrao" && e.procedencia.tipo !== "informado" && e.procedencia.tipo !== "biblioteca") return null;
+  const d = e.distribuicao;
+  if (d.tipo === "fixo") return { valor: comUnidade(textoDoValor(d.valor), e.unidade), faixa: ENTRA.fixo };
+  if (d.tipo === "normal") return { valor: comUnidade(textoDoValor(d.media), e.unidade), faixa: "" };
   return null;
+}
+
+function Icone({ classe, rotulo, children }: { classe: string; rotulo: string; children: ReactNode }) {
+  return (
+    <span className={`${styles.icone} ${classe}`} role="img" aria-label={rotulo} title={rotulo}>
+      {children}
+    </span>
+  );
+}
+
+export function LinhaEntrada({ descricao, entrada, resumo, origem, onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false }: LinhaEntradaProps) {
+  const tipo = entrada?.procedencia.tipo ?? null;
+  const texto = resumo ? { valor: comUnidade(resumo.central.t, resumo.unidade), faixa: resumo.faixa } : entrada ? digitado(entrada) : null;
+  const det = entrada ? detalhe(entrada) : "";
+  const temIcones = (tipo && RELEITURA.has(tipo)) || avisos.length > 0 || erro;
+
+  return (
+    <div className={styles.linha} data-chave={descricao.chave}>
+      <button type="button" className={styles.abrir} aria-expanded={aberta} onClick={onEditar}>
+        <span className={styles.rotulo}>{descricao.rotulo}</span>
+        {entrada ? (
+          <>
+            <span className={styles.valor} data-dado>
+              {texto?.valor ?? ""}
+            </span>
+            <span className={styles.procedencia}>
+              <span className={`${styles.chip} ${styles[`c_${tipo}`]}`} data-procedencia={tipo}>
+                {ICONE[tipo!]}
+                {PROCEDENCIA[tipo!]}
+              </span>
+              {det ? (
+                <span className={styles.detalhe} data-dado>
+                  {det}
+                </span>
+              ) : null}
+            </span>
+            <span className={styles.faixa} data-dado>
+              {texto?.faixa ?? ""}
+            </span>
+          </>
+        ) : (
+          <span className={styles.escolher}>{ENTRA.escolher}</span>
+        )}
+      </button>
+      {temIcones ? (
+        <span className={styles.icones}>
+          {erro ? (
+            <Icone classe={styles.i_erro!} rotulo={erro}>
+              <CircleAlert size={15} aria-hidden />
+            </Icone>
+          ) : null}
+          {avisos.map((a, i) => (
+            <Icone key={`${a.codigo}-${i}`} classe={styles[`i_${a.nivel}`] ?? ""} rotulo={`${NIVEL[a.nivel]}: ${a.mensagem}`}>
+              {a.nivel === "pericial" ? <TriangleAlert size={15} aria-hidden /> : <Info size={15} aria-hidden />}
+            </Icone>
+          ))}
+          {tipo && RELEITURA.has(tipo) ? (
+            <>
+              {origem ? (
+                <Icone classe={styles[`i_${origem}`] ?? ""} rotulo={ORIGEM[origem]}>
+                  {ICONE_ORIGEM[origem]}
+                </Icone>
+              ) : null}
+              <button type="button" className={styles.botaoIcone} aria-label={ENTRA.lerDeNovo} title={ENTRA.lerDeNovo} disabled={ocupada} onClick={onLerDeNovo}>
+                <RefreshCw size={13} aria-hidden />
+              </button>
+            </>
+          ) : null}
+        </span>
+      ) : null}
+    </div>
+  );
 }
