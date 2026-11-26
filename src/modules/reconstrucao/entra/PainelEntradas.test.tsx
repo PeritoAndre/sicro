@@ -193,6 +193,25 @@ describe("PainelEntradas: editar e \"Ler de novo\"", () => {
     expect(r2.definir).not.toHaveBeenCalled();
   });
 
+  it("croqui que existe e não se lê ou não se mede: \"Medida de origem inválida\", não \"Origem não encontrada\"", async () => {
+    const casos: Array<() => void> = [
+      () => cmd.readCroqui.mockRejectedValue({ kind: "workspace", message: "workspace error: could not read croqui at /x: Permission denied" }),
+      () => cmd.readCroqui.mockResolvedValue({ ...croquiAgora([marca()]), doc: { ...croquiAgora([marca()]).doc, scale: null } }),
+    ];
+    for (const preparo of casos) {
+      preparo();
+      const { ler, definir, raiz } = await lerDNovo({ tipo: "fixo", valor: 27.5 });
+      expect(icones(raiz, "d")).toContain("Medida de origem inválida");
+      expect(icones(raiz, "d")).not.toContain(ORIGEM.ausente);
+      expect([ler.mock.calls.length, definir.mock.calls.length]).toEqual([0, 0]);
+      desmontarTudo();
+    }
+    // a linha do croqui apagada: o Rust diz "not found"
+    cmd.readCroqui.mockRejectedValue({ kind: "validation", message: "validation error: croqui 2d8c not found" });
+    const r = await lerDNovo({ tipo: "fixo", valor: 27.5 });
+    expect(icones(r.raiz, "d")).toContain(ORIGEM.ausente);
+  });
+
   it("erro do Rust (a marca deixou de ter 4 rodas): o erro aparece e a entrada fica", async () => {
     const aberto = fixtures.aberto();
     const { ler, definir } = preparar(aberto, async () => {

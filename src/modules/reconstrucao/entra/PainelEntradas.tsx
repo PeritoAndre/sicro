@@ -2,18 +2,20 @@
  * "O que entra": uma linha por entrada do modelo, com o valor, a faixa e o chip de procedência; entrada que falta
  * mostra "Escolher". Lê o cálculo aberto da store. Um clique abre o editor da entrada logo abaixo dela.
  * "Ler de novo": lê a mesma origem como está agora (o croqui com a mesma medida da cópia) e grava; objeto que
- * sumiu do croqui marca a linha "Origem não encontrada"; erro do Rust marca a linha; nos dois casos a entrada
+ * sumiu do croqui marca a linha "Origem não encontrada"; croqui que não se lê ou não se mede e erro do Rust marcam
+ * a linha com o erro; nos dois casos a entrada
  * fica como está. Dono: T2.
  */
 
 import { useEffect, useState } from "react";
+import { toSicroError } from "@core/errors";
 import type { EntradaVinculada, PedidoLeitura } from "@domain/reconstrucao";
 import { entradaDe, modeloDe, resumoDaEntrada, situacaoDaOrigem } from "../documento";
 import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { EditorEntrada } from "./EditorEntrada";
 import { aplicarReleitura, codigoDe, pedidoDeReleitura } from "./entrada";
-import { lerCroqui, releituraDoCroqui } from "./leitorCroqui";
+import { lerCroqui, releituraOuMotivo } from "./leitorCroqui";
 import { LinhaEntrada } from "./LinhaEntrada";
 import styles from "./Entra.module.css";
 
@@ -21,17 +23,22 @@ export interface PainelEntradasProps {
   workspacePath: string;
 }
 
-/** Resultado do "Ler de novo" do croqui antes do Rust: o pedido, ou o objeto não existe mais. */
-async function pedidoDoCroqui(workspacePath: string, e: EntradaVinculada): Promise<PedidoLeitura | "ausente"> {
+/**
+ * Resultado do "Ler de novo" do croqui antes do Rust: o pedido; `ausente` (croqui ou objeto apagado); ou
+ * `invalida` (o croqui existe e não se lê ou não se mede: arquivo ilegível, sem escala, marca que mudou).
+ */
+async function pedidoDoCroqui(workspacePath: string, e: EntradaVinculada): Promise<PedidoLeitura | "ausente" | "invalida"> {
   const p = e.procedencia;
   if (p.tipo !== "croqui") return "ausente";
+  let doc;
   try {
-    const leitura = releituraDoCroqui(p.croqui_id, await lerCroqui(workspacePath, p.croqui_id), p.objeto_id, p.medida);
-    return leitura ? { tipo: "croqui", ...leitura } : "ausente";
-  } catch {
-    // croqui apagado ou ilegível: a origem não está mais no caso
-    return "ausente";
+    doc = await lerCroqui(workspacePath, p.croqui_id);
+  } catch (err) {
+    // o Rust diz "not found" quando a linha do croqui sumiu; o resto é arquivo que não se lê
+    return /not found/i.test(toSicroError(err).message) ? "ausente" : "invalida";
   }
+  const r = releituraOuMotivo(p.croqui_id, doc, p.objeto_id, p.medida);
+  return typeof r === "string" ? r : { tipo: "croqui", ...r };
 }
 
 export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
@@ -88,6 +95,10 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
       const pedido = e.procedencia.tipo === "croqui" ? await pedidoDoCroqui(workspacePath, e) : pedidoDeReleitura(e);
       if (pedido === "ausente") {
         marcar(e.chave, null, true);
+        return;
+      }
+      if (pedido === "invalida") {
+        marcar(e.chave, "origem_invalida");
         return;
       }
       if (!pedido) return;

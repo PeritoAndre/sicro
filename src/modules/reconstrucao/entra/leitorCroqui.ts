@@ -128,10 +128,21 @@ export function medidasDoCroqui(croquiId: string, doc: SicroCroquiDoc): MedidaDo
  * encontrada" e a entrada fica como está).
  */
 export function releituraDoCroqui(croquiId: string, doc: SicroCroquiDoc, objetoId: string, medida: MedidaCroqui): LeituraCroqui | null {
-  const s = escalaDe(doc);
+  const r = releituraOuMotivo(croquiId, doc, objetoId, medida);
+  return typeof r === "string" ? null : r;
+}
+
+/** A releitura, ou o motivo de não haver: o objeto sumiu (`ausente`) ou ele está lá e não se mede (`invalida`: croqui sem escala, vestígio que não dá a medida gravada). */
+export function releituraOuMotivo(croquiId: string, doc: SicroCroquiDoc, objetoId: string, medida: MedidaCroqui): LeituraCroqui | "ausente" | "invalida" {
   const o = doc.objects.find((x) => x.id === objetoId);
-  if (s == null || !o) return null;
-  return medidaDe(croquiId, doc, o, s, medida)?.leitura ?? null;
+  if (!o) return "ausente";
+  const s = escalaDe(doc);
+  if (s == null) return "invalida";
+  try {
+    return medidaDe(croquiId, doc, o, s, medida)?.leitura ?? "invalida";
+  } catch {
+    return "invalida";
+  }
 }
 
 /** O documento do croqui pelo id (o envelope passa pelo `coerceCroquiDoc`). */
