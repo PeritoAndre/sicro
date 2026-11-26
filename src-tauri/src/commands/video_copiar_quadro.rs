@@ -108,6 +108,7 @@ pub(crate) mod wl {
     use std::os::unix::fs::PermissionsExt;
     use std::path::PathBuf;
     use std::process::{Command, ExitStatus, Stdio};
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::mpsc;
     use std::time::{Duration, Instant};
 
@@ -135,15 +136,27 @@ pub(crate) mod wl {
         }
     }
 
+    /// Uma sonda viva por vez: a que ficou presa num compositor mudo não se acumula a cada cópia.
+    static SONDA_VIVA: AtomicBool = AtomicBool::new(false);
+
     pub(crate) fn sonda_real() -> Controle {
-        let (tx, rx) = mpsc::channel();
-        let sonda = std::thread::Builder::new().name("sonda-wayland".into()).spawn(move || {
-            let _ = tx.send(controle_de(&wl_clipboard_rs::utils::is_primary_selection_supported()));
-        });
-        if sonda.is_err() {
+        sonda_com(&|| controle_de(&wl_clipboard_rs::utils::is_primary_selection_supported()), PRAZO_SONDA)
+    }
+
+    pub(crate) fn sonda_com(perguntar: &'static (dyn Fn() -> Controle + Sync), prazo: Duration) -> Controle {
+        if SONDA_VIVA.swap(true, Ordering::AcqRel) {
             return Controle::Sem;
         }
-        rx.recv_timeout(PRAZO_SONDA).unwrap_or(Controle::Sem)
+        let (tx, rx) = mpsc::channel();
+        let sonda = std::thread::Builder::new().name("sonda-wayland".into()).spawn(move || {
+            let _ = tx.send(perguntar());
+            SONDA_VIVA.store(false, Ordering::Release);
+        });
+        if sonda.is_err() {
+            SONDA_VIVA.store(false, Ordering::Release);
+            return Controle::Sem;
+        }
+        rx.recv_timeout(prazo).unwrap_or(Controle::Sem)
     }
 
     pub(crate) struct Ambiente {
@@ -574,6 +587,37 @@ mod testes_wl {
         assert_eq!(wl::escolher(&amb, &|| Controle::Com), Caminho::Hoje);
     }
 
+    /// Revisão do P2: a sonda presa não se acumula. Enquanto uma está viva, a próxima cópia nem abre outra (sem
+    /// controle, caminho de hoje); quando ela solta, a sonda volta a perguntar.
+    #[test]
+    fn p2_sonda_presa_nao_acumula() {
+        use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+        static CHAMADAS: AtomicU32 = AtomicU32::new(0);
+        static SOLTA: AtomicBool = AtomicBool::new(false);
+        fn presa() -> Controle {
+            CHAMADAS.fetch_add(1, Ordering::SeqCst);
+            while !SOLTA.load(Ordering::SeqCst) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            Controle::Com
+        }
+        let curto = Duration::from_millis(100);
+        assert_eq!(wl::sonda_com(&presa, curto), Controle::Sem);
+        assert_eq!(wl::sonda_com(&presa, curto), Controle::Sem);
+        assert_eq!(CHAMADAS.load(Ordering::SeqCst), 1, "uma sonda viva só");
+        SOLTA.store(true, Ordering::SeqCst);
+        let t0 = Instant::now();
+        loop {
+            // a presa termina e libera a vaga
+            if wl::sonda_com(&presa, Duration::from_secs(2)) == Controle::Com {
+                break;
+            }
+            assert!(t0.elapsed() < Duration::from_secs(5), "a vaga não voltou");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(CHAMADAS.load(Ordering::SeqCst) >= 2);
+    }
+
     // (2) achar: só entradas absolutas, rodando num processo filho com a pasta corrente = a pasta dos falsos
 
     const FILHO: &str = "SICRO_P2_FILHO_ACHAR";
@@ -591,13 +635,19 @@ mod testes_wl {
         let saida = d.join("marca-absoluta");
         script(
             &abs.join("wl-copy"),
-            &format!("{{ echo \"$PATH\"; pwd; echo \"$@\"; }} > '{0}'; cat > /dev/null; exit 0", saida.display()),
+            &format!(
+                "{{ echo \"$PATH\"; pwd; echo \"$@\"; echo \"$WAYLAND_DISPLAY\"; echo \"$XDG_RUNTIME_DIR\"; }} > '{0}'; cat > /dev/null; exit 0",
+                saida.display()
+            ),
             0o755,
         );
         let st = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "commands::video_copiar_quadro::testes_wl::p2_filho_achar", "--test-threads=1", "--nocapture"])
             .current_dir(&d)
             .env(FILHO, &d)
+            // nomes de mentira: o falso só os imprime; o de verdade precisa deles para achar o compositor
+            .env("WAYLAND_DISPLAY", "sicro-p2-falso")
+            .env("XDG_RUNTIME_DIR", &d)
             .status()
             .unwrap();
         assert!(st.success(), "o filho falhou: {st}");
@@ -606,7 +656,8 @@ mod testes_wl {
         }
         let linhas: Vec<String> = std::fs::read_to_string(&saida).unwrap().lines().map(String::from).collect();
         let path_filho = format!("{0}/naoexec:{0}/pasta:{0}/abs:/usr/bin:/bin", d.display());
-        assert_eq!(linhas, [path_filho.as_str(), "/", "--type image/png"]);
+        let runtime = d.display().to_string();
+        assert_eq!(linhas, [path_filho.as_str(), "/", "--type image/png", "sicro-p2-falso", runtime.as_str()]);
     }
 
     /// Só faz algo chamado por `p2_acha_so_nas_entradas_absolutas`.
