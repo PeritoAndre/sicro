@@ -11,7 +11,9 @@ use crate::models::reconstrucao::{
     NaturezaSaida, PapelSaida, PassoMemoria, TipoConclusao, TipoProcedencia, Unidade, ValorPadrao,
 };
 
+use crate::reconstrucao::avisos::{self, codigo, falha};
 use crate::reconstrucao::modelo::{ContextoAvisos, Falha, Forma, Modelo};
+use crate::reconstrucao::{formato, grandeza, mat};
 
 pub const ID: &str = "frenagem_trecho_unico";
 /// Grandezas da biblioteca que abastecem o modelo.
@@ -214,15 +216,107 @@ impl Modelo for FrenagemV1 {
         }
     }
 
-    fn avaliar(&self, _forma: &Forma, _x: &[f64], _y: &mut [f64]) -> Result<(), Falha> {
-        todo!("fecho F0: N2 (frenagem::avaliar)")
+    fn avaliar(&self, _forma: &Forma, x: &[f64], y: &mut [f64]) -> Result<(), Falha> {
+        let (v, f) = conta(x)?;
+        y[Y_V] = v;
+        y[Y_F] = f;
+        Ok(())
     }
 
-    fn memoria(&self, _forma: &Forma, _x: &[f64], _casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
-        todo!("fecho F0: N2 (frenagem::memoria)")
+    /// Sempre os três passos de (e): o fator de arrasto, a velocidade em m/s e a conversão para km/h.
+    fn memoria(&self, _forma: &Forma, x: &[f64], casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
+        let (v, f) = conta(x)?;
+        if !(v.is_finite() && f.is_finite()) {
+            return Err(Falha(falha::NAO_FINITO));
+        }
+        let m = formato::memoria;
+        // o resultado de um passo e a substituição dele no seguinte são o mesmo texto
+        let (f_t, v_t) = (m(f), m(v));
+        let graus = formato::com_unidade(&m(grandeza::de_si(Unidade::Grau, x[X_THETA])), Unidade::Grau);
+        let (mu, eta, vf, g, d) = (m(x[X_MU]), fator(m(x[X_ETA])), fator(m(x[X_VF])), fator(m(x[X_G])), fator(m(x[X_D])));
+        let v_ms = formato::com_unidade(&v_t, Unidade::MS);
+        let v_kmh = formato::com_unidade(&formato::arredondar(grandeza::de_si(Unidade::KmH, v), casas[Y_V]), Unidade::KmH);
+        let saidas = self.descricao().saidas;
+        let passo = |j: usize, expressao: &str, substituido: String, resultado: &str, typst: String| PassoMemoria {
+            simbolo: saidas[j].simbolo.clone(),
+            descricao: saidas[j].rotulo.clone(),
+            expressao: expressao.to_string(),
+            substituido,
+            resultado: resultado.to_string(),
+            typst,
+        };
+        Ok(vec![
+            passo(
+                Y_F,
+                "f = μ·η·cos θ + sen θ",
+                format!("f = {mu} × {eta} × cos({graus}) + sen({graus})"),
+                &f_t,
+                format!(
+                    r#"f = mu eta cos theta + op("sen") theta = {} times {} times cos("{graus}") + op("sen")("{graus}") = "{f_t}""#,
+                    typst(&mu),
+                    typst(&eta)
+                ),
+            ),
+            passo(
+                Y_V,
+                "v = √(v_f² + 2·g·d·f)",
+                format!("v = √({vf}² + 2 × {g} × {d} × {f_t})"),
+                &v_ms,
+                format!(
+                    r#"v = sqrt(v_f^2 + 2 g d f) = sqrt({}^2 + 2 times {} times {} times "{f_t}") = "{v_ms}""#,
+                    typst(&vf),
+                    typst(&g),
+                    typst(&d)
+                ),
+            ),
+            passo(Y_V, "v [km/h] = 3,6·v [m/s]", format!("v = 3,6 × {v_t}"), &v_kmh, format!(r#"v = "3,6" times "{v_t}" = "{v_kmh}""#)),
+        ])
     }
 
-    fn avisos(&self, _forma: &Forma, _ctx: &ContextoAvisos) -> Vec<Aviso> {
-        todo!("fecho F0: N2 (frenagem::avisos)")
+    /// Na ordem do catálogo: `marca_curta` (aviso) e as ressalvas.
+    fn avisos(&self, forma: &Forma, ctx: &ContextoAvisos) -> Vec<Aviso> {
+        let da_entrada = |c: &str, i: usize| {
+            let (chave, item) = &forma.entradas()[i];
+            avisos::aviso_da_entrada(c, chave, *item)
+        };
+        let mut lista = Vec::new();
+        if ctx.centrais[X_D] < MARCA_CURTA_M {
+            lista.push(da_entrada(codigo::MARCA_CURTA, X_D));
+        }
+        lista.push(avisos::aviso(codigo::ENERGIA_ANTES_DA_MARCA));
+        if ctx.no_padrao[X_VF] {
+            lista.push(avisos::aviso(codigo::REPOUSO_NO_FIM_DA_MARCA));
+        }
+        if !ctx.no_padrao[X_ETA] {
+            lista.push(da_entrada(codigo::ETA_SEM_REFERENCIA, X_ETA));
+        }
+        lista
+    }
+}
+
+/// `(v, f)` em SI: a conta de `avaliar`, na ordem escrita (da esquerda para a direita).
+fn conta(x: &[f64]) -> Result<(f64, f64), Falha> {
+    let f = x[X_MU] * x[X_ETA] * mat::cos(x[X_THETA]) + mat::sen(x[X_THETA]);
+    if f <= 0.0 {
+        return Err(Falha(falha::ARRASTO_NAO_POSITIVO));
+    }
+    let v = mat::raiz(x[X_VF] * x[X_VF] + 2.0 * x[X_G] * x[X_D] * f);
+    Ok((v, f))
+}
+
+/// Número que entra como fator ou como base de potência: o negativo vai entre parênteses (D-R).
+fn fator(texto: String) -> String {
+    if texto.starts_with(formato::MENOS) {
+        format!("({texto})")
+    } else {
+        texto
+    }
+}
+
+/// O número em matemática Typst: entre aspas (texto, para a vírgula não virar pontuação), por dentro do parêntese.
+fn typst(texto: &str) -> String {
+    match texto.strip_prefix('(').and_then(|t| t.strip_suffix(')')) {
+        Some(dentro) => format!(r#"("{dentro}")"#),
+        None => format!(r#""{texto}""#),
     }
 }
