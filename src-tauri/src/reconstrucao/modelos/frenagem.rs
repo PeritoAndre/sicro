@@ -294,10 +294,14 @@ impl Modelo for FrenagemV1 {
     }
 }
 
+/// Fator de arrasto abaixo do qual o veículo não freia (emenda do fecho): o atrito que anula o declive deixa em f64
+/// um resto de 10⁻¹⁷ que não pode passar por frenagem.
+pub const ARRASTO_MIN: f64 = 1e-9;
+
 /// `(v, f)` em SI: a conta de `avaliar`, na ordem escrita (da esquerda para a direita).
 fn conta(x: &[f64]) -> Result<(f64, f64), Falha> {
     let f = x[X_MU] * x[X_ETA] * mat::cos(x[X_THETA]) + mat::sen(x[X_THETA]);
-    if f <= 0.0 {
+    if f <= ARRASTO_MIN {
         return Err(Falha(falha::ARRASTO_NAO_POSITIVO));
     }
     let v = mat::raiz(x[X_VF] * x[X_VF] + 2.0 * x[X_G] * x[X_D] * f);
