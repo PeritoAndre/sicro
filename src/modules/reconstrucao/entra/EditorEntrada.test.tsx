@@ -254,6 +254,8 @@ describe("EditorEntrada: Aplicar devolve a entrada exata", () => {
     await clicar(botao(raiz, "Velocidade · 25/11/2026 11:0068,0 km/h · 64,0–72,0"));
     await clicar(botao(raiz, ENTRA.distribuicao.normal));
     expect(valor(raiz, ENTRA.campo.valor).readOnly).toBe(true);
+    // a unidade é a da medida lida: não se troca
+    expect(raiz.querySelector("select")).toBeNull();
     await preencher(raiz, ENTRA.campo.desvio, "2");
     await clicar(botao(raiz, ENTRA.aplicar));
     expect(aplicado(onAplicar)).toEqual({ chave: "v_f", item: 0, unidade: "km_h", distribuicao: { tipo: "normal", media: 68, desvio: 2, min: null, max: null }, procedencia: lidaFixa.procedencia });
@@ -269,6 +271,18 @@ describe("EditorEntrada: Aplicar devolve a entrada exata", () => {
     await clicar(botao(raiz, ENTRA.origem.padrao));
     await clicar(botao(raiz, ENTRA.voltarAoPadrao));
     expect(aplicado(onAplicar)).toEqual({ chave: "v_f", item: 0, unidade: "km_h", distribuicao: { tipo: "fixo", valor: 0 }, procedencia: { tipo: "padrao" } });
+  });
+
+  it("espera os croquis do caso antes de escolher a aba inicial (a aba não troca sob o perito)", async () => {
+    preparar();
+    let soltar: (l: unknown[]) => void = () => {};
+    cmd.listCroquis.mockReturnValue(new Promise((r) => (soltar = r)));
+    const tela = await montar(<EditorEntrada workspacePath={WS} descricao={desc("d")} atual={null} onAplicar={vi.fn()} onCancelar={vi.fn()} />);
+    expect(tela.raiz.querySelectorAll("button")).toHaveLength(0);
+    await esperar(() => soltar([croquiLinha]));
+    await esperar();
+    const ativa = [...tela.raiz.querySelector('[role="group"]')!.querySelectorAll('button[aria-pressed="true"]')].map((b) => b.textContent);
+    expect(ativa).toEqual([ENTRA.origem.croqui]);
   });
 
   it("entrada no padrão abre na primeira outra origem", async () => {

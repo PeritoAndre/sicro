@@ -24,6 +24,7 @@ export interface SeletorProps {
  */
 export interface SeletorCroquiProps extends SeletorProps {
   workspacePath: string;
+  // CONTRATO: prop opcional a mais (relatada ao integrador).
   /** Croquis já lidos (o editor lê uma vez para saber se há o que oferecer); ausente = o seletor lê. */
   croquis?: readonly CroquiLido[] | null;
 }

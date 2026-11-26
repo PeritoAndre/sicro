@@ -20,7 +20,7 @@ export interface LinhaEntradaProps {
   origem: SituacaoOrigem | null;
   onEditar(): void;
   onLerDeNovo(): void;
-  // CONTRATO: dois campos opcionais a mais (o cabeçalho pede o ícone dos avisos de estado e "o erro aparece" no "Ler de novo").
+  // CONTRATO: quatro campos opcionais a mais (o cabeçalho pede o ícone dos avisos de estado e "o erro aparece" no "Ler de novo").
   /** Avisos de estado desta entrada. */
   avisos?: readonly Aviso[];
   /** Mensagem do erro da última ação desta linha (ícone). */
