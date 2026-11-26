@@ -116,7 +116,7 @@ export const useReconstrucaoStore = create<ReconstrucaoState>((set, get) => {
       const erro = codigoDoErro(toSicroError(e));
       set({ erro });
       // outra janela gravou antes: o que está na tela já não é o gravado
-      if (erro.codigo === "revisao" && antes) {
+      if (erro.codigo === "revisao" && antes && get().aberto?.doc.id === antes) {
         try {
           await mostrar(ws, await commands.reconstrucaoAbrir(ws, antes));
           await recarregarLista(ws);
@@ -147,7 +147,8 @@ export const useReconstrucaoStore = create<ReconstrucaoState>((set, get) => {
     return executar(ws, async () => {
       const doc = docAberto();
       const aberto = await commands.reconstrucaoSalvar(ws, pedidoSalvar(doc, mudancas(doc)));
-      set({ aberto, refeito: null });
+      // fechado enquanto gravava: não reabre
+      if (get().aberto?.doc.id === doc.id) set({ aberto, refeito: null });
       await recarregarLista(ws);
     });
   }
@@ -167,7 +168,9 @@ export const useReconstrucaoStore = create<ReconstrucaoState>((set, get) => {
 
     criar: (ws, modeloId) =>
       executar(ws, async () => {
-        const titulo = get().modelos.find((m) => m.id === modeloId)?.titulo ?? "";
+        // o título da versão em que o Rust cria (a mais nova)
+        const versoes = get().modelos.filter((m) => m.id === modeloId);
+        const titulo = versoes.reduce<DescricaoModelo | null>((a, m) => (a && a.versao >= m.versao ? a : m), null)?.titulo ?? "";
         await mostrar(ws, await commands.reconstrucaoCriar(ws, { modelo_id: modeloId, titulo }));
         await recarregarLista(ws);
       }),

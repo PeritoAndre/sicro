@@ -275,6 +275,35 @@ describe("uma ação por vez, erro e revisão", () => {
     expect([st().aberto, st().refeito, st().erro, st().ocupado]).toEqual([gravadoEmOutraJanela, null, { codigo: "revisao", detalhe: "" }, false]);
   });
 
+  it("fechado enquanto gravava: a resposta não reabre, nem o conflito de revisão", async () => {
+    let soltar!: (v: CalculoAberto) => void;
+    cmd.reconstrucaoSalvar.mockReturnValue(new Promise((r) => (soltar = r)));
+    const gravando = st().definirSemente(WS, 11);
+    st().fechar();
+    soltar(resposta(fixtures.aberto()));
+    await gravando;
+    expect([st().aberto, st().ocupado]).toEqual([null, false]);
+    expect(cmd.reconstrucaoListar.mock.calls).toEqual([[WS]]);
+
+    let recusar!: (e: unknown) => void;
+    useReconstrucaoStore.setState({ aberto: fixtures.aberto() });
+    cmd.reconstrucaoSalvar.mockReturnValue(new Promise((_, r) => (recusar = r)));
+    const conflito = st().renomear(WS, "t");
+    st().fechar();
+    recusar(erroDoRust("revisao"));
+    await expect(conflito).rejects.toThrow(/^revisao$/);
+    expect([st().aberto, st().erro]).toEqual([null, { codigo: "revisao", detalhe: "" }]);
+    expect(cmd.reconstrucaoAbrir).not.toHaveBeenCalled();
+  });
+
+  it("criar usa o título da versão mais nova do modelo (a que o Rust cria)", async () => {
+    const v1 = modelo();
+    useReconstrucaoStore.setState({ modelos: [v1, { ...v1, versao: 2, titulo: "Frenagem v2" }], aberto: null });
+    cmd.reconstrucaoCriar.mockResolvedValue({ doc: fixtures.incompleto(), origens: [], avisos: [] });
+    await st().criar(WS, v1.id);
+    expect(cmd.reconstrucaoCriar.mock.calls).toEqual([[WS, { modelo_id: v1.id, titulo: "Frenagem v2" }]]);
+  });
+
   it("sem cálculo aberto, as ações do cálculo recusam sem comando", async () => {
     useReconstrucaoStore.setState({ aberto: null });
     await expect(st().definirSemente(WS, 1)).rejects.toThrow(/^calculo_ausente$/);

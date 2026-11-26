@@ -123,6 +123,14 @@ describe("lista de cálculos", () => {
     await clicar(botao(dialogo, "Frenagem · trecho único"));
     expect(e.criar.mock.calls).toEqual([[WS, "frenagem_trecho_unico"]]);
     expect(document.querySelector('[role="dialog"]')).toBeNull();
+    // registro com duas versões do mesmo modelo: um botão só, o da mais nova
+    const v1 = fixtures.modelos()[0]!;
+    await esperar(() => useReconstrucaoStore.setState({ modelos: [v1, { ...v1, versao: 2, titulo: "Frenagem v2" }] }));
+    await clicar(botao(tela.raiz, LISTA.novo));
+    const botoes = [...document.querySelectorAll<HTMLElement>('[role="dialog"] section button')].map((b) => b.textContent);
+    expect(botoes).toEqual(["Frenagem v2"]);
+    await clicar(botao(document.querySelector<HTMLElement>('[role="dialog"]')!, "Frenagem v2"));
+    expect(e.criar.mock.calls.at(-1)).toEqual([WS, v1.id]);
     // sem modelos carregados (ou com comando em curso) não há o que escolher
     await esperar(() => useReconstrucaoStore.setState({ modelos: [] }));
     expect(botao(tela.raiz, LISTA.novo).disabled).toBe(true);
@@ -177,6 +185,13 @@ describe("cabeçalho do cálculo", () => {
     await digitar(c, "Desisti", { aos: 30 });
     await tecla(c, "Escape");
     await sair(c);
+    // Esc e a saída do campo no mesmo instante (o campo some com o foco nele)
+    c = await campoTitulo();
+    await digitar(c, "Desisti de novo", { aos: 30 });
+    await act(async () => {
+      c.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      c.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+    });
     c = await campoTitulo();
     await digitar(c, "   ", { aos: 30 });
     await tecla(c, "Enter");
@@ -233,6 +248,33 @@ describe("módulo", () => {
     const tela = await montar(createElement(ReconstrucaoModule));
     expect(useReconstrucaoStore.getState().aberto).not.toBeNull();
     expect(tela.raiz.querySelector('[data-testid="reconstrucao-calculo"]')).not.toBeNull();
+  });
+
+  it("troca de caso com comando em curso: carrega o caso novo quando o comando termina e fecha o que ele trouxer do anterior", async () => {
+    // o carregar de mentira recusa com `ocupado`, como o de verdade
+    const aceitos: string[] = [];
+    const carregar = vi.fn((ws: string) => {
+      if (useReconstrucaoStore.getState().ocupado) return Promise.reject(new Error("ocupado"));
+      aceitos.push(ws);
+      return Promise.resolve();
+    });
+    useReconstrucaoStore.setState({ carregar });
+    abrirCaso(doc.occurrence_id);
+    useReconstrucaoStore.setState({ aberto: fixtures.aberto() });
+    await montar(createElement(ReconstrucaoModule));
+    expect(aceitos).toEqual([WS]);
+    // um comando do caso anterior está em curso quando o perito abre outro caso
+    await esperar(() => useReconstrucaoStore.setState({ ocupado: true }));
+    await esperar(() => useWorkspaceStore.setState({ activeOccurrence: { id: "caso-b" } as Occurrence, activeWorkspacePath: "/caso-b" }));
+    expect(useReconstrucaoStore.getState().aberto).toBeNull();
+    // a resposta do comando traz o cálculo do caso anterior e solta a vez
+    await esperar(() => useReconstrucaoStore.setState({ aberto: fixtures.aberto(), ocupado: false }));
+    expect(aceitos).toEqual([WS, "/caso-b"]);
+    expect(useReconstrucaoStore.getState().aberto).toBeNull();
+    // e não carrega de novo a cada comando
+    await esperar(() => useReconstrucaoStore.setState({ ocupado: true }));
+    await esperar(() => useReconstrucaoStore.setState({ ocupado: false }));
+    expect(aceitos).toEqual([WS, "/caso-b"]);
   });
 
   it("erro da store: mensagem do catálogo; fora do catálogo, o texto do sistema; fechar limpa", async () => {

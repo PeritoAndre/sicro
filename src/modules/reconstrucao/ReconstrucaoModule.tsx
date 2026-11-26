@@ -3,7 +3,7 @@
  * Sem caso aberto, a tela padrão dos módulos. Dono: T1.
  */
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Calculator, CircleAlert, X } from "lucide-react";
 import { NoOccurrenceState } from "@components/NoOccurrenceState/NoOccurrenceState";
 import { selectActiveOccurrence, selectActiveWorkspacePath, useWorkspaceStore } from "@stores/workspaceStore";
@@ -17,15 +17,22 @@ export function ReconstrucaoModule() {
   const occurrence = useWorkspaceStore(selectActiveOccurrence);
   const workspacePath = useWorkspaceStore(selectActiveWorkspacePath);
   const erro = useReconstrucaoStore((s) => s.erro);
+  const ocupado = useReconstrucaoStore((s) => s.ocupado);
   const occurrenceId = occurrence?.id ?? null;
+  // caso cuja lista já foi pedida
+  const carregado = useRef<string | null>(null);
 
   useEffect(() => {
     if (!workspacePath || !occurrenceId) return;
     const s = useReconstrucaoStore.getState();
-    // o cálculo aberto é de outro caso (o perito trocou de caso fora do módulo)
+    // cálculo de outro caso: trocou de caso fora do módulo, ou chegou a resposta de um comando do caso anterior
     if (s.aberto && s.aberto.doc.occurrence_id !== occurrenceId) s.fechar();
+    // com comando em curso o carregar seria recusado: espera ele terminar
+    const caso = `${occurrenceId}\n${workspacePath}`;
+    if (s.ocupado || carregado.current === caso) return;
+    carregado.current = caso;
     s.carregar(workspacePath).catch(() => undefined);
-  }, [workspacePath, occurrenceId]);
+  }, [workspacePath, occurrenceId, ocupado]);
 
   if (!workspacePath || !occurrence) {
     return <NoOccurrenceState icon={<Calculator size={36} strokeWidth={1.5} />} moduleName={MODULO} />;

@@ -14,8 +14,10 @@ export interface NovoCalculoProps {
 }
 
 export function NovoCalculo({ modelos, onEscolher, onFechar }: NovoCalculoProps) {
+  // o registro guarda as versões antigas (para abrir cálculo antigo); o Rust cria na mais nova: uma por id
+  const atuais = modelos.filter((m) => !modelos.some((o) => o.id === m.id && o.versao > m.versao));
   // modelo de pergunta que a tela não conhece não aparece: não teria título de grupo
-  const grupos = ORDEM_DAS_PERGUNTAS.map((p) => ({ pergunta: p, modelos: modelos.filter((m) => m.pergunta === p) })).filter((g) => g.modelos.length > 0);
+  const grupos = ORDEM_DAS_PERGUNTAS.map((p) => ({ pergunta: p, modelos: atuais.filter((m) => m.pergunta === p) })).filter((g) => g.modelos.length > 0);
   return (
     <Dialog open title={LISTA.novo} onClose={onFechar}>
       <div className={styles.modelos}>
