@@ -1,0 +1,106 @@
+/* O cálculo aberto (maquete: .canvas, .q-head, .cols). Dono: T1. */
+
+.calculo {
+  container-type: inline-size;
+  min-width: 0;
+  padding: 22px 26px;
+}
+
+.cabecalho {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 18px;
+}
+
+.identidade {
+  flex: 1;
+  min-width: 0;
+}
+
+.pergunta {
+  margin-bottom: 5px;
+  font-size: 12px;
+  color: var(--sicro-fg-dim);
+}
+
+.titulo {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.campoTitulo {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 6px;
+  margin: 0 -7px;
+  border: 1px solid var(--sicro-accent);
+  border-radius: 6px;
+  background: var(--sicro-surface-2);
+  color: var(--sicro-fg);
+  font: inherit;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.modelo {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--sicro-fg-muted);
+}
+
+.acoes {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--sicro-fg-dim);
+  cursor: pointer;
+}
+
+.icone:hover:not(:disabled),
+.icone:focus-visible {
+  border-color: var(--sicro-border);
+  background: var(--sicro-surface-2);
+  color: var(--sicro-fg);
+  outline: none;
+}
+
+.icone:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.colunas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.coluna {
+  min-width: 0;
+}
+
+/* coluna única quando o painel central fica estreito */
+@container (max-width: 720px) {
+  .colunas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

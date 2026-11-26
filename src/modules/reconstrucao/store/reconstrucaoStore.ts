@@ -2,22 +2,27 @@
  * Estado da Reconstrução: modelos, biblioteca, lista do caso e o cálculo aberto. Só o que veio do Rust mora aqui
  * (seleção e campos em edição ficam nos componentes). Toda mudança do cálculo passa por `commands.reconstrucaoSalvar`,
  * que recalcula e devolve o `CalculoAberto` novo. A interface é o contrato entre as três partes da tela (contrato-f0.md, (j)).
- * Dono: T1. Na abertura as ações existem e rejeitam com `nao_implementado`.
+ * Dono: T1.
  *
  * Regras de toda ação que chama comando (contrato-f0.md, (j) T1):
  * - uma por vez: com `ocupado` a ação é recusada (a promessa rejeita com `Error("ocupado")`) e nada muda;
  * - a resposta de `criar`, `salvar` e `duplicar` é o `CalculoAberto` inteiro e vai para `aberto` (documento, origens
  *   e avisos de estado novos); a lista é recarregada;
- * - erro de comando vai para `erro` (`codigoDoErro`) e a promessa rejeita; erro `revisao` reabre o cálculo.
+ * - erro de comando vai para `erro` (`codigoDoErro`) e a promessa rejeita (`Error("<código>[: detalhe]")`); erro
+ *   `revisao` reabre o cálculo.
  */
 
 import { create } from "zustand";
+import { commands } from "@core/commands";
+import { toSicroError, type SicroError } from "@core/errors";
 import type {
   Aviso,
   Biblioteca,
   CalculoAberto,
+  CalculoDoc,
   Comparacao,
   Condicao,
+  ConfigCalculo,
   DescricaoModelo,
   EntradaLida,
   EntradaVinculada,
@@ -26,7 +31,7 @@ import type {
   RelatorioGerado,
   ResumoCalculo,
 } from "@domain/reconstrucao";
-import type { ErroReconstrucao } from "../documento";
+import { cienciaDe, codigoDoErro, comEntrada, modeloDe, pedidoSalvar, semEntrada, type ErroReconstrucao } from "../documento";
 
 export interface ReconstrucaoState {
   modelos: DescricaoModelo[];
@@ -73,8 +78,6 @@ export interface ReconstrucaoState {
   limparErro(): void;
 }
 
-const pendente = (acao: string) => Promise.reject(new Error(`nao_implementado: reconstrucaoStore.${acao}`));
-
 export const ESTADO_INICIAL = {
   modelos: [],
   biblioteca: null,
@@ -86,23 +89,138 @@ export const ESTADO_INICIAL = {
   erro: null,
 } satisfies Partial<ReconstrucaoState>;
 
-export const useReconstrucaoStore = create<ReconstrucaoState>((set) => ({
-  ...ESTADO_INICIAL,
-  carregar: () => pendente("carregar"),
-  criar: () => pendente("criar"),
-  abrir: () => pendente("abrir"),
-  fechar: () => set({ aberto: null, medidas: null, refeito: null }),
-  renomear: () => pendente("renomear"),
-  definirEntrada: () => pendente("definirEntrada"),
-  removerEntrada: () => pendente("removerEntrada"),
-  lerOrigem: () => pendente("lerOrigem"),
-  definirIteracoes: () => pendente("definirIteracoes"),
-  definirSemente: () => pendente("definirSemente"),
-  definirCondicao: () => pendente("definirCondicao"),
-  darCiencia: () => pendente("darCiencia"),
-  excluir: () => pendente("excluir"),
-  duplicar: () => pendente("duplicar"),
-  refazer: () => pendente("refazer"),
-  relatorio: () => pendente("relatorio"),
-  limparErro: () => set({ erro: null }),
-}));
+/** Erro da própria store, no formato do Rust (lido pelo mesmo `codigoDoErro`). */
+const falha = (codigo: string): SicroError => ({ kind: "validation", message: `validation error: ${codigo}` });
+
+const textoDoErro = (e: ErroReconstrucao) => (e.detalhe ? `${e.codigo}: ${e.detalhe}` : e.codigo);
+
+export const useReconstrucaoStore = create<ReconstrucaoState>((set, get) => {
+  /** Abre o cálculo que o comando devolveu, com as medidas do caso para ele. */
+  async function mostrar(ws: string, aberto: CalculoAberto) {
+    const medidas = await commands.reconstrucaoMedidas(ws, aberto.doc.id);
+    set({ aberto, medidas, refeito: null });
+  }
+
+  async function recarregarLista(ws: string) {
+    set({ lista: await commands.reconstrucaoListar(ws) });
+  }
+
+  /** Uma ação por vez; o erro vai para `erro` e a promessa rejeita. */
+  async function executar<T>(ws: string, f: () => Promise<T>): Promise<T> {
+    if (get().ocupado) throw new Error("ocupado");
+    const antes = get().aberto?.doc.id ?? null;
+    set({ ocupado: true, erro: null });
+    try {
+      return await f();
+    } catch (e) {
+      const erro = codigoDoErro(toSicroError(e));
+      set({ erro });
+      // outra janela gravou antes: o que está na tela já não é o gravado
+      if (erro.codigo === "revisao" && antes) {
+        try {
+          await mostrar(ws, await commands.reconstrucaoAbrir(ws, antes));
+          await recarregarLista(ws);
+        } catch {
+          // fica o erro da revisão
+        }
+      }
+      throw new Error(textoDoErro(erro));
+    } finally {
+      set({ ocupado: false });
+    }
+  }
+
+  function docAberto(): CalculoDoc {
+    const doc = get().aberto?.doc;
+    if (!doc) throw falha("calculo_ausente");
+    return doc;
+  }
+
+  function modeloAberto(doc: CalculoDoc): DescricaoModelo {
+    const modelo = modeloDe(get().modelos, doc);
+    if (!modelo) throw falha("modelo_desconhecido");
+    return modelo;
+  }
+
+  /** Grava o documento aberto com as mudanças; a resposta substitui `aberto`. */
+  function salvar(ws: string, mudancas: (doc: CalculoDoc) => Parameters<typeof pedidoSalvar>[1]) {
+    return executar(ws, async () => {
+      const doc = docAberto();
+      const aberto = await commands.reconstrucaoSalvar(ws, pedidoSalvar(doc, mudancas(doc)));
+      set({ aberto, refeito: null });
+      await recarregarLista(ws);
+    });
+  }
+
+  const comConfig = (doc: CalculoDoc, config: Partial<ConfigCalculo>) => ({ config: { ...doc.config, ...config } });
+
+  return {
+    ...ESTADO_INICIAL,
+
+    carregar: (ws) =>
+      executar(ws, async () => {
+        set({ lista: [] });
+        if (get().modelos.length === 0) set({ modelos: await commands.reconstrucaoModelos() });
+        if (!get().biblioteca) set({ biblioteca: await commands.reconstrucaoBiblioteca() });
+        await recarregarLista(ws);
+      }),
+
+    criar: (ws, modeloId) =>
+      executar(ws, async () => {
+        const titulo = get().modelos.find((m) => m.id === modeloId)?.titulo ?? "";
+        await mostrar(ws, await commands.reconstrucaoCriar(ws, { modelo_id: modeloId, titulo }));
+        await recarregarLista(ws);
+      }),
+
+    abrir: (ws, id) => executar(ws, async () => mostrar(ws, await commands.reconstrucaoAbrir(ws, id))),
+
+    fechar: () => set({ aberto: null, medidas: null, refeito: null }),
+
+    renomear: (ws, titulo) => salvar(ws, () => ({ titulo })),
+
+    definirEntrada: (ws, entrada) => salvar(ws, (doc) => ({ entradas: comEntrada(modeloAberto(doc), doc.entradas, entrada) })),
+
+    removerEntrada: (ws, chave, item = 0) => salvar(ws, (doc) => ({ entradas: semEntrada(modeloAberto(doc), doc.entradas, chave, item) })),
+
+    lerOrigem: (ws, pedido) => executar(ws, () => commands.reconstrucaoLerOrigem(ws, pedido)),
+
+    definirIteracoes: (ws, n) => salvar(ws, (doc) => comConfig(doc, { n })),
+
+    definirSemente: (ws, semente) => salvar(ws, (doc) => comConfig(doc, { semente })),
+
+    definirCondicao: (ws, chave, condicao) =>
+      salvar(ws, (doc) => {
+        const atuais = doc.config.condicoes ?? [];
+        const condicoes = !condicao
+          ? atuais.filter((c) => c.chave !== chave)
+          : atuais.some((c) => c.chave === chave)
+            ? atuais.map((c) => (c.chave === chave ? condicao : c))
+            : [...atuais, condicao];
+        return comConfig(doc, { condicoes });
+      }),
+
+    darCiencia: (ws, aviso) => salvar(ws, (doc) => ({ ciencias: [...(doc.ciencias ?? []), cienciaDe(aviso)] })),
+
+    excluir: (ws, id) =>
+      executar(ws, async () => {
+        await commands.reconstrucaoExcluir(ws, id);
+        if (get().aberto?.doc.id === id) set({ aberto: null, medidas: null, refeito: null });
+        await recarregarLista(ws);
+      }),
+
+    duplicar: (ws, id) =>
+      executar(ws, async () => {
+        await mostrar(ws, await commands.reconstrucaoDuplicar(ws, id));
+        await recarregarLista(ws);
+      }),
+
+    refazer: (ws) =>
+      executar(ws, async () => {
+        set({ refeito: await commands.reconstrucaoRefazer(ws, docAberto().id) });
+      }),
+
+    relatorio: (ws) => executar(ws, () => commands.reconstrucaoRelatorio(ws, docAberto().id)),
+
+    limparErro: () => set({ erro: null }),
+  };
+});
