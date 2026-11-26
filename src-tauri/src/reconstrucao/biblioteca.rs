@@ -417,6 +417,8 @@ mod testes {
     /// Velocidade inicial "Vo (m/s)": Tabela 1 (eventos 1 a 15) e Tabela 2.
     const VO_TABELA_1: [f64; 15] = [22.0, 27.0, 23.0, 25.0, 25.0, 10.0, 19.0, 27.0, 24.0, 14.0, 20.0, 41.0, 19.0, 16.0, 30.0];
     const VO_TABELA_2: [f64; 14] = [13.0, 15.2, 16.1, 17.9, 9.4, 22.4, 19.2, 15.6, 12.5, 20.6, 22.4, 21.9, 21.0, 21.0];
+    /// "WEIGHT (Kg)" do Apêndice (p. 78), eventos 16 a 29.
+    const MASSA_APENDICE: [u32; 14] = [210, 164, 183, 242, 44, 193, 185, 80, 75, 326, 203, 215, 260, 260];
 
     /// Média e desvio-padrão amostral.
     fn media_desvio(x: &[f64]) -> (f64, f64) {
@@ -452,6 +454,12 @@ mod testes {
         };
         assert_eq!(faixa_kmh(&VO_TABELA_1), (36.0, 148.0, 10.0, 41.0));
         assert_eq!(faixa_kmh(&VO_TABELA_2), (34.0, 81.0, 9.4, 22.4));
+        // massas da observação do ensaio: 44 a 326 kg; abaixo de 100 kg, 44, 75 e 80
+        let mut leves: Vec<u32> = MASSA_APENDICE.iter().copied().filter(|m| *m < 100).collect();
+        leves.sort_unstable();
+        let (lo, hi) = (MASSA_APENDICE.iter().min().unwrap(), MASSA_APENDICE.iter().max().unwrap());
+        assert_eq!((*lo, *hi, leves), (44, 326, vec![44, 75, 80]));
+        assert!(ensaio.observacao.contains(&format!("Massas de {lo} a {hi} kg; três abaixo de 100 kg (44, 75 e 80 kg")), "{}", ensaio.observacao);
     }
 
     fn peck(local: &str) -> FonteBibliografica {
@@ -491,7 +499,7 @@ mod testes {
                 fonte: peck("p. 70, Tabela 1, e resumo (p. 63)"),
                 conferencia: NivelConferencia::PrimariaAberta,
                 conferido_em: "“The average sliding drag factor for the track crashes on asphalt was -0.45 g’s (SD = 0.09)” (p. 70); 15 quedas reais em pista, GPS; a Tabela 1 dá média 0,4487 e desvio 0,0942 (conferido)".into(),
-                observacao: "Desvio-padrão entre os 15 eventos, não incerteza da média; para um evento novo, o intervalo de 95 % pela t de Student (14 graus de liberdade) é cerca de 13 % mais largo que o da normal com este desvio. Média no tempo (GPS), não pela distância. Pistas NJMP e NHMS; um evento em asfalto molhado (0,41) e um em asfalto e terra (0,45). A fonte mede a rampa (de −4,7 % a 4,3 %, média 0,9 %) e não diz se o fator foi corrigido por ela; corrigir ou não muda a média em cerca de 0,01. Para motocicleta carenada a fonte cita valores menores de outros trabalhos (0,26 a 0,37); nos ensaios dela, duas carenadas sem protetor deram 0,47 e 0,42.".into(),
+                observacao: "Desvio-padrão entre os 15 eventos, não incerteza da média; para um evento novo, o intervalo de 95 % pela t de Student (14 graus de liberdade) é cerca de 13 % mais largo que o da normal com este desvio. Média no tempo (GPS), não pela distância, que é a que a conta usa; nos ensaios de queda da mesma fonte (Tabela 2), 0,48 pelo GPS e 0,51 pela distância. Pistas NJMP e NHMS; um evento em asfalto molhado (0,41) e um em asfalto e terra (0,45). A fonte mede a rampa (de −4,7 % a 4,3 %, média 0,9 %) e não diz se o fator foi corrigido por ela; corrigir ou não muda a média em cerca de 0,01. Para motocicleta carenada a fonte cita valores menores de outros trabalhos: 0,26, 0,29 e 0,36 em ensaios e média 0,37 (desvio 0,08) numa compilação de esportivas; nos ensaios dela, duas carenadas sem protetor deram 0,47 e 0,42.".into(),
                 conjunto: None,
             },
             EntradaBiblioteca {
@@ -504,7 +512,7 @@ mod testes {
                 fonte: peck("p. 71–72, Tabela 2"),
                 conferencia: NivelConferencia::PrimariaAberta,
                 conferido_em: "“The average drag factor for the controlled tests calculated via GPS methodology was -0.48 g’s (SD = 0.08)” (p. 71); a Tabela 2 (GPS) dá média 0,4843 e desvio 0,0787 (conferido)".into(),
-                observacao: "Desvio-padrão entre os 14 ensaios, não incerteza da média; para um ensaio novo, o intervalo de 95 % pela t de Student (13 graus de liberdade) é cerca de 14 % mais largo que o da normal com este desvio. Queda a partir da motocicleta em pé, de 9,4 a 22,4 m/s. Média no tempo (GPS); pela distância (velocidade inicial e distância até o centro de massa em repouso) a média foi 0,51 (desvio 0,13); sem o ciclomotor, 0,47 pelo GPS e 0,48 pela distância.".into(),
+                observacao: "Desvio-padrão entre os 14 ensaios, não incerteza da média; para um ensaio novo, o intervalo de 95 % pela t de Student (13 graus de liberdade) é cerca de 14 % mais largo que o da normal com este desvio. Queda a partir da motocicleta em pé, de 9,4 a 22,4 m/s. Massas de 44 a 326 kg; três abaixo de 100 kg (44, 75 e 80 kg; Apêndice, p. 78). Média no tempo (GPS), não pela distância, que é a que a conta usa; pela distância (velocidade inicial e distância até o centro de massa em repouso) a média foi 0,51 (desvio 0,13); sem o ciclomotor, refeito da Tabela 2: 0,47 pelo GPS e 0,48 pela distância.".into(),
                 conjunto: None,
             },
         ];
