@@ -1,0 +1,159 @@
+/* Lista de cálculos, por pergunta (maquete: .calclist). Dono: T1. */
+
+.lista {
+  padding: 14px 12px;
+  min-width: 0;
+}
+
+.novo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px;
+  margin-bottom: 14px;
+  border: 1px dashed var(--sicro-border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sicro-fg-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.novo:hover:not(:disabled) {
+  background: var(--sicro-surface-2);
+  color: var(--sicro-fg);
+}
+
+.novo:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.grupo + .grupo {
+  margin-top: 14px;
+}
+
+.titulo {
+  margin: 0 4px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--sicro-fg-faint);
+}
+
+.linhas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.linha {
+  display: flex;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  margin-bottom: 3px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.linha:hover:not(:disabled) {
+  background: var(--sicro-surface-2);
+}
+
+.linha[aria-current="true"] {
+  background: var(--sicro-surface-3);
+  outline: 1px solid var(--sicro-border);
+}
+
+.linha:focus-visible {
+  outline: 2px solid var(--sicro-accent);
+  outline-offset: -2px;
+}
+
+.linha:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.icone {
+  display: inline-flex;
+  flex: none;
+  margin-top: 1px;
+  color: var(--sicro-fg-dim);
+}
+
+.linha[data-estado="calculado"] .icone {
+  color: var(--sicro-success);
+}
+
+.linha[data-estado="pendente"] .icone {
+  color: var(--sicro-warning);
+}
+
+.linha[data-estado="invalido"] .icone {
+  color: var(--sicro-danger);
+}
+
+.linha[data-estado="ilegivel"] .icone {
+  color: var(--sicro-fg-faint);
+}
+
+.texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nome {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sicro-fg);
+  overflow-wrap: anywhere;
+}
+
+.destaque {
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--sicro-fg-dim);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* "Novo cálculo" */
+.modelos {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.modelo {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  margin-top: 4px;
+  border: 1px solid var(--sicro-border);
+  border-radius: 7px;
+  background: var(--sicro-surface-2);
+  color: var(--sicro-fg);
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.modelo:hover,
+.modelo:focus-visible {
+  border-color: var(--sicro-accent);
+  outline: none;
+}

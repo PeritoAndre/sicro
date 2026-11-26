@@ -270,6 +270,10 @@ describe("comandos reconstrucao_*", () => {
 });
 
 describe("casca do módulo", () => {
+  // o Rust da abertura responde `nao_implementado` (T1: a tela não cai com o erro do comando)
+  beforeEach(() => {
+    tauri.invoke.mockReset().mockRejectedValue({ kind: "validation", message: "validation error: nao_implementado: reconstrucao" });
+  });
   afterEach(() => {
     desmontarTudo();
     useWorkspaceStore.setState({ activeOccurrence: null, activeWorkspacePath: null });
@@ -294,10 +298,12 @@ describe("casca do módulo", () => {
     expect(tela.raiz.textContent).not.toContain("Nenhuma ocorrência aberta");
   });
 
-  it("a store nasce vazia e as ações da abertura recusam sem derrubar", async () => {
+  it("a store nasce vazia e o erro do comando chega à store sem derrubar", async () => {
     const s = useReconstrucaoStore.getState();
     expect([s.modelos, s.lista, s.aberto, s.medidas, s.refeito, s.ocupado, s.erro]).toEqual([[], [], null, null, null, false, null]);
     await expect(s.carregar("/caso")).rejects.toThrow("nao_implementado");
+    expect(useReconstrucaoStore.getState().erro?.codigo).toBe("nao_implementado");
+    useReconstrucaoStore.setState({ aberto: fixtures.aberto(), modelos: fixtures.modelos() });
     await expect(s.definirSemente("/caso", 1)).rejects.toThrow("nao_implementado");
     await expect(s.darCiencia("/caso", fixtures.avisosDeEstado()[0]!)).rejects.toThrow("nao_implementado");
     useReconstrucaoStore.setState({ aberto: fixtures.aberto(), erro: { codigo: "revisao", detalhe: "" } });
