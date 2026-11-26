@@ -447,8 +447,8 @@
         ]
       }
     ],
-    "formula": "v = √(v_f² + 2·g·Σ dₖ·fₖ); fₖ = μ·η·cos θ + sen θ (frenagem) ou f_a·cos θ + sen θ (fator de arrasto)",
-    "formula_typst": "v = sqrt(v_f^2 + 2 g sum_k d_k f_k)",
+    "formula": "v = √(v_f² + 2·g·Σ dₖ·fₖ); fₖ = μₖ·ηₖ·cos θₖ + sen θₖ (frenagem); fₖ = f_a,ₖ·cos θₖ + sen θₖ (arrasto)",
+    "formula_typst": "v = sqrt(v_f^2 + 2 g sum_k d_k f_k) \\ f_k = mu_k eta_k cos theta_k + op(\"sen\") theta_k quad \"(frenagem)\" \\ f_k = f_(a,k) cos theta_k + op(\"sen\") theta_k quad \"(arrasto)\"",
     "grupos": [
       {
         "chave": "trecho",
@@ -473,7 +473,7 @@
               "fa",
               "theta"
             ],
-            "rotulo": "Fator de arrasto"
+            "rotulo": "Arrasto"
           }
         ]
       }

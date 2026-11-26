@@ -39,8 +39,6 @@ pub mod codigo {
     pub const GRANDEZA_REPETIDA: &str = "grandeza_repetida";
     pub const VIDEO_ASSIMETRICA: &str = "video_assimetrica";
     pub const SIMULACOES_FORA_DO_DOMINIO: &str = "simulacoes_fora_do_dominio";
-    /// F1: o mesmo coeficiente com incerteza em dois itens do grupo, sorteado em separado.
-    pub const COEFICIENTE_REPETIDO: &str = "coeficiente_repetido";
     // periciais de estado (não entram no resultado gravado: `CalculoAberto.avisos`)
     pub const ORIGEM_DESATUALIZADA: &str = "origem_desatualizada";
     pub const ORIGEM_AUSENTE: &str = "origem_ausente";
@@ -61,6 +59,8 @@ pub mod codigo {
     pub const VIDEO_COM_RESSALVAS: &str = "video_com_ressalvas";
     /// F1: `v_f` no padrão no modelo de vários trechos.
     pub const REPOUSO_NO_FIM_DOS_TRECHOS: &str = "repouso_no_fim_dos_trechos";
+    /// F1: o mesmo coeficiente em mais de um item do grupo, sorteado uma vez só (`Forma::comum`).
+    pub const COEFICIENTE_COMUM: &str = "coeficiente_comum";
 }
 
 /// Falhas de uma iteração (o `codigo` de `ContagemFalha`).
@@ -123,12 +123,6 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Pericial,
         "Iterações fora do domínio do modelo",
         "Parte das iterações do Monte Carlo caiu fora do domínio do modelo e não entrou no resultado; as contagens e os motivos estão na seção Incerteza.",
-    ),
-    (
-        codigo::COEFICIENTE_REPETIDO,
-        Nivel::Pericial,
-        "Mesmo coeficiente sorteado em separado em dois trechos",
-        "O mesmo coeficiente, com a mesma distribuição e a mesma procedência, entra com incerteza em mais de um trecho e foi sorteado em separado em cada um. Se for a mesma grandeza física (o mesmo pavimento, por exemplo), o intervalo calculado fica mais estreito que o correto.",
     ),
     (
         codigo::ORIGEM_DESATUALIZADA,
@@ -209,6 +203,12 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Ressalva,
         "Velocidade nula admitida no fim do último trecho",
         "A conta admite o veículo parado no fim do último trecho. Se o último trecho termina numa colisão ou o veículo seguiu em movimento, a velocidade calculada é um valor mínimo.",
+    ),
+    (
+        codigo::COEFICIENTE_COMUM,
+        Nivel::Ressalva,
+        "Mesmo coeficiente em mais de um trecho",
+        "O mesmo coeficiente, com a mesma distribuição e a mesma procedência, entra em mais de um trecho e foi tratado como uma grandeza só: um sorteio por iteração, valendo para todos esses trechos. No balanço de incerteza e nos pontos de virada, o efeito dele aparece no primeiro desses trechos.",
     ),
 ];
 

@@ -163,3 +163,58 @@ fn resumos_da_biblioteca_pela_ida_e_volta() {
     let de_novo: Vec<ResumoBiblioteca> = serde_json::from_value(v).unwrap();
     assert_eq!(de_novo, r);
 }
+
+/// Coeficiente comum (crítica da F1): μ (ou f_a) igual, com incerteza, em dois trechos usa o sorteio do primeiro;
+/// fixo, diferente, de outra procedência, ou fora de grandeza de biblioteca (d), não.
+#[test]
+fn coeficiente_comum_na_forma() {
+    let faixa = |item: u32, fonte: &str| e("mu", item, Unidade::Adim, Distribuicao::Uniforme { min: 0.55, max: 0.7 }, Procedencia::Informado(ProcInformado { fonte: fonte.into() }));
+    let bib = biblioteca::biblioteca().entradas.iter().find(|x| x.grandeza == frenagem::BIB_ATRITO).unwrap().clone();
+    let da_bib = |item: u32| e("mu", item, bib.unidade, bib.distribuicao.clone(), Procedencia::Biblioteca(ProcBiblioteca { versao: biblioteca::biblioteca().versao.clone(), entrada: bib.clone() }));
+    let tres = |mu: [EntradaVinculada; 3]| {
+        let [a, b, c] = mu;
+        let mut v = vec![padrao("v_f", 0), padrao("g", 0)];
+        for (k, m) in [a, b, c].into_iter().enumerate() {
+            let k = k as u32;
+            v.extend([inf("d", k, 10.0), m, padrao("eta", k), padrao("theta", k)]);
+        }
+        let p = calculo::problema_de(trechos::ID, 1, &v, 1, modelos::achar, 0).unwrap();
+        let f = &p.forma;
+        let pos = |c: &str, i: u32| f.entrada(c, i).unwrap();
+        ([0, 1, 2].map(|i| f.comum(pos("mu", i))), [0, 1, 2].map(|i| pos("mu", i)), [0, 1, 2].map(|i| f.comum(pos("d", i)) == pos("d", i)))
+    };
+    let (comuns, pos, d_proprio) = tres([faixa(0, "tabela"), faixa(1, "tabela"), faixa(2, "tabela")]);
+    assert_eq!(comuns, [pos[0], pos[0], pos[0]], "os três usam o sorteio do trecho 1");
+    assert_eq!(d_proprio, [true; 3], "distância nunca é comum");
+    let (comuns, pos, _) = tres([faixa(0, "tabela"), faixa(1, "outra"), faixa(2, "tabela")]);
+    assert_eq!(comuns, [pos[0], pos[1], pos[0]], "fonte diferente = outra grandeza");
+    let (comuns, pos, _) = tres([inf("mu", 0, 0.7), inf("mu", 1, 0.7), faixa(2, "tabela")]);
+    assert_eq!(comuns, pos, "fixo não precisa de sorteio comum");
+    let (comuns, pos, _) = tres([da_bib(0), faixa(1, "tabela"), da_bib(2)]);
+    assert_eq!(comuns, [pos[0], pos[1], pos[0]], "mesma entrada da biblioteca");
+    // modelo sem grupo: identidade (nada muda na F0)
+    let v = ler("f0-gravado-frenagem.json");
+    let doc: CalculoDoc = serde_json::from_value(v).unwrap();
+    let p = calculo::problema_de(&doc.modelo_id, 1, &doc.entradas, 1, modelos::achar, 0).unwrap();
+    assert!((0..p.forma.entradas().len()).all(|i| p.forma.comum(i) == i));
+    // com_comuns recusa o que não é coerente
+    let d = trechos::TrechosV1.descricao();
+    let f = Forma::com_tipos(&d, &[(trechos::GRUPO, vec![0, 0])]).unwrap();
+    let n = f.entradas().len();
+    let mut errado: Vec<usize> = (0..n).collect();
+    errado[2] = 3; // aponta para frente
+    assert!(f.clone().com_comuns(errado).is_err());
+    let mut outra_chave: Vec<usize> = (0..n).collect();
+    outra_chave[7] = 2; // μ do trecho 2 apontando para a distância do trecho 1
+    assert!(f.clone().com_comuns(outra_chave).is_err());
+    assert!(f.clone().com_comuns(vec![0; 1]).is_err());
+}
+
+#[test]
+fn simbolo_no_item_texto_e_typst() {
+    use crate::reconstrucao::modelo::simbolo_no_item;
+    assert_eq!(simbolo_no_item("μ", Some(0)), ("μ₁".into(), "μ_1".into()));
+    assert_eq!(simbolo_no_item("f_a", Some(1)), ("f_a₂".into(), "f_(a,2)".into()));
+    assert_eq!(simbolo_no_item("v", Some(5)), ("v₆".into(), "v_6".into()));
+    assert_eq!(simbolo_no_item("v_f", None), ("v_f".into(), "v_f".into()));
+}
