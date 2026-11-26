@@ -4,10 +4,11 @@
  * Aceita vírgula ou ponto; confirma em Enter e ao sair do campo; mostra o número como digitado (a menor escrita
  * que volta ao mesmo valor, com vírgula); texto que não é número não chama `onChange` e volta ao valor ao sair.
  * Sem texto de exemplo. Aparência do `CampoNumero` (tokens `--sicro-*`), sem os botões de passo.
- * Dono: T2. Peça vazia da emenda da abertura.
+ * Dono: T2 (`textoDoValor` e `valorDoTexto` são da emenda da abertura).
  */
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import styles from "./Entra.module.css";
 
 export interface CampoValorProps {
   rotulo: ReactNode;
@@ -33,6 +34,61 @@ export function valorDoTexto(texto: string): number | null {
   return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : Number.NaN;
 }
 
-export function CampoValor(_props: CampoValorProps) {
-  return null;
+const finitoOuNulo = (v: number | null) => (v != null && Number.isFinite(v) ? v : null);
+
+export function CampoValor({ rotulo, valor, onChange, unidade, travado = false }: CampoValorProps) {
+  const [texto, setTexto] = useState(() => textoDoValor(valor));
+  const editando = useRef(false);
+  // valor novo de fora (outra leitura, outra forma) só entra quando o perito não está digitando
+  useEffect(() => {
+    if (!editando.current) setTexto(textoDoValor(valor));
+  }, [valor]);
+
+  // só o que foi digitado desde a última confirmação conta (Enter seguido de saída do campo confirma uma vez)
+  const confirmar = () => {
+    if (!editando.current) return;
+    editando.current = false;
+    const n = valorDoTexto(texto);
+    if (n != null && Number.isNaN(n)) {
+      setTexto(textoDoValor(valor));
+      return;
+    }
+    setTexto(textoDoValor(n));
+    if (!Object.is(n, finitoOuNulo(valor))) onChange(n);
+  };
+
+  const tecla = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      confirmar();
+    } else if (e.key === "Escape") {
+      editando.current = false;
+      setTexto(textoDoValor(valor));
+    }
+  };
+
+  return (
+    <label className={styles.campo}>
+      <span>{rotulo}</span>
+      <span className={`${styles.caixa} ${travado ? styles.travado : ""}`}>
+        <input
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          spellCheck={false}
+          value={texto}
+          readOnly={travado}
+          aria-readonly={travado || undefined}
+          onChange={(e) => {
+            if (travado) return;
+            editando.current = true;
+            setTexto(e.target.value);
+          }}
+          onBlur={confirmar}
+          onKeyDown={tecla}
+        />
+        {unidade ? <span className={styles.unidade}>{unidade}</span> : null}
+      </span>
+    </label>
+  );
 }

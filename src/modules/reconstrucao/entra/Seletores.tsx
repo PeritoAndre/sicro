@@ -1,10 +1,16 @@
 /**
  * Listas de onde uma entrada pode vir: objetos medidos de um croqui com escala, medidas do vídeo, entradas da
  * biblioteca (as `nao_conferida` não aparecem) e saídas de outros cálculos. Cada escolha devolve o
- * `PedidoLeitura`; quem lê é o Rust (`store.lerOrigem`). Dono: T2. Peças vazias da abertura.
+ * `PedidoLeitura`; quem lê é o Rust (`store.lerOrigem`). Dono: T2.
  */
 
-import type { Biblioteca, Grandeza, MedidasDisponiveis, PedidoLeitura } from "@domain/reconstrucao";
+import { useEffect, useState } from "react";
+import { ENTRE_EIXOS_PADRAO_M, type Biblioteca, type Grandeza, type LeituraCroqui, type MedidaCroqui, type MedidasDisponiveis, type PedidoLeitura } from "@domain/reconstrucao";
+import { ENTRA, UNIDADE } from "../rotulos";
+import { CampoValor } from "./CampoValor";
+import { bibliotecaPara, calculosPara, videosPara } from "./entrada";
+import { croquisComMedidas, type CroquiLido } from "./leitorCroqui";
+import styles from "./Entra.module.css";
 
 export interface SeletorProps {
   onEscolher(pedido: PedidoLeitura): void;
@@ -18,10 +24,101 @@ export interface SeletorProps {
  */
 export interface SeletorCroquiProps extends SeletorProps {
   workspacePath: string;
+  /** Croquis já lidos (o editor lê uma vez para saber se há o que oferecer); ausente = o seletor lê. */
+  croquis?: readonly CroquiLido[] | null;
 }
 
-export function SeletorCroqui(_props: SeletorCroquiProps) {
-  return null;
+const chaveDe = (l: Pick<LeituraCroqui, "croqui_id" | "objeto_id">) => `${l.croqui_id}/${l.objeto_id}`;
+
+export function SeletorCroqui({ workspacePath, onEscolher, croquis: dados }: SeletorCroquiProps) {
+  const [lidos, setLidos] = useState<readonly CroquiLido[] | null>(dados ?? null);
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const [medida, setMedida] = useState<MedidaCroqui | null>(null);
+
+  useEffect(() => {
+    if (dados !== undefined) {
+      setLidos(dados);
+      return;
+    }
+    let vivo = true;
+    croquisComMedidas(workspacePath).then(
+      (l) => vivo && setLidos(l),
+      () => vivo && setLidos([]),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [workspacePath, dados]);
+
+  const pedir = (l: LeituraCroqui, m: MedidaCroqui) => {
+    setMedida(m);
+    onEscolher({ tipo: "croqui", ...l, medida: m });
+  };
+
+  const tocar = (l: LeituraCroqui) => {
+    setEscolhido(chaveDe(l));
+    setMedida(null);
+    // só a marca de 4 rodas tem as duas medidas: o perito escolhe antes de ler
+    if (l.marcas !== 4) pedir(l, { tipo: "tracado" });
+  };
+
+  return (
+    <div className={styles.opcoes}>
+      {(lidos ?? []).map(({ croqui, medidas }) => (
+        <div key={croqui.id} className={styles.opcoes}>
+          <span className={styles.grupo} data-dado>
+            {croqui.title}
+          </span>
+          <ul className={styles.opcoes}>
+            {medidas.map(({ leitura, resumo }) => {
+              const aqui = escolhido === chaveDe(leitura);
+              return (
+                <li key={leitura.objeto_id}>
+                  <button type="button" className={styles.opcao} aria-pressed={aqui} onClick={() => tocar(leitura)}>
+                    <span data-dado>{resumo}</span>
+                  </button>
+                  {aqui && leitura.marcas === 4 ? <Medidas4 leitura={leitura} medida={medida} onPedir={pedir} /> : null}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** As duas medidas da marca de 4 rodas e o entre-eixos do desconto. */
+function Medidas4({ leitura, medida, onPedir }: { leitura: LeituraCroqui; medida: MedidaCroqui | null; onPedir(l: LeituraCroqui, m: MedidaCroqui): void }) {
+  const nome = `medida-${leitura.croqui_id}-${leitura.objeto_id}`;
+  const descontado = medida?.tipo === "descontado" ? medida : null;
+  return (
+    <div className={styles.medidas4} role="radiogroup">
+      <label className={styles.radio}>
+        <input type="radio" name={nome} checked={medida?.tipo === "tracado"} onChange={() => onPedir(leitura, { tipo: "tracado" })} />
+        {ENTRA.medidaCroqui.tracado}
+      </label>
+      <label className={styles.radio}>
+        <input
+          type="radio"
+          name={nome}
+          checked={descontado != null}
+          onChange={() => onPedir(leitura, { tipo: "descontado", entre_eixos_m: ENTRE_EIXOS_PADRAO_M, padrao: true })}
+        />
+        {ENTRA.medidaCroqui.descontado}
+      </label>
+      {descontado ? (
+        <div className={styles.campos}>
+          <CampoValor
+            rotulo={ENTRA.entreEixos}
+            valor={descontado.entre_eixos_m}
+            unidade={UNIDADE.m}
+            onChange={(v) => v != null && onPedir(leitura, { tipo: "descontado", entre_eixos_m: v, padrao: false })}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 export interface SeletorVideoProps extends SeletorProps {
@@ -30,8 +127,28 @@ export interface SeletorVideoProps extends SeletorProps {
   grandeza: Grandeza;
 }
 
-export function SeletorVideo(_props: SeletorVideoProps) {
-  return null;
+export function SeletorVideo({ medidas, grandeza, onEscolher }: SeletorVideoProps) {
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  return (
+    <ul className={styles.opcoes}>
+      {videosPara(medidas, grandeza).map((v) => (
+        <li key={`${v.medida}/${v.id}`}>
+          <button
+            type="button"
+            className={styles.opcao}
+            aria-pressed={escolhido === v.id}
+            onClick={() => {
+              setEscolhido(v.id);
+              onEscolher({ tipo: v.medida === "velocidade" ? "video_velocidade" : "video_distancia", id: v.id });
+            }}
+          >
+            <span data-dado>{v.rotulo}</span>
+            <small data-dado>{v.resumo}</small>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export interface SeletorBibliotecaProps extends SeletorProps {
@@ -40,8 +157,28 @@ export interface SeletorBibliotecaProps extends SeletorProps {
   grandezas: readonly string[];
 }
 
-export function SeletorBiblioteca(_props: SeletorBibliotecaProps) {
-  return null;
+export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher }: SeletorBibliotecaProps) {
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  return (
+    <ul className={styles.opcoes}>
+      {bibliotecaPara(biblioteca, grandezas).map((e) => (
+        <li key={e.id}>
+          <button
+            type="button"
+            className={styles.opcao}
+            aria-pressed={escolhido === e.id}
+            onClick={() => {
+              setEscolhido(e.id);
+              onEscolher({ tipo: "biblioteca", id: e.id });
+            }}
+          >
+            <span data-dado>{e.rotulo}</span>
+            <small data-dado>{`${e.fonte.autores}, ${e.fonte.ano}`}</small>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export interface SeletorCalculoProps extends SeletorProps {
@@ -49,6 +186,29 @@ export interface SeletorCalculoProps extends SeletorProps {
   grandeza: Grandeza;
 }
 
-export function SeletorCalculo(_props: SeletorCalculoProps) {
-  return null;
+export function SeletorCalculo({ medidas, grandeza, onEscolher }: SeletorCalculoProps) {
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  return (
+    <ul className={styles.opcoes}>
+      {calculosPara(medidas, grandeza).map((c) => {
+        const k = `${c.calculo_id}/${c.saida}/${c.item ?? 0}`;
+        return (
+          <li key={k}>
+            <button
+              type="button"
+              className={styles.opcao}
+              aria-pressed={escolhido === k}
+              onClick={() => {
+                setEscolhido(k);
+                onEscolher({ tipo: "calculo", id: c.calculo_id, saida: c.saida, ...(c.item == null ? {} : { item: c.item }) });
+              }}
+            >
+              <span data-dado>{`${c.titulo} · ${c.rotulo}`}</span>
+              <small data-dado>{c.resumo}</small>
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
