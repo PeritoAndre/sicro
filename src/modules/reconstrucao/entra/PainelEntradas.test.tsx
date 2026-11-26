@@ -23,6 +23,8 @@ import { PainelEntradas } from "./PainelEntradas";
 
 const WS = "/caso";
 const lidas = fixtures.lidas();
+/** A entrada vinculada não leva o texto do valor lido. */
+const semTexto = ({ valor_texto: _, ...l }: EntradaLida) => l;
 
 function preparar(aberto: CalculoAberto, lerOrigem: (p: PedidoLeitura) => Promise<EntradaLida> = async () => lidas[0]!) {
   const ler = vi.fn(lerOrigem);
@@ -75,7 +77,7 @@ describe("PainelEntradas: linhas", () => {
 
   it("vídeo com o chip de vídeo; nenhum número refeito no front (trocar o texto do Rust muda a tela)", async () => {
     const aberto = fixtures.aberto();
-    aberto.doc = comEntradaD(aberto.doc, { ...lidas[4]! });
+    aberto.doc = comEntradaD(aberto.doc, { ...semTexto(lidas[4]!) });
     aberto.doc.resultado!.cenarios[0]!.entradas[0]!.central.t = "25,0X";
     preparar(aberto);
     const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
@@ -207,18 +209,18 @@ describe("PainelEntradas: editar e \"Ler de novo\"", () => {
 
   it("vídeo e outro cálculo: relê a mesma medida e a mesma saída", async () => {
     const aberto = fixtures.aberto();
-    aberto.doc = comEntradaD(aberto.doc, { ...lidas[4]! });
+    aberto.doc = comEntradaD(aberto.doc, { ...semTexto(lidas[4]!) });
     const lidaCalc = lidas[5]!;
     const { ler, definir } = preparar(aberto, async (p) => (p.tipo === "calculo" ? lidaCalc : lidas[4]!));
     const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
     await clicar(linha(raiz, "d").querySelector<HTMLElement>(`button[aria-label="${ENTRA.lerDeNovo}"]`)!);
     await esperar();
     expect(ler).toHaveBeenLastCalledWith({ tipo: "video_distancia", id: "3e9d7d85-a031-4c94-bf4e-6d802b5c4f04" });
-    expect(definir).toHaveBeenLastCalledWith({ chave: "d", item: 0, ...lidas[4]! });
+    expect(definir).toHaveBeenLastCalledWith({ chave: "d", item: 0, ...semTexto(lidas[4]!) });
     await clicar(linha(raiz, "v_f").querySelector<HTMLElement>(`button[aria-label="${ENTRA.lerDeNovo}"]`)!);
     await esperar();
     expect(ler).toHaveBeenLastCalledWith({ tipo: "calculo", id: "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02", saida: "v", item: 0 });
-    expect(definir).toHaveBeenLastCalledWith({ chave: "v_f", item: 0, ...lidaCalc });
+    expect(definir).toHaveBeenLastCalledWith({ chave: "v_f", item: 0, ...semTexto(lidaCalc) });
   });
 
   it("clicar na linha abre o editor; Aplicar grava pela store e fecha", async () => {

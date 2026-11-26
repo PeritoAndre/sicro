@@ -159,6 +159,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, onAplicar, onCa
           unidade={lendo && lida ? lida.unidade : r.unidade}
           unidades={lendo && lida ? [lida.unidade] : descricao.unidades}
           travado={lendo ? travado : null}
+          textoTravado={lendo ? lida?.valor_texto : undefined}
           onMudar={(distribuicao, unidade) => setRascunho({ ...r, distribuicao, unidade })}
         />
       ) : null}

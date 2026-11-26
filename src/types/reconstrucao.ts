@@ -576,6 +576,8 @@ export interface EntradaLida {
   unidade: Unidade;
   distribuicao: Distribuicao;
   procedencia: Procedencia;
+  /** O valor lido já formatado pelo Rust (vazio sem um valor só). */
+  valor_texto?: string;
 }
 
 export interface MedidaVideo {

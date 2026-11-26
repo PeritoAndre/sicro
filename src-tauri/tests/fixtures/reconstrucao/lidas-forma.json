@@ -30,7 +30,8 @@
    "tracado_m": 27.5,
    "carimbo": "sha256:3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c",
    "lido_em": "2026-11-25T14:30:00Z"
-  }
+  },
+  "valor_texto": "27,50"
  },
  {
   "unidade": "m",
@@ -65,7 +66,8 @@
    "tracado_m": 30.1,
    "carimbo": "sha256:3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c3b7c",
    "lido_em": "2026-11-25T14:30:00Z"
-  }
+  },
+  "valor_texto": "27,50"
  },
  {
   "unidade": "km_h",
@@ -93,7 +95,8 @@
    ],
    "criado_em": "2026-11-25T14:00:00Z",
    "lido_em": "2026-11-25T14:30:00Z"
-  }
+  },
+  "valor_texto": "68,0"
  },
  {
   "unidade": "km_h",
@@ -114,7 +117,8 @@
    ],
    "criado_em": "2026-11-25T14:00:00Z",
    "lido_em": "2026-11-25T14:30:00Z"
-  }
+  },
+  "valor_texto": "68,0"
  },
  {
   "unidade": "m",
@@ -142,7 +146,8 @@
    ],
    "criado_em": "2026-11-25T14:00:00Z",
    "lido_em": "2026-11-25T14:30:00Z"
-  }
+  },
+  "valor_texto": "25,00"
  },
  {
   "unidade": "m_s",
@@ -394,7 +399,8 @@
    ],
    "ciencias": [],
    "lido_em": "2026-11-25T14:30:00Z"
-  }
+  },
+  "valor_texto": ""
  },
  {
   "unidade": "adim",
@@ -442,7 +448,8 @@
     "observacao": "Número ilustrativo de teste",
     "conjunto": null
    }
-  }
+  },
+  "valor_texto": ""
  },
  {
   "unidade": "m_s2",
@@ -456,6 +463,7 @@
   "procedencia": {
    "tipo": "informado",
    "fonte": ""
-  }
+  },
+  "valor_texto": ""
  }
 ]

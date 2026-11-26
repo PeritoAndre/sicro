@@ -18,6 +18,8 @@ export interface CampoDistribuicaoProps {
   unidades: readonly Unidade[];
   /** Valor central lido da evidência, quando há. */
   travado: number | null;
+  /** O texto do valor lido, formatado pelo Rust (`EntradaLida.valor_texto`). */
+  textoTravado?: string;
   onMudar(valor: Distribuicao, unidade: Unidade): void;
 }
 
@@ -30,7 +32,7 @@ const obrigatorio = (v: number | null) => v ?? NAN;
 export const SEM_UNIDADE = "—";
 const simbolo = (u: Unidade) => UNIDADE[u] || SEM_UNIDADE;
 
-export function CampoDistribuicao({ valor, unidade, unidades, travado, onMudar }: CampoDistribuicaoProps) {
+export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTravado, onMudar }: CampoDistribuicaoProps) {
   const forma: FormaIncerteza = valor.tipo === "encadeada" ? "fixo" : valor.tipo;
   const mudar = (d: Distribuicao) => onMudar(d, unidade);
   const u = UNIDADE[unidade];
@@ -39,7 +41,7 @@ export function CampoDistribuicao({ valor, unidade, unidades, travado, onMudar }
   const campos = (() => {
     switch (valor.tipo) {
       case "fixo":
-        return <CampoValor rotulo={ENTRA.campo.valor} valor={valor.valor} unidade={u} travado={travar} onChange={(v) => mudar({ ...valor, valor: obrigatorio(v) })} />;
+        return <CampoValor rotulo={ENTRA.campo.valor} valor={valor.valor} unidade={u} travado={travar} textoTravado={textoTravado} onChange={(v) => mudar({ ...valor, valor: obrigatorio(v) })} />;
       case "uniforme":
         return (
           <>
@@ -50,7 +52,7 @@ export function CampoDistribuicao({ valor, unidade, unidades, travado, onMudar }
       case "normal":
         return (
           <>
-            <CampoValor rotulo={ENTRA.campo.valor} valor={valor.media} unidade={u} travado={travar} onChange={(v) => mudar({ ...valor, media: obrigatorio(v) })} />
+            <CampoValor rotulo={ENTRA.campo.valor} valor={valor.media} unidade={u} travado={travar} textoTravado={textoTravado} onChange={(v) => mudar({ ...valor, media: obrigatorio(v) })} />
             <CampoValor rotulo={ENTRA.campo.desvio} valor={valor.desvio} unidade={u} onChange={(v) => mudar({ ...valor, desvio: obrigatorio(v) })} />
             <CampoValor rotulo={ENTRA.campo.min} valor={valor.min ?? null} unidade={u} onChange={(v) => mudar({ ...valor, min: v })} />
             <CampoValor rotulo={ENTRA.campo.max} valor={valor.max ?? null} unidade={u} onChange={(v) => mudar({ ...valor, max: v })} />
@@ -60,7 +62,7 @@ export function CampoDistribuicao({ valor, unidade, unidades, travado, onMudar }
         return (
           <>
             <CampoValor rotulo={ENTRA.campo.min} valor={valor.min} unidade={u} onChange={(v) => mudar({ ...valor, min: obrigatorio(v) })} />
-            <CampoValor rotulo={ENTRA.campo.moda} valor={valor.moda} unidade={u} travado={travar} onChange={(v) => mudar({ ...valor, moda: obrigatorio(v) })} />
+            <CampoValor rotulo={ENTRA.campo.moda} valor={valor.moda} unidade={u} travado={travar} textoTravado={textoTravado} onChange={(v) => mudar({ ...valor, moda: obrigatorio(v) })} />
             <CampoValor rotulo={ENTRA.campo.max} valor={valor.max} unidade={u} onChange={(v) => mudar({ ...valor, max: obrigatorio(v) })} />
           </>
         );

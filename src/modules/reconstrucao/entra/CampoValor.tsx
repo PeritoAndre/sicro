@@ -20,6 +20,8 @@ export interface CampoValorProps {
   unidade?: string;
   /** O centro de uma medida lida da evidência não se edita. */
   travado?: boolean;
+  /** Travado: o texto do valor lido que o Rust formatou (`EntradaLida.valor_texto`), mostrado no lugar do número cru. */
+  textoTravado?: string;
 }
 
 /** O número como digitado: "0,725", "9,80665", "100". */
@@ -36,7 +38,7 @@ export function valorDoTexto(texto: string): number | null {
 
 const finitoOuNulo = (v: number | null) => (v != null && Number.isFinite(v) ? v : null);
 
-export function CampoValor({ rotulo, valor, onChange, unidade, travado = false }: CampoValorProps) {
+export function CampoValor({ rotulo, valor, onChange, unidade, travado = false, textoTravado }: CampoValorProps) {
   const [texto, setTexto] = useState(() => textoDoValor(valor));
   const editando = useRef(false);
   // valor novo de fora (outra leitura, outra forma) só entra quando o perito não está digitando
@@ -76,7 +78,7 @@ export function CampoValor({ rotulo, valor, onChange, unidade, travado = false }
           inputMode="decimal"
           autoComplete="off"
           spellCheck={false}
-          value={texto}
+          value={travado && textoTravado ? textoTravado : texto}
           readOnly={travado}
           aria-readonly={travado || undefined}
           onChange={(e) => {
