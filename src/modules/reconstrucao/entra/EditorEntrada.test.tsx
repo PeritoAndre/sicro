@@ -11,6 +11,7 @@ import type { Biblioteca, DescricaoEntrada, EntradaLida, EntradaVinculada, Medid
 const cmd = vi.hoisted(() => ({ listCroquis: vi.fn(), readCroqui: vi.fn() }));
 vi.mock("@core/commands", () => ({ commands: cmd }));
 
+import { makeTrace } from "@modules/croqui/engine";
 import { botao, clicar, desmontarTudo, digitar, entradaDe, escolher, esperar, montar, tecla } from "@modules/edicao/inspetor/testeTela";
 import { ENTRA } from "../rotulos";
 import { ESTADO_INICIAL, useReconstrucaoStore } from "../store/reconstrucaoStore";
@@ -145,6 +146,28 @@ describe("EditorEntrada: Aplicar devolve a entrada exata", () => {
     const e = aplicado(onAplicar);
     expect(e).toEqual({ chave: "d", item: 0, unidade: "m", distribuicao: { tipo: "normal", media: L, desvio: 0.5, min: null, max: null }, procedencia: lidaCroqui.procedencia });
     expect(Object.is((e.distribuicao as { media: number }).media, L)).toBe(true);
+  });
+
+  it("marca de 4 rodas tocada depois de outra leitura: a leitura anterior sai, e nada se aplica antes da escolha da medida", async () => {
+    const ler = preparar();
+    const marca = makeTrace("frenagem", { x: 0, y: 100 }, { x: 602, y: 100 }, 20);
+    marca.id = "f4";
+    marca.params.rodas = 4;
+    cmd.readCroqui.mockResolvedValue({ croqui: croquiLinha, doc: { croqui_id: "c1", occurrence_id: "o1", scale: { px_per_m: 20 }, objects: [cota, marca] } });
+    const { raiz, onAplicar } = await abrir("d");
+    await clicar(botao(raiz, "Cota 1 · 25,0 m"));
+    expect(botao(raiz, ENTRA.aplicar).disabled).toBe(false);
+    // a marca fica realçada sem medida escolhida: o valor da cota não pode continuar na tela nem ser aplicado
+    await clicar(botao(raiz, "F1 · 30,1 m"));
+    expect(ler).toHaveBeenCalledTimes(1);
+    expect(botao(raiz, ENTRA.aplicar).disabled).toBe(true);
+    expect([...raiz.querySelectorAll<HTMLInputElement>('input[type="text"]')].map((i) => i.value)).toEqual([]);
+    await clicar(botao(raiz, ENTRA.aplicar));
+    expect(onAplicar).not.toHaveBeenCalled();
+    const [tracado] = [...raiz.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    await clicar(tracado!);
+    expect(ler).toHaveBeenLastCalledWith(expect.objectContaining({ objeto_id: "f4", marcas: 4, medida: { tipo: "tracado" } }));
+    expect(botao(raiz, ENTRA.aplicar).disabled).toBe(false);
   });
 
   it("croqui com faixa e com mais provável em volta do valor lido", async () => {
