@@ -772,7 +772,7 @@ fn paginas(texto: &str) -> Vec<String> {
 }
 
 /// Entrada fixa (com o item): a incerteza-padrão dela sai "—".
-fn nao_sai_t(caminho: &str, doc: &CalculoDoc) -> bool {
+pub(crate) fn nao_sai_t(caminho: &str, doc: &CalculoDoc) -> bool {
     let base = &doc.resultado.as_ref().unwrap().cenarios[0];
     base.entradas.iter().enumerate().any(|(i, r)| {
         doc.entradas.iter().any(|e| e.chave == r.chave && e.item == r.item && matches!(e.distribuicao, Distribuicao::Fixo { .. }))
@@ -1144,7 +1144,6 @@ fn trechos_seis_sem_tabela_cortada() {
 /// Fecho: GT1 (Gurgel 2015, Fig. 5) pelo modelo de verdade, μ₁ uniforme 0,65–0,75; cada texto de número do resultado
 /// no PDF, os cabeçalhos e as linhas das v_t.
 #[test]
-#[ignore = "fecho F1: M1"]
 fn fecho_trechos_numeros_de_um_resultado_de_verdade() {
     use crate::models::reconstrucao::{Biblioteca, ProcInformado};
     let m = modelo_trechos();
