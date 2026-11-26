@@ -1,5 +1,5 @@
 {
-  "versao": "2026.11",
+  "versao": "2026.12",
   "entradas": [
     {
       "id": "atrito_asfalto_seco_automovel_silva_fernandes_2026",
@@ -769,6 +769,90 @@
       "conferencia": "primaria_aberta",
       "conferido_em": "“Le nombre adopté dans le Service international des Poids et Mesures pour la valeur de l'accélération normale de la pesanteur est 980,665 cm/s², nombre sanctionné déjà par quelques législations.” (Déclaration 2 de la 3e CGPM, item 3, texto oficial em francês, na página do BIPM). O mesmo valor na versão inglesa da página e na Brochura do SI, 9. ed., v. 4.01, Apêndice 1, p. 154. 980,665 cm/s² = 9,806 65 m/s².",
       "observacao": "Valor convencional, exato por definição; não é a gravidade do local.",
+      "conjunto": null
+    },
+    {
+      "id": "arrasto_motocicleta_pista_protetor_peck_2014",
+      "grandeza": "arrasto_motocicleta",
+      "rotulo": "Motocicleta deitada · asfalto de pista · esportiva com protetor",
+      "condicao": [
+        {
+          "chave": "veiculo",
+          "valor": "motocicleta esportiva com protetor de quadro de plástico"
+        },
+        {
+          "chave": "pavimento",
+          "valor": "asfalto de pista de corrida"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "de 36 a 148 km/h no início do deslizamento"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 0.45,
+        "desvio": 0.09,
+        "min": null,
+        "max": null
+      },
+      "fonte": {
+        "autores": "Peck, L. R.; Focha, B.; Gloekler, T. L.",
+        "ano": 2014,
+        "titulo": "Motorcycle Sliding Friction for Accident Investigation",
+        "veiculo": "Proceedings of the 10th International Motorcycle Conference (Tagungsband der 10. Internationalen Motorradkonferenz), Institut für Zweiradsicherheit (ifz), Forschungshefte Zweiradsicherheit n. 16, p. 62–78",
+        "local": "p. 70, Tabela 1, e resumo (p. 63)",
+        "doi": null,
+        "url": "https://www.ifz.de/wordpress/wp-content/uploads/2020/10/ifz_Forschungsheft_16.pdf",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-26"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "“The average sliding drag factor for the track crashes on asphalt was -0.45 g’s (SD = 0.09)” (p. 70); 15 quedas reais em pista, GPS; a Tabela 1 dá média 0,4487 e desvio 0,0942 (conferido)",
+      "observacao": "Desvio-padrão entre os 15 eventos, não incerteza da média; para um evento novo, o intervalo de 95 % pela t de Student (14 graus de liberdade) é cerca de 13 % mais largo que o da normal com este desvio. Média no tempo (GPS), não pela distância. Pistas NJMP e NHMS; um evento em asfalto molhado (0,41) e um em asfalto e terra (0,45). A fonte mede a rampa (de −4,7 % a 4,3 %, média 0,9 %) e não diz se o fator foi corrigido por ela; corrigir ou não muda a média em cerca de 0,01. Para motocicleta carenada a fonte cita valores menores de outros trabalhos (0,26 a 0,37); nos ensaios dela, duas carenadas sem protetor deram 0,47 e 0,42.",
+      "conjunto": null
+    },
+    {
+      "id": "arrasto_motocicleta_ensaio_peck_2014",
+      "grandeza": "arrasto_motocicleta",
+      "rotulo": "Motocicleta deitada · asfalto · ensaio de queda",
+      "condicao": [
+        {
+          "chave": "veiculo",
+          "valor": "14 motocicletas de tipos variados sem protetor de quadro (uma é ciclomotor; duas, esportivas carenadas)"
+        },
+        {
+          "chave": "pavimento",
+          "valor": "asfalto"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "de 34 a 81 km/h na queda"
+        }
+      ],
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 0.48,
+        "desvio": 0.08,
+        "min": null,
+        "max": null
+      },
+      "fonte": {
+        "autores": "Peck, L. R.; Focha, B.; Gloekler, T. L.",
+        "ano": 2014,
+        "titulo": "Motorcycle Sliding Friction for Accident Investigation",
+        "veiculo": "Proceedings of the 10th International Motorcycle Conference (Tagungsband der 10. Internationalen Motorradkonferenz), Institut für Zweiradsicherheit (ifz), Forschungshefte Zweiradsicherheit n. 16, p. 62–78",
+        "local": "p. 71–72, Tabela 2",
+        "doi": null,
+        "url": "https://www.ifz.de/wordpress/wp-content/uploads/2020/10/ifz_Forschungsheft_16.pdf",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-26"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "“The average drag factor for the controlled tests calculated via GPS methodology was -0.48 g’s (SD = 0.08)” (p. 71); a Tabela 2 (GPS) dá média 0,4843 e desvio 0,0787 (conferido)",
+      "observacao": "Desvio-padrão entre os 14 ensaios, não incerteza da média; para um ensaio novo, o intervalo de 95 % pela t de Student (13 graus de liberdade) é cerca de 14 % mais largo que o da normal com este desvio. Queda a partir da motocicleta em pé, de 9,4 a 22,4 m/s. Média no tempo (GPS); pela distância (velocidade inicial e distância até o centro de massa em repouso) a média foi 0,51 (desvio 0,13); sem o ciclomotor, 0,47 pelo GPS e 0,48 pela distância.",
       "conjunto": null
     }
   ]
