@@ -7,18 +7,25 @@
 
 use chrono::{DateTime, Utc};
 
-use crate::error::Result;
+use crate::error::{Result, SicroError};
 use crate::models::reconstrucao::{
-    Aviso, Biblioteca, Cenario, Ciencia, ConfigCalculo, DescricaoModelo, Distribuicao, EntradaVinculada, EstadoCalculo, Nivel, OrigemIncerteza,
-    PapelSaida, Procedencia, ResultadoCalculo, ResultadoCenario, ResultadoSaida, Versoes,
+    Aviso, Biblioteca, Cenario, Ciencia, ConfigCalculo, ContagemFalha, DescricaoEntrada, DescricaoModelo, Distribuicao, Dominio, EntradaResumo,
+    EntradaVinculada, EstadoCalculo, Histograma, IncertezaEsperada, LinhaBalanco, MedidaCroqui, Nivel, NivelConferencia, Numero, OrigemIncerteza,
+    PapelSaida, PassoMemoria, Percentis, PontoDeVirada, ProcCalculo, Procedencia, ResultadoCalculo, ResultadoCenario, ResultadoCondicao,
+    ResultadoSaida, ResumoGum, TipoMedidaVideo, TipoProcedencia, Unidade, Versoes, ENTRADAS_MAX, N_MAX, N_MIN, N_PADRAO, PROFUNDIDADE_MAX,
+    SEMENTE_MAX, VERSAO_MOTOR,
 };
 
 use super::avisos::{self, codigo};
+use super::conclusao;
+use super::distribuicao;
 use super::formato;
 use super::grandeza;
-use super::medida;
-use super::modelo::FaixaBiblioteca;
-use super::motor::{Bruto, Problema};
+use super::mat;
+use super::medida::{self, Z_975};
+use super::modelo::{ContextoAvisos, FaixaBiblioteca, Forma, Modelo};
+use super::modelos;
+use super::motor::{self, Bruto, CondicaoSi, EntradaMotor, Fonte, Problema};
 
 /// Chave do cenário que é o cálculo como está (`cenarios[0]`).
 pub const CENARIO_BASE: &str = "base";
@@ -52,25 +59,160 @@ pub struct Calculado {
 /// Quem calcula: a persistência recebe a função (os testes dela passam uma de mentira).
 pub type Calculadora = fn(&PedidoCalculo, &Contexto) -> Result<Calculado>;
 
+/// Condições por cálculo (contrato, (c): mais de 4 é `config_invalida`).
+const CONDICOES_MAX: usize = 4;
+/// `gum_diverge`: fração do desvio do Monte Carlo (contrato, D-N; limiar de projeto).
+const LIMIAR_GUM: f64 = 0.1;
+
+/// Acha o modelo de um id e versão: o registro (`modelos::achar`); os testes passam um de mentira.
+pub(super) type Achar = fn(&str, u32) -> Option<&'static dyn Modelo>;
+/// O motor (`motor::resolver`); os testes passam um de mentira.
+pub(super) type Resolver = fn(&motor::Pedido) -> Result<Bruto>;
+
 /// Erros do pedido, sem rodar nada: modelo, entradas que faltam ou sobram, unidade, procedência, valor que
 /// difere do lido, distribuição, configuração, cenários e correlações (não suportados na F0).
-pub fn validar(_pedido: &PedidoCalculo, _ctx: &Contexto) -> Vec<Aviso> {
-    todo!("fecho F0: C1 (calculo::validar)")
+pub fn validar(pedido: &PedidoCalculo, _ctx: &Contexto) -> Vec<Aviso> {
+    validar_com(pedido, modelos::achar)
 }
 
 /// Problema do motor a partir de um pedido sem erros (o "outro cálculo" vira `Fonte::Encadeada`, recursivo).
-pub fn preparar(_pedido: &PedidoCalculo) -> Result<Problema> {
-    Err(avisos::nao_implementado("calculo::preparar"))
+pub fn preparar(pedido: &PedidoCalculo) -> Result<Problema> {
+    problema_de(pedido.modelo_id, pedido.modelo_versao, pedido.entradas, pedido.config.semente, modelos::achar, 0)
 }
 
 /// Resultado para a tela e o PDF a partir do resultado bruto.
-pub fn montar(_pedido: &PedidoCalculo, _problema: &Problema, _bruto: &Bruto, _ctx: &Contexto) -> Result<ResultadoCalculo> {
-    Err(avisos::nao_implementado("calculo::montar"))
+pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: &Contexto) -> Result<ResultadoCalculo> {
+    let desc = problema.modelo.descricao();
+    let forma = &problema.forma;
+    let (ne, ns, nc) = (forma.entradas().len(), forma.saidas().len(), pedido.config.condicoes.len());
+    let tamanhos = [bruto.centrais.len(), bruto.centrais_si.len(), bruto.faixas.len(), bruto.gum.linhas.len(), problema.entradas.len()];
+    if tamanhos != [ne; 5] || bruto.saidas.len() != ns || bruto.probabilidades.len() != nc || bruto.viradas.len() != nc * ne {
+        return Err(incoerente());
+    }
+    let principal = indice_principal(&desc, forma)?;
+
+    let mut linhas = Vec::with_capacity(ne);
+    for (i, (chave, item)) in forma.entradas().iter().enumerate() {
+        let e = pedido.entradas.iter().find(|e| &e.chave == chave && e.item == *item).ok_or_else(|| avisos::erro(codigo::FALTA_ENTRADA, chave))?;
+        let d = desc.entradas.iter().find(|d| &d.chave == chave).ok_or_else(|| avisos::erro(codigo::ENTRADA_DESCONHECIDA, chave))?;
+        linhas.push(Linha::nova(e, d, &problema.entradas[i], bruto, i));
+    }
+    let entradas: Vec<EntradaResumo> = linhas.iter().map(Linha::resumo).collect();
+
+    let mut saidas = Vec::with_capacity(ns);
+    let mut casas_saida = Vec::with_capacity(ns);
+    for (j, (chave, item)) in forma.saidas().iter().enumerate() {
+        let ds = desc.saidas.iter().find(|s| &s.chave == chave).ok_or_else(incoerente)?;
+        let s = saida(chave, *item, ds.unidade, &bruto.saidas[j], ds.papel == PapelSaida::Principal);
+        casas_saida.push(formato::casas_do_valor(s.central.v, s.desvio.v));
+        saidas.push(s);
+    }
+    let casas = casas_saida[principal];
+    saidas[principal].gum = Some(gum_da_saida(&bruto.gum, saidas[principal].unidade, casas));
+    saidas[principal].balanco = balanco(&bruto.gum, &entradas, saidas[principal].unidade, casas);
+
+    let probabilidades = pedido.config.condicoes.iter().zip(&bruto.probabilidades).map(|(c, p)| probabilidade(&c.chave, p.favoraveis, p.validas)).collect();
+    let mut viradas = Vec::with_capacity(bruto.viradas.len());
+    for v in &bruto.viradas {
+        let (Some(c), Some(l)) = (pedido.config.condicoes.get(v.condicao), linhas.get(v.entrada)) else { return Err(incoerente()) };
+        let valor = v.valor.map(|x| {
+            let x = l.exibir(x);
+            Numero { v: x, t: l.casas.map_or_else(|| formato::significativos(x, 4), |c| formato::arredondar(x, c)) }
+        });
+        viradas.push(PontoDeVirada { condicao: c.chave.clone(), chave: l.e.chave.clone(), item: l.e.item, unidade: l.unidade, estado: v.estado, valor });
+    }
+
+    let mut memoria = Vec::new();
+    for l in linhas.iter().filter(|l| !matches!(l.e.procedencia, Procedencia::Padrao)) {
+        memoria.extend(l.passos());
+    }
+    let do_modelo = problema.modelo.memoria(forma, &bruto.centrais_si, &casas_saida);
+    memoria.extend(do_modelo.map_err(|f| avisos::erro(codigo::CENTRO_FORA_DO_DOMINIO, &format!("modelo {}", f.0)))?);
+
+    let cenario = ResultadoCenario {
+        chave: CENARIO_BASE.to_string(),
+        validas: bruto.validas,
+        falhas: bruto.falhas.iter().map(|(codigo, n)| ContagemFalha { codigo: codigo.clone(), n: *n }).collect(),
+        entradas,
+        saidas,
+        probabilidades,
+        viradas,
+        memoria,
+    };
+    let avisos = avisos_do_resultado(problema, bruto, &linhas, principal);
+    let conclusao = conclusao::frase(&desc, pedido.entradas, &cenario, &pedido.config.condicoes, bruto.n);
+    Ok(ResultadoCalculo { n: bruto.n, cenarios: vec![cenario], avisos, conclusao })
 }
 
 /// O cálculo inteiro. `Err` só para falha que não é do pedido.
-pub fn calcular(_pedido: &PedidoCalculo, _ctx: &Contexto) -> Result<Calculado> {
-    Err(avisos::nao_implementado("calculo::calcular"))
+pub fn calcular(pedido: &PedidoCalculo, ctx: &Contexto) -> Result<Calculado> {
+    calcular_com(pedido, ctx, modelos::achar, motor::resolver)
+}
+
+/// `calcular` com o registro e o motor por parâmetro.
+pub(super) fn calcular_com(pedido: &PedidoCalculo, ctx: &Contexto, achar: Achar, resolver: Resolver) -> Result<Calculado> {
+    let versoes = Versoes { sicro: ctx.versao_sicro.to_string(), motor: VERSAO_MOTOR, biblioteca: ctx.biblioteca.versao.clone() };
+    let problemas = validar_com(pedido, achar);
+    if !problemas.is_empty() {
+        return Ok(recusado(problemas, versoes));
+    }
+    match resolver_e_montar(pedido, ctx, achar, resolver) {
+        Ok(r) => Ok(Calculado { estado: EstadoCalculo::Calculado, resultado: Some(r), problemas: Vec::new(), versoes }),
+        Err(e) => match problema_do_erro(&e) {
+            Some(a) => Ok(recusado(vec![a], versoes)),
+            None => Err(e),
+        },
+    }
+}
+
+fn recusado(problemas: Vec<Aviso>, versoes: Versoes) -> Calculado {
+    let so_falta = problemas.iter().all(|a| a.codigo == codigo::FALTA_ENTRADA);
+    Calculado { estado: if so_falta { EstadoCalculo::Incompleto } else { EstadoCalculo::Invalido }, resultado: None, problemas, versoes }
+}
+
+fn resolver_e_montar(pedido: &PedidoCalculo, ctx: &Contexto, achar: Achar, resolver: Resolver) -> Result<ResultadoCalculo> {
+    let problema = problema_de(pedido.modelo_id, pedido.modelo_versao, pedido.entradas, pedido.config.semente, achar, 0)?;
+    let principal = indice_principal(&problema.modelo.descricao(), &problema.forma)?;
+    let mut condicoes = Vec::with_capacity(pedido.config.condicoes.len());
+    for c in &pedido.config.condicoes {
+        let saida = problema.forma.saida(&c.saida, c.item).ok_or_else(|| avisos::erro(codigo::CONFIG_INVALIDA, &c.chave))?;
+        condicoes.push(CondicaoSi { saida, operador: c.operador, valor: grandeza::para_si(c.unidade, c.valor) });
+    }
+    let bruto = resolver(&motor::Pedido { problema: &problema, n: pedido.config.n, condicoes: &condicoes, principal })?;
+    montar(pedido, &problema, &bruto, ctx)
+}
+
+/// Erro do motor ou da montagem que é do pedido (código de erro do catálogo, menos `nao_implementado`) vira
+/// problema; o detalhe "entrada <chave> <item>" ou "origem <chave> <item>" (o do motor) cita a entrada.
+fn problema_do_erro(e: &SicroError) -> Option<Aviso> {
+    let SicroError::Validation(m) = e else { return None };
+    let (cod, detalhe) = m.split_once(": ").unwrap_or((m.as_str(), ""));
+    if cod == codigo::NAO_IMPLEMENTADO || avisos::ordem(cod) == avisos::CATALOGO.len() || avisos::nivel(cod) != Nivel::Erro {
+        return None;
+    }
+    let entrada = detalhe
+        .strip_prefix("entrada ")
+        .or_else(|| detalhe.strip_prefix("origem "))
+        .and_then(|r| r.rsplit_once(' '))
+        .and_then(|(chave, item)| Some((chave, item.parse::<u32>().ok()?)));
+    Some(match entrada {
+        Some((chave, item)) => avisos::aviso_da_entrada(cod, chave, item),
+        None => avisos::aviso(cod),
+    })
+}
+
+/// Montagem com o resultado bruto que não bate com a forma: falha do motor, não do pedido.
+fn incoerente() -> SicroError {
+    avisos::nao_implementado("resultado bruto incoerente com a forma")
+}
+
+/// Posição (na forma) da primeira saída de papel `principal`, item 0 (a de `saida_principal`).
+fn indice_principal(desc: &DescricaoModelo, forma: &Forma) -> Result<usize> {
+    desc.saidas
+        .iter()
+        .find(|s| s.papel == PapelSaida::Principal)
+        .and_then(|s| forma.saida(&s.chave, 0))
+        .ok_or_else(|| avisos::erro(codigo::MODELO_DESCONHECIDO, "sem saída principal"))
 }
 
 /// De onde vem a incerteza de uma entrada válida (contrato, (c) regra das procedências).
@@ -168,6 +310,648 @@ pub fn fora_da_biblioteca(entradas: &[EntradaVinculada], r: &ResultadoCalculo, m
         }
     }
     avisos
+}
+
+// ---------------------------------------------------------------------------
+// Validação (contrato, (c): regra das procedências e ordem dos erros)
+
+/// `validar` com o registro por parâmetro.
+pub(super) fn validar_com(pedido: &PedidoCalculo, achar: Achar) -> Vec<Aviso> {
+    let Some(modelo) = achar(pedido.modelo_id, pedido.modelo_versao) else {
+        return vec![avisos::aviso(codigo::MODELO_DESCONHECIDO)];
+    };
+    let desc = modelo.descricao();
+    let Ok(forma) = forma_de(&desc, pedido.entradas) else {
+        return vec![avisos::aviso(codigo::MODELO_DESCONHECIDO)];
+    };
+    let mut problemas = Vec::new();
+    if !config_valida(pedido.config, &desc, &forma) {
+        problemas.push(avisos::aviso(codigo::CONFIG_INVALIDA));
+    }
+    if !pedido.cenarios.is_empty() || !pedido.config.correlacoes.is_empty() {
+        problemas.push(avisos::aviso(codigo::NAO_SUPORTADO));
+    }
+    let mut arvore = Arvore { sementes: vec![pedido.config.semente], entradas: pedido.entradas.len() };
+    for (k, e) in pedido.entradas.iter().enumerate() {
+        if let Some(c) = erro_da_entrada(pedido.entradas, k, &desc, &forma, achar, Some(&mut arvore)) {
+            problemas.push(avisos::aviso_da_entrada(c, &e.chave, e.item));
+        }
+    }
+    for (chave, item) in forma.entradas() {
+        if !pedido.entradas.iter().any(|e| &e.chave == chave && e.item == *item) {
+            problemas.push(avisos::aviso_da_entrada(codigo::FALTA_ENTRADA, chave, *item));
+        }
+    }
+    problemas
+}
+
+/// Forma do cálculo: em cada grupo repetível, os itens que as entradas citam (no mínimo o `min`); contagem acima
+/// do `max` fica no mínimo, e as entradas além dele, fora da forma, são recusadas. Na F0 nenhum modelo tem grupo.
+fn forma_de(desc: &DescricaoModelo, entradas: &[EntradaVinculada]) -> Result<Forma> {
+    let itens: Vec<(&str, u32)> = desc
+        .grupos
+        .iter()
+        .map(|g| {
+            let do_grupo = |e: &&EntradaVinculada| desc.entradas.iter().any(|d| d.chave == e.chave && d.grupo.as_deref() == Some(g.chave.as_str()));
+            let n = entradas.iter().filter(do_grupo).map(|e| e.item.saturating_add(1)).max().unwrap_or(g.min);
+            (g.chave.as_str(), if n < g.min { g.min } else { n })
+        })
+        .collect();
+    Forma::nova(desc, &itens).or_else(|_| Forma::nova(desc, &[]))
+}
+
+fn config_valida(c: &ConfigCalculo, desc: &DescricaoModelo, forma: &Forma) -> bool {
+    let condicao_valida = |k: usize| {
+        let x = &c.condicoes[k];
+        desc.saidas.iter().find(|s| s.chave == x.saida).is_some_and(|s| grandeza::aceita(s.grandeza, x.unidade))
+            && forma.saida(&x.saida, x.item).is_some()
+            && grandeza::linear(x.unidade)
+            && x.valor.is_finite()
+            && !c.condicoes[..k].iter().any(|y| y.chave == x.chave)
+    };
+    (N_MIN..=N_MAX).contains(&c.n) && c.semente <= SEMENTE_MAX && c.condicoes.len() <= CONDICOES_MAX && (0..c.condicoes.len()).all(condicao_valida)
+}
+
+/// Primeiro erro da entrada `k` de `entradas`, na ordem de (c). `arvore` = as regras da árvore de origens
+/// (profundidade, tamanho, sementes), só no cálculo de topo; nas entradas da cópia de uma origem vale o resto.
+fn erro_da_entrada(
+    entradas: &[EntradaVinculada],
+    k: usize,
+    desc: &DescricaoModelo,
+    forma: &Forma,
+    achar: Achar,
+    arvore: Option<&mut Arvore>,
+) -> Option<&'static str> {
+    let e = &entradas[k];
+    let Some(d) = desc.entradas.iter().find(|d| d.chave == e.chave) else {
+        return Some(codigo::ENTRADA_DESCONHECIDA);
+    };
+    let de_calculo = matches!(e.procedencia, Procedencia::Calculo(_));
+    if entradas[..k].iter().any(|x| x.chave == e.chave && x.item == e.item)
+        || forma.entrada(&e.chave, e.item).is_none()
+        || de_calculo != matches!(e.distribuicao, Distribuicao::Encadeada)
+        || distribuicao::validar(&e.distribuicao).is_err()
+        || !suporte_no_dominio(&e.distribuicao, e.unidade, &d.dominio)
+    {
+        return Some(codigo::ENTRADA_INVALIDA);
+    }
+    if !unidade_aceita(e, d) {
+        return Some(codigo::UNIDADE_INVALIDA);
+    }
+    if !d.procedencias.contains(&tipo_de(&e.procedencia)) {
+        return Some(codigo::PROCEDENCIA_INVALIDA);
+    }
+    let aceita = match &e.procedencia {
+        Procedencia::Padrao => d.padrao.as_ref().is_some_and(|p| p.distribuicao == e.distribuicao),
+        Procedencia::Informado(_) => true,
+        Procedencia::Biblioteca(b) => {
+            if !d.biblioteca.contains(&b.entrada.grandeza) {
+                return Some(codigo::ORIGEM_INVALIDA);
+            }
+            // a da cópia; ou, sobre um valor fixo da fonte, a incerteza do perito em torno dele
+            e.distribuicao == b.entrada.distribuicao || matches!(b.entrada.distribuicao, Distribuicao::Fixo { valor } if em_torno(&e.distribuicao, valor))
+        }
+        Procedencia::Croqui(c) => match medida::distancia_da_copia(c) {
+            Err(_) => return Some(codigo::ORIGEM_INVALIDA),
+            Ok(m) => c.tracado_m == m.tracado_m && fixo_ou_em_torno(&e.distribuicao, m.distancia_m),
+        },
+        Procedencia::Video(v) => match medida::intervalo_util(v) {
+            Some(_) => e.distribuicao == medida::distribuicao_do_video(v),
+            None => fixo_ou_em_torno(&e.distribuicao, v.valor),
+        },
+        Procedencia::Calculo(c) => {
+            if let Some(erro) = arvore.and_then(|a| a.conferir(c)) {
+                return Some(erro);
+            }
+            return (!copia_coerente(c, d, achar)).then_some(codigo::ORIGEM_INVALIDA);
+        }
+    };
+    (!aceita).then_some(codigo::VALOR_ALTERADO)
+}
+
+/// Unidade da tabela das procedências: o cálculo de origem chega no SI da grandeza; o resto, numa das unidades
+/// da entrada, e o padrão, a biblioteca, o croqui e o vídeo, na unidade do que foi lido.
+fn unidade_aceita(e: &EntradaVinculada, d: &DescricaoEntrada) -> bool {
+    let u = e.unidade;
+    match &e.procedencia {
+        Procedencia::Calculo(_) => u == grandeza::si_de(d.grandeza),
+        p => {
+            d.unidades.contains(&u)
+                && match p {
+                    Procedencia::Padrao => d.padrao.as_ref().is_none_or(|v| v.unidade == u),
+                    Procedencia::Biblioteca(b) => u == b.entrada.unidade,
+                    Procedencia::Croqui(_) => u == Unidade::M,
+                    Procedencia::Video(v) => u == if v.medida == TipoMedidaVideo::Velocidade { Unidade::KmH } else { Unidade::M },
+                    Procedencia::Informado(_) | Procedencia::Calculo(_) => true,
+                }
+        }
+    }
+}
+
+fn tipo_de(p: &Procedencia) -> TipoProcedencia {
+    match p {
+        Procedencia::Padrao => TipoProcedencia::Padrao,
+        Procedencia::Informado(_) => TipoProcedencia::Informado,
+        Procedencia::Biblioteca(_) => TipoProcedencia::Biblioteca,
+        Procedencia::Croqui(_) => TipoProcedencia::Croqui,
+        Procedencia::Video(_) => TipoProcedencia::Video,
+        Procedencia::Calculo(_) => TipoProcedencia::Calculo,
+    }
+}
+
+fn no_dominio(x: f64, d: &Dominio) -> bool {
+    (if d.min_aberto { x > d.min } else { x >= d.min }) && (if d.max_aberto { x < d.max } else { x <= d.max })
+}
+
+/// Os limites de suporte que a distribuição tem (mínimo e máximo da uniforme e da triangular, os cortes da normal
+/// truncada), em SI, ficam no domínio da entrada.
+fn suporte_no_dominio(dist: &Distribuicao, unidade: Unidade, d: &Dominio) -> bool {
+    let (a, b) = match *dist {
+        Distribuicao::Uniforme { min, max } | Distribuicao::Triangular { min, max, .. } => (Some(min), Some(max)),
+        Distribuicao::Normal { min, max, .. } => (min, max),
+        Distribuicao::Fixo { .. } | Distribuicao::Encadeada => (None, None),
+    };
+    [a, b].into_iter().flatten().all(|x| no_dominio(grandeza::para_si(unidade, x), d))
+}
+
+/// A incerteza do perito em torno de um valor lido `v`: normal de média `v`, ou faixa que contém `v`.
+fn em_torno(dist: &Distribuicao, v: f64) -> bool {
+    match *dist {
+        Distribuicao::Normal { media, .. } => media == v,
+        Distribuicao::Uniforme { min, max } | Distribuicao::Triangular { min, max, .. } => min <= v && v <= max,
+        Distribuicao::Fixo { .. } | Distribuicao::Encadeada => false,
+    }
+}
+
+fn fixo_ou_em_torno(dist: &Distribuicao, v: f64) -> bool {
+    *dist == Distribuicao::Fixo { valor: v } || em_torno(dist, v)
+}
+
+/// O que a árvore de origens já tem: as sementes (a do topo primeiro) e o total de entradas.
+struct Arvore {
+    sementes: Vec<u64>,
+    entradas: usize,
+}
+
+impl Arvore {
+    /// Acrescenta a árvore de uma entrada de topo: `encadeamento` além de `PROFUNDIDADE_MAX` níveis de origem ou de
+    /// `ENTRADAS_MAX` entradas; `semente_repetida` com a mesma semente em dois cálculos (como o motor, que não tem o
+    /// id do cálculo: a mesma origem lida duas vezes também conta).
+    fn conferir(&mut self, c: &ProcCalculo) -> Option<&'static str> {
+        let mut nos = Vec::new();
+        if !nos_da_origem(c, 1, &mut nos) {
+            return Some(codigo::ENCADEAMENTO);
+        }
+        for (_, n) in &nos {
+            self.entradas = self.entradas.saturating_add(*n);
+        }
+        if self.entradas > ENTRADAS_MAX {
+            return Some(codigo::ENCADEAMENTO);
+        }
+        let mut repetida = false;
+        for (s, _) in nos {
+            repetida |= self.sementes.contains(&s);
+            self.sementes.push(s);
+        }
+        repetida.then_some(codigo::SEMENTE_REPETIDA)
+    }
+}
+
+/// Semente e número de entradas de cada cálculo da árvore de `c`, que está `nivel` níveis abaixo do topo; falso
+/// além de `PROFUNDIDADE_MAX` (a origem direta é o nível 1).
+fn nos_da_origem(c: &ProcCalculo, nivel: u32, nos: &mut Vec<(u64, usize)>) -> bool {
+    if nivel > PROFUNDIDADE_MAX {
+        return false;
+    }
+    nos.push((c.semente, c.entradas.len()));
+    c.entradas.iter().all(|e| match &e.procedencia {
+        Procedencia::Calculo(o) => nos_da_origem(o, nivel + 1, nos),
+        _ => true,
+    })
+}
+
+/// A cópia é a de um cálculo válido lido inteiro: modelo conhecido; a saída existe e tem a grandeza da entrada;
+/// as entradas dela passam pela mesma tabela e não falta nenhuma; uma linha de resumo por entrada, na ordem
+/// canônica; todo aviso pericial com ciência. A profundidade já foi conferida no topo.
+fn copia_coerente(c: &ProcCalculo, d: &DescricaoEntrada, achar: Achar) -> bool {
+    let Some(m) = achar(&c.modelo_id, c.modelo_versao) else { return false };
+    let od = m.descricao();
+    let Ok(forma) = forma_de(&od, &c.entradas) else { return false };
+    c.semente <= SEMENTE_MAX
+        && od.saidas.iter().any(|s| s.chave == c.saida && s.grandeza == d.grandeza)
+        && forma.saida(&c.saida, c.item).is_some()
+        && (0..c.entradas.len()).all(|k| erro_da_entrada(&c.entradas, k, &od, &forma, achar, None).is_none())
+        && forma.entradas().iter().all(|(ch, it)| c.entradas.iter().any(|e| &e.chave == ch && e.item == *it))
+        && c.resumo.len() == forma.entradas().len()
+        && c.resumo.iter().zip(forma.entradas()).all(|(r, (ch, it))| &r.chave == ch && r.item == *it)
+        && c.avisos.iter().all(|a| a.nivel != Nivel::Pericial || ciente(a, &c.ciencias))
+}
+
+// ---------------------------------------------------------------------------
+// Problema do motor
+
+/// Problema de um cálculo (o de topo em `nivel` 0; a origem de uma entrada encadeada, um nível abaixo, com a
+/// semente e as entradas da cópia).
+pub(super) fn problema_de(id: &str, versao: u32, entradas: &[EntradaVinculada], semente: u64, achar: Achar, nivel: u32) -> Result<Problema> {
+    if nivel > PROFUNDIDADE_MAX {
+        return Err(avisos::erro(codigo::ENCADEAMENTO, ""));
+    }
+    let modelo = achar(id, versao).ok_or_else(|| avisos::erro(codigo::MODELO_DESCONHECIDO, id))?;
+    let desc = modelo.descricao();
+    let forma = forma_de(&desc, entradas)?;
+    let mut lista = Vec::with_capacity(forma.entradas().len());
+    for (chave, item) in forma.entradas() {
+        let e = entradas.iter().find(|e| &e.chave == chave && e.item == *item).ok_or_else(|| avisos::erro(codigo::FALTA_ENTRADA, chave))?;
+        let d = desc.entradas.iter().find(|d| &d.chave == chave).ok_or_else(|| avisos::erro(codigo::ENTRADA_DESCONHECIDA, chave))?;
+        let fonte = match (&e.procedencia, &e.distribuicao) {
+            (Procedencia::Calculo(c), Distribuicao::Encadeada) => {
+                let origem = problema_de(&c.modelo_id, c.modelo_versao, &c.entradas, c.semente, achar, nivel + 1)?;
+                let saida = origem.forma.saida(&c.saida, c.item).ok_or_else(|| avisos::erro(codigo::ORIGEM_INVALIDA, &c.saida))?;
+                Fonte::Encadeada { origem: Box::new(origem), saida }
+            }
+            (Procedencia::Calculo(_), _) | (_, Distribuicao::Encadeada) => return Err(avisos::erro(codigo::ENTRADA_INVALIDA, chave)),
+            (_, dist) => Fonte::Parametrica(dist.clone()),
+        };
+        lista.push(EntradaMotor { chave: chave.clone(), item: *item, unidade: e.unidade, fonte, dominio: d.dominio });
+    }
+    Ok(Problema { modelo, forma, entradas: lista, semente })
+}
+
+// ---------------------------------------------------------------------------
+// Montagem (contrato, D-A e D-R)
+
+/// Uma entrada na unidade em que a linha a mostra: a da entrada; a encadeada (em SI no motor) na primeira
+/// unidade proporcional da descrição.
+struct Linha<'a> {
+    e: &'a EntradaVinculada,
+    d: &'a DescricaoEntrada,
+    m: &'a EntradaMotor,
+    encadeada: bool,
+    unidade: Unidade,
+    /// valor central e incerteza-padrão na `unidade`
+    x: f64,
+    u: f64,
+    x_si: f64,
+    /// faixa do `Bruto` (a da encadeada em SI)
+    faixa: (f64, f64),
+    /// casas pela incerteza (D-A); `None` sem incerteza
+    casas: Option<i32>,
+}
+
+impl<'a> Linha<'a> {
+    fn nova(e: &'a EntradaVinculada, d: &'a DescricaoEntrada, m: &'a EntradaMotor, b: &Bruto, i: usize) -> Self {
+        let encadeada = matches!(e.procedencia, Procedencia::Calculo(_));
+        let unidade = if encadeada {
+            d.unidades.iter().copied().find(|u| grandeza::linear(*u)).unwrap_or_else(|| grandeza::si_de(d.grandeza))
+        } else {
+            e.unidade
+        };
+        let exibir = |v: f64| if encadeada { grandeza::de_si(unidade, v) } else { v };
+        let x = if encadeada { exibir(b.centrais_si[i]) } else { b.centrais[i] };
+        let u = exibir(b.gum.linhas[i].incerteza);
+        Linha { e, d, m, encadeada, unidade, x, u, x_si: b.centrais_si[i], faixa: b.faixas[i], casas: formato::casas_pela_incerteza(u) }
+    }
+
+    /// Valor do `Bruto` na unidade da entrada (SI na encadeada) para a unidade da linha.
+    fn exibir(&self, v: f64) -> f64 {
+        if self.encadeada {
+            grandeza::de_si(self.unidade, v)
+        } else {
+            v
+        }
+    }
+
+    fn resumo(&self) -> EntradaResumo {
+        let medida_lida = matches!(self.e.procedencia, Procedencia::Croqui(_) | Procedencia::Video(_) | Procedencia::Calculo(_));
+        let (central, incerteza) = match self.casas {
+            Some(c) => (formato::arredondar(self.x, c), formato::arredondar(self.u, c)),
+            // sem incerteza: o digitado como foi digitado; o calculado, nas casas da unidade
+            None if medida_lida => (formato::arredondar(self.x, grandeza::casas(self.unidade)), "0".to_string()),
+            None => (formato::curto(self.x), "0".to_string()),
+        };
+        let casas = self.casas.unwrap_or_else(|| grandeza::casas(self.unidade));
+        let faixa = match self.e.distribuicao {
+            Distribuicao::Fixo { .. } => "fixo".to_string(),
+            Distribuicao::Uniforme { min, max } | Distribuicao::Triangular { min, max, .. } => formato::faixa(&formato::curto(min), &formato::curto(max)),
+            // o intervalo de 95 % adotado para a medida do vídeo
+            Distribuicao::Normal { media, desvio, .. } if self.do_video() => {
+                formato::faixa(&formato::arredondar(media - Z_975 * desvio, casas), &formato::arredondar(media + Z_975 * desvio, casas))
+            }
+            Distribuicao::Normal { .. } => format!("u = {incerteza}"),
+            Distribuicao::Encadeada => {
+                formato::faixa(&formato::arredondar(self.exibir(self.faixa.0), casas), &formato::arredondar(self.exibir(self.faixa.1), casas))
+            }
+        };
+        EntradaResumo {
+            chave: self.e.chave.clone(),
+            item: self.e.item,
+            unidade: self.unidade,
+            central: Numero { v: self.x, t: central },
+            faixa,
+            incerteza: incerteza_da_entrada(self.e),
+            incerteza_padrao: Numero { v: self.u, t: incerteza },
+        }
+    }
+
+    fn do_video(&self) -> bool {
+        matches!(&self.e.procedencia, Procedencia::Video(v) if medida::intervalo_util(v).is_some() && self.e.distribuicao == medida::distribuicao_do_video(v))
+    }
+
+    /// Símbolo da saída do cálculo de origem ("v").
+    fn simbolo_da_origem(&self) -> String {
+        let Fonte::Encadeada { origem, saida } = &self.m.fonte else { return String::new() };
+        let Some((chave, _)) = origem.forma.saidas().get(*saida) else { return String::new() };
+        origem.modelo.descricao().saidas.into_iter().find(|s| &s.chave == chave).map_or_else(|| chave.clone(), |s| s.simbolo)
+    }
+
+    /// Passos de entrada da memória (D-R): o valor central, se a distribuição não é fixa nem normal sem corte, e a
+    /// conversão para a unidade que os passos do modelo mostram.
+    fn passos(&self) -> Vec<PassoMemoria> {
+        let s = self.d.simbolo.as_str();
+        let passo = |expressao: String, substituido: String, resultado: &str, typst: String| PassoMemoria {
+            simbolo: s.to_string(),
+            descricao: self.d.rotulo.clone(),
+            expressao,
+            substituido,
+            resultado: resultado.to_string(),
+            typst,
+        };
+        let un = self.e.unidade;
+        let xt = formato::memoria(if self.encadeada { self.x_si } else { self.x });
+        let central = formato::com_unidade(&xt, un);
+        let mut passos = Vec::new();
+        match self.e.distribuicao {
+            Distribuicao::Uniforme { min, max } => {
+                let (a, b) = (formato::memoria(min), formato::memoria(max));
+                passos.push(passo(
+                    format!("{s} = (mín + máx)/2"),
+                    format!("{s} = ({a} + {})/2", parenteses(&b)),
+                    &central,
+                    format!("{s} = ({} + {}) / 2 = {}", aspas(&a), aspas_e_parenteses(&b), aspas(&central)),
+                ));
+            }
+            Distribuicao::Triangular { min, moda, max } => {
+                let (a, m, b) = (formato::memoria(min), formato::memoria(moda), formato::memoria(max));
+                passos.push(passo(
+                    format!("{s} = (mín + mais provável + máx)/3"),
+                    format!("{s} = ({a} + {} + {})/3", parenteses(&m), parenteses(&b)),
+                    &central,
+                    format!("{s} = ({} + {} + {}) / 3 = {}", aspas(&a), aspas_e_parenteses(&m), aspas_e_parenteses(&b), aspas(&central)),
+                ));
+            }
+            Distribuicao::Normal { media, desvio, min, max } if min.is_some() || max.is_some() => {
+                let corte = match (min, max) {
+                    (Some(a), Some(b)) => format!("truncada de {} a {}", formato::memoria(a), formato::memoria(b)),
+                    (Some(a), None) => format!("truncada no mínimo {}", formato::memoria(a)),
+                    (None, Some(b)) => format!("truncada no máximo {}", formato::memoria(b)),
+                    (None, None) => String::new(),
+                };
+                let substituido = format!("normal de média {} e desvio-padrão {}, {corte}", formato::memoria(media), formato::memoria(desvio));
+                passos.push(passo(format!("{s} = média da normal truncada"), substituido, &central, format!("{s} = {}", aspas(&central))));
+            }
+            Distribuicao::Encadeada => {
+                let substituido = format!("{s} = {} do cálculo de origem", self.simbolo_da_origem());
+                passos.push(passo(format!("{s} = saída do cálculo de origem"), substituido, &central, format!("{s} = {}", aspas(&central))));
+            }
+            Distribuicao::Fixo { .. } | Distribuicao::Normal { .. } => {}
+        }
+        let graus = || formato::com_unidade(&formato::memoria(grandeza::de_si(Unidade::Grau, self.x_si)), Unidade::Grau);
+        match un {
+            Unidade::KmH => {
+                let r = formato::com_unidade(&formato::memoria(self.x_si), Unidade::MS);
+                let typst = format!("{s} = {} div \"3,6\" = {}", aspas(&xt), aspas(&r));
+                passos.push(passo(format!("{s} [m/s] = {s} [km/h] ÷ 3,6"), format!("{s} = {xt} ÷ 3,6"), &r, typst));
+            }
+            Unidade::Pct => {
+                let r = formato::memoria(self.x_si);
+                let typst = format!("{s} = {} div 100 = {}", aspas(&xt), aspas(&r));
+                passos.push(passo(format!("{s} = {s} [%] ÷ 100"), format!("{s} = {xt} ÷ 100"), &r, typst));
+            }
+            Unidade::RampaPct => {
+                let r = graus();
+                let typst = format!("{s} = arctan({} div 100) = {}", aspas(&xt), aspas(&r));
+                passos.push(passo(format!("{s} = arctan(rampa ÷ 100)"), format!("{s} = arctan({xt} ÷ 100)"), &r, typst));
+            }
+            Unidade::Rad => {
+                let r = graus();
+                let typst = format!("{s} = {} times 180 div pi = {}", aspas(&xt), aspas(&r));
+                passos.push(passo(format!("{s} [°] = {s} [rad] × 180 ÷ π"), format!("{s} = {xt} × 180 ÷ π"), &r, typst));
+            }
+            _ => {}
+        }
+        passos
+    }
+}
+
+/// Número negativo que não abre a expressão nem um parêntese vai entre parênteses (D-R).
+fn parenteses(t: &str) -> String {
+    if t.starts_with(formato::MENOS) {
+        format!("({t})")
+    } else {
+        t.to_string()
+    }
+}
+
+/// Número e unidade na linha Typst: texto entre aspas (a vírgula não vira pontuação).
+fn aspas(t: &str) -> String {
+    format!("\"{t}\"")
+}
+
+fn aspas_e_parenteses(t: &str) -> String {
+    if t.starts_with(formato::MENOS) {
+        format!("({})", aspas(t))
+    } else {
+        aspas(t)
+    }
+}
+
+/// Uma saída na unidade de exibição, todos os números nas casas de D-A; o histograma em toda saída principal
+/// (o GUM e o balanço, na principal do motor, entram depois).
+fn saida(chave: &str, item: u32, un: Unidade, b: &motor::SaidaBruta, principal: bool) -> ResultadoSaida {
+    let x = |v: f64| grandeza::de_si(un, v);
+    let (central, desvio) = (x(b.central), x(b.resumo.desvio));
+    let casas = formato::casas_do_valor(central, desvio);
+    let n = |v: f64| formato::numero(x(v), casas);
+    let p = &b.resumo.percentis;
+    ResultadoSaida {
+        chave: chave.to_string(),
+        item,
+        unidade: un,
+        central: formato::numero(central, casas),
+        media: n(b.resumo.media),
+        desvio: formato::numero(desvio, casas),
+        minimo: n(b.resumo.minimo),
+        maximo: n(b.resumo.maximo),
+        percentis: Percentis { p2_5: n(p[0]), p5: n(p[1]), p25: n(p[2]), p50: n(p[3]), p75: n(p[4]), p95: n(p[5]), p97_5: n(p[6]) },
+        histograma: principal.then(|| Histograma { min: x(b.histograma.0), max: x(b.histograma.1), contagens: b.histograma.2.clone() }),
+        gum: None,
+        balanco: Vec::new(),
+    }
+}
+
+/// Conferência pelo GUM na unidade da saída: u_c e o intervalo `y_c ± Z_975·u_c` (D-P), nas casas da saída.
+fn gum_da_saida(g: &motor::GumBruto, un: Unidade, casas: i32) -> ResumoGum {
+    let n = |v: f64| formato::numero(grandeza::de_si(un, v), casas);
+    let (min, max) = (g.central - Z_975 * g.incerteza_combinada, g.central + Z_975 * g.incerteza_combinada);
+    ResumoGum { incerteza_combinada: n(g.incerteza_combinada), intervalo_min: n(min), intervalo_max: n(max) }
+}
+
+/// Balanço de incerteza (D-P, D-A): contribuição |Zᵢ| na unidade da saída; fração Zᵢ²/ΣZ² (0 com soma 0);
+/// sensibilidade Zᵢ/u, com u na unidade em que a linha mostra a incerteza.
+fn balanco(g: &motor::GumBruto, entradas: &[EntradaResumo], un: Unidade, casas: i32) -> Vec<LinhaBalanco> {
+    let mut soma = 0.0;
+    for z in g.linhas.iter().filter_map(|l| l.z) {
+        soma += z * z;
+    }
+    g.linhas
+        .iter()
+        .zip(entradas)
+        .map(|(l, e)| {
+            let z = l.z.map(|z| grandeza::de_si(un, z));
+            let u = e.incerteza_padrao.v;
+            let sensibilidade = z.filter(|_| u > 0.0).map(|z| z / u);
+            let fracao = match l.z {
+                Some(z) if soma > 0.0 => z * z / soma,
+                _ => 0.0,
+            };
+            LinhaBalanco {
+                chave: e.chave.clone(),
+                item: e.item,
+                incerteza_padrao: e.incerteza_padrao.clone(),
+                sensibilidade,
+                sensibilidade_texto: sensibilidade.map(|c| formato::por_unidade(&formato::significativos(c, 3), un, e.unidade)),
+                contribuicao: formato::numero(z.map_or(0.0, f64::abs), casas),
+                fracao,
+                fracao_texto: formato::fracao(fracao),
+            }
+        })
+        .collect()
+}
+
+/// Probabilidade da condição `chave`: `k` favoráveis em `m` válidas, com o erro-padrão da simulação (D-E, D-A).
+fn probabilidade(chave: &str, k: u32, m: u32) -> ResultadoCondicao {
+    let p = if m > 0 { f64::from(k) / f64::from(m) } else { 0.0 };
+    let erro_padrao = erro_padrao_da_proporcao(k, m);
+    // uma probabilidade estimada não tem erro zero: com nenhuma ou todas favoráveis o PDF mostra só "k de M"
+    let erro_padrao_texto = if k == 0 || k == m { "—".to_string() } else { format!("{} %", formato::significativos(erro_padrao * 100.0, 2)) };
+    ResultadoCondicao { chave: chave.to_string(), favoraveis: k, validas: m, p, erro_padrao, texto: formato::porcento(p), erro_padrao_texto }
+}
+
+// CONTRATO: a conta de `estatistica::erro_padrao_da_proporcao` (D-E, pacote N1), repetida aqui para a montagem não
+// depender da entrega do motor; o teste `erro_padrao_igual_ao_do_motor` (ignorado até o fecho) prende as duas.
+fn erro_padrao_da_proporcao(k: u32, m: u32) -> f64 {
+    if m == 0 {
+        return 0.0;
+    }
+    let p = f64::from(k) / f64::from(m);
+    mat::raiz(p * (1.0 - p) / f64::from(m))
+}
+
+/// Avisos do resultado, na ordem de (c): os do cálculo (regras de C1 e do modelo) por nível, código e entrada;
+/// depois os das cópias das origens, com o título delas.
+fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], principal: usize) -> Vec<Aviso> {
+    let com_incerteza = |l: &Linha| incerteza_da_entrada(l.e) != OrigemIncerteza::Nenhuma;
+    let incertas = linhas.iter().filter(|l| com_incerteza(l)).count();
+    let mut lista = Vec::new();
+    for l in linhas {
+        let (e, d) = (l.e, l.d);
+        let mut sobre = |c: &str| lista.push(avisos::aviso_da_entrada(c, &e.chave, e.item));
+        let no_padrao = matches!(e.procedencia, Procedencia::Padrao);
+        let esperada = match d.incerteza_esperada {
+            IncertezaEsperada::Sempre => true,
+            IncertezaEsperada::ForaDoPadrao => !no_padrao,
+            IncertezaEsperada::Nunca => false,
+        };
+        if esperada && matches!(e.distribuicao, Distribuicao::Fixo { .. }) {
+            sobre(codigo::SEM_INCERTEZA);
+        }
+        match &e.procedencia {
+            Procedencia::Informado(i) if i.fonte.trim().is_empty() => sobre(codigo::SEM_FONTE),
+            Procedencia::Biblioteca(b) if b.entrada.conferencia == NivelConferencia::NaoConferida => sobre(codigo::NAO_CONFERIDA),
+            Procedencia::Croqui(c) => {
+                if c.marcas == Some(4) && c.medida == MedidaCroqui::Tracado {
+                    sobre(codigo::MARCA_SEM_DESCONTO);
+                }
+                if matches!(c.medida, MedidaCroqui::Descontado { padrao: true, .. }) {
+                    sobre(codigo::ENTRE_EIXOS_PADRAO);
+                }
+            }
+            Procedencia::Video(v) => {
+                if medida::intervalo_util(v).is_some() {
+                    if medida::assimetria_do_video(v).is_some_and(|a| a > medida::ASSIMETRIA_VIDEO_MAX) {
+                        sobre(codigo::VIDEO_ASSIMETRICA);
+                    }
+                    sobre(codigo::VIDEO_NORMAL_APROXIMADA);
+                }
+                if !v.ressalvas.is_empty() {
+                    sobre(codigo::VIDEO_COM_RESSALVAS);
+                }
+            }
+            _ => {}
+        }
+        let repetida = |o: &Linha| match (&o.e.procedencia, &o.m.fonte) {
+            (Procedencia::Calculo(c), Fonte::Encadeada { origem, .. }) => origem_com_grandeza(c, origem, &d.biblioteca),
+            _ => false,
+        };
+        if com_incerteza(l) && !d.biblioteca.is_empty() && linhas.iter().any(repetida) {
+            sobre(codigo::GRANDEZA_REPETIDA);
+        }
+    }
+    let falhas: u64 = bruto.falhas.iter().map(|(_, n)| u64::from(*n)).sum();
+    if falhas > 0 {
+        lista.push(Aviso { n: Some(falhas), ..avisos::aviso(codigo::SIMULACOES_FORA_DO_DOMINIO) });
+    }
+    // D-N, em SI: média e u_c do GUM contra o desvio s do Monte Carlo
+    let r = &bruto.saidas[principal].resumo;
+    let (s, yc, uc) = (r.desvio, bruto.gum.central, bruto.gum.incerteza_combinada);
+    if s > 0.0 && ((r.media - yc).abs() > LIMIAR_GUM * s || (uc - s).abs() > LIMIAR_GUM * s) {
+        lista.push(avisos::aviso(codigo::GUM_DIVERGE));
+    }
+    if incertas > 0 && bruto.validas < N_PADRAO {
+        lista.push(avisos::aviso(codigo::POUCAS_ITERACOES));
+    }
+    if incertas >= 2 {
+        lista.push(avisos::aviso(codigo::ENTRADAS_INDEPENDENTES));
+    }
+    let sem_incerteza: Vec<bool> = linhas.iter().map(|l| !com_incerteza(l)).collect();
+    let no_padrao: Vec<bool> = linhas.iter().map(|l| matches!(l.e.procedencia, Procedencia::Padrao)).collect();
+    let ctx = ContextoAvisos { centrais: &bruto.centrais_si, sem_incerteza: &sem_incerteza, no_padrao: &no_padrao };
+    lista.extend(problema.modelo.avisos(&problema.forma, &ctx));
+    ordenar(&mut lista, &problema.forma);
+    for l in linhas {
+        if let Procedencia::Calculo(c) = &l.e.procedencia {
+            // o que já veio com origem (de um neto) fica com a dele
+            lista.extend(c.avisos.iter().map(|a| Aviso { origem: Some(a.origem.clone().unwrap_or_else(|| c.titulo.clone())), ..a.clone() }));
+        }
+    }
+    lista
+}
+
+/// Pericial, aviso, ressalva; no nível, a ordem do catálogo; no código, a ordem canônica (sem entrada primeiro).
+fn ordenar(lista: &mut [Aviso], forma: &Forma) {
+    let peso = |n: Nivel| match n {
+        Nivel::Erro => 0,
+        Nivel::Pericial => 1,
+        Nivel::Aviso => 2,
+        Nivel::Ressalva => 3,
+    };
+    let posicao = |a: &Aviso| a.chave.as_deref().and_then(|c| forma.entrada(c, a.item.unwrap_or(0))).map_or(0, |p| p + 1);
+    lista.sort_by_key(|a| (peso(a.nivel), avisos::ordem(&a.codigo), posicao(a)));
+}
+
+/// A árvore de origens tem entrada com incerteza abastecida por alguma das `grandezas` de biblioteca (a descrição
+/// de cada nível vem do modelo do problema daquele nível).
+fn origem_com_grandeza(c: &ProcCalculo, origem: &Problema, grandezas: &[String]) -> bool {
+    let od = origem.modelo.descricao();
+    c.entradas.iter().any(|e| {
+        let d = od.entradas.iter().find(|d| d.chave == e.chave);
+        let comum = incerteza_da_entrada(e) != OrigemIncerteza::Nenhuma && d.is_some_and(|d| d.biblioteca.iter().any(|g| grandezas.contains(g)));
+        let abaixo = match (&e.procedencia, origem.entradas.iter().find(|m| m.chave == e.chave && m.item == e.item).map(|m| &m.fonte)) {
+            (Procedencia::Calculo(o), Some(Fonte::Encadeada { origem: oo, .. })) => origem_com_grandeza(o, oo, grandezas),
+            _ => false,
+        };
+        comum || abaixo
+    })
 }
 
 #[cfg(test)]
