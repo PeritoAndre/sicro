@@ -31,7 +31,15 @@ export function ReconstrucaoModule() {
     const caso = `${occurrenceId}\n${workspacePath}`;
     if (s.ocupado || carregado.current === caso) return;
     carregado.current = caso;
-    s.carregar(workspacePath).catch(() => undefined);
+    // o cálculo ficou aberto enquanto o perito esteve em outro módulo (croqui editado, medida nova no vídeo):
+    // reabre, para o estado das origens e as medidas oferecidas serem os de agora
+    const aberto = s.aberto?.doc.id ?? null;
+    s.carregar(workspacePath)
+      .then(() => {
+        const agora = useReconstrucaoStore.getState();
+        return aberto && agora.aberto?.doc.id === aberto ? agora.abrir(workspacePath, aberto) : undefined;
+      })
+      .catch(() => undefined);
   }, [workspacePath, occurrenceId, ocupado]);
 
   if (!workspacePath || !occurrence) {

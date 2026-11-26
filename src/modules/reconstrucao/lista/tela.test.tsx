@@ -250,6 +250,23 @@ describe("módulo", () => {
     expect(tela.raiz.querySelector('[data-testid="reconstrucao-calculo"]')).not.toBeNull();
   });
 
+  it("voltar ao módulo com um cálculo aberto reabre o cálculo: o estado das origens e as medidas são os de agora", async () => {
+    const e = espioes();
+    abrirCaso(doc.occurrence_id);
+    useReconstrucaoStore.setState({ aberto: fixtures.aberto() });
+    await montar(createElement(ReconstrucaoModule));
+    await esperar();
+    expect(e.carregar.mock.calls).toEqual([[WS]]);
+    expect(e.abrir.mock.calls).toEqual([[WS, doc.id]]);
+    desmontarTudo();
+    // sem cálculo aberto, só a lista
+    e.abrir.mockClear();
+    useReconstrucaoStore.setState({ aberto: null });
+    await montar(createElement(ReconstrucaoModule));
+    await esperar();
+    expect(e.abrir).not.toHaveBeenCalled();
+  });
+
   it("troca de caso com comando em curso: carrega o caso novo quando o comando termina e fecha o que ele trouxer do anterior", async () => {
     // o carregar de mentira recusa com `ocupado`, como o de verdade
     const aceitos: string[] = [];

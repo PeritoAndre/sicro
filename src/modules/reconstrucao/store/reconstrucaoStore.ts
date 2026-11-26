@@ -9,7 +9,7 @@
  * - a resposta de `criar`, `salvar` e `duplicar` é o `CalculoAberto` inteiro e vai para `aberto` (documento, origens
  *   e avisos de estado novos); a lista é recarregada;
  * - erro de comando vai para `erro` (`codigoDoErro`) e a promessa rejeita (`Error("<código>[: detalhe]")`); erro
- *   `revisao` reabre o cálculo.
+ *   `revisao` ou `ciencia` reabre o cálculo.
  */
 
 import { create } from "zustand";
@@ -115,13 +115,14 @@ export const useReconstrucaoStore = create<ReconstrucaoState>((set, get) => {
     } catch (e) {
       const erro = codigoDoErro(toSicroError(e));
       set({ erro });
-      // outra janela gravou antes: o que está na tela já não é o gravado
-      if (erro.codigo === "revisao" && antes && get().aberto?.doc.id === antes) {
+      // outra janela gravou antes, ou o Rust viu um aviso pericial que a tela não mostra (origem alterada depois
+      // de aberto): o que está na tela já não é o estado de agora
+      if ((erro.codigo === "revisao" || erro.codigo === "ciencia") && antes && get().aberto?.doc.id === antes) {
         try {
           await mostrar(ws, await commands.reconstrucaoAbrir(ws, antes));
           await recarregarLista(ws);
         } catch {
-          // fica o erro da revisão
+          // fica o erro do comando
         }
       }
       throw new Error(textoDoErro(erro));
