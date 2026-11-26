@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 use crate::error::SicroError;
 use crate::models::reconstrucao::{
     Aviso, DescricaoEntrada, DescricaoModelo, DescricaoSaida, Distribuicao, Dominio, EstadoVirada, Grandeza, IncertezaEsperada, NaturezaSaida,
-    Operador, PapelSaida, PassoMemoria, TipoConclusao, TipoProcedencia, Unidade, CLASSES_HISTOGRAMA, N_MAX, N_MIN,
+    Operador, PapelSaida, PassoMemoria, TipoConclusao, TipoProcedencia, Unidade, CLASSES_HISTOGRAMA, N_MAX, N_MIN, N_PADRAO,
 };
 
 use super::avisos::{codigo, falha};
@@ -224,6 +224,17 @@ fn ouro_em_rampa(x: &[f64], y: &mut [f64]) -> Result<(), Falha> {
     Ok(())
 }
 
+/// Terceiro teste de ouro: f = μ·η·cos θ + sen θ; v = √(v_f² + 2·g·d·f). Entradas d, μ, η, θ, v_f. Só fachada.
+fn ouro_completo(x: &[f64], y: &mut [f64]) -> Result<(), Falha> {
+    let f = x[1] * x[2] * mat::cos(x[3]) + mat::sen(x[3]);
+    if f <= 0.0 {
+        return Err(Falha(falha::ARRASTO_NAO_POSITIVO));
+    }
+    y[0] = mat::raiz(x[4] * x[4] + 2.0 * 9.81 * x[0] * f);
+    y[1] = f;
+    Ok(())
+}
+
 static SOMA4: ModeloDeTeste = ModeloDeTeste::novo("soma4", &["x1", "x2", "x3", "x4"], &["y"], soma);
 static LINEAR: ModeloDeTeste = ModeloDeTeste::novo("linear", &["x1", "x2", "x3"], &["y"], linear);
 static PRODUTO: ModeloDeTeste = ModeloDeTeste::novo("produto", &["x1", "x2"], &["p", "s"], produto);
@@ -243,6 +254,7 @@ static ESQUECE: ModeloDeTeste = ModeloDeTeste::novo("esquece", &["x"], &["y"], e
 static FORA_DA_LISTA: ModeloDeTeste = ModeloDeTeste::novo("fora_da_lista", &["x"], &["y"], fora_da_lista);
 static OURO: ModeloDeTeste = ModeloDeTeste::novo("ouro", &["d", "mu", "v_f"], &["v", "f"], ouro);
 static OURO_EM_RAMPA: ModeloDeTeste = ModeloDeTeste::novo("ouro_em_rampa", &["d", "mu", "theta", "v_f"], &["v", "f"], ouro_em_rampa);
+static OURO_COMPLETO: ModeloDeTeste = ModeloDeTeste::novo("ouro_completo", &["d", "mu", "eta", "theta", "v_f"], &["v", "f"], ouro_completo);
 
 // ---------------------------------------------------------------- ajudantes
 
@@ -817,8 +829,8 @@ fn falhas_demais_recusam_o_calculo() {
     // 99 válidas (901 falhas)
     let erro = simular(&com(901), N as u32).unwrap_err().to_string();
     assert_eq!(erro, "validation error: amostras_insuficientes: 99 válidas");
-    // 100 válidas ainda são falhas demais
-    assert_eq!(codigo_de(simular(&com(900), N as u32)), codigo::AMOSTRAS_INSUFICIENTES);
+    // 100 válidas já não são "menos de 100": o que recusa são as 900 falhas
+    assert_eq!(simular(&com(900), N as u32).unwrap_err().to_string(), "validation error: amostras_insuficientes: 900 falhas em 1000");
     // entrada fixa fora do domínio: todas as iterações falham no domínio
     let p = problema(&UM, 8, vec![em(fixo(11.0), dominio(0.0, 10.0))]);
     assert_eq!(codigo_de(simular(&p, N as u32)), codigo::AMOSTRAS_INSUFICIENTES);
@@ -914,6 +926,9 @@ fn encadeada_usa_as_amostras_da_origem() {
     assert_eq!(v.estado, EstadoVirada::NaFaixa);
     let fora = resolver(&pedido(&d, 3000, &[maior(0, ro.percentis[6] + 0.5)], 0)).unwrap().viradas[0];
     assert_eq!(fora.estado, EstadoVirada::ForaDaFaixa);
+    // a unidade declarada na entrada encadeada não entra na conta: o valor é a saída da origem, em SI
+    let em_km_h = problema(&PASSA, 22, vec![(Unidade::KmH, Fonte::Encadeada { origem: Box::new(origem(11)), saida: 0 }, LIVRE), livre(fixo(0.0))]);
+    assert_eq!(resolver(&pedido(&em_km_h, 3000, &[maior(0, 21.0)], 0)).unwrap(), b);
 }
 
 /// D-M: a iteração em que a origem falha conta como falha `origem` no destino, e as demais amostras continuam
@@ -983,6 +998,20 @@ fn arvore(niveis: u32, semente: &mut u64) -> Problema {
     problema(&SOMA4, minha, entradas)
 }
 
+/// Árvore de 4 + 16 + 64 entradas encadeadas e 64 folhas, `de_tres` delas com 3 entradas e as outras com 2:
+/// 212 + `de_tres` entradas ao todo.
+fn arvore_de_folhas(nivel: u32, de_tres: usize, semente: &mut u64, folhas: &mut usize) -> Problema {
+    *semente += 1;
+    let minha = *semente;
+    if nivel == 3 {
+        *folhas += 1;
+        let n = || livre(normal(0.0, 1.0));
+        return if *folhas <= de_tres { problema(&TRES, minha, vec![n(), n(), n()]) } else { problema(&DOIS, minha, vec![n(), n()]) };
+    }
+    let entradas = (0..4).map(|_| encadeada(arvore_de_folhas(nivel + 1, de_tres, semente, folhas), 0)).collect();
+    problema(&SOMA4, minha, entradas)
+}
+
 /// Aceite 11: profundidade 5 → `encadeamento` (4 passa); mais de 256 entradas na árvore → `encadeamento`;
 /// a mesma semente em dois cálculos da árvore → `semente_repetida`; entradas fora da forma → `entrada_invalida`.
 #[test]
@@ -1003,6 +1032,9 @@ fn encadeamento_tem_limite() {
     assert!(resolver(&pedido(&media, 1000, &[], 0)).is_ok());
     let grande = arvore(3, &mut 2000);
     assert_eq!(resolver(&pedido(&grande, 1000, &[], 0)).unwrap_err().to_string(), "validation error: encadeamento: entradas");
+    // na fronteira: 256 entradas passam, 257 não
+    assert!(resolver(&pedido(&arvore_de_folhas(0, 44, &mut 3000, &mut 0), 1000, &[], 0)).is_ok());
+    assert_eq!(codigo_de(resolver(&pedido(&arvore_de_folhas(0, 45, &mut 3000, &mut 0), 1000, &[], 0))), codigo::ENCADEAMENTO);
 
     // a mesma semente no topo e num neto; e em duas origens irmãs
     let neto = problema(&PASSA, 7, vec![encadeada(problema(&PASSA, 8, vec![encadeada(origem(7), 0), livre(fixo(0.0))]), 0), livre(fixo(0.0))]);
@@ -1221,6 +1253,105 @@ fn teste_de_ouro_encadeado() {
 
 const OURO_HASH: &str = "994a1101e5a85d42d8fe0b77a1b513d13bc890255fc609927a875e4a09831813";
 const OURO_ENCADEADO_HASH: &str = "9b49ae960810250541fc2c813120fbd4cc689a71170c5235b1ecb1de20028ae4";
+const OURO_COM_FALHAS_HASH: &str = "61d283411f7a0c9e0730936351911ab351232ff2f08670a354362ff23238345c";
+
+/// Terceira configuração de ouro (da revisão), com o que as outras duas não exercitam: falhas de domínio e de
+/// modelo (3,2 % das iterações), entrada fixa em %, ângulo em graus, normal truncada de um lado só, triangular
+/// com a moda na ponta e viradas nos três estados.
+fn problema_de_ouro_com_falhas() -> Problema {
+    problema(
+        &OURO_COMPLETO,
+        99,
+        vec![
+            (Unidade::M, Fonte::Parametrica(truncada(30.0, 2.0, Some(27.0), None)), aberto_embaixo(0.0, 1000.0)),
+            (Unidade::Adim, Fonte::Parametrica(triangular(0.46, 0.8, 0.8)), aberto_embaixo(0.0, 2.0)),
+            (Unidade::Pct, Fonte::Parametrica(fixo(87.5)), aberto_embaixo(0.0, 1.0)),
+            (Unidade::Grau, Fonte::Parametrica(uniforme(-26.0, -21.0)), dominio(-mat::PI / 6.0, mat::PI / 6.0)),
+            (Unidade::KmH, Fonte::Parametrica(normal(7.0, 3.0)), dominio(0.0, 100.0)),
+        ],
+    )
+}
+
+/// Os números em claro são os da conferência por fora da revisão (Python puro, escrito do contrato: iguais bit
+/// a bit ao `Bruto`). Falta rodar no Windows (fecho, L8).
+#[test]
+fn teste_de_ouro_com_falhas() {
+    use EstadoVirada::{ForaDaFaixa as Fora, NaFaixa as Dentro, NaoVira as Nao};
+    let p = problema_de_ouro_com_falhas();
+    let condicoes = [CondicaoSi { saida: 0, operador: Operador::MenorIgual, valor: 9.0 }, maior(1, 0.2), maior(0, 1000.0)];
+    let b = resolver(&pedido(&p, 20_000, &condicoes, 0)).unwrap();
+    despejar("ouro-com-falhas", &b);
+    // 206 iterações com v_f < 0 e 435 com f ≤ 0
+    assert_eq!(b.falhas, vec![(falha::ENTRADA_FORA_DO_DOMINIO.to_string(), 206), (falha::ARRASTO_NAO_POSITIVO.to_string(), 435)]);
+    assert_eq!((b.n, b.validas), (20_000, 19_359));
+    // η = 87,5 % entra como 0,875; θ em graus volta em graus
+    assert_eq!((b.centrais[2], b.centrais_si[2], b.centrais[3], b.faixas[3]), (87.5, 0.875, -23.5, (-26.0, -21.0)));
+    let r = &b.saidas[0].resumo;
+    assert!((b.saidas[0].central - 9.706_961).abs() < 5e-7 && (r.media - 9.566_940).abs() < 5e-7 && (r.desvio - 2.288_866).abs() < 5e-7);
+    assert!((r.percentis[0] - 4.147_025).abs() < 5e-7 && (r.percentis[6] - 12.863_323).abs() < 5e-7);
+    assert!((b.gum.incerteza_combinada - 2.224_450).abs() < 5e-7);
+    assert_eq!(b.probabilidades.iter().map(|q| (q.favoraveis, q.validas)).collect::<Vec<_>>(), [(6713, 19_359), (5545, 19_359), (0, 19_359)]);
+    let estados: Vec<EstadoVirada> = b.viradas.iter().map(|w| w.estado).collect();
+    assert_eq!(estados, [Fora, Dentro, Fora, Dentro, Nao, Nao, Dentro, Fora, Dentro, Nao, Nao, Nao, Nao, Nao, Nao]);
+    assert_eq!(hash_do_bruto(&b), OURO_COM_FALHAS_HASH, "{}", hash_do_bruto(&b));
+    let de_novo = resolver(&pedido(&problema_de_ouro_com_falhas(), 20_000, &condicoes, 0)).unwrap();
+    assert_eq!(b, de_novo);
+}
+
+/// Cálculo sem incerteza: entradas fixas, cada uma na sua unidade (m, %, km/h). O laço converte a entrada fixa
+/// para o SI como o centro, toda iteração dá o caso central e o resumo sai exato (média = central, desvio = 0): é
+/// por `desvio = 0` que a montagem reconhece a saída sem incerteza. E as quatro comparações de uma condição, com
+/// o limite no próprio valor.
+#[test]
+fn calculo_sem_incerteza_da_o_caso_central_exato() {
+    let p = problema(
+        &OURO,
+        41,
+        vec![
+            (Unidade::M, Fonte::Parametrica(fixo(63.0)), aberto_embaixo(0.0, 1000.0)),
+            (Unidade::Pct, Fonte::Parametrica(fixo(80.0)), aberto_embaixo(0.0, 2.0)),
+            (Unidade::KmH, Fonte::Parametrica(fixo(36.0)), dominio(0.0, 100.0)),
+        ],
+    );
+    // 80 % = 0,8; 36 km/h = 10 m/s: v = √(10² + 2·9,81·63·0,8)
+    let v = gum::propagar(&p, 0).unwrap().central;
+    assert!(perto(v, (100.0 + 2.0 * 9.81 * 63.0 * 0.8f64).sqrt(), 1e-15));
+    let condicoes = [Operador::Maior, Operador::MaiorIgual, Operador::Menor, Operador::MenorIgual].map(|operador| CondicaoSi { saida: 0, operador, valor: v });
+    let b = resolver(&pedido(&p, N_PADRAO, &condicoes, 0)).unwrap();
+    assert_eq!((b.validas, b.falhas.len()), (N_PADRAO, 0));
+    assert_eq!(b.centrais, [63.0, 80.0, 36.0]);
+    assert_eq!(b.centrais_si, [63.0, 0.8, 36.0 / 3.6]);
+    assert_eq!(b.faixas, [(63.0, 63.0), (80.0, 80.0), (36.0, 36.0)]);
+    for (s, central) in b.saidas.iter().zip([v, 0.8]) {
+        let r = &s.resumo;
+        assert_eq!((s.central.to_bits(), r.media.to_bits(), r.desvio.to_bits()), (central.to_bits(), central.to_bits(), 0));
+        assert_eq!((r.minimo, r.maximo, r.percentis), (central, central, [central; 7]));
+        assert_eq!((s.histograma.0, s.histograma.1, s.histograma.2[0]), (central, central, N_PADRAO));
+    }
+    // sem incerteza não há balanço
+    assert_eq!(b.gum.incerteza_combinada, 0.0);
+    assert!(b.gum.linhas.iter().all(|l| l.z.is_none() && l.incerteza == 0.0));
+    // v > v e v < v nunca; v ≥ v e v ≤ v sempre
+    assert_eq!(b.probabilidades.iter().map(|q| q.favoraveis).collect::<Vec<_>>(), [0, N_PADRAO, 0, N_PADRAO]);
+    // a virada de cada entrada é o valor dela, na unidade dela
+    for w in &b.viradas {
+        assert!(perto(w.valor.unwrap(), [63.0, 80.0, 36.0][w.entrada], 1e-9), "{w:?}");
+    }
+
+    // saída intermediária constante num cálculo com incerteza: d com incerteza e μ fixo → f = μ em toda iteração
+    let p = problema(
+        &OURO,
+        42,
+        vec![
+            (Unidade::M, Fonte::Parametrica(normal(63.0, 0.5)), aberto_embaixo(0.0, 1000.0)),
+            (Unidade::Adim, Fonte::Parametrica(fixo(0.8)), aberto_embaixo(0.0, 2.0)),
+            (Unidade::KmH, Fonte::Parametrica(fixo(0.0)), dominio(0.0, 100.0)),
+        ],
+    );
+    let b = resolver(&pedido(&p, 20_000, &[], 0)).unwrap();
+    assert!(b.saidas[0].resumo.desvio > 0.1);
+    assert_eq!((b.saidas[1].resumo.media.to_bits(), b.saidas[1].resumo.desvio.to_bits()), (0.8f64.to_bits(), 0));
+}
 
 /// O resumo que o motor guarda é o `estatistica::resumir` das válidas ordenadas, e o histograma, o delas.
 #[test]
