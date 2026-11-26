@@ -686,24 +686,56 @@ fn fecho_numeros_de_um_resultado_de_verdade() {
 }
 
 /// SHA-256 do PDF (PDF/A) gerado por `relatorio.rs` e `reconstrucao.typ` da F0 (`de5dd72`), com o mesmo documento,
-/// identificação e momento.
+/// identificação e momento, com o `creator` "SICRO 6.4.0" (a versão do pacote). `_SEM_VERSAO`: o mesmo PDF sem o que
+/// depende dela (ver `sha256_sem_versao`), também gerado com os fontes de `de5dd72`.
+const PDF_F0_VERSAO: &str = "6.4.0";
 const PDF_F0_FORMA: &str = "aae1d4fd8c8bedc7c3ac11a07d469de22a0e6ac5a07ff1d6a51fda5be1f17acf";
 const PDF_F0_GRAVADO: &str = "48a8f45f570f722607368031b53a533829110e8d353d1755fa67a3159fdfd60d";
+const PDF_F0_FORMA_SEM_VERSAO: &str = "a69c3f0d2c00d453b530cb72d5b05f12dacfb19b3dfc281147994cd73dacd64a";
+const PDF_F0_GRAVADO_SEM_VERSAO: &str = "a110c38f4406832009af39dfaa07648ef508e99bb0ed9e14ffb7582fefa50cad";
 
 fn sha256(b: &[u8]) -> String {
     use sha2::{Digest, Sha256};
     Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect()
 }
 
+/// SHA-256 do PDF sem o que muda com a versão do pacote: o `creator` está no dicionário de informações e no XMP, e o
+/// XMP leva o InstanceID (hash do corpo com o `creator`); a tabela `xref` e o trailer levam posições e o /ID. Fica o
+/// corpo até a `xref`, sem esses dois objetos.
+fn sha256_sem_versao(pdf: &[u8]) -> String {
+    fn achar(h: &[u8], a: &[u8], de: usize) -> Option<usize> {
+        h[de..].windows(a.len()).position(|w| w == a).map(|i| i + de)
+    }
+    fn antes(h: &[u8], a: &[u8], ate: usize) -> Option<usize> {
+        h[..ate].windows(a.len()).rposition(|w| w == a)
+    }
+    let fim = antes(pdf, b"\nxref\n", pdf.len()).unwrap();
+    let mut corpo = pdf[..fim].to_vec();
+    for marca in [&b"/Creator("[..], &b"/Type/Metadata"[..]] {
+        let i = achar(&corpo, marca, 0).unwrap();
+        assert!(achar(&corpo, marca, i + 1).is_none());
+        let ini = antes(&corpo, b"\n", antes(&corpo, b" 0 obj", i).unwrap()).unwrap();
+        let fim = achar(&corpo, b"endobj", i).unwrap() + "endobj".len();
+        corpo.drain(ini..fim);
+    }
+    sha256(&corpo)
+}
+
 /// F1 (j): nada muda no PDF de um cálculo sem grupo: o da fixture da F0 e o de `f0-gravado-frenagem.json` saem com os
-/// mesmos bytes de antes.
+/// mesmos bytes de antes (na versão 6.4.0) e, em qualquer versão, com o mesmo corpo.
 #[test]
 fn pdf_sem_grupo_igual_ao_da_f0() {
     let forma = gerar(&aberto(), &modelo(), &ident(), momento()).unwrap();
     let doc: CalculoDoc = fixture("f0-gravado-frenagem.json");
     let gravado = gerar(&CalculoAberto { doc, origens: vec![], avisos: vec![] }, &modelo(), &ident(), momento()).unwrap();
     assert!(forma.avisos.is_empty() && gravado.avisos.is_empty());
-    assert_eq!((sha256(&forma.pdf), sha256(&gravado.pdf)), (PDF_F0_FORMA.to_string(), PDF_F0_GRAVADO.to_string()));
+    assert_eq!(
+        (sha256_sem_versao(&forma.pdf), sha256_sem_versao(&gravado.pdf)),
+        (PDF_F0_FORMA_SEM_VERSAO.to_string(), PDF_F0_GRAVADO_SEM_VERSAO.to_string())
+    );
+    if env!("CARGO_PKG_VERSION") == PDF_F0_VERSAO {
+        assert_eq!((sha256(&forma.pdf), sha256(&gravado.pdf)), (PDF_F0_FORMA.to_string(), PDF_F0_GRAVADO.to_string()));
+    }
 }
 
 // ---------- F1: trechos (contrato-f1 (j)); fixture `f1-trechos-forma.json` (forma: os números não são de conta) ----------
@@ -998,8 +1030,16 @@ fn seis_trechos() -> CalculoAberto {
         v.item = k;
         v
     }).collect();
+    // passos pela descrição, não pela posição: a memória da fixture vai ser regravada pelo motor (fecho)
     let mem = base.memoria.clone();
-    let (f_fren, f_arr, v_ult, v_meio, v_fim) = (&mem[3], &mem[4], &mem[5], &mem[6], &mem[7]);
+    let passo = |d: &str| mem.iter().find(|p| p.descricao == d).unwrap_or_else(|| panic!("{d}"));
+    let (f_fren, f_arr, v_ult, v_meio, v_fim) = (
+        passo("Fator de arrasto efetivo · Trecho 1"),
+        passo("Fator de arrasto efetivo · Trecho 2"),
+        passo("Velocidade no início do trecho · Trecho 2"),
+        passo("Velocidade no início do trecho · Trecho 1"),
+        passo("Velocidade no início do primeiro trecho"),
+    );
     let mut passos = Vec::new();
     for k in 1..=6u32 {
         let mut p = if k % 2 == 1 { f_fren.clone() } else { f_arr.clone() };
@@ -1043,10 +1083,17 @@ fn trechos_seis_sem_tabela_cortada() {
     assert_eq!(pags.len(), s.paginas);
     assert!(pags[0].contains(" 1 Pergunta e conclusão "));
     let na_mesma = |partes: &[String]| pags.iter().any(|p| partes.iter().all(|x| p.contains(x.as_str())));
-    for k in 1..=6 {
-        let tipo = if k % 2 == 1 { "Frenagem" } else { "Arrasto" };
-        assert_eq!(texto.matches(&format!("Trecho {k} · {tipo}")).count(), 1, "{k}");
-        assert!(na_mesma(&[format!("Trecho {k} · {tipo}"), format!("Entrada Distância · Trecho {k} (")]), "cabeçalho {k} longe da entrada");
+    // cada cabeçalho com a primeira entrada do item; o modelo do método com a fórmula de três linhas
+    let juntos: Vec<Vec<String>> = (1..=6)
+        .map(|k| {
+            let tipo = if k % 2 == 1 { "Frenagem" } else { "Arrasto" };
+            vec![format!("Trecho {k} · {tipo}"), format!("Entrada Distância · Trecho {k} (")]
+        })
+        .chain([vec![" 3 Método ".to_string(), "Frenagem e arrasto · trechos, versão 1".to_string(), "∑".to_string(), "(frenagem)".to_string(), "(arrasto)".to_string()]])
+        .collect();
+    for j in &juntos {
+        assert_eq!(texto.matches(j[0].as_str()).count(), 1, "{j:?}");
+        assert!(na_mesma(j), "{j:?} em páginas diferentes");
     }
     // as duas tabelas das v_t, inteiras na página do título delas
     let mut v_t = vec!["Monte Carlo · Velocidade no início do trecho (km/h)".to_string(), "P2,5 P5 P25 P75 P95 P97,5".to_string()];
@@ -1057,13 +1104,19 @@ fn trechos_seis_sem_tabela_cortada() {
     }
     assert_eq!(v_t.len(), 14);
     assert!(na_mesma(&v_t), "tabela das v_t partida");
-    // a mesma tabela em toda altura da página: a conclusão mais longa, ~3 linhas por passo, empurra tudo para baixo
+    // o mesmo em toda altura da página: a conclusão mais longa, ~3 linhas por passo, empurra tudo para baixo (medido na
+    // revisão: sem o título preso, algum cabeçalho sai longe da entrada em 18 das 19 alturas; com a tabela das v_t
+    // partível, ela se parte em 11 das 19)
     for i in 1..=18 {
         let mut b = a.clone();
         let r = b.doc.resultado.as_mut().unwrap();
         r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(30 * i));
         let pags = paginas(&relatorio_pdf::texto(&entrada_t(&b, false)).unwrap());
-        assert!(pags.iter().any(|p| v_t.iter().all(|x| p.contains(x.as_str()))), "tabela das v_t partida com {i} passos");
+        let na_mesma = |partes: &[String]| pags.iter().any(|p| partes.iter().all(|x| p.contains(x.as_str())));
+        assert!(na_mesma(&v_t), "tabela das v_t partida com {i} passos");
+        for j in &juntos {
+            assert!(na_mesma(j), "{j:?} em páginas diferentes com {i} passos");
+        }
     }
     // memória: descrição e expressão juntas, uma vez por trecho
     let corridas: Vec<String> = pags.iter().map(|p| sem_espacos(p)).collect();
@@ -1135,7 +1188,107 @@ fn fecho_trechos_numeros_de_um_resultado_de_verdade() {
     for (caminho, t) in &todos {
         assert!(nao_sai_t(caminho, &a.doc) || aparece(&texto, t), "{caminho} = {t:?}");
     }
-    for t in ["Trecho 1 · Frenagem", "Trecho 2 · Frenagem", "Velocidade no início do trecho · Trecho 2", "Atrito pneu–pavimento · Trecho 1", "99,4 km/h"] {
+    for t in ["Trecho 1 · Frenagem", "Trecho 2 · Frenagem", "Velocidade no início do trecho · Trecho 2", "Atrito pneu–pavimento · Trecho 1"] {
         assert!(texto.contains(t), "{t}");
+    }
+    // destaque de GT1: u ≈ 0,74 km/h dá duas casas (D-A; contrato-f1 (k) M1 e L1: "99,37")
+    assert!(aparece(&texto, "99,37 km/h"), "{texto}");
+}
+
+/// Um trecho só: o primeiro da fixture; o que é do trecho 2 (entradas, `v_t`, balanço, virada, aviso, passos) sai.
+fn um_trecho() -> CalculoAberto {
+    let mut a = aberto_trechos();
+    a.doc.entradas.retain(|e| e.item == 0);
+    let r = a.doc.resultado.as_mut().unwrap();
+    r.avisos.retain(|x| x.codigo != codigo::ARRASTO_CURTO);
+    let b = &mut r.cenarios[0];
+    b.entradas.retain(|e| e.item == 0);
+    b.saidas.retain(|s| s.item == 0);
+    for s in b.saidas.iter_mut() {
+        s.balanco.retain(|x| x.item == 0);
+    }
+    b.viradas.retain(|v| v.item == 0);
+    b.memoria.retain(|p| !p.descricao.ends_with("· Trecho 2"));
+    a
+}
+
+/// Cálculo de trechos com `v_f` de um cálculo "Frenagem · trecho único" (a origem da fixture da F0) e os avisos dela.
+fn trechos_com_origem_trecho_unico() -> CalculoAberto {
+    let mut a = aberto_trechos();
+    let f0: CalculoDoc = fixture("calculo-forma.json");
+    let vf = f0.entradas.iter().find(|e| e.chave == "v_f").unwrap().clone();
+    let titulo = match &vf.procedencia { Procedencia::Calculo(p) => p.titulo.clone(), _ => unreachable!() };
+    let alvo = a.doc.entradas.iter_mut().find(|e| e.chave == "v_f").unwrap();
+    alvo.procedencia = vf.procedencia.clone();
+    alvo.distribuicao = vf.distribuicao.clone();
+    let herdados: Vec<Aviso> = f0.resultado.as_ref().unwrap().avisos.iter().filter(|x| x.origem.as_deref() == Some(titulo.as_str())).cloned().collect();
+    a.doc.resultado.as_mut().unwrap().avisos.extend(herdados);
+    a
+}
+
+/// Cálculo de trecho único (a fixture da F0) com `v_f` da `v_t` do trecho 2 de um cálculo de trechos e os avisos dele.
+fn trecho_unico_com_origem_trechos() -> CalculoAberto {
+    let mut a = aberto();
+    let t: CalculoDoc = fixture("f1-trechos-forma.json");
+    let titulo = "Arrasto depois do impacto".to_string();
+    let e = a.doc.entradas.iter_mut().find(|e| e.chave == "v_f").unwrap();
+    if let Procedencia::Calculo(p) = &mut e.procedencia {
+        p.modelo_id = "velocidade_trechos".into();
+        p.saida = "v_t".into();
+        p.item = 1;
+        p.entradas = t.entradas.clone();
+        p.resumo = t.resultado.as_ref().unwrap().cenarios[0].entradas.clone();
+        p.avisos = t.resultado.as_ref().unwrap().avisos.clone();
+        p.ciencias = vec![];
+    }
+    let r = a.doc.resultado.as_mut().unwrap();
+    r.avisos.retain(|x| x.origem.is_none());
+    r.avisos.extend(t.resultado.as_ref().unwrap().avisos.iter().map(|x| Aviso { origem: Some(titulo.clone()), ..x.clone() }));
+    a
+}
+
+#[test]
+fn trechos_um_so() {
+    let a = um_trecho();
+    let s = gerar(&a, &modelo_trechos(), &ident(), momento()).unwrap();
+    assert!(s.avisos.is_empty() && contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>"), "{:?}", s.avisos);
+    let texto = texto_t(&a);
+    secoes_em_ordem(&texto);
+    assert_eq!(texto.matches("Trecho 1 · Frenagem").count(), 1);
+    assert!(!texto.contains("· Trecho 2 ("), "{texto}");
+    let d = dados(&a, &modelo_trechos(), &ident(), momento()).unwrap();
+    let g = d["incerteza"]["grupos_de_saidas"].as_array().unwrap();
+    assert_eq!(g.len(), 1);
+    assert_eq!(g[0]["linhas"].as_array().unwrap().len(), 1);
+    assert_eq!(texto.matches("Monte Carlo · Velocidade no início do trecho (km/h)").count(), 1);
+}
+
+/// Aviso herdado de um cálculo de origem: a entrada citada é a da origem, com o rótulo pelo modelo DA ORIGEM e o item
+/// dela (como a tela, revisão do T5), nos dois sentidos.
+#[test]
+fn trechos_aviso_de_origem_pelo_modelo_da_origem() {
+    let entradas_de_origem = |d: &Value| -> Vec<String> {
+        d["avisos"].as_array().unwrap().iter().filter(|a| a["origem"].is_string()).filter_map(|a| a["entrada"].as_str().map(String::from)).collect()
+    };
+    // trechos <- trecho único: "Distância de frenagem" da origem, não "Distância · Trecho 1" deste cálculo
+    let a = trechos_com_origem_trecho_unico();
+    let d = dados(&a, &modelo_trechos(), &ident(), momento()).unwrap();
+    assert_eq!(entradas_de_origem(&d), ["Distância de frenagem", "Distância de frenagem"]);
+    let texto = texto_t(&a);
+    assert!(texto.contains("Entrada: Distância de frenagem Cálculo de origem: Arrasto depois do impacto"), "{texto}");
+    assert!(texto.contains("saída Velocidade no início da marca"));
+    // trecho único <- trechos: "Distância · Trecho 2" da origem, não "Distância de frenagem" deste cálculo
+    let b = trecho_unico_com_origem_trechos();
+    let d = dados(&b, &modelo(), &ident(), momento()).unwrap();
+    assert_eq!(entradas_de_origem(&d), ["Distância · Trecho 2"]);
+    let texto = texto_de(&b);
+    assert!(texto.contains("Entrada: Distância · Trecho 2 Cálculo de origem: Arrasto depois do impacto"), "{texto}");
+    assert!(texto.contains("saída Velocidade no início do trecho · Trecho 2"));
+    // e a subtabela da origem com os rótulos e os símbolos do item
+    assert!(texto.contains("Fator de arrasto · Trecho 2"));
+    for g in [&a, &b] {
+        let m = if g.doc.modelo_id == "velocidade_trechos" { modelo_trechos() } else { modelo() };
+        let s = gerar(g, &m, &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{:?}", s.avisos);
     }
 }

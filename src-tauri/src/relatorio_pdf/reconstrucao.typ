@@ -318,8 +318,13 @@
   }
 
   = Método
-  #ficha((("Modelo", d.metodo.modelo),))
-  #formula(d.metodo.formula)
+  #if d.modelo.grupos.len() > 0 {
+    // com trechos a fórmula tem três linhas: o modelo e a fórmula na mesma página
+    block(breakable: false, width: 100%, { ficha((("Modelo", d.metodo.modelo),)); formula(d.metodo.formula) })
+  } else [
+    #ficha((("Modelo", d.metodo.modelo),))
+    #formula(d.metodo.formula)
+  ]
   #par[Propagação de distribuições pelo método de Monte Carlo (JCGM 101:2008); conferência pela lei de propagação de incertezas (JCGM 100:2008).]
   #if d.metodo.referencias.len() > 0 [
     #par(rotulo[Referências do modelo])
