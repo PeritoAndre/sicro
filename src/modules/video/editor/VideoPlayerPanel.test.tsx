@@ -312,6 +312,22 @@ describe("←/→ e Shift+←/→: o gesto de useGestoTransporte", () => {
     expect(estado.t).toBeCloseTo(9, 12);
   });
 
+  it("passo pela tabela: vai aonde `passoDeQuadro` manda; null = ±1/fps", async () => {
+    const passo = vi.fn((t: number, dir: 1 | -1) => (t < 20 ? t + dir * 0.05 + 0.001 : null));
+    await montar({ passoDeQuadro: passo });
+    const { estado } = preparar();
+    vi.useFakeTimers();
+    await tecla("keydown", "ArrowRight");
+    await tecla("keyup", "ArrowRight");
+    expect(passo).toHaveBeenLastCalledWith(10, 1);
+    expect(estado.t).toBeCloseTo(10.051, 12);
+    act(() => ultimasAcoes().passo(-1));
+    expect(estado.t).toBeCloseTo(10.002, 12);
+    estado.t = 30;
+    act(() => ultimasAcoes().passo(1));
+    expect(estado.t).toBeCloseTo(30 + 1 / 30, 12);
+  });
+
   it("as ações que o reprodutor entrega ao gancho: passo, saltar, mover (frente e ré) e parar", async () => {
     const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 7);
     const caf = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});

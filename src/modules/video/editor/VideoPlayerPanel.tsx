@@ -59,6 +59,8 @@ interface Props {
   mediaKey: string;
   /** Instante do 1º quadro (vídeo recortado pode começar depois do 0:00). */
   startTime?: number;
+  /** Passo de um quadro pela tabela: aonde ir a partir de `t`; null (ou ausente) = ±1/fps. */
+  passoDeQuadro?: (t: number, dir: 1 | -1) => number | null;
   /** Trecho a repetir (já ordenado), ou null. */
   loop?: { a: number; b: number } | null;
   /** Entrada e saída marcadas (já ordenadas): Ctrl+3 leva à edição corrente. Sem ela, vale o `loop`. */
@@ -122,6 +124,7 @@ export function VideoPlayerPanel({
   registerController,
   mediaKey,
   startTime = 0,
+  passoDeQuadro,
   loop = null,
   trecho,
   menuItems,
@@ -158,6 +161,8 @@ export function VideoPlayerPanel({
   workspaceRef.current = workspacePath;
   const startTimeRef = useRef(startTime);
   startTimeRef.current = startTime;
+  const passoRef = useRef(passoDeQuadro);
+  passoRef.current = passoDeQuadro;
   const mediaKeyRef = useRef(mediaKey);
   mediaKeyRef.current = mediaKey;
   const restoredRef = useRef(false);
@@ -402,7 +407,9 @@ export function VideoPlayerPanel({
     if (!v) return;
     stopReverse();
     if (!v.paused) v.pause();
-    seekBy(direction * frameDur());
+    const alvo = passoRef.current?.(v.currentTime, direction);
+    if (alvo != null) seekTo(alvo);
+    else seekBy(direction * frameDur());
   };
 
   const applyRate = (r: number) => {

@@ -41,7 +41,7 @@ import medirStyles from "./medir/Medir.module.css";
 import { useMedirStore } from "./medir/medirStore";
 import { ClockDialog, ExportClipDialog, SequenceDialog } from "./AnalysisDialogs";
 import { StoryboardGallery } from "./StoryboardGallery";
-import { instanteDoQuadro, quadroDoRegistro, quadroNoInstante, textoDoNumero } from "./quadroReal";
+import { instanteDoQuadro, instanteDoRegistro, instanteVizinho, quadroDoRegistro, quadroNoInstante, tempoDoPlayerConfiavel, textoDoNumero, type QuadroMostrado } from "./quadroReal";
 import { useTabelaDoVideo } from "./useTabelaDoVideo";
 import { RealcePanel } from "./realce/RealcePanel";
 import { RealceStage } from "./realce/RealceStage";
@@ -308,8 +308,13 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
   );
   // número real do quadro: a tabela chega em segundo plano; até lá, a estimativa com "≈"
   const tabela = useTabelaDoVideo(workspacePath, media0?.sha256 ?? null);
-  const quadroEm = (t: number) => quadroNoInstante(tabela, t, fpsDeclared, startTime);
-  const quadroDoFrame = (f: VideoStoryboardFrame) => quadroDoRegistro(f, tabela, fpsDeclared, startTime);
+  // MPEG-TS/PS: o tempo do player não é o pts; sem número
+  const confiavel = useMemo(() => tempoDoPlayerConfiavel(media0?.raw_probe_json), [media0?.raw_probe_json]);
+  const quadroEm = (t: number) => (confiavel ? quadroNoInstante(tabela, t, fpsDeclared, startTime) : null);
+  const quadroDoFrame = (f: VideoStoryboardFrame) => (confiavel ? quadroDoRegistro(f, tabela, fpsDeclared, startTime) : null);
+  const irParaRegistro = (f: VideoStoryboardFrame) => handleSeek(confiavel ? instanteDoRegistro(f, tabela) : (f.actual_timestamp_s ?? f.requested_timestamp_s));
+  // passo de quadro pelo meio do vizinho (no pts exato o WebKit às vezes mostra o anterior)
+  const passoDeQuadro = confiavel ? (t: number, dir: 1 | -1) => instanteVizinho(tabela, t, dir, fpsDeclared, startTime) : undefined;
   const quadroAtual = quadroEm(currentTime);
 
   // trecho entrada/saída (I/O) + repetição
@@ -349,7 +354,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
     setGotoOpen(true);
   };
   const submitGoto = () => {
-    const t = parseTimeInput(gotoText, fpsDeclared, (n) => instanteDoQuadro(tabela, n, fpsDeclared, startTime));
+    const t = parseTimeInput(gotoText, fpsDeclared, (n) => (confiavel ? instanteDoQuadro(tabela, n, fpsDeclared, startTime) : null));
     if (t == null) {
       setGotoError(true);
       return;
@@ -472,9 +477,8 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
     }
   };
   /** Texto no formato de laudo para o instante `t` (com relógio, se vinculado). */
-  const timeText = (instante: number) => {
+  const timeText = (instante: number, q: QuadroMostrado | null = quadroEm(instante)) => {
     // tempo e relógio do quadro exibido (o pts dele), não da posição do player
-    const q = quadroEm(instante);
     const t = q?.pts_s ?? instante;
     let text = `${formatLaudoTime(t)}${q ? ` (quadro ${textoDoNumero(q)})` : ""}`;
     if (clock) {
@@ -499,7 +503,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
   };
   const copyTime = () => copyText(timeText(nowTime()));
   const copyFrameTime = (f: VideoStoryboardFrame) =>
-    copyText(timeText(f.actual_timestamp_s ?? f.requested_timestamp_s));
+    copyText(timeText(f.actual_timestamp_s ?? f.requested_timestamp_s, quadroDoFrame(f)));
 
   // exportar trecho (cópia)
   const [clipBusy, setClipBusy] = useState(false);
@@ -988,7 +992,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
             events={events}
             startIndex={galleryIndex}
             onClose={() => setGalleryIndex(null)}
-            onGoto={(f) => handleSeek(f.actual_timestamp_s ?? f.requested_timestamp_s)}
+            onGoto={irParaRegistro}
             onCopyTime={(f) => void copyFrameTime(f)}
             quadroDe={quadroDoFrame}
           />
@@ -1045,6 +1049,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
               registerController={handleRegisterController}
               mediaKey={media.sha256}
               startTime={startTime}
+              passoDeQuadro={passoDeQuadro}
               loop={loop}
               // entrada e saída marcadas, com ou sem repetição: é o que o Ctrl+3 coleta
               trecho={range}
@@ -1323,7 +1328,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
             workspacePath={workspacePath}
             frames={storyboard}
             events={events}
-            onSelectFrame={(f) => handleSeek(f.requested_timestamp_s)}
+            onSelectFrame={irParaRegistro}
             onDelete={handleDeleteFrame}
             onOpenGallery={(i) => setGalleryIndex(i)}
             onCopyTime={(f) => void copyFrameTime(f)}
