@@ -756,7 +756,6 @@ fn trecho(semente: u64, d: f64, mu: (f64, f64), v_f: super::motor::Fonte) -> sup
 /// G6 com incerteza (Gurgel 2015, Eq. (16)): o trecho 2 (depois do impacto; μ₂ uniforme de 0,45 a 0,55; 25 m) é
 /// a origem do `v_f` do trecho 1 (μ₁ uniforme de 0,70 a 0,80; 27,5 m), com sementes diferentes.
 #[test]
-#[ignore = "fecho F0: N1 + C1"]
 fn g6_pelo_motor_com_incerteza() {
     use super::montecarlo;
     use super::motor::{self, Fonte, Pedido};

@@ -1548,7 +1548,6 @@ mod testes {
     // ------------------------------------------------------------------ fecho (com as peças de verdade)
 
     #[test]
-    #[ignore = "fecho F0: C1 + N1 + N2"]
     fn salvar_com_a_calculadora_de_verdade() {
         let c = caso();
         let m = meio_com(biblioteca::biblioteca(), calculo::calcular);
@@ -1571,7 +1570,6 @@ mod testes {
     }
 
     #[test]
-    #[ignore = "fecho F0: R1"]
     fn relatorio_com_o_pdf_de_verdade() {
         let c = caso();
         let b = bib();
