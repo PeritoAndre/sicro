@@ -63,7 +63,7 @@ fn texto_de(a: &CalculoAberto) -> String {
 
 /// `t` aparece inteiro: nem colado a algarismo, vírgula ou sinal antes, nem a algarismo ou vírgula depois
 /// ("0,5" não casa dentro de "0,50"; "1,0" não casa dentro de "91,0").
-fn aparece(texto: &str, t: &str) -> bool {
+pub(crate) fn aparece(texto: &str, t: &str) -> bool {
     texto.match_indices(t).any(|(i, _)| {
         let antes = texto[..i].chars().next_back();
         let depois = texto[i + t.len()..].chars().next();
@@ -80,7 +80,7 @@ fn sem_espacos(s: &str) -> String {
 const CHAVES_DE_NUMERO: [&str; 6] = ["t", "texto", "fracao_texto", "erro_padrao_texto", "sensibilidade_texto", "faixa"];
 
 /// Cada texto de número do resultado, com o caminho; `trocar` substitui o texto no lugar.
-fn textos_de_numero(v: &mut Value, caminho: &str, saida: &mut Vec<(String, String)>, trocar: &mut dyn FnMut(&str, &str) -> Option<String>) {
+pub(crate) fn textos_de_numero(v: &mut Value, caminho: &str, saida: &mut Vec<(String, String)>, trocar: &mut dyn FnMut(&str, &str) -> Option<String>) {
     match v {
         Value::Object(o) => {
             for (k, x) in o.iter_mut() {
@@ -102,7 +102,7 @@ fn textos_de_numero(v: &mut Value, caminho: &str, saida: &mut Vec<(String, Strin
 }
 
 /// A incerteza-padrão de entrada fixa não sai: o PDF diz "—" (contrato, (i)).
-fn nao_sai(caminho: &str, doc: &CalculoDoc) -> bool {
+pub(crate) fn nao_sai(caminho: &str, doc: &CalculoDoc) -> bool {
     let fixas: Vec<usize> = doc
         .resultado
         .as_ref()
