@@ -391,6 +391,36 @@ pub(crate) mod testes {
 
     /// Formas desenhadas no documento (retângulos, linhas, curvas): (página, largura, altura) da caixa de cada
     /// uma, em pt, na ordem do desenho. Para contar o que não é texto (as barras de um histograma).
+    /// Linhas de texto abaixo da área útil (margem inferior `margem`), por página: (página, altura da linha de base
+    /// em pt). O rodapé fica ali, numa linha só; texto que não coube e vazou da folha aparece em outras alturas.
+    pub(crate) fn abaixo_da_margem(e: &Entrada, margem: typst::layout::Abs) -> Vec<(usize, i64)> {
+        use typst::layout::{Frame, FrameItem, Point, Transform};
+        fn andar(f: &Frame, ts: Transform, limite: f64, pagina: usize, saida: &mut Vec<(usize, i64)>) {
+            for (pos, item) in f.items() {
+                let ts = ts.pre_concat(Transform::translate(pos.x, pos.y));
+                match item {
+                    FrameItem::Group(g) => andar(&g.frame, ts.pre_concat(g.transform), limite, pagina, saida),
+                    FrameItem::Text(_) => {
+                        let y = Point::zero().transform(ts).y.to_pt();
+                        if y > limite {
+                            saida.push((pagina, y.round() as i64));
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let (doc, _) = compilar(e).unwrap();
+        let mut v = Vec::new();
+        for (i, p) in doc.pages().iter().enumerate() {
+            andar(&p.frame, Transform::identity(), (p.frame.height() - margem).to_pt() + 1.0, i + 1, &mut v);
+        }
+        typst::comemo::evict(0);
+        v.sort_unstable();
+        v.dedup();
+        v
+    }
+
     pub(crate) fn formas(e: &Entrada) -> Vec<(usize, f64, f64)> {
         use typst::layout::{Frame, FrameItem};
         fn andar(f: &Frame, pagina: usize, saida: &mut Vec<(usize, f64, f64)>) {
