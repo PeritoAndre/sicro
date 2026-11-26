@@ -21,8 +21,10 @@ const WS = "/caso";
 const modelo = fixtures.modelos()[0]!;
 const desc = (chave: string): DescricaoEntrada => modelo.entradas.find((e) => e.chave === chave)!;
 const lidas = fixtures.lidas();
+/** A entrada vinculada não leva o texto do valor lido. */
+const semTexto = ({ valor_texto: _, ...l }: EntradaLida) => l;
 const L = 27.93542536231921;
-const lidaCroqui: EntradaLida = { ...lidas[0]!, distribuicao: { tipo: "fixo", valor: L } };
+const lidaCroqui: EntradaLida = { ...lidas[0]!, distribuicao: { tipo: "fixo", valor: L }, valor_texto: "27,94" };
 
 const croquiLinha = { id: "c1", occurrence_id: "o1", title: "Croqui do local", relative_path: "c1.sicrocroqui", status: "draft", schema_version: "0.3", last_export_relative_path: null, kind: "viario", created_at: "", updated_at: "" };
 const cota = { id: "m1", layer_id: "layer_objects", kind: "measurement", p1: { x: 0, y: 0 }, p2: { x: 300, y: 400 } };
@@ -129,13 +131,14 @@ describe("EditorEntrada: Aplicar devolve a entrada exata", () => {
     const { raiz, onAplicar } = await abrir("d");
     await clicar(botao(raiz, "Cota 1 · 25,0 m"));
     expect(ler).toHaveBeenCalledWith(expect.objectContaining({ tipo: "croqui", croqui_id: "c1", objeto_id: "m1", medida: { tipo: "tracado" } }));
-    // fixo: o valor lido travado
+    // fixo: o valor lido travado, com o texto que o Rust formatou (pendência 7 do fecho: nada de 17 algarismos)
     expect(valor(raiz, ENTRA.campo.valor).readOnly).toBe(true);
+    expect(valor(raiz, ENTRA.campo.valor).value).toBe("27,94");
     await preencher(raiz, ENTRA.campo.valor, "30");
     await clicar(botao(raiz, ENTRA.aplicar));
     expect(aplicado(onAplicar)).toEqual({ chave: "d", item: 0, unidade: "m", distribuicao: { tipo: "fixo", valor: L }, procedencia: lidaCroqui.procedencia });
     await clicar(botao(raiz, ENTRA.distribuicao.normal));
-    expect(valor(raiz, ENTRA.campo.valor).value).toBe("27,93542536231921");
+    expect(valor(raiz, ENTRA.campo.valor).value).toBe("27,94");
     expect(botao(raiz, ENTRA.aplicar).disabled).toBe(true);
     await preencher(raiz, ENTRA.campo.desvio, "0,5");
     await clicar(botao(raiz, ENTRA.aplicar));
@@ -223,7 +226,7 @@ describe("EditorEntrada: Aplicar devolve a entrada exata", () => {
     await clicar(botao(raiz, "Asfalto secoFixture, 2026"));
     expect(raiz.textContent).not.toContain(ENTRA.distribuicao.uniforme);
     await clicar(botao(raiz, ENTRA.aplicar));
-    expect(aplicado(onAplicar)).toEqual({ chave: "mu", item: 0, ...lidaMu });
+    expect(aplicado(onAplicar)).toEqual({ chave: "mu", item: 0, ...semTexto(lidaMu) });
   });
 
   it("vídeo com intervalo entra exatamente como o Rust leu; outro cálculo entra encadeado", async () => {
@@ -236,14 +239,14 @@ describe("EditorEntrada: Aplicar devolve a entrada exata", () => {
     expect(ler).toHaveBeenLastCalledWith({ tipo: "video_velocidade", id: "4fae8e96-b142-4da5-8a5f-7e913c6d5a05" });
     expect(raiz.textContent).not.toContain(ENTRA.distribuicao.normal);
     await clicar(botao(raiz, ENTRA.aplicar));
-    expect(aplicado(onAplicar)).toEqual({ chave: "v_f", item: 0, ...lidaVideo });
+    expect(aplicado(onAplicar)).toEqual({ chave: "v_f", item: 0, ...semTexto(lidaVideo) });
     desmontarTudo();
     ({ raiz, onAplicar } = await abrir("v_f"));
     await clicar(botao(raiz, ENTRA.origem.calculo));
     await clicar(botao(raiz, "Arrasto depois do impacto · Velocidade no início da marca56,4 km/h · 53,1–59,7"));
     expect(ler).toHaveBeenLastCalledWith({ tipo: "calculo", id: "1c7b5b63-8e1f-4a72-9d2c-4b6e0f3a2d02", saida: "v", item: 0 });
     await clicar(botao(raiz, ENTRA.aplicar));
-    expect(aplicado(onAplicar)).toEqual({ chave: "v_f", item: 0, ...lidaCalc });
+    expect(aplicado(onAplicar)).toEqual({ chave: "v_f", item: 0, ...semTexto(lidaCalc) });
   });
 
   it("vídeo sem intervalo: o valor lido trava e o perito põe a incerteza", async () => {

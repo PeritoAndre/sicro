@@ -850,6 +850,10 @@ pub struct EntradaLida {
     pub unidade: Unidade,
     pub distribuicao: Distribuicao,
     pub procedencia: Procedencia,
+    /// O valor lido (croqui, vídeo, biblioteca de valor fixo) já formatado, para o editor mostrar sem conta no front
+    /// (emenda do fecho); vazio quando não há um valor só (faixa da biblioteca, outro cálculo).
+    #[serde(default)]
+    pub valor_texto: String,
 }
 
 /// Medida do vídeo oferecida: `rotulo` e `resumo` prontos para a lista ("68,0 km/h · 64,0–72,0").

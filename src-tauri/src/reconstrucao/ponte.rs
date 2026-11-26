@@ -26,6 +26,7 @@ pub fn de_croqui(leitura: &LeituraCroqui, croqui_titulo: &str, carimbo: &str, ag
     let d = medida::distancia_da_leitura(leitura)?;
     Ok(EntradaLida {
         unidade: Unidade::M,
+        valor_texto: formato::arredondar(d.distancia_m, grandeza::casas(Unidade::M)),
         distribuicao: Distribuicao::Fixo { valor: d.distancia_m },
         procedencia: Procedencia::Croqui(ProcCroqui {
             croqui_id: leitura.croqui_id,
@@ -58,7 +59,8 @@ fn intervalo_da_distancia(m: &VideoDistanceMeasurement) -> Option<IntervaloVideo
 }
 
 fn lida_do_video(p: ProcVideo, unidade: Unidade) -> EntradaLida {
-    EntradaLida { unidade, distribuicao: medida::distribuicao_do_video(&p), procedencia: Procedencia::Video(p) }
+    let valor_texto = formato::arredondar(p.valor, grandeza::casas(unidade));
+    EntradaLida { unidade, distribuicao: medida::distribuicao_do_video(&p), procedencia: Procedencia::Video(p), valor_texto }
 }
 
 /// Velocidade medida no vídeo, em km/h: o valor em destaque e o intervalo de 95 % (percentis do Monte Carlo; sem
@@ -99,6 +101,11 @@ pub fn de_biblioteca(b: &Biblioteca, id: &str) -> Result<EntradaLida> {
         unidade: e.unidade,
         distribuicao: e.distribuicao.clone(),
         procedencia: Procedencia::Biblioteca(ProcBiblioteca { versao: b.versao.clone(), entrada: e.clone() }),
+        // valor de convenção da fonte: como foi escrito nela
+        valor_texto: match e.distribuicao {
+            Distribuicao::Fixo { valor } => formato::curto(valor),
+            _ => String::new(),
+        },
     })
 }
 
@@ -152,6 +159,7 @@ pub fn de_calculo(origem: &CalculoDoc, saida: &str, item: u32, agora: DateTime<U
     }
     Ok(EntradaLida {
         unidade: grandeza::si_de(desc.grandeza),
+        valor_texto: String::new(),
         distribuicao: Distribuicao::Encadeada,
         procedencia: Procedencia::Calculo(ProcCalculo {
             calculo_id: origem.id,

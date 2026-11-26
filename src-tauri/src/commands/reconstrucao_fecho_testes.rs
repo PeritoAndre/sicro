@@ -447,3 +447,25 @@ fn pendencia_5_fora_da_biblioteca_so_com_faixa() {
     assert!(com(Some(9.78), 0.85).is_empty());
     assert_eq!(com(Some(9.78), 0.3), [(codigo::FORA_DA_BIBLIOTECA.to_string(), Some("mu".to_string()))]);
 }
+
+/// Pendência 7: a leitura traz o valor lido já formatado (casas da unidade; o editor não mostra 17 algarismos).
+#[test]
+fn pendencia_7_valor_lido_com_texto() {
+    let c = caso();
+    let m = verdade();
+    let cr = croqui(&c, uuid(CROQUI), c.occ, "{}");
+    let ler = |p: &PedidoLeitura| ler_origem_impl(&c.conn, &c.occ, &c.ws, p, &m).unwrap();
+    let PedidoLeitura::Croqui(mut l) = vestigio(cr.id, MedidaCroqui::Descontado { entre_eixos_m: ENTRE_EIXOS_PADRAO_M, padrao: true }) else { panic!() };
+    assert_eq!(ler(&PedidoLeitura::Croqui(l.clone())).valor_texto, "27,40");
+    // traçado curvo: o número tem 17 algarismos, o texto as casas do metro
+    l.pontos = vec![PontoPx { x: 0.0, y: 0.0 }, PontoPx { x: 100.0, y: 37.0 }, PontoPx { x: 271.0, y: 52.0 }];
+    l.medida = MedidaCroqui::Tracado;
+    let lida = ler(&PedidoLeitura::Croqui(l));
+    let Distribuicao::Fixo { valor } = lida.distribuicao else { panic!() };
+    assert!(formato::curto(valor).len() > 10, "{valor}");
+    assert_eq!(lida.valor_texto, formato::arredondar(valor, 2));
+    assert_eq!(lida.valor_texto, "27,83");
+    // biblioteca de valor fixo: como na fonte; faixa: vazio
+    assert_eq!(ler(&PedidoLeitura::Biblioteca(LeituraBiblioteca { id: "gravidade_normal_cgpm_1901".into() })).valor_texto, "9,80665");
+    assert_eq!(ler(&PedidoLeitura::Biblioteca(LeituraBiblioteca { id: "atrito_asfalto_seco_automovel_silva_fernandes_2026".into() })).valor_texto, "");
+}
