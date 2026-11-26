@@ -13,6 +13,7 @@ const ordem = vi.hoisted(() => [] as string[]);
 const cmd = vi.hoisted(() => ({
   collectVideoFrame: vi.fn(),
   copyStoryboardFrameImage: vi.fn(),
+  openVideoMedia: vi.fn(async () => ({ storyboard: [], events: [] })),
 }));
 vi.mock("@core/commands", () => {
   const outros = new Map<PropertyKey, unknown>();
@@ -47,6 +48,8 @@ vi.mock("./AnalysisDialogs", async (orig) => ({
 
 import { VideoAnalysisView } from "./VideoAnalysisView";
 import { VideoStoryboardPanel } from "./VideoStoryboardPanel";
+import { StoryboardGallery } from "./StoryboardGallery";
+import { MultiCamView } from "./MultiCamView";
 import { useMedirStore } from "./medir/medirStore";
 import { useVideoStore } from "../store/videoStore";
 import { useWorkspaceStore } from "@stores/workspaceStore";
@@ -197,5 +200,77 @@ describe("análise: coletar e copiar", () => {
     expect(div.textContent).toContain("Frame coletado em");
     expect(div.querySelector('[data-copia="erro"][aria-label="Não copiado"]')).toBeTruthy();
     expect(div.textContent).not.toContain("sem servidor");
+  });
+});
+
+describe("galeria em tela grande", () => {
+  it("botão Copiar ao lado de copiar tempo, com o quadro mostrado", async () => {
+    const fs = [quadro("a"), quadro("b", 2)];
+    const onCopy = vi.fn(async (_f: VideoStoryboardFrame) => {});
+    await montar(
+      <StoryboardGallery workspacePath={WS} frames={fs} events={[]} startIndex={1} onClose={() => {}} onGoto={() => {}} onCopyTime={() => {}} onCopyImage={onCopy} />,
+    );
+    const b = copiar();
+    expect(b).toHaveLength(1);
+    expect(b[0]!.previousElementSibling?.textContent).toContain("copiar tempo");
+    await clicar(b[0]);
+    expect(onCopy).toHaveBeenCalledTimes(1);
+    expect(onCopy.mock.calls[0]?.[0].id).toBe("b");
+    expect(copiar()[0]!.dataset.copia).toBe("ok");
+  });
+
+  it("a galeria aberta pela análise copia pelo comando, com o id do quadro", async () => {
+    useVideoStore.setState({
+      bundle: { media, events: [], exports: [], storyboard: [quadro("g1")] } as unknown as VideoBundle,
+    });
+    await montar(<VideoAnalysisView visivel />);
+    await clicar(div.querySelector<HTMLElement>('button[title="Ver os quadros em tela grande"]')!);
+    const naGaleria = div.querySelector('[role="dialog"]')!.querySelector<HTMLElement>('button[aria-label="Copiar"]');
+    await clicar(naGaleria!);
+    expect(cmd.copyStoryboardFrameImage).toHaveBeenCalledWith(WS, "g1");
+  });
+});
+
+describe("guias de medição", () => {
+  it("velocidade: Marcar este instante copia; Marcar 5 seguidos não", async () => {
+    useMedirStore.getState().setModo("velocidade");
+    await montar(<VideoAnalysisView visivel />);
+    await clicar(botoes("Marcar este instante")[0]);
+    const id = useVideoStore.getState().bundle!.storyboard[0]!.id;
+    expect(ordem).toEqual([`coletou:${id}`, `copiou:${id}`]);
+    expect(div.querySelector('[data-copia="ok"][aria-label="Copiado"]')).toBeTruthy();
+    await clicar(botoes("Marcar 5 seguidos")[0]);
+    expect(cmd.collectVideoFrame.mock.calls.length).toBeGreaterThan(1);
+    expect(cmd.copyStoryboardFrameImage).toHaveBeenCalledTimes(1);
+  });
+
+  it("distância: Marcar este instante copia", async () => {
+    useMedirStore.getState().setModo("distancia");
+    await montar(<VideoAnalysisView visivel />);
+    await clicar(botoes("Marcar este instante")[0]);
+    const id = useVideoStore.getState().bundle!.storyboard[0]!.id;
+    expect(cmd.copyStoryboardFrameImage).toHaveBeenCalledWith(WS, id);
+  });
+});
+
+describe("comparador de câmeras", () => {
+  const b = { ...media, id: "v2", sha256: "cd".repeat(32), filename: "cam2.mp4" } as unknown as VideoMedia;
+  const relogio = (m: VideoMedia) => ({ media_hash: m.sha256, media_time_s: 0, clock_seconds: 3600, clock_date: null });
+
+  it("um lado (desvinculadas): Coletar frame copia o quadro coletado", async () => {
+    await montar(<MultiCamView workspacePath={WS} a={media} b={b} clocks={[]} initialTime={0} onClose={() => {}} />);
+    await clicar(botoes("Coletar frame")[0]);
+    const id = useVideoStore.getState().bundle!.storyboard[0]!.id;
+    expect(ordem).toEqual([`coletou:${id}`, `copiou:${id}`]);
+    expect(div.querySelector('[data-copia="ok"][aria-label="Copiado"]')).toBeTruthy();
+  });
+
+  it("par (vinculadas): Coletar par não copia", async () => {
+    await montar(
+      <MultiCamView workspacePath={WS} a={media} b={b} clocks={[relogio(media), relogio(b)] as never} initialTime={0} onClose={() => {}} />,
+    );
+    await clicar(botoes("Coletar par")[0]);
+    expect(cmd.collectVideoFrame).toHaveBeenCalled();
+    expect(cmd.copyStoryboardFrameImage).not.toHaveBeenCalled();
   });
 });

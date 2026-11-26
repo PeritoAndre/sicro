@@ -228,6 +228,49 @@ mod tests {
         assert!(q.is_none());
     }
 
+    /// Bancada: `cargo test --lib custo_de_ler_quadro -- --ignored --nocapture`. Quadro com ruído (pior caso do
+    /// PNG); mede ler+decodificar e a recodificação em PNG que o arboard faz no Linux/Windows (mesmo PngEncoder).
+    #[test]
+    #[ignore]
+    fn custo_de_ler_quadro() {
+        use image::ImageEncoder as _;
+        let (_t, ws) = caso();
+        for (w, h) in [(1920u32, 1080u32), (3840, 2160)] {
+            let rel = format!("q{w}.png");
+            let mut x = 12345u32;
+            let img = image::RgbImage::from_fn(w, h, |i, j| {
+                x = x.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                let base = ((i / 8 + j / 8) % 256) as u8;
+                image::Rgb([base.wrapping_add((x >> 28) as u8), base, base.wrapping_sub((x >> 29) as u8)])
+            });
+            img.save(ws.join(&rel)).unwrap();
+            let id = registrar(&ws, &rel, false);
+            let mut ler = Vec::new();
+            let mut cod = Vec::new();
+            let mut bytes = 0;
+            for _ in 0..5 {
+                let t0 = std::time::Instant::now();
+                let q = ler_quadro(&ws, &id.to_string()).unwrap();
+                ler.push(t0.elapsed().as_secs_f64() * 1e3);
+                bytes = q.rgba.len();
+                let t1 = std::time::Instant::now();
+                let mut png = Vec::new();
+                image::codecs::png::PngEncoder::new(&mut png)
+                    .write_image(&q.rgba, q.largura, q.altura, image::ExtendedColorType::Rgba8)
+                    .unwrap();
+                cod.push(t1.elapsed().as_secs_f64() * 1e3);
+            }
+            ler.sort_by(f64::total_cmp);
+            cod.sort_by(f64::total_cmp);
+            let arquivo = std::fs::metadata(ws.join(&rel)).unwrap().len();
+            println!(
+                "{w}x{h}: arquivo {:.1} MB; RGBA {:.1} MiB; ler+decodificar mediana {:.0} ms (min {:.0}, max {:.0}); recodificar PNG mediana {:.0} ms",
+                arquivo as f64 / 1e6, bytes as f64 / 1048576.0, ler[2], ler[0], ler[4], cod[2]
+            );
+            assert_eq!(bytes, (w * h * 4) as usize);
+        }
+    }
+
     #[test]
     fn falha_da_area_de_transferencia_volta_como_erro() {
         let (_t, ws) = caso();

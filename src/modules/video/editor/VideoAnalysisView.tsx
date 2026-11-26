@@ -41,7 +41,7 @@ import medirStyles from "./medir/Medir.module.css";
 import { useMedirStore } from "./medir/medirStore";
 import { ClockDialog, ExportClipDialog, SequenceDialog } from "./AnalysisDialogs";
 import { StoryboardGallery } from "./StoryboardGallery";
-import { IconeCopia, useEstadoCopia } from "./CopiarQuadro";
+import { IconeCopia, useColetaComCopia } from "./CopiarQuadro";
 import { instanteDoQuadro, instanteDoRegistro, instanteVizinho, quadroDoRegistro, quadroNoInstante, tempoDoPlayerConfiavel, textoDoNumero, type QuadroMostrado } from "./quadroReal";
 import { useTabelaDoVideo } from "./useTabelaDoVideo";
 import { RealcePanel } from "./realce/RealcePanel";
@@ -113,8 +113,8 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
   }, [openMediaRow]);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-  // cópia da imagem do quadro coletado à mão (o ícone fica o tempo do aviso)
-  const copiaColeta = useEstadoCopia(6000);
+  // coleta manual de um quadro copia a imagem (o ícone fica o tempo do aviso)
+  const coleta = useColetaComCopia(6000);
   const modo = useMedirStore((s) => s.modo);
   const setModo = useMedirStore((s) => s.setModo);
   const speedStep = useMedirStore((s) => s.speed.step);
@@ -773,10 +773,11 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
 
   const medirActions: MedirActions = {
     now: nowTime,
-    collectAt: async (t, title) => {
-      const f = await collectFrame(workspacePath, { media_hash: media.sha256, timestamp_s: t, event_id: null, title });
-      return f;
+    collectAt: async (t, title, modo) => {
+      const fn = () => collectFrame(workspacePath, { media_hash: media.sha256, timestamp_s: t, event_id: null, title });
+      return modo === "um" ? coleta.um(workspacePath, fn) : fn();
     },
+    copia: coleta.estado,
     seek: (t) => {
       handleSeek(t);
       setCurrentTime(t);
@@ -790,16 +791,17 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
   }) => {
     if (!workspacePath) return;
     try {
-      const f = await collectFrame(workspacePath, {
-        media_hash: media.sha256,
-        timestamp_s: currentTime,
-        event_id: opts?.eventId ?? null,
-        title:
-          opts?.title ??
-          `Frame ${formatDuration(currentTime)}${clock ? ` · câmera ${clockText(currentTime, true)}` : ""}`,
-      });
+      await coleta.um(workspacePath, () =>
+        collectFrame(workspacePath, {
+          media_hash: media.sha256,
+          timestamp_s: currentTime,
+          event_id: opts?.eventId ?? null,
+          title:
+            opts?.title ??
+            `Frame ${formatDuration(currentTime)}${clock ? ` · câmera ${clockText(currentTime, true)}` : ""}`,
+        }),
+      );
       setFeedback(`Frame coletado em ${formatDuration(currentTime)}.`);
-      void copiaColeta.copiar(() => commands.copyStoryboardFrameImage(workspacePath, f.id));
       setTimeout(() => {
         setFeedback(null);
         clearWarnings();
@@ -859,7 +861,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
           }}
         />
         {feedback && <span className={styles.feedback}>{feedback}</span>}
-        <IconeCopia estado={copiaColeta.estado} />
+        <IconeCopia estado={coleta.estado} />
         <div className={styles.compareBox}>
           {compareWith ? (
             <button type="button" className={styles.compareBtn} onClick={() => setCompareWith(null)}>
@@ -999,6 +1001,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
             onClose={() => setGalleryIndex(null)}
             onGoto={irParaRegistro}
             onCopyTime={(f) => void copyFrameTime(f)}
+            onCopyImage={(f) => commands.copyStoryboardFrameImage(workspacePath, f.id)}
             quadroDe={quadroDoFrame}
           />
         )}
@@ -1224,7 +1227,7 @@ export function VideoAnalysisView({ visivel = true }: { visivel?: boolean } = {}
               {bigScreen && feedback && (
                 <span className={styles.statusFeedback}>{feedback}</span>
               )}
-              {bigScreen && <IconeCopia estado={copiaColeta.estado} />}
+              {bigScreen && <IconeCopia estado={coleta.estado} />}
               {seqRun ? (
                 <span className={styles.seqRun} style={{ marginLeft: "auto" }}>
                   coletando {seqRun.done}/{seqRun.total}…

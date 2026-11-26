@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ClipboardCheck, ClipboardCopy, ClipboardX } from "lucide-react";
+import { commands } from "@core/commands";
 
 export type EstadoCopia = "ocioso" | "copiando" | "ok" | "erro";
 
@@ -28,6 +29,20 @@ export function useEstadoCopia(ms = 1500) {
   return { estado, copiar };
 }
 
+/**
+ * Regra única da coleta manual de UM quadro: coleta e, dado certo, copia a imagem.
+ * Lote (sequência, par) chama a coleta direto, sem passar por aqui.
+ */
+export function useColetaComCopia(ms = 6000) {
+  const { estado, copiar } = useEstadoCopia(ms);
+  const um = async <T extends { id: string }>(workspacePath: string, coletar: () => Promise<T>): Promise<T> => {
+    const f = await coletar();
+    void copiar(() => commands.copyStoryboardFrameImage(workspacePath, f.id));
+    return f;
+  };
+  return { estado, um };
+}
+
 /** Ícone do resultado (nada quando ocioso). */
 export function IconeCopia({ estado, size = 12 }: { estado: EstadoCopia; size?: number }) {
   if (estado === "ok")
@@ -37,7 +52,16 @@ export function IconeCopia({ estado, size = 12 }: { estado: EstadoCopia; size?: 
   return null;
 }
 
-export function BotaoCopiarQuadro({ onCopy, size = 11 }: { onCopy: () => Promise<unknown>; size?: number }) {
+export function BotaoCopiarQuadro({
+  onCopy,
+  size = 11,
+  texto,
+}: {
+  onCopy: () => Promise<unknown>;
+  size?: number;
+  /** Texto ao lado do ícone (galeria). */
+  texto?: string;
+}) {
   const { estado, copiar } = useEstadoCopia();
   return (
     <button
@@ -49,6 +73,7 @@ export function BotaoCopiarQuadro({ onCopy, size = 11 }: { onCopy: () => Promise
       onClick={() => void copiar(onCopy)}
     >
       {estado === "ok" || estado === "erro" ? <IconeCopia estado={estado} size={size} /> : <ClipboardCopy size={size} />}
+      {texto && <> {texto}</>}
     </button>
   );
 }

@@ -17,6 +17,7 @@ import { SIGMA_NITIDEZ, useMedirStore, type SpeedDraft } from "./medirStore";
 import { describeCalibration, ReferenceGuide } from "./ReferenceGuide";
 import { VideoHealth } from "./VideoHealth";
 import styles from "./Medir.module.css";
+import { IconeCopia, type EstadoCopia } from "../CopiarQuadro";
 
 const STEPS = ["Momentos", "Referência", "Pneu", "Resultado"];
 const SIGMA_CAL_PX = 1;
@@ -25,8 +26,10 @@ const SIGMA_TEMPO_S = 0.01;
 export interface MedirActions {
   /** Tempo exato do reprodutor. */
   now: () => number;
-  /** Coleta o quadro exato em `t` (ffmpeg) e devolve o quadro do storyboard. */
-  collectAt: (t: number, title: string) => Promise<VideoStoryboardFrame | null>;
+  /** Coleta o quadro exato em `t` (ffmpeg) e devolve o quadro do storyboard; "um" (manual) também copia a imagem. */
+  collectAt: (t: number, title: string, modo: "um" | "lote") => Promise<VideoStoryboardFrame | null>;
+  /** Resultado da última cópia. */
+  copia?: EstadoCopia;
   seek: (t: number) => void;
   fps: number | null;
 }
@@ -95,7 +98,7 @@ export function SpeedGuide({
     const t = actions.now();
     setCollecting("Guardando o quadro exato…");
     try {
-      addMoment(await actions.collectAt(t, `Velocidade · ${formatDuration(t)}`));
+      addMoment(await actions.collectAt(t, `Velocidade · ${formatDuration(t)}`, "um"));
     } catch (e) {
       setError(toSicroError(e).message);
     } finally {
@@ -112,7 +115,7 @@ export function SpeedGuide({
         const t = t0 + i * every * dt;
         if (media.duration_s != null && t > media.duration_s) break;
         setCollecting(`Guardando ${i + 1} de ${count}…`);
-        addMoment(await actions.collectAt(t, `Velocidade · ${formatDuration(t)}`));
+        addMoment(await actions.collectAt(t, `Velocidade · ${formatDuration(t)}`, "lote"));
       }
     } catch (e) {
       setError(toSicroError(e).message);
@@ -200,6 +203,7 @@ export function SpeedGuide({
           <Button disabled={!!collecting} onClick={() => void markSequence(5, 3)} title="5 quadros a partir daqui, de 3 em 3">
             Marcar 5 seguidos
           </Button>
+          <IconeCopia estado={actions.copia ?? "ocioso"} />
         </div>
         {collecting && <span className={styles.hint}>{collecting}</span>}
         {moments.length === 0 ? (

@@ -14,6 +14,7 @@ import { ReferenceGuide } from "./ReferenceGuide";
 import type { MedirActions } from "./SpeedGuide";
 import { VideoHealth } from "./VideoHealth";
 import styles from "./Medir.module.css";
+import { IconeCopia } from "../CopiarQuadro";
 
 const STEPS = ["Quadro", "Referência", "Medir"];
 
@@ -61,7 +62,7 @@ export function DistanceGuide({
     setCollecting(true);
     try {
       const t = actions.now();
-      const f = await actions.collectAt(t, `Distância · ${formatDuration(t)}`);
+      const f = await actions.collectAt(t, `Distância · ${formatDuration(t)}`, "um");
       if (f) patch({ frameId: f.id, points: [] });
     } catch (e) {
       setError(toSicroError(e).message);
@@ -103,6 +104,7 @@ export function DistanceGuide({
         <Button variant="primary" leftIcon={<Timer size={14} />} disabled={collecting} onClick={() => void markNow()}>
           Marcar este instante
         </Button>
+        <IconeCopia estado={actions.copia ?? "ocioso"} />
         {frames.length > 0 && (
           <label className={styles.field}>
             Usar um quadro já coletado
