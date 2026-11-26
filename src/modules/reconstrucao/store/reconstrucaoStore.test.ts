@@ -328,5 +328,6 @@ describe("uma ação por vez, erro e revisão", () => {
     expect(chamados()).toBe(0);
   });
 
-  it.skip("fecho F0: P1 (store com os comandos de verdade)", () => {});
+  // Fecho F0 (L7): a store com os comandos de verdade foi exercida no app real, do criar ao excluir:
+  // adendos/f0/verificacao-final.md, roteiro, passos 2 a 14.
 });
