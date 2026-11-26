@@ -227,7 +227,12 @@ pub fn desvio(d: &Distribuicao) -> f64 {
         // GUM 4.3.7
         Distribuicao::Uniforme { min, max } => (max - min) / mat::raiz(12.0),
         // a, c, b = min, moda, max; simétrica: meia-largura/√6 (GUM 4.3.9)
-        Distribuicao::Triangular { min: a, moda: c, max: b } => mat::raiz((a * a + b * b + c * c - a * b - a * c - b * c) / 18.0),
+        Distribuicao::Triangular { min: a, moda: c, max: b } => {
+            let v = (a * a + b * b + c * c - a * b - a * c - b * c) / 18.0;
+            // faixa estreita diante do valor (largura abaixo de 10⁻⁷ dele): o cancelamento pode levar `v` abaixo
+            // de zero; nunca NaN
+            mat::raiz(if v > 0.0 { v } else { 0.0 })
+        }
         Distribuicao::Normal { desvio, min: None, max: None, .. } => desvio,
         Distribuicao::Normal { media, desvio, min, max } => {
             let t = Truncamento::novo(media, desvio, min, max);
@@ -599,6 +604,32 @@ mod testes {
         // truncamento estreito na cauda de cima (massa 4·10⁻⁹): o cancelamento não vira NaN
         let estreita = normal(0.0, 1.0, Some(3.0), Some(3.000_001));
         assert!(validar(&estreita).is_ok() && desvio(&estreita) >= 0.0);
+        // nesse caso o radicando ainda sai positivo; na grade de truncamentos estreitos que `validar` aceita (de
+        // −5,9 a 5,9 desvios, largura de 10⁻¹² a 0,7) ele sai negativo em centenas: nenhum pode dar NaN
+        let mut aceitos = 0;
+        for a in -59..60 {
+            for passo in [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8, 1e-9, 1e-10, 1e-11, 1e-12] {
+                for m in [1.0, 2.0, 3.0, 5.0, 7.0] {
+                    let alfa = f64::from(a) / 10.0;
+                    let d = normal(0.0, 1.0, Some(alfa), Some(alfa + m * passo));
+                    if validar(&d).is_ok() {
+                        aceitos += 1;
+                        let s = desvio(&d);
+                        assert!((0.0..1.0).contains(&s), "{d:?}: desvio {s:e}");
+                    }
+                }
+            }
+        }
+        assert!(aceitos > 3000, "{aceitos}");
+        // triangular estreita diante do valor (0,2 µm em 1 km): a fórmula do D-D cancela e o radicando sai
+        // negativo (−6·10⁻¹²); também não vira NaN
+        let estreita = Distribuicao::Triangular { min: 1000.0, moda: 1000.000_000_1, max: 1000.000_000_2 };
+        let (a, c, b) = (1000.0_f64, 1000.000_000_1_f64, 1000.000_000_2_f64);
+        assert!((a * a + b * b + c * c - a * b - a * c - b * c) < 0.0);
+        assert!(validar(&estreita).is_ok() && desvio(&estreita) >= 0.0);
+        // e a largura que se usa (1 cm em 80 m) não sente o cancelamento: 0,01/√6 a 10⁻⁶
+        let d = desvio(&Distribuicao::Triangular { min: 79.99, moda: 80.0, max: 80.01 });
+        assert!((d * 6f64.sqrt() / 0.01 - 1.0).abs() < 1e-6, "{d:e}");
     }
 
     /// Aceite 4: o quantil não decresce com `u` e não sai do suporte, inclusive nos extremos do gerador.

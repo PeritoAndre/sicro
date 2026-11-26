@@ -31,18 +31,26 @@ pub fn posicoes_do_intervalo(m: usize, num: u64, den: u64) -> (usize, usize) {
 }
 
 /// Média, desvio (divisor M − 1, JCGM 101 eq. 17), extremos e percentis de `ordenadas` (ordem crescente).
-/// Amostra vazia: tudo NaN; de um valor só: desvio 0.
+/// Amostra vazia: tudo NaN; de um valor só ou constante: média = o valor e desvio 0, exatos.
 pub fn resumir(ordenadas: &[f64]) -> Resumo {
     let m = ordenadas.len();
     if m == 0 {
         return Resumo { media: f64::NAN, desvio: f64::NAN, minimo: f64::NAN, maximo: f64::NAN, percentis: [f64::NAN; 7] };
     }
-    // somas em sequência, na ordem crescente: a ordem das parcelas faz parte do número
-    let mut soma = 0.0;
-    for y in ordenadas {
-        soma += y;
-    }
-    let media = soma / m as f64;
+    // CONTRATO: amostra constante (mínimo = máximo) → média = o valor, sem somar. A soma em sequência do D-E não
+    // fecha com parcelas iguais de um número não diádico (200 000 × 31,4459… dá a média 1,3·10⁻¹⁰ abaixo do valor
+    // e, daí, desvio 1,3·10⁻¹⁰): toda saída sem incerteza sairia "com incerteza". Nas demais amostras nada muda.
+    let media = if ordenadas[0] == ordenadas[m - 1] {
+        // `+ 0.0`: o zero negativo sai positivo, como na soma
+        ordenadas[0] + 0.0
+    } else {
+        // soma em sequência, na ordem crescente: a ordem das parcelas faz parte do número
+        let mut soma = 0.0;
+        for y in ordenadas {
+            soma += y;
+        }
+        soma / m as f64
+    };
     let mut quadrados = 0.0;
     for y in ordenadas {
         let d = y - media;
@@ -156,6 +164,40 @@ mod testes {
         assert!(vazio.media.is_nan() && vazio.desvio.is_nan() && vazio.percentis.iter().all(|p| p.is_nan()));
         // constante: desvio zero exato
         assert_eq!(resumir(&[2.5; 100]).desvio, 0.0);
+    }
+
+    /// Amostra constante de um número não diádico: a soma em sequência não fecha (a conferência no fim do teste
+    /// mostra o erro), e o resumo tem de dar o valor e desvio zero exatos; senão toda saída sem incerteza (cálculo
+    /// de entradas fixas, saída intermediária de entradas fixas) sairia com incerteza de 10⁻¹⁰.
+    #[test]
+    fn amostra_constante_tem_media_e_desvio_exatos() {
+        for v in [31.445_953_634_768_34, 0.8, 0.1, 113.205_433_085_166, -22.466_074_423_450_127, 2.5, 0.0] {
+            for m in [2usize, 1000, 200_000] {
+                let r = resumir(&vec![v; m]);
+                assert_eq!((r.media.to_bits(), r.desvio.to_bits()), (v.to_bits(), 0), "{v} × {m}");
+                assert_eq!((r.minimo, r.maximo, r.percentis), (v, v, [v; 7]), "{v} × {m}");
+            }
+        }
+        // zero negativo: a média sai positiva, como na soma; desvio zero
+        let r = resumir(&[-0.0; 10]);
+        assert_eq!((r.media.to_bits(), r.desvio.to_bits()), (0, 0));
+        // o teste mede: pela soma em sequência a média de 200 000 parcelas iguais não é a parcela
+        let v: f64 = 31.445_953_634_768_34;
+        let mut soma = 0.0;
+        for _ in 0..200_000 {
+            soma += v;
+        }
+        assert!((soma / 200_000.0 - v).abs() > 1e-11);
+        // quase constante não é constante: um valor 1 ulp acima e a conta é a do D-E, soma e tudo
+        let mut quase = vec![v; 1000];
+        quase[999] = f64::from_bits(v.to_bits() + 1);
+        let mut soma = 0.0;
+        for y in &quase {
+            soma += y;
+        }
+        let r = resumir(&quase);
+        assert_eq!(r.media.to_bits(), (soma / 1000.0).to_bits());
+        assert!(r.desvio > 0.0);
     }
 
     /// A soma é em sequência, na ordem crescente: outra ordem das parcelas dá outro último bit.
