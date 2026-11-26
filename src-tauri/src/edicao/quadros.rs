@@ -414,6 +414,14 @@ impl TabelaQuadros {
         Self::obter_com(&*sonda::capacidades()?, cache, sha256, video)
     }
 
+    /// A do decodificador dessa mídia, só se já estiver na memória deste processo (não sonda o ffmpeg, não lê
+    /// disco nem roda nada). Com mais de um ffmpeg na memória, qualquer uma.
+    // CONTRATO: acréscimo (número real do quadro na coleta de quadro da análise de vídeo).
+    pub fn do_decodificador_na_memoria(sha256: &str) -> Option<Arc<Self>> {
+        let m = memoria().lock().unwrap_or_else(|e| e.into_inner());
+        m.iter().find(|((s, _), t)| s == sha256 && t.origem == OrigemTabela::Decodificador).map(|(_, t)| t.clone())
+    }
+
     /// `obter` com o binário já escolhido.
     pub(crate) fn obter_com(cap: &Capacidades, cache: &Path, sha256: &str, video: &Path) -> Result<Arc<Self>> {
         let arquivo = arquivo_do_cache(cache, sha256, &cap.sha256)?;

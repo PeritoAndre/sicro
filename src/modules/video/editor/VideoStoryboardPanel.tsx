@@ -9,6 +9,7 @@ import { Copy, Crosshair, Expand, ImageOff, Trash2, Eye } from "lucide-react";
 import type { VideoEvent, VideoStoryboardFrame } from "@domain/video";
 import { useContextMenu, type MenuItem } from "@components/ContextMenu/ContextMenu";
 import { formatDuration } from "./format";
+import { textoDoNumero, type QuadroMostrado } from "./quadroReal";
 import styles from "./VideoStoryboardPanel.module.css";
 import { caminhoDoCaso } from "@core/caminhoDoCaso";
 
@@ -41,6 +42,8 @@ interface Props {
   /** Abre a galeria em tela grande no quadro `index`. */
   onOpenGallery?: (index: number) => void;
   onCopyTime?: (f: VideoStoryboardFrame) => void;
+  /** Número do quadro de cada registro (pela tabela de quadros). */
+  quadroDe?: (f: VideoStoryboardFrame) => QuadroMostrado | null;
 }
 
 export function VideoStoryboardPanel({
@@ -51,6 +54,7 @@ export function VideoStoryboardPanel({
   onDelete,
   onOpenGallery,
   onCopyTime,
+  quadroDe,
 }: Props) {
   const [size, setSize] = useState<ThumbSize>(loadSize);
   const menu = useContextMenu();
@@ -120,6 +124,7 @@ export function VideoStoryboardPanel({
             <FrameCard
               key={f.id}
               frame={f}
+              quadro={quadroDe ? quadroDe(f) : null}
               workspacePath={workspacePath}
               eventLabel={
                 f.event_id
@@ -140,6 +145,7 @@ export function VideoStoryboardPanel({
 
 function FrameCard({
   frame,
+  quadro,
   workspacePath,
   eventLabel,
   onSelect,
@@ -148,6 +154,7 @@ function FrameCard({
   onOpenBig,
 }: {
   frame: VideoStoryboardFrame;
+  quadro: QuadroMostrado | null;
   workspacePath: string;
   eventLabel: string | null;
   onSelect: () => void;
@@ -184,15 +191,8 @@ function FrameCard({
       <figcaption className={styles.caption}>
         <span className={styles.captionTitle}>{frame.title}</span>
         <div className={styles.captionMeta}>
-          <code>{formatDuration(frame.requested_timestamp_s)}</code>
-          {frame.observed_frame_index != null && (
-            <span title="Índice de frame estimado a partir do FPS declarado">
-              ~frame {frame.observed_frame_index}
-              {frame.frame_index_is_estimated && (
-                <span className={styles.estChip}>est.</span>
-              )}
-            </span>
-          )}
+          <code>{formatDuration(quadro?.pts != null ? quadro.pts_s : (frame.actual_timestamp_s ?? frame.requested_timestamp_s))}</code>
+          {quadro && <span>quadro {textoDoNumero(quadro)}</span>}
           {frame.delta_s != null && Math.abs(frame.delta_s) > 0.001 && (
             <span
               className={styles.deltaChip}

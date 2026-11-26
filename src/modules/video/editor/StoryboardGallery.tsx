@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, Copy, Crosshair, X } from "lucide-react";
 import type { VideoEvent, VideoStoryboardFrame } from "@domain/video";
 import { formatDuration } from "./format";
 import { frameSrc } from "./VideoStoryboardPanel";
+import { textoDoNumero, type QuadroMostrado } from "./quadroReal";
 import styles from "./StoryboardGallery.module.css";
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
   onClose: () => void;
   onGoto: (f: VideoStoryboardFrame) => void;
   onCopyTime: (f: VideoStoryboardFrame) => void;
+  /** Número do quadro de cada registro (pela tabela de quadros). */
+  quadroDe?: (f: VideoStoryboardFrame) => QuadroMostrado | null;
 }
 
 export function StoryboardGallery({
@@ -27,6 +30,7 @@ export function StoryboardGallery({
   onClose,
   onGoto,
   onCopyTime,
+  quadroDe,
 }: Props) {
   const [idx, setIdx] = useState(Math.min(Math.max(0, startIndex), frames.length - 1));
   const stripRef = useRef<HTMLDivElement | null>(null);
@@ -73,7 +77,8 @@ export function StoryboardGallery({
 
   if (!f) return null;
   const src = frameSrc(workspacePath, f);
-  const actual = f.actual_timestamp_s ?? f.requested_timestamp_s;
+  const quadro = quadroDe ? quadroDe(f) : null;
+  const actual = quadro?.pts != null ? quadro.pts_s : (f.actual_timestamp_s ?? f.requested_timestamp_s);
   const eventTitle = f.event_id ? events.find((e) => e.id === f.event_id)?.title : null;
 
   return (
@@ -82,7 +87,7 @@ export function StoryboardGallery({
         <strong className={styles.title}>{f.title}</strong>
         <span className={styles.meta}>
           <code>{formatDuration(actual)}</code>
-          {f.observed_frame_index != null && <> · quadro ≈ {f.observed_frame_index}</>}
+          {quadro && <> · quadro {textoDoNumero(quadro)}</>}
           {f.delta_s != null && Math.abs(f.delta_s) > 0.001 && (
             <> · pedido {formatDuration(f.requested_timestamp_s)} (Δ {f.delta_s.toFixed(3)} s)</>
           )}

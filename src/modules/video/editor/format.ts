@@ -41,15 +41,6 @@ function pad3(n: number): string {
 }
 
 /**
- * Quadro estimado = round(t × fps), contado do 0:00 da mídia — mesma convenção
- * do Rust (`estimate_frame_index`), para o player bater com o storyboard.
- */
-export function estimateFrameIndex(t: number, fps: number | null | undefined): number | null {
-  if (!fps || !Number.isFinite(fps) || fps <= 0 || !Number.isFinite(t)) return null;
-  return Math.round(t * fps);
-}
-
-/**
  * Instante do 1º quadro (start_time do stream de vídeo, ou do container).
  * Vídeo recortado pode ter trecho vazio no início (edit list). Sem dado → 0.
  */
@@ -71,16 +62,19 @@ export function probeStartTime(rawProbeJson: string | null | undefined): number 
 
 /**
  * "Ir para": tempo ("12,48", "1:02.5", "01:02:03.250") ou quadro ("#312",
- * "q312", "quadro 312" → ÷ fps). Null se não entender ou sem fps para quadro.
+ * "q312", "quadro 312"). Quadro: pelo `instanteDoQuadro` (número de 1, pela
+ * tabela); sem ele, ÷ fps. Null se não entender ou sem como achar o quadro.
  */
 export function parseTimeInput(
   input: string,
   fps: number | null | undefined,
+  instanteDoQuadro?: (n: number) => number | null,
 ): number | null {
   const s = input.trim().toLowerCase().replace(/\s+/g, " ");
   if (!s) return null;
   const frame = /^(?:#|q|quadro\s?)\s*(\d+)$/.exec(s);
   if (frame) {
+    if (instanteDoQuadro) return instanteDoQuadro(Number(frame[1]));
     if (!fps || !Number.isFinite(fps) || fps <= 0) return null;
     return Number(frame[1]) / fps;
   }

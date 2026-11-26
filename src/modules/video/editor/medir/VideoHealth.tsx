@@ -9,7 +9,7 @@ function explain(w: string): { title: string; text: string } {
   if (/vari[aá]vel|VFR/i.test(w)) {
     return {
       title: "Vídeo com ritmo irregular de quadros",
-      text: "Alguns quadros chegam fora do compasso. O SICRO usa o horário real de cada quadro coletado, então tempos e velocidades continuam valendo; o número do quadro é aproximado.",
+      text: "Alguns quadros chegam fora do compasso. O SICRO usa o horário real de cada quadro coletado, então tempos e velocidades continuam valendo.",
     };
   }
   if (/seek|delta|solicitad/i.test(w)) {

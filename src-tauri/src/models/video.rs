@@ -223,7 +223,7 @@ pub struct VideoStoryboardFrame {
     pub delta_s: Option<f64>,
     pub observed_frame_index: Option<i64>,
     pub estimated_total_frames: Option<i64>,
-    /// true = índice estimado por FPS; false = posição ancorada em PTS pelo FFmpeg.
+    /// true = round(t × fps) contado do 0 (estimativa); false = número real contado do 1, com `pts` na base `time_base`.
     pub frame_index_is_estimated: bool,
     pub pts: Option<i64>,
     pub time_base: Option<String>,

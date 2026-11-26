@@ -264,7 +264,8 @@ fn format_seconds(s: f64) -> String {
     format!("{hr:02}:{min:02}:{sec:02}.{ms:03}")
 }
 
-/// Quadro estimado = round(t × fps); `None` sem fps válido. É sempre estimativa.
+/// Quadro estimado = round(t × fps), contado do 0; `None` sem fps válido. É sempre estimativa (erra em taxa
+/// variável); o número real vem de `quadro_real`. Fica no sidecar e no registro da coleta feita sem a tabela.
 pub fn estimate_frame_index(timestamp_s: f64, fps_declared: Option<f64>) -> Option<i64> {
     let fps = fps_declared?;
     if fps <= 0.0 || !fps.is_finite() {
