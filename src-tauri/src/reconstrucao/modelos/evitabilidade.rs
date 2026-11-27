@@ -11,8 +11,10 @@ use crate::models::reconstrucao::{
     NaturezaSaida, PapelSaida, PassoMemoria, TipoConclusao, TipoProcedencia, Unidade, ValorPadrao,
 };
 
-use crate::reconstrucao::avisos::codigo;
-use crate::reconstrucao::modelo::{ContextoAvisos, Falha, Forma, Modelo};
+use crate::reconstrucao::avisos::{self, codigo, falha};
+use crate::reconstrucao::modelo::{simbolo_no_item, ContextoAvisos, Falha, Forma, Modelo};
+use crate::reconstrucao::modelos::frenagem::ARRASTO_MIN;
+use crate::reconstrucao::{formato, grandeza, mat};
 
 pub const ID: &str = "evitabilidade_parada";
 pub const PERGUNTA: &str = "evitavel";
@@ -236,16 +238,133 @@ impl Modelo for EvitabilidadeV1 {
         }
     }
 
-    // M2: contrato-f2 (c). Até lá, toda avaliação falha com `nao_implementado` (o cálculo sai inválido, sem pânico).
-    fn avaliar(&self, _forma: &Forma, _x: &[f64], _y: &mut [f64]) -> Result<(), Falha> {
-        Err(Falha(codigo::NAO_IMPLEMENTADO))
+    /// `y[Y_DR] = DR`, `y[Y_DNE] = DNE`, `y[Y_MARGEM] = DR − DNE` (sem grupo: as posições são as constantes `X_*`).
+    fn avaliar(&self, _forma: &Forma, x: &[f64], y: &mut [f64]) -> Result<(), Falha> {
+        let c = conta(x)?;
+        y[Y_DR] = x[X_DR];
+        y[Y_DNE] = c.dne;
+        y[Y_MARGEM] = c.margem;
+        Ok(())
     }
 
-    fn memoria(&self, _forma: &Forma, _x: &[f64], _casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
-        Err(Falha(codigo::NAO_IMPLEMENTADO))
+    /// Sempre os cinco passos de (c): a desaceleração, d_PR, d_f, D_NE e a margem (a DR é a entrada).
+    fn memoria(&self, _forma: &Forma, x: &[f64], casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
+        let c = conta(x)?;
+        if ![c.a, c.d_pr, c.d_f, c.dne, c.margem].iter().all(|v| v.is_finite()) {
+            return Err(Falha(falha::NAO_FINITO));
+        }
+        let m = formato::memoria;
+        // o resultado de um passo e a substituição dele no seguinte são o mesmo texto
+        let (a_t, dpr_t, df_t, dne_t) = (m(c.a), m(c.d_pr), m(c.d_f), m(c.dne));
+        let graus = formato::com_unidade(&m(grandeza::de_si(Unidade::Grau, x[X_THETA])), Unidade::Grau);
+        let (g, mu, eta) = (fator(m(x[X_G])), fator(m(x[X_MU])), fator(m(x[X_ETA])));
+        let (v, t, dr) = (fator(m(x[X_VR])), fator(m(x[X_TR])), fator(m(x[X_DR])));
+        let metros = |t: &str| formato::com_unidade(t, Unidade::M);
+        let a_res = formato::com_unidade(&a_t, Unidade::MS2);
+        // CONTRATO: o último passo com `casas[Y_MARGEM]` (D-R). Sem incerteza e com a margem perto de zero, as casas
+        // de 4 significativos passam das da D_NE impressa e a subtração refeita não fecha a ±1 (relato do M2).
+        let margem_res = metros(&formato::arredondar(c.margem, casas[Y_MARGEM]));
+        let saidas = self.descricao().saidas;
+        let passo = |simbolo: &str, descricao: &str, expressao: &str, substituido: String, resultado: &str, typst: String| PassoMemoria {
+            simbolo: simbolo.to_string(),
+            descricao: descricao.to_string(),
+            expressao: expressao.to_string(),
+            substituido,
+            resultado: resultado.to_string(),
+            typst: format!("{} = {typst}", simbolo_no_item(simbolo, None).1),
+        };
+        Ok(vec![
+            passo(
+                "a",
+                "Desaceleração",
+                "a = g·(μ·η·cos θ + sen θ)",
+                format!("a = {g} × ({mu} × {eta} × cos({graus}) + sen({graus}))"),
+                &a_res,
+                format!(
+                    r#"g (mu eta cos theta + op("sen") theta) = {} times ({} times {} times cos("{graus}") + op("sen")("{graus}")) = "{a_res}""#,
+                    typst(&g),
+                    typst(&mu),
+                    typst(&eta)
+                ),
+            ),
+            passo(
+                "d_PR",
+                "Distância percorrida no tempo de percepção-reação",
+                "d_PR = v_reg·t_PR",
+                format!("d_PR = {v} × {t}"),
+                &metros(&dpr_t),
+                format!(r#"v_"reg" t_"PR" = {} times {} = "{}""#, typst(&v), typst(&t), metros(&dpr_t)),
+            ),
+            passo(
+                "d_f",
+                "Distância de frenagem até parar",
+                "d_f = v_reg²/(2·a)",
+                format!("d_f = {v}²/(2 × {a_t})"),
+                &metros(&df_t),
+                format!(r#"v_"reg"^2 / (2 a) = {}^2 / (2 times "{a_t}") = "{}""#, typst(&v), metros(&df_t)),
+            ),
+            passo(
+                &saidas[Y_DNE].simbolo,
+                &saidas[Y_DNE].rotulo,
+                "D_NE = d_PR + d_f",
+                format!("D_NE = {dpr_t} + {df_t}"),
+                &metros(&dne_t),
+                format!(r#"d_"PR" + d_f = "{dpr_t}" + "{df_t}" = "{}""#, metros(&dne_t)),
+            ),
+            passo(
+                &saidas[Y_MARGEM].simbolo,
+                &saidas[Y_MARGEM].rotulo,
+                "Δ = D_R − D_NE",
+                format!("Δ = {dr} − {dne_t}"),
+                &margem_res,
+                format!(r#"D_R - D_"NE" = {} - "{dne_t}" = "{margem_res}""#, typst(&dr)),
+            ),
+        ])
     }
 
+    /// As duas ressalvas, sempre, na ordem do catálogo. Sem `eta_sem_referencia`: a fonte do modelo tem η.
     fn avisos(&self, _forma: &Forma, _ctx: &ContextoAvisos) -> Vec<Aviso> {
-        Vec::new()
+        vec![avisos::aviso(codigo::PERCEPCAO_NO_MESMO_PONTO), avisos::aviso(codigo::SO_PARADA_ANTES_DO_IMPACTO)]
+    }
+}
+
+/// Os números da conta, em SI, na ordem das operações de (c).
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Conta {
+    pub f: f64,
+    pub a: f64,
+    pub d_pr: f64,
+    pub d_f: f64,
+    pub dne: f64,
+    pub margem: f64,
+}
+
+/// A conta de `avaliar`, da esquerda para a direita; `f` é a mesma expressão de `frenagem` (bits iguais).
+pub(crate) fn conta(x: &[f64]) -> Result<Conta, Falha> {
+    let f = x[X_MU] * x[X_ETA] * mat::cos(x[X_THETA]) + mat::sen(x[X_THETA]);
+    if f <= ARRASTO_MIN {
+        return Err(Falha(falha::ARRASTO_NAO_POSITIVO));
+    }
+    let a = x[X_G] * f;
+    let d_pr = x[X_VR] * x[X_TR];
+    let d_f = x[X_VR] * x[X_VR] / (2.0 * a);
+    let dne = d_pr + d_f;
+    Ok(Conta { f, a, d_pr, d_f, dne, margem: x[X_DR] - dne })
+}
+
+/// Número que entra como fator ou como base de potência: o negativo vai entre parênteses (D-R).
+fn fator(texto: String) -> String {
+    if texto.starts_with(formato::MENOS) {
+        format!("({texto})")
+    } else {
+        texto
+    }
+}
+
+/// O número em matemática Typst: entre aspas (texto, para a vírgula não virar pontuação), por dentro do parêntese.
+fn typst(texto: &str) -> String {
+    match texto.strip_prefix('(').and_then(|t| t.strip_suffix(')')) {
+        Some(dentro) => format!(r#"("{dentro}")"#),
+        None => format!(r#""{texto}""#),
     }
 }

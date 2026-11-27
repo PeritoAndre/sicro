@@ -81,7 +81,82 @@ pub fn frase_com(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &Re
 }
 
 /// F2 (contrato-f2, (g)): a frase da evitabilidade, formas E-A (com incerteza) e E-B (sem). A probabilidade é a do
-/// critério (`calculo::CONDICAO_EVITAVEL`); `incertas` como em `frase_com`. Dono: M2.
-pub fn frase_evitabilidade(_modelo: &DescricaoModelo, _entradas: &[EntradaVinculada], _r: &ResultadoCenario, _n: u32, _incertas: usize) -> String {
-    String::new()
+/// critério (`calculo::CONDICAO_EVITAVEL`); `incertas` como em `frase_com`. Depois dela, as orações do lado
+/// (`calculo::lado_da_evitabilidade`). Dono: M2.
+pub fn frase_evitabilidade(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &ResultadoCenario, n: u32, incertas: usize) -> String {
+    let (Some(s), Some(d)) = (calculo::saida_principal(r, modelo), modelo.saidas.iter().find(|s| s.papel == PapelSaida::Principal)) else {
+        return String::new();
+    };
+    let com = |t: &str| formato::com_unidade(t, s.unidade);
+    // ", e <premissa>" de cada entrada que ficou no padrão, na ordem canônica (a regra da F0)
+    let mut premissas = String::new();
+    for x in &r.entradas {
+        let no_padrao = entradas.iter().any(|e| e.chave == x.chave && e.item == x.item && matches!(e.procedencia, Procedencia::Padrao));
+        if let Some(p) = modelo.entradas.iter().find(|d| d.chave == x.chave).and_then(|d| d.premissa.as_deref()).filter(|_| no_padrao) {
+            premissas.push_str(&format!(", e {p}"));
+        }
+    }
+    let valor = |chave: &str| {
+        r.entradas.iter().find(|x| x.chave == chave && x.item == 0).map_or_else(String::new, |x| formato::com_unidade(&x.central.t, x.unidade))
+    };
+    let hipotese = format!(
+        "e admitido que, na velocidade regulamentar de {}, o condutor perceberia o perigo no mesmo ponto, reagiria no mesmo tempo e frearia no mesmo pavimento",
+        valor("v_reg")
+    );
+    let valores = format!("distância retroagida {}, tempo de percepção-reação {}, atrito pneu–pavimento {}", valor("dr"), valor("t_pr"), valor("mu"));
+    const NAO_EXAMINA: &str =
+        " A conta não examina o desvio da trajetória nem se, chegando mais tarde ao ponto de impacto, o veículo deixaria de encontrar a outra parte.";
+    const INCLUI_O_ZERO: &str = " O intervalo de abrangência de 95 % da margem inclui o zero: o resultado não permite afirmar que o veículo pararia, nem que não pararia, antes de alcançar o ponto de impacto.";
+
+    if s.desvio.v <= 0.0 {
+        // E-B: o lado é o do sinal da margem
+        let desfecho = if s.central.v > 0.0 {
+            "pararia antes de alcançar o ponto de impacto"
+        } else if s.central.v == 0.0 {
+            "pararia no ponto de impacto"
+        } else {
+            "não pararia antes de alcançar o ponto de impacto"
+        };
+        let mut f = format!(
+            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada{premissas}, {hipotese} ({valores}), calcula-se {}, em {}: na velocidade regulamentar, o veículo {desfecho}.",
+            d.frase,
+            com(&s.central.t)
+        );
+        if s.central.v < 0.0 {
+            f.push_str(NAO_EXAMINA);
+        }
+        return f;
+    }
+
+    // E-A
+    let independentes = if incertas >= 2 { ", tratadas como independentes" } else { "" };
+    let validas = if r.falhas.is_empty() { String::new() } else { format!(", {} válidas", formato::inteiro(u64::from(r.validas))) };
+    let mut f = format!(
+        "Admitidas as entradas e as distribuições do relatório de cálculo anexo{independentes}{premissas}, {hipotese} (valores centrais: {valores}), estima-se {}, em {}, com intervalo de abrangência de 95 % de {} a {} (simulação de Monte Carlo, {} iterações{validas}).",
+        d.frase,
+        com(&s.central.t),
+        com(&s.percentis.p2_5.t),
+        com(&s.percentis.p97_5.t),
+        formato::inteiro(u64::from(n))
+    );
+    let Some(p) = r.probabilidades.iter().find(|p| p.chave == calculo::CONDICAO_EVITAVEL) else { return f };
+    let quanto = match p.texto.as_str() {
+        "> 99 %" => "é superior a 99 %".to_string(),
+        "< 1 %" => "é inferior a 1 %".to_string(),
+        t => format!("é de {t}"),
+    };
+    f.push_str(&format!(
+        " Nas mesmas condições, a probabilidade de o veículo, na velocidade regulamentar, parar antes de alcançar o ponto de impacto {quanto} ({} de {} iterações).",
+        formato::inteiro(u64::from(p.favoraveis)),
+        formato::inteiro(u64::from(p.validas))
+    ));
+    match calculo::lado_da_evitabilidade(p) {
+        calculo::LadoEvitabilidade::Para => {}
+        calculo::LadoEvitabilidade::Indefinido => {
+            f.push_str(INCLUI_O_ZERO);
+            f.push_str(NAO_EXAMINA);
+        }
+        calculo::LadoEvitabilidade::NaoPara => f.push_str(NAO_EXAMINA),
+    }
+    f
 }
