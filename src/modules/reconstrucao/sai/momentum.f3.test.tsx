@@ -331,6 +331,26 @@ describe("figura de direções", () => {
     expect(sel(fig, '[data-seta="aproximacao-1"] line').getAttribute("class")).not.toBe(sel(fig, '[data-seta="saida-1"] line').getAttribute("class"));
   });
 
+  it("rótulos afastados sem trocar de ordem: o \"2\" nunca vai para o lado da seta do veículo 1 (revisão T7)", () => {
+    const g = (d: number) => (d * Math.PI) / 180;
+    const dif = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+    const trocas: string[] = [];
+    // aproximação quase frontal com o 1 voltando: três pontas a 2° (antes, o "1" e o "2" das saídas trocavam de lado)
+    const casos: [number, number, number][] = [[-168, -179, -177]];
+    for (let t = -170; t <= 170; t += 6) if (Math.abs(Math.sin(g(t))) >= Math.sin(g(10))) for (let p1 = -177; p1 <= 180; p1 += 6) for (let p2 = -179; p2 <= 180; p2 += 6) casos.push([t, p1, p2]);
+    for (const [t, p1, p2] of casos) {
+      const s = setasDasDirecoes(g(t), g(p1), g(p2));
+      const fora = [Math.PI, g(t) + Math.PI, g(p1), g(p2)];
+      const rot = s.map((x) => Math.atan2(CENTRO - x.ry, x.rx - CENTRO));
+      for (let i = 0; i < 4; i++)
+        for (let j = i + 1; j < 4; j++) {
+          const df = dif(fora[j]!, fora[i]!);
+          if (s[i]!.veiculo !== s[j]!.veiculo && Math.abs(df) > g(0.5) && Math.abs(df) < g(90) && Math.sign(df) !== Math.sign(dif(rot[j]!, rot[i]!))) trocas.push(`${t},${p1},${p2}:${i}${j}`);
+        }
+    }
+    expect(trocas).toEqual([]);
+  });
+
   it("sem uma das três direções no cenário, sem figura", async () => {
     const doc = comBase((b) => ({ ...b, entradas: b.entradas.filter((e) => !(e.chave === "phi" && e.item === 1)) }));
     const { raiz } = await abrir(aberto(doc));

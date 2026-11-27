@@ -42,35 +42,46 @@ export interface Seta {
 /** Ponto a `r` do centro na direção `a` (rad, anti-horário a partir da direita, como visto). */
 export const ponto = (a: number, r: number): [number, number] => [CENTRO + r * Math.cos(a), CENTRO - r * Math.sin(a)];
 
-/** Diferença angular em (−π, π]. */
-const dif = (a: number, b: number) => {
-  let d = (a - b) % (2 * Math.PI);
-  if (d <= -Math.PI) d += 2 * Math.PI;
-  if (d > Math.PI) d -= 2 * Math.PI;
-  return d;
-};
+const VOLTA = 2 * Math.PI;
 
 // CONTRATO: (j) põe "1"/"2" na ponta de fora; com duas direções próximas (G1: 4,6°) os rótulos se cobririam, então se
 // afastam até 18° entre si (só o texto; a seta não muda).
-/** Afasta os ângulos dos rótulos que ficariam a menos de `SEPARACAO` (só posição de texto, não a seta). */
+/**
+ * Afasta os ângulos dos rótulos que ficariam a menos de `SEPARACAO` (só posição de texto, não a seta), sem trocar a
+ * ordem deles em volta do centro: um "2" nunca passa para o lado da seta do veículo 1. Blocos de rótulos próximos
+ * ficam espaçados de `SEPARACAO`, centrados na média das pontas do bloco.
+ */
 function afastar(angulos: number[]): number[] {
-  const a = [...angulos];
-  for (let volta = 0; volta < 24; volta++) {
-    let mexeu = false;
-    for (let i = 0; i < a.length; i++) {
-      for (let j = i + 1; j < a.length; j++) {
-        const d = dif(a[j]!, a[i]!);
-        if (Math.abs(d) >= SEPARACAO - 1e-9) continue;
-        const passo = (SEPARACAO - Math.abs(d)) / 2;
-        const s = d >= 0 ? 1 : -1;
-        a[i] = a[i]! - s * passo;
-        a[j] = a[j]! + s * passo;
-        mexeu = true;
-      }
+  const n = angulos.length;
+  const norm = angulos.map((a) => ((a % VOLTA) + VOLTA) % VOLTA);
+  const ordem = [...norm.keys()].sort((i, j) => norm[i]! - norm[j]! || i - j);
+  // começa depois do maior vão: a sequência fica crescente sem dar a volta
+  let inicio = 0;
+  let maiorVao = -1;
+  for (let k = 0; k < n; k++) {
+    const vao = (norm[ordem[(k + 1) % n]!]! - norm[ordem[k]!]! + VOLTA) % VOLTA || (n === 1 ? VOLTA : 0);
+    if (vao > maiorVao) {
+      maiorVao = vao;
+      inicio = (k + 1) % n;
     }
-    if (!mexeu) break;
   }
-  return a;
+  const seq = Array.from({ length: n }, (_, k) => ordem[(inicio + k) % n]!);
+  const alvo = seq.map((i, k) => norm[i]! + (k > 0 && norm[i]! < norm[seq[0]!]! ? VOLTA : 0));
+  // blocos: [primeiro, quantos, média dos alvos]; junta enquanto dois vizinhos ficarem a menos de SEPARACAO
+  const blocos: { ini: number; k: number; soma: number }[] = [];
+  const pos = (b: { k: number; soma: number }, m: number) => b.soma / b.k + (m - (b.k - 1) / 2) * SEPARACAO;
+  alvo.forEach((v, idx) => {
+    blocos.push({ ini: idx, k: 1, soma: v });
+    while (blocos.length > 1) {
+      const b = blocos[blocos.length - 1]!;
+      const a = blocos[blocos.length - 2]!;
+      if (pos(b, 0) - pos(a, a.k - 1) >= SEPARACAO - 1e-9) break;
+      blocos.splice(blocos.length - 2, 2, { ini: a.ini, k: a.k + b.k, soma: a.soma + b.soma });
+    }
+  });
+  const saida = [...angulos];
+  for (const b of blocos) for (let m = 0; m < b.k; m++) saida[seq[b.ini + m]!] = pos(b, m);
+  return saida;
 }
 
 /** As quatro setas a partir de θ₂, φ₁ e φ₂ em rad (θ₁ ≡ 0). */
