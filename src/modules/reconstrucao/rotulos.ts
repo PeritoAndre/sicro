@@ -190,6 +190,10 @@ export const MOMENTUM = {
   pdof: "PDOF",
   /** Título da figura de direções (crítica F3): só os ângulos informados, setas sem escala. */
   direcoes: "Direções",
+  /** T8 (revisão; fecho F3): nome do ícone do sentido positivo nos campos de ângulo. */
+  antiHorario: "Anti-horário",
+  /** T8 (revisão; fecho F3): a referência das direções, no cabeçalho do Veículo 1. */
+  referencia: "0°",
 } as const;
 
 /** F2 (pendência O2 da F1): o rótulo da probabilidade do "Limite" por operador da condição gravada. */

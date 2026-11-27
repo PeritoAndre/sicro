@@ -8,9 +8,9 @@
 
 import type { Distribuicao, Unidade } from "@domain/reconstrucao";
 import { RotateCcw } from "lucide-react";
-import { ENTRA, mensagemDe, UNIDADE } from "../rotulos";
+import { ENTRA, mensagemDe, MOMENTUM, UNIDADE } from "../rotulos";
 import { CampoValor } from "./CampoValor";
-import { CENTROS, FORMAS, SENTIDO, trocarForma, type CampoDaDistribuicao, type FormaIncerteza } from "./entrada";
+import { CENTROS, FORMAS, trocarForma, type CampoDaDistribuicao, type FormaIncerteza } from "./entrada";
 import styles from "./Entra.module.css";
 import veiculos from "./Veiculos.module.css";
 
@@ -47,7 +47,7 @@ export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTrav
     ...(angulo
       ? {
           sufixo: (
-            <span className={veiculos.sentido} role="img" aria-label={SENTIDO.antiHorario} title={SENTIDO.antiHorario} data-sentido="">
+            <span className={veiculos.sentido} role="img" aria-label={MOMENTUM.antiHorario} title={MOMENTUM.antiHorario} data-sentido="">
               <RotateCcw size={13} aria-hidden />
             </span>
           ),

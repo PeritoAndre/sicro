@@ -152,9 +152,6 @@ export type CampoDaDistribuicao = "valor" | "media" | "moda" | "min" | "max";
 const PARA_RAD: Partial<Record<Unidade, (x: number) => number>> = { grau: (x) => (x * Math.PI) / 180, rad: (x) => x };
 const VOLTA = 2 * Math.PI;
 
-// CONTRATO: F3 (T8, revisão): rótulos dos ícones do ângulo e da referência (o integrador leva para `rotulos.ts`)
-export const SENTIDO = { antiHorario: "Anti-horário", referencia: "0°" } as const;
-
 /** Campos do centro (valor, média, mais provável): fora do domínio, o motor diz `centro_fora_do_dominio`. */
 export const CENTROS: readonly CampoDaDistribuicao[] = ["valor", "media", "moda"];
 
