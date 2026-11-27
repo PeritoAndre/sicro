@@ -230,6 +230,51 @@ struct DirecoesPdf {
     theta_2: f64,
     phi_1: f64,
     phi_2: f64,
+    /// ângulos (graus) dos rótulos "1"/"2" na ponta de fora de cada seta: aproximação 1, aproximação 2, saída 1, saída 2
+    rotulos: [f64; 4],
+}
+
+/// Separação mínima (graus) entre dois rótulos da figura de direções.
+const SEPARACAO_ROTULOS: f64 = 20.0;
+
+/// Afasta os rótulos que ficariam a menos de `SEPARACAO_ROTULOS` sem trocar a ordem deles em volta do centro (um "2"
+/// nunca cai entre a seta e o rótulo do veículo 1): blocos de rótulos próximos, espaçados da separação e centrados na
+/// média das pontas do bloco (o mesmo da tela, `sai/Direcoes.tsx`). Só posição de texto; a seta não muda.
+fn rotulos_afastados(fora: [f64; 4]) -> [f64; 4] {
+    const N: usize = 4;
+    let norm = fora.map(|a| a.rem_euclid(360.0));
+    let mut ordem: Vec<usize> = (0..N).collect();
+    ordem.sort_by(|&i, &j| norm[i].total_cmp(&norm[j]).then(i.cmp(&j)));
+    // começa depois do maior vão: a sequência fica crescente sem dar a volta
+    let (mut inicio, mut maior) = (0, -1.0);
+    for k in 0..N {
+        let vao = (norm[ordem[(k + 1) % N]] - norm[ordem[k]]).rem_euclid(360.0);
+        if vao > maior {
+            (inicio, maior) = ((k + 1) % N, vao);
+        }
+    }
+    let seq: Vec<usize> = (0..N).map(|k| ordem[(inicio + k) % N]).collect();
+    let alvo: Vec<f64> = seq.iter().enumerate().map(|(k, &i)| norm[i] + if k > 0 && norm[i] < norm[seq[0]] { 360.0 } else { 0.0 }).collect();
+    // bloco: (primeiro, quantos, soma dos alvos)
+    let pos = |b: (usize, usize, f64), m: usize| b.2 / b.1 as f64 + (m as f64 - (b.1 as f64 - 1.0) / 2.0) * SEPARACAO_ROTULOS;
+    let mut blocos: Vec<(usize, usize, f64)> = Vec::new();
+    for (idx, &v) in alvo.iter().enumerate() {
+        blocos.push((idx, 1, v));
+        while let [.., a, b] = blocos[..] {
+            if pos(b, 0) - pos(a, a.1 - 1) >= SEPARACAO_ROTULOS - 1e-9 {
+                break;
+            }
+            blocos.truncate(blocos.len() - 2);
+            blocos.push((a.0, a.1 + b.1, a.2 + b.2));
+        }
+    }
+    let mut saida = fora;
+    for b in &blocos {
+        for m in 0..b.1 {
+            saida[seq[b.0 + m]] = pos(*b, m);
+        }
+    }
+    saida
 }
 
 /// "c, intervalo de lo a hi" (sem incerteza, só "c").
@@ -914,7 +959,9 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
                     _ => None,
                 })
             };
-            Some(DirecoesPdf { theta_2: graus("theta_2", 0)?, phi_1: graus("phi", 0)?, phi_2: graus("phi", 1)? })
+            let (theta_2, phi_1, phi_2) = (graus("theta_2", 0)?, graus("phi", 0)?, graus("phi", 1)?);
+            // a ponta de fora: a cauda na aproximação (θ + 180°), a ponta na saída
+            Some(DirecoesPdf { theta_2, phi_1, phi_2, rotulos: rotulos_afastados([180.0, theta_2 + 180.0, phi_1, phi_2]) })
         })
         .flatten();
     let falhas: Vec<FalhaPdf> =
