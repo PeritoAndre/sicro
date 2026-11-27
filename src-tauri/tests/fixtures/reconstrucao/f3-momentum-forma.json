@@ -1151,7 +1151,7 @@
         "origem": null
       }
     ],
-    "conclusao": "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a conservação da quantidade de movimento no impacto, estima-se a velocidade do veículo 1 no impacto em 108,6 km/h, com intervalo de abrangência de 95 % de 102,7 km/h a 114,6 km/h, e a do veículo 2 em 65,7 km/h, com intervalo de abrangência de 95 % de 61,4 km/h a 70,1 km/h (simulação de Monte Carlo, 200.000 iterações)."
+    "conclusao": "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a conservação da quantidade de movimento no impacto, estima-se a velocidade do veículo 1 no impacto em 108,6 km/h, com intervalo de abrangência de 95 % de 102,7 km/h a 114,6 km/h, e a do veículo 2 em 65,7 km/h, com intervalo de abrangência de 95 % de 61,4 km/h a 70,1 km/h (simulação de Monte Carlo, 200.000 iterações). Os dois intervalos decorrem das mesmas medidas e não são independentes entre si."
   },
   "problemas": [],
   "versoes": {

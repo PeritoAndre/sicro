@@ -836,7 +836,7 @@ fn ponta_a_ponta_com_a_fixture() {
     assert_eq!(
         r.conclusao,
         format!(
-            "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a conservação da quantidade de movimento no impacto, estima-se a velocidade do veículo 1 no impacto em {} km/h, com intervalo de abrangência de 95 % de {} km/h a {} km/h, e a do veículo 2 em {} km/h, com intervalo de abrangência de 95 % de {} km/h a {} km/h (simulação de Monte Carlo, 200.000 iterações).",
+            "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a conservação da quantidade de movimento no impacto, estima-se a velocidade do veículo 1 no impacto em {} km/h, com intervalo de abrangência de 95 % de {} km/h a {} km/h, e a do veículo 2 em {} km/h, com intervalo de abrangência de 95 % de {} km/h a {} km/h (simulação de Monte Carlo, 200.000 iterações). Os dois intervalos decorrem das mesmas medidas e não são independentes entre si.",
             v1.central.t, v1.percentis.p2_5.t, v1.percentis.p97_5.t, v2.central.t, v2.percentis.p2_5.t, v2.percentis.p97_5.t
         )
     );
@@ -918,7 +918,11 @@ fn base_da_fixture() -> (CalculoDoc, ResultadoCenario) {
     (d, r)
 }
 
-const M_A: &str = "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a conservação da quantidade de movimento no impacto, estima-se a velocidade do veículo 1 no impacto em 108,6 km/h, com intervalo de abrangência de 95 % de 102,7 km/h a 114,6 km/h, e a do veículo 2 em 65,7 km/h, com intervalo de abrangência de 95 % de 61,4 km/h a 70,1 km/h (simulação de Monte Carlo, 200.000 iterações).";
+/// M-A sem a sentença final da dependência (fecho F3, pendência 4).
+const M_A_SEM: &str = "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a conservação da quantidade de movimento no impacto, estima-se a velocidade do veículo 1 no impacto em 108,6 km/h, com intervalo de abrangência de 95 % de 102,7 km/h a 114,6 km/h, e a do veículo 2 em 65,7 km/h, com intervalo de abrangência de 95 % de 61,4 km/h a 70,1 km/h (simulação de Monte Carlo, 200.000 iterações).";
+/// Fecho F3 (pendência 4): as duas velocidades com incerteza, a frase termina na dependência entre os intervalos.
+const DEPENDENTES: &str = " Os dois intervalos decorrem das mesmas medidas e não são independentes entre si.";
+const M_A: &str = "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a conservação da quantidade de movimento no impacto, estima-se a velocidade do veículo 1 no impacto em 108,6 km/h, com intervalo de abrangência de 95 % de 102,7 km/h a 114,6 km/h, e a do veículo 2 em 65,7 km/h, com intervalo de abrangência de 95 % de 61,4 km/h a 70,1 km/h (simulação de Monte Carlo, 200.000 iterações). Os dois intervalos decorrem das mesmas medidas e não são independentes entre si.";
 
 /// M-A da fixture: letra a letra a frase do exemplo de (i) (e a gravada na fixture).
 #[test]
@@ -937,13 +941,14 @@ fn frase_m_a_e_m_b_pelas_formas() {
     r.validas = 199_990;
     r.falhas = vec![ContagemFalha { codigo: falha::QUASE_COLINEAR.into(), n: 10 }];
     let f = frase(&d, &r, 7, &[]);
-    assert!(f.ends_with("(simulação de Monte Carlo, 200.000 iterações, 199.990 válidas)."), "{f}");
+    assert!(f.ends_with(&format!("(simulação de Monte Carlo, 200.000 iterações, 199.990 válidas).{DEPENDENTES}")), "{f}");
     let f = frase(&d, &r, 1, &[]);
     assert!(f.starts_with("Admitidas as entradas e as distribuições do relatório de cálculo anexo, e admitida a conservação"), "{f}");
     let (_, mut r) = base_da_fixture();
     r.saidas[Y_V2].desvio = Numero { v: 0.0, t: "0".into() };
     let f = frase(&d, &r, 7, &[]);
     assert!(f.ends_with("de 102,7 km/h a 114,6 km/h, e a do veículo 2 em 65,7 km/h (simulação de Monte Carlo, 200.000 iterações)."), "{f}");
+    assert!(!f.contains(DEPENDENTES.trim()), "{f}");
     r.saidas[Y_V1].desvio = Numero { v: 0.0, t: "0".into() };
     assert_eq!(
         frase(&d, &r, 0, &[]),
@@ -968,23 +973,23 @@ fn oracao_do_sentido_da_mesma_grandeza() {
     // (a) os dois no mesmo sentido
     sinais(&mut r, Y_V1, 1.2, 0.9);
     sinais(&mut r, Y_V2, 0.4, 0.5);
-    assert_eq!(frase(&d, &r, 7, &marcadas), format!("{M_A}{p}os dois intervalos ficam mais estreitos que o correto (incerteza subestimada)."));
+    assert_eq!(frase(&d, &r, 7, &marcadas), format!("{M_A_SEM}{p}os dois intervalos ficam mais estreitos que o correto (incerteza subestimada).{DEPENDENTES}"));
     // o exemplo de (i), letra a letra
-    assert!(frase(&d, &r, 7, &marcadas).ends_with(
+    assert!(frase(&d, &r, 7, &marcadas).contains(
         "(simulação de Monte Carlo, 200.000 iterações). A grandeza comum aos cálculos de origem foi sorteada em separado em cada um; se for a mesma grandeza física, os dois intervalos ficam mais estreitos que o correto (incerteza subestimada)."
     ));
     sinais(&mut r, Y_V1, 1.2, -0.9);
     sinais(&mut r, Y_V2, -0.4, 0.5);
-    assert_eq!(frase(&d, &r, 7, &marcadas), format!("{M_A}{p}os dois intervalos ficam mais largos que o correto."));
+    assert_eq!(frase(&d, &r, 7, &marcadas), format!("{M_A_SEM}{p}os dois intervalos ficam mais largos que o correto.{DEPENDENTES}"));
     // (b) sentidos diferentes
     sinais(&mut r, Y_V1, 1.2, 0.9);
     assert_eq!(
         frase(&d, &r, 7, &marcadas),
-        format!("{M_A}{p}o intervalo do veículo 1 fica mais estreito que o correto (incerteza subestimada) e o do veículo 2 fica mais largo que o correto.")
+        format!("{M_A_SEM}{p}o intervalo do veículo 1 fica mais estreito que o correto (incerteza subestimada) e o do veículo 2 fica mais largo que o correto.{DEPENDENTES}")
     );
     // (c) só um: o outro com um coeficiente nulo, ou de desvio 0
     sinais(&mut r, Y_V1, 0.0, 0.9);
-    assert_eq!(frase(&d, &r, 7, &marcadas), format!("{M_A}{p}o intervalo do veículo 2 fica mais largo que o correto."));
+    assert_eq!(frase(&d, &r, 7, &marcadas), format!("{M_A_SEM}{p}o intervalo do veículo 2 fica mais largo que o correto.{DEPENDENTES}"));
     sinais(&mut r, Y_V1, -1.0, -0.9);
     let mut r2 = r.clone();
     r2.saidas[Y_V2].desvio = Numero { v: 0.0, t: "0".into() };
