@@ -519,7 +519,8 @@ fn doc_c1(incerteza: bool) -> Vec<EntradaVinculada> {
 }
 
 /// C1 pelos comandos de cálculo: sem incerteza, a forma 4 com a premissa do 2 parado e o destaque "99,26 km/h" (L1);
-/// com incerteza, a forma 1 com "tratadas como independentes" e a premissa (pela `frase_com` da F0, sem código novo);
+/// com incerteza, a forma 1 com "tratadas como independentes" e a premissa (pela `frase_com` da F0); as duas com a
+/// premissa do método, "admitida a conservação da quantidade de movimento no impacto" (fecho F3, pendência 3);
 /// as ressalvas do modelo no resultado; nenhuma oração do sentido (nada vem de outro cálculo).
 #[test]
 fn c1_ponta_a_ponta_com_a_premissa() {
@@ -528,12 +529,12 @@ fn c1_ponta_a_ponta_com_a_premissa() {
     assert_eq!(calculo::destaque(&r, &desc).as_deref(), Some("99,26 km/h"));
     assert_eq!(
         r.conclusao,
-        "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e admitido o veículo 2 parado no impacto, calcula-se a velocidade do veículo 1 no impacto em 99,26 km/h."
+        "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e admitido o veículo 2 parado no impacto, e admitida a conservação da quantidade de movimento no impacto, calcula-se a velocidade do veículo 1 no impacto em 99,26 km/h."
     );
     let r = calcular(col::ID, &doc_c1(true), 20_000, 20_261_127);
     assert!(
         r.conclusao.starts_with(
-            "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitido o veículo 2 parado no impacto, estima-se a velocidade do veículo 1 no impacto em "
+            "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitido o veículo 2 parado no impacto, e admitida a conservação da quantidade de movimento no impacto, estima-se a velocidade do veículo 1 no impacto em "
         ),
         "{}",
         r.conclusao
