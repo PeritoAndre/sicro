@@ -184,6 +184,9 @@ fn frases_e_destaque_da_f4() {
     let g = guinada::GuinadaV1.descricao();
     assert!(!g.saidas[0].frase.contains("guinada") && PREMISSA_GUINADA.contains("admitidos a marca como de guinada"));
     assert_eq!(calculo::DESTAQUE_CURVA, "crítica");
+    // fecho F4 (pendências 3 e 4): os textos da decisão do fecho
+    assert_eq!(PREMISSA_CURVA, "e admitido o atrito pneu–pavimento adotado como o disponível na curva");
+    assert_eq!(c.saidas[0].frase, "a velocidade crítica da curva, a maior com que ela pode ser percorrida sem derrapagem com esse atrito");
 }
 
 /// Os modelos da F0 à F3 não têm regra sobre as saídas (o gancho novo devolve vazio neles).

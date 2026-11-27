@@ -136,7 +136,8 @@ pub fn frase_com_sentido(
 /// marca é tomada como de guinada (não afirma); a da curva não fala do veículo (não sugere que ele estava no limite).
 pub const PREMISSA_GUINADA: &str =
     "e admitidos a marca como de guinada por esterçamento e o veículo no limite de aderência lateral ao longo dela, sem frenagem nem aceleração relevantes";
-pub const PREMISSA_CURVA: &str = "e admitido o atrito pneu–pavimento informado como o disponível na curva";
+// fecho F4 (pendência 4): "adotado" (o μ pode vir da biblioteca)
+pub const PREMISSA_CURVA: &str = "e admitido o atrito pneu–pavimento adotado como o disponível na curva";
 
 /// A premissa do método do momentum, nas frases dos dois modelos (contrato-f3, (i); fecho F3, pendência 3).
 const CONSERVACAO: &str = "e admitida a conservação da quantidade de movimento no impacto";
