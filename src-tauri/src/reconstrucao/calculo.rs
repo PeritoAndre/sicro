@@ -42,6 +42,29 @@ pub fn criterio(desc: &DescricaoModelo) -> Option<Condicao> {
     Some(Condicao { chave: CONDICAO_EVITAVEL.into(), saida: s.chave.clone(), item: 0, operador: crate::models::reconstrucao::Operador::MaiorIgual, valor: 0.0, unidade: s.unidade })
 }
 
+/// F2 (crítica, contrato-f2 (h)): o lado da resposta da evitabilidade. `Para` com k/M ≥ 97,5 %, `NaoPara` com
+/// k/M ≤ 2,5 % (o intervalo de abrangência de 95 % da margem inteiro de um lado do zero); entre os dois, ou sem
+/// iteração válida, `Indefinido`. Conta em inteiros: frase, PDF e tela (`documento.ladoDaResposta`) dão o mesmo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LadoEvitabilidade {
+    Para,
+    NaoPara,
+    Indefinido,
+}
+
+pub fn lado_da_evitabilidade(p: &ResultadoCondicao) -> LadoEvitabilidade {
+    let (k, m) = (u64::from(p.favoraveis), u64::from(p.validas));
+    if m == 0 {
+        LadoEvitabilidade::Indefinido
+    } else if 40 * k >= 39 * m {
+        LadoEvitabilidade::Para
+    } else if 40 * k <= m {
+        LadoEvitabilidade::NaoPara
+    } else {
+        LadoEvitabilidade::Indefinido
+    }
+}
+
 /// As condições que o cálculo avalia, na ordem do resultado: o `criterio` do modelo (se houver) e depois as do
 /// documento. Sem critério, exatamente `config.condicoes` (F0 e F1 não mudam).
 pub fn condicoes_do_calculo(desc: &DescricaoModelo, config: &ConfigCalculo) -> Vec<Condicao> {

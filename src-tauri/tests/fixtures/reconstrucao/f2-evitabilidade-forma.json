@@ -708,28 +708,28 @@
         ],
         "memoria": [
           {
-            "simbolo": "D_r",
+            "simbolo": "D_R",
             "descricao": "Distância retroagida",
-            "expressao": "D_r = (mín + máx)/2",
-            "substituido": "D_r = (37 + 39)/2",
+            "expressao": "D_R = (mín + máx)/2",
+            "substituido": "D_R = (37 + 39)/2",
             "resultado": "38 m",
-            "typst": "D_r = (\"37\" + \"39\") / 2 = \"38 m\""
+            "typst": "D_R = (\"37\" + \"39\") / 2 = \"38 m\""
           },
           {
-            "simbolo": "v_r",
+            "simbolo": "v_reg",
             "descricao": "Velocidade regulamentar",
-            "expressao": "v_r [m/s] = v_r [km/h] ÷ 3,6",
-            "substituido": "v_r = 60 ÷ 3,6",
+            "expressao": "v_reg [m/s] = v_reg [km/h] ÷ 3,6",
+            "substituido": "v_reg = 60 ÷ 3,6",
             "resultado": "16,6667 m/s",
-            "typst": "v_r = \"60\" div \"3,6\" = \"16,6667 m/s\""
+            "typst": "v_\"reg\" = \"60\" div \"3,6\" = \"16,6667 m/s\""
           },
           {
-            "simbolo": "t_r",
+            "simbolo": "t_PR",
             "descricao": "Tempo de percepção-reação",
-            "expressao": "t_r = (mín + máx)/2",
-            "substituido": "t_r = (0,9 + 1,1)/2",
+            "expressao": "t_PR = (mín + máx)/2",
+            "substituido": "t_PR = (0,9 + 1,1)/2",
             "resultado": "1 s",
-            "typst": "t_r = (\"0,9\" + \"1,1\") / 2 = \"1 s\""
+            "typst": "t_\"PR\" = (\"0,9\" + \"1,1\") / 2 = \"1 s\""
           },
           {
             "simbolo": "μ",
@@ -750,10 +750,10 @@
           {
             "simbolo": "d_PR",
             "descricao": "Distância percorrida no tempo de percepção-reação",
-            "expressao": "d_PR = v_r·t_r",
+            "expressao": "d_PR = v_reg·t_PR",
             "substituido": "d_PR = 16,6667 × 1",
             "resultado": "16,6667 m",
-            "typst": "d_\"PR\" = v_r t_r = \"16,6667\" times \"1\" = \"16,6667 m\""
+            "typst": "d_\"PR\" = v_\"reg\" t_\"PR\" = \"16,6667\" times \"1\" = \"16,6667 m\""
           },
           {
             "simbolo": "d_f",
@@ -761,23 +761,23 @@
             "expressao": "d_f = v_r²/(2·a)",
             "substituido": "d_f = 16,6667²/(2 × 8,3385)",
             "resultado": "16,6563 m",
-            "typst": "d_f = v_r^2 / (2 a) = \"16,6667\"^2 / (2 times \"8,3385\") = \"16,6563 m\""
+            "typst": "d_f = v_\"reg\"^2 / (2 a) = \"16,6667\"^2 / (2 times \"8,3385\") = \"16,6563 m\""
           },
           {
-            "simbolo": "D_n",
+            "simbolo": "D_NE",
             "descricao": "Distância de não escapada",
-            "expressao": "D_n = d_PR + d_f",
-            "substituido": "D_n = 16,6667 + 16,6563",
+            "expressao": "D_NE = d_PR + d_f",
+            "substituido": "D_NE = 16,6667 + 16,6563",
             "resultado": "33,323 m",
-            "typst": "D_n = d_\"PR\" + d_f = \"16,6667\" + \"16,6563\" = \"33,323 m\""
+            "typst": "D_\"NE\" = d_\"PR\" + d_f = \"16,6667\" + \"16,6563\" = \"33,323 m\""
           },
           {
             "simbolo": "Δ",
             "descricao": "Margem (DR − DNE)",
-            "expressao": "Δ = D_r − D_n",
+            "expressao": "Δ = D_R − D_NE",
             "substituido": "Δ = 38 − 33,323",
             "resultado": "4,7 m",
-            "typst": "Δ = D_r - D_n = \"38\" - \"33,323\" = \"4,7 m\""
+            "typst": "Δ = D_R - D_\"NE\" = \"38\" - \"33,323\" = \"4,7 m\""
           }
         ],
         "falhas_texto": "0"

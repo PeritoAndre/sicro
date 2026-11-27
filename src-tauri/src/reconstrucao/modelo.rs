@@ -157,11 +157,16 @@ pub fn tipo_do_item(d: &DescricaoModelo, g: &DescricaoGrupo, presentes: &[&str])
 /// dígito subscrito ("μ₁", "f_a₂", "v₃") e o mesmo em matemática Typst ("μ_1", "f_(a,2)", "v_3"). Fora de grupo,
 /// passe `None`: o símbolo como está nos dois.
 pub fn simbolo_no_item(simbolo: &str, item: Option<u32>) -> (String, String) {
-    let Some(item) = item else { return (simbolo.to_string(), simbolo.to_string()) };
+    // F2: índice de mais de um caractere vai entre aspas no Typst ("v_reg" → v_"reg"; sem aspas, "unknown variable")
+    let indice_typst = |i: &str| if i.chars().count() > 1 { format!("\"{i}\"") } else { i.to_string() };
+    let Some(item) = item else {
+        let typst = simbolo.split_once('_').map_or_else(|| simbolo.to_string(), |(base, i)| format!("{base}_{}", indice_typst(i)));
+        return (simbolo.to_string(), typst);
+    };
     let k = item + 1;
     let sub: String = k.to_string().chars().map(|c| char::from_u32(0x2080 + c.to_digit(10).unwrap_or(0)).unwrap_or(c)).collect();
     let typst = match simbolo.split_once('_') {
-        Some((base, indice)) => format!("{base}_({indice},{k})"),
+        Some((base, indice)) => format!("{base}_({},{k})", indice_typst(indice)),
         None => format!("{simbolo}_{k}"),
     };
     (format!("{simbolo}{sub}"), typst)

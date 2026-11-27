@@ -22,7 +22,7 @@ import { Acoes } from "./Acoes";
 import { Avisos } from "./Avisos";
 import { Destaque } from "./Destaque";
 import { Histograma } from "./Histograma";
-import { Limite } from "./Limite";
+import { Limite, limiteDaPrincipal } from "./Limite";
 import { Memoria } from "./Memoria";
 import { OQueMaisPesa } from "./OQueMaisPesa";
 import { PontosDeVirada } from "./PontosDeVirada";
@@ -70,7 +70,9 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
   const acao = () => useReconstrucaoStore.getState();
   const base = cenarioBase(doc);
   const principal = doc.estado === "calculado" ? resultadoPrincipal(modelo, doc) : null;
-  const condicao = doc.config.condicoes?.find((c) => c.chave === CONDICAO_LIMITE) ?? null;
+  // F2 (crítica): a condição do campo pela função do P3 (O2); o T6 não muda esta linha
+  const saidaPrincipal = modelo.saidas.find((s) => s.papel === "principal");
+  const condicao = saidaPrincipal ? limiteDaPrincipal(doc.config.condicoes, saidaPrincipal) : null;
   const probabilidade = base?.probabilidades.find((p) => p.chave === CONDICAO_LIMITE) ?? null;
   const viradas = condicao ? (base?.viradas.filter((v) => v.condicao === CONDICAO_LIMITE) ?? []) : [];
 

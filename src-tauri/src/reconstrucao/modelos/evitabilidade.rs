@@ -97,12 +97,12 @@ impl Modelo for EvitabilidadeV1 {
             versao: 1,
             pergunta: PERGUNTA.into(),
             titulo: "Evitabilidade · DR × DNE".into(),
-            formula: "Δ = D_r − D_n; D_n = v_r·t_r + v_r²/(2·a); a = g·(μ·η·cos θ + sen θ)".into(),
-            formula_typst: r#"Delta = D_r - D_n \ D_n = v_r t_r + v_r^2 / (2 a) \ a = g (mu eta cos theta + op("sen") theta)"#.into(),
+            formula: "Δ = D_R − D_NE; D_NE = v_reg·t_PR + v_reg²/(2·a); a = g·(μ·η·cos θ + sen θ)".into(),
+            formula_typst: r#"Delta = D_R - D_"NE" \ D_"NE" = v_"reg" t_"PR" + v_"reg"^2 / (2 a) \ a = g (mu eta cos theta + op("sen") theta)"#.into(),
             entradas: vec![
                 entrada(
                     "dr",
-                    "D_r",
+                    "D_R",
                     "Distância retroagida",
                     Grandeza::Comprimento,
                     &[Unidade::M],
@@ -114,7 +114,7 @@ impl Modelo for EvitabilidadeV1 {
                 ),
                 entrada(
                     "v_reg",
-                    "v_r",
+                    "v_reg",
                     "Velocidade regulamentar",
                     Grandeza::Velocidade,
                     &[Unidade::KmH, Unidade::MS],
@@ -126,7 +126,7 @@ impl Modelo for EvitabilidadeV1 {
                 ),
                 entrada(
                     "t_pr",
-                    "t_r",
+                    "t_PR",
                     "Tempo de percepção-reação",
                     Grandeza::Tempo,
                     &[Unidade::S],
@@ -187,8 +187,8 @@ impl Modelo for EvitabilidadeV1 {
             ],
             grupos: vec![],
             saidas: vec![
-                saida("dr", "D_r", "Distância retroagida", PapelSaida::Intermediaria, "a distância retroagida"),
-                saida("dne", "D_n", "Distância de não escapada", PapelSaida::Intermediaria, "a distância de não escapada"),
+                saida("dr", "D_R", "Distância retroagida", PapelSaida::Intermediaria, "a distância retroagida"),
+                saida("dne", "D_NE", "Distância de não escapada", PapelSaida::Intermediaria, "a distância de não escapada"),
                 saida(
                     "margem",
                     "Δ",

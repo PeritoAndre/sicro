@@ -36,7 +36,18 @@ describe("F2: evitabilidade", () => {
     const v: PontoDeVirada = { condicao: CONDICAO_EVITAVEL, chave: "t_pr", unidade: "s", estado: "na_faixa", valor: { v: 1, t: "1" } };
     expect(ladoDaVirada(v, entradas)).toBeNull();
     const p = probabilidadeEvitavel(doc)!;
-    expect([ladoDaResposta(p), ladoDaResposta({ ...p, p: 0.2 }), ladoDaResposta({ ...p, p: 0.5 })]).toEqual(["evitavel", "inevitavel", "meio"]);
+    // a regra dos inteiros (k/M contra 97,5 % e 2,5 %), não o `p`; nas bordas, os dois lados valem
+    const km = (favoraveis: number, validas: number) => ladoDaResposta({ ...p, favoraveis, validas });
+    expect([ladoDaResposta(p), km(39, 40), km(38, 40), km(20, 40), km(2, 40), km(1, 40), km(0, 40), km(0, 0)]).toEqual([
+      "para",
+      "para",
+      "indefinido",
+      "indefinido",
+      "indefinido",
+      "nao_para",
+      "nao_para",
+      "indefinido",
+    ]);
   });
 
   it("rótulos novos da lista fechada", () => {
