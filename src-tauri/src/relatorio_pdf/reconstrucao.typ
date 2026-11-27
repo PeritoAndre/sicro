@@ -289,20 +289,8 @@
       seta(ponto(dir.theta_2 + 180, r), ponto(dir.theta_2 + 180, folga), dir.theta_2, cor-2, true)
       seta(ponto(dir.phi_1, folga), ponto(dir.phi_1, r), dir.phi_1, cor-1, false)
       seta(ponto(dir.phi_2, folga), ponto(dir.phi_2, r), dir.phi_2, cor-2, false)
-      // números a menos de 20° um do outro (saídas quase juntas) se afastam do meio, 10° para cada lado
-      let nums = ((180, "1", cor-1), (dir.theta_2 + 180, "2", cor-2), (dir.phi_1, "1", cor-1), (dir.phi_2, "2", cor-2))
-      for i in range(4) {
-        for j in range(i + 1, 4) {
-          let dif = calc.rem(nums.at(i).at(0) - nums.at(j).at(0) + 1260, 360) - 180
-          if calc.abs(dif) < 20 {
-            let meio = nums.at(j).at(0) + dif / 2
-            let s = if dif >= 0 { 1 } else { -1 }
-            nums.at(i).at(0) = meio + 10 * s
-            nums.at(j).at(0) = meio - 10 * s
-          }
-        }
-      }
-      for (a, n, cor) in nums { numero(ponto(a, fora), n, cor) }
+      // os ângulos dos números vêm do Rust (afastados sem trocar a ordem em volta do centro)
+      for (a, n, cor) in dir.rotulos.zip(("1", "2", "1", "2"), (cor-1, cor-2, cor-1, cor-2)) { numero(ponto(a, fora), n, cor) }
     }))
     par(text(size: 9pt, fill: cinza)[Direções informadas, vista de cima, a partir da aproximação do veículo 1 (setas sem escala; tracejado: aproximação; cheio: saída)])
   })
@@ -493,7 +481,19 @@
       == Ponto de virada
       #tabelas-virada()
     ]
-  } else if inc.viradas.len() > 0 [
+  } else if inc.viradas.len() > 0 and inc.histograma == none and principais == none [
+    // P-1: sem o histograma a página quebra noutro ponto; cada condição sai inteira, presa ao título (com
+    // histograma, o caminho de antes: os mesmos bytes)
+    == Ponto de virada
+    #for v in inc.viradas {
+      block(breakable: false, width: 100%, {
+        par(justify: false, text(fill: cinza, v.condicao))
+        tabela((1fr, auto, auto), ([Entrada], [Faixa], [Vira em]),
+          ..v.linhas.map(l => ([#l.rotulo (#simb(l.simbolo, l.simbolo_texto))], l.faixa, l.vira)).flatten(),
+        )
+      })
+    }
+  ] else if inc.viradas.len() > 0 [
     == Ponto de virada
     #tabelas-virada()
   ]

@@ -2349,7 +2349,7 @@ fn alturas_do_texto(a: &CalculoAberto) -> Vec<(usize, i64)> {
 fn mom_figura_de_direcoes() {
     let a = aberto_mom();
     let d = dados_m(&a);
-    assert_eq!(d["direcoes"], serde_json::json!({"theta_2": 90.0, "phi_1": 31.9, "phi_2": 27.3}));
+    assert_eq!((&d["direcoes"]["theta_2"], &d["direcoes"]["phi_1"], &d["direcoes"]["phi_2"]), (&serde_json::json!(90.0), &serde_json::json!(31.9), &serde_json::json!(27.3)));
     let texto = texto_m(&a);
     let dois = secao(&texto, " 2 Entradas ", " 3 Método ");
     let legenda = "Direções informadas, vista de cima, a partir da aproximação do veículo 1 (setas sem escala; tracejado: aproximação; cheio: saída)";
@@ -2500,4 +2500,101 @@ fn fecho_momentum_numeros_de_um_resultado_de_verdade() {
         assert_eq!(texto.matches(k).count(), 1, "{k}");
     }
     assert!(secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ").contains("Velocidade no impacto · Veículo 2: "));
+}
+
+/// Revisão R4: os rótulos "1"/"2" da figura se afastam sem trocar a ordem em volta do centro. Com três pontas juntas
+/// (θ₂ −168°, φ₁ −179°, φ₂ −177°: as setas em 180°, 181° e 183°), o afastamento par a par punha o "2" entre os dois
+/// "1", ao lado da seta do veículo 1. Grade de 4° nas três direções: a ordem circular dos rótulos é a das pontas e
+/// dois rótulos ficam a pelo menos 20° um do outro.
+#[test]
+fn mom_rotulos_da_figura_sem_trocar_a_ordem() {
+    let ordem = |a: [f64; 4]| {
+        let mut i = [0usize, 1, 2, 3];
+        i.sort_by(|&x, &y| a[x].rem_euclid(360.0).total_cmp(&a[y].rem_euclid(360.0)));
+        let z = i.iter().position(|&k| k == 0).unwrap();
+        [i[z], i[(z + 1) % 4], i[(z + 2) % 4], i[(z + 3) % 4]]
+    };
+    let distancia = |x: f64, y: f64| {
+        let d = (x - y).rem_euclid(360.0);
+        d.min(360.0 - d)
+    };
+    let mut casos = vec![[-168.0, -179.0, -177.0], [90.0, 31.9, 27.3], [60.0, 170.0, -170.0]];
+    for t in (-180..180).step_by(4) {
+        for p in (-180..180).step_by(4) {
+            for q in (-180..180).step_by(4) {
+                casos.push([t as f64 + 0.5, p as f64 + 0.25, q as f64 + 0.75]);
+            }
+        }
+    }
+    let mut ruins = Vec::new();
+    for [t, p, q] in casos {
+        let fora = [180.0, t + 180.0, p, q];
+        let r = rotulos_afastados(fora);
+        let separados = (0..4).all(|i| (i + 1..4).all(|j| distancia(r[i], r[j]) >= 20.0 - 1e-9));
+        if ordem(r) != ordem(fora) || !separados {
+            ruins.push((t, p, q, r));
+        }
+    }
+    assert_eq!(ruins.len(), 0, "{:?}", &ruins[..ruins.len().min(5)]);
+    // o caso da tela: o "2" (saída 2, a 183°) fica do lado de fora dos dois "1"
+    let r = rotulos_afastados([180.0, 12.0, -179.0, -177.0]);
+    assert!(r[3].rem_euclid(360.0) > r[2].rem_euclid(360.0) && r[2].rem_euclid(360.0) > r[0].rem_euclid(360.0), "{r:?}");
+    // longe uns dos outros, os rótulos ficam na ponta da seta; e vão no `dados.json`
+    assert_eq!(rotulos_afastados([180.0, 270.0, 45.0, -60.0]).map(|x| x.rem_euclid(360.0)), [180.0, 270.0, 45.0, 300.0]);
+    let d = dados_m(&aberto_mom());
+    let r: Vec<f64> = d["direcoes"]["rotulos"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect();
+    assert_eq!(r, rotulos_afastados([180.0, 270.0, 31.9, 27.3]).to_vec());
+}
+
+/// Revisão R4 (P-1): sem histograma, a página quebra noutro ponto; o ponto de virada sai inteiro (título, condição e
+/// todas as linhas na mesma página, sem cabeçalho repetido) em toda altura. Antes: o título e a condição sozinhos no
+/// pé da página (F0 fixo) e uma linha só da tabela antes da quebra (trechos fixos).
+#[test]
+fn p1_ponto_de_virada_inteiro_sem_histograma() {
+    use crate::models::reconstrucao::{Biblioteca, ProcInformado};
+    let mut trechos = aberto_trechos();
+    for e in trechos.doc.entradas.iter_mut() {
+        let c = match &e.distribuicao {
+            Distribuicao::Fixo { valor } => *valor,
+            Distribuicao::Uniforme { min, max } => (min + max) / 2.0,
+            Distribuicao::Normal { media, .. } => *media,
+            Distribuicao::Triangular { moda, .. } => *moda,
+            Distribuicao::Encadeada => unreachable!(),
+        };
+        e.distribuicao = Distribuicao::Fixo { valor: c };
+        if matches!(e.procedencia, Procedencia::Biblioteca(_)) {
+            e.procedencia = Procedencia::Informado(ProcInformado { fonte: "Fonte de teste, 2026, p. 1".into() });
+        }
+    }
+    let bib = Biblioteca { versao: "teste".into(), entradas: vec![] };
+    let ctx = calculo::Contexto { biblioteca: &bib, versao_sicro: "6.4.0" };
+    let t = &trechos.doc;
+    let c = calculo::calcular(&calculo::PedidoCalculo { modelo_id: &t.modelo_id, modelo_versao: t.modelo_versao, entradas: &t.entradas, cenarios: &[], config: &t.config }, &ctx).unwrap();
+    assert_eq!(c.estado, EstadoCalculo::Calculado);
+    trechos.doc.resultado = c.resultado;
+    trechos.doc.ciencias.clear();
+    trechos.origens.clear();
+    trechos.avisos.clear();
+    let mut partidos = Vec::new();
+    for (nome, a, m) in [("F0 G1", f0_g1_fixo(), modelo()), ("trechos", trechos, modelo_trechos())] {
+        let d = dados(&a, &m, &ident(), momento()).unwrap();
+        assert!(d["incerteza"]["histograma"].is_null(), "{nome}");
+        let v = &d["incerteza"]["viradas"][0];
+        let (condicao, linhas) = (sem_espacos(v["condicao"].as_str().unwrap()), v["linhas"].as_array().unwrap().len());
+        assert!(linhas >= 6, "{nome}");
+        for i in 0..=12 {
+            let mut b = a.clone();
+            let r = b.doc.resultado.as_mut().unwrap();
+            r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(25 * i));
+            let texto = relatorio_pdf::texto(&entrada(&b, &m, &ident(), momento(), false).unwrap()).unwrap();
+            let pags: Vec<String> = paginas(&texto).iter().map(|p| sem_espacos(p)).collect();
+            let inteira = pags.iter().any(|p| {
+                p.find(&condicao).is_some_and(|k| p[..k].ends_with("Pontodevirada") && p[k..].matches("fixo").count() >= linhas)
+            });
+            if !inteira || sem_espacos(&texto).matches("EntradaFaixaViraem").count() != 1 {
+                partidos.push((nome, i));
+            }
+        }
+    }
+    assert_eq!(partidos, vec![]);
 }
