@@ -7,6 +7,7 @@ use crate::models::reconstrucao::{
 
 use super::calculo;
 use super::formato;
+use super::modelos::momentum_colinear;
 
 /// Frase da conclusão do cenário `r` (que traz as válidas). `entradas` = as do documento: a de procedência
 /// `padrao` com `premissa` na descrição põe a premissa na frase. `n` = iterações pedidas.
@@ -68,6 +69,10 @@ pub fn frase_com_sentido(
             premissas.push_str(&format!(", e {p}"));
         }
     }
+    // fecho F3 (pendência 3): o alinhado diz a premissa do método, com as palavras do modelo em ângulo
+    if modelo.id == momentum_colinear::ID {
+        premissas.push_str(&format!(", {CONSERVACAO}"));
+    }
     if s.desvio.v <= 0.0 {
         // forma 4
         return format!(
@@ -117,6 +122,9 @@ pub fn frase_com_sentido(
     }
     f
 }
+
+/// A premissa do método do momentum, nas frases dos dois modelos (contrato-f3, (i); fecho F3, pendência 3).
+const CONSERVACAO: &str = "e admitida a conservação da quantidade de movimento no impacto";
 
 /// F2 (contrato-f2, (g)): a frase da evitabilidade, formas E-A (com incerteza) e E-B (sem). A probabilidade é a do
 /// critério (`calculo::CONDICAO_EVITAVEL`); `incertas` como em `frase_com`. Depois dela, as orações do lado
@@ -229,7 +237,6 @@ fn frase_momentum_com(
             premissas.push_str(&format!(", e {p}"));
         }
     }
-    const CONSERVACAO: &str = "e admitida a conservação da quantidade de movimento no impacto";
     let com_incerteza = |s: &ResultadoSaida| s.desvio.v > 0.0;
     if !com_incerteza(s1) && !com_incerteza(s2) {
         // M-B
