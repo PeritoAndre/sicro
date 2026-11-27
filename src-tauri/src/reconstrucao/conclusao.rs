@@ -1,7 +1,9 @@
 //! Frases-padrão da conclusão (contrato, (h) H-C): condicionais às premissas, sem nada além do que a conta
 //! sustenta. A mesma frase vai para "Copiar conclusão" e para o PDF. Dono: C1.
 
-use crate::models::reconstrucao::{Condicao, DescricaoModelo, EntradaVinculada, Operador, OrigemIncerteza, PapelSaida, Procedencia, ResultadoCenario};
+use crate::models::reconstrucao::{
+    Condicao, DescricaoModelo, EntradaVinculada, Operador, OrigemIncerteza, PapelSaida, Procedencia, ResultadoCenario, TipoConclusao,
+};
 
 use super::calculo;
 use super::formato;
@@ -16,6 +18,9 @@ pub fn frase(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &Result
 /// A frase com a contagem de grandezas incertas dada por quem chama (F1: a entrada que usa o sorteio de outra, o
 /// coeficiente comum, não conta; é a mesma contagem da ressalva `entradas_independentes`).
 pub fn frase_com(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &ResultadoCenario, condicoes: &[Condicao], n: u32, incertas: usize) -> String {
+    if modelo.conclusao == TipoConclusao::Evitabilidade {
+        return frase_evitabilidade(modelo, entradas, r, n, incertas);
+    }
     let (Some(s), Some(d)) = (calculo::saida_principal(r, modelo), modelo.saidas.iter().find(|s| s.papel == PapelSaida::Principal)) else {
         return String::new();
     };
@@ -73,4 +78,10 @@ pub fn frase_com(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &Re
         ));
     }
     f
+}
+
+/// F2 (contrato-f2, (g)): a frase da evitabilidade, formas E-A (com incerteza) e E-B (sem). A probabilidade é a do
+/// critério (`calculo::CONDICAO_EVITAVEL`); `incertas` como em `frase_com`. Dono: M2.
+pub fn frase_evitabilidade(_modelo: &DescricaoModelo, _entradas: &[EntradaVinculada], _r: &ResultadoCenario, _n: u32, _incertas: usize) -> String {
+    String::new()
 }

@@ -9,10 +9,10 @@ use chrono::{DateTime, Utc};
 
 use crate::error::{Result, SicroError};
 use crate::models::reconstrucao::{
-    Aviso, Biblioteca, Cenario, Ciencia, ConfigCalculo, ContagemFalha, DescricaoEntrada, DescricaoModelo, Distribuicao, Dominio, EntradaResumo,
+    Aviso, Biblioteca, Cenario, Ciencia, Condicao, ConfigCalculo, ContagemFalha, DescricaoEntrada, DescricaoModelo, Distribuicao, Dominio, EntradaResumo,
     EntradaVinculada, EstadoCalculo, Histograma, IncertezaEsperada, LinhaBalanco, MedidaCroqui, Nivel, NivelConferencia, Numero, OrigemIncerteza,
     PapelSaida, PassoMemoria, Percentis, PontoDeVirada, ProcCalculo, Procedencia, ResultadoCalculo, ResultadoCenario, ResultadoCondicao,
-    ResultadoSaida, ResumoGum, TipoMedidaVideo, TipoProcedencia, Unidade, Versoes, ENTRADAS_MAX, N_MAX, N_MIN, N_PADRAO, PROFUNDIDADE_MAX,
+    ResultadoSaida, ResumoGum, TipoConclusao, TipoMedidaVideo, TipoProcedencia, Unidade, Versoes, ENTRADAS_MAX, N_MAX, N_MIN, N_PADRAO, PROFUNDIDADE_MAX,
     SEMENTE_MAX, VERSAO_MOTOR,
 };
 
@@ -28,6 +28,25 @@ use super::motor::{self, Bruto, CondicaoSi, EntradaMotor, Fonte, Problema};
 
 /// Chave do cenário que é o cálculo como está (`cenarios[0]`).
 pub const CENARIO_BASE: &str = "base";
+/// F2: chave da condição de evitabilidade que o cálculo acrescenta (`criterio`).
+pub const CONDICAO_EVITAVEL: &str = "evitavel";
+
+/// F2 (contrato-f2, (c)): a condição que o modelo traz consigo. Na conclusão `evitabilidade`, "a saída principal,
+/// item 0, igual ou superior a 0" na unidade dela; nos outros modelos, nenhuma. Não fica no documento: é do modelo
+/// (id e versão), e o resultado gravado a traz em `probabilidades[0]` e nas `viradas` de chave `evitavel`.
+pub fn criterio(desc: &DescricaoModelo) -> Option<Condicao> {
+    if desc.conclusao != TipoConclusao::Evitabilidade {
+        return None;
+    }
+    let s = desc.saidas.iter().find(|s| s.papel == PapelSaida::Principal)?;
+    Some(Condicao { chave: CONDICAO_EVITAVEL.into(), saida: s.chave.clone(), item: 0, operador: crate::models::reconstrucao::Operador::MaiorIgual, valor: 0.0, unidade: s.unidade })
+}
+
+/// As condições que o cálculo avalia, na ordem do resultado: o `criterio` do modelo (se houver) e depois as do
+/// documento. Sem critério, exatamente `config.condicoes` (F0 e F1 não mudam).
+pub fn condicoes_do_calculo(desc: &DescricaoModelo, config: &ConfigCalculo) -> Vec<Condicao> {
+    criterio(desc).into_iter().chain(config.condicoes.iter().cloned()).collect()
+}
 
 /// O que o cálculo consulta fora do documento.
 #[derive(Debug, Clone, Copy)]
@@ -83,7 +102,8 @@ pub fn preparar(pedido: &PedidoCalculo) -> Result<Problema> {
 pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: &Contexto) -> Result<ResultadoCalculo> {
     let desc = problema.modelo.descricao();
     let forma = &problema.forma;
-    let (ne, ns, nc) = (forma.entradas().len(), forma.saidas().len(), pedido.config.condicoes.len());
+    let condicoes = condicoes_do_calculo(&desc, pedido.config);
+    let (ne, ns, nc) = (forma.entradas().len(), forma.saidas().len(), condicoes.len());
     let tamanhos = [bruto.centrais.len(), bruto.centrais_si.len(), bruto.faixas.len(), bruto.gum.linhas.len(), problema.entradas.len()];
     if tamanhos != [ne; 5] || bruto.saidas.len() != ns || bruto.probabilidades.len() != nc || bruto.viradas.len() != nc * ne {
         return Err(incoerente());
@@ -110,10 +130,10 @@ pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: 
     saidas[principal].gum = Some(gum_da_saida(&bruto.gum, saidas[principal].unidade, casas));
     saidas[principal].balanco = balanco(&bruto.gum, &entradas, saidas[principal].unidade, casas);
 
-    let probabilidades = pedido.config.condicoes.iter().zip(&bruto.probabilidades).map(|(c, p)| probabilidade(&c.chave, p.favoraveis, p.validas)).collect();
+    let probabilidades = condicoes.iter().zip(&bruto.probabilidades).map(|(c, p)| probabilidade(&c.chave, p.favoraveis, p.validas)).collect();
     let mut viradas = Vec::with_capacity(bruto.viradas.len());
     for v in &bruto.viradas {
-        let (Some(c), Some(l)) = (pedido.config.condicoes.get(v.condicao), linhas.get(v.entrada)) else { return Err(incoerente()) };
+        let (Some(c), Some(l)) = (condicoes.get(v.condicao), linhas.get(v.entrada)) else { return Err(incoerente()) };
         let valor = v.valor.map(|x| {
             let x = l.exibir(x);
             Numero { v: x, t: l.casas.map_or_else(|| formato::significativos(x, 4), |c| formato::arredondar(x, c)) }
@@ -141,7 +161,7 @@ pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: 
         memoria,
     };
     let avisos = avisos_do_resultado(problema, bruto, &linhas, principal);
-    let conclusao = conclusao::frase_com(&desc, pedido.entradas, &cenario, &pedido.config.condicoes, bruto.n, grandezas_incertas(problema, &linhas));
+    let conclusao = conclusao::frase_com(&desc, pedido.entradas, &cenario, &condicoes, bruto.n, grandezas_incertas(problema, &linhas));
     Ok(ResultadoCalculo { n: bruto.n, cenarios: vec![cenario], avisos, conclusao })
 }
 
@@ -173,9 +193,10 @@ fn recusado(problemas: Vec<Aviso>, versoes: Versoes) -> Calculado {
 
 fn resolver_e_montar(pedido: &PedidoCalculo, ctx: &Contexto, achar: Achar, resolver: Resolver) -> Result<ResultadoCalculo> {
     let problema = problema_de(pedido.modelo_id, pedido.modelo_versao, pedido.entradas, pedido.config.semente, achar, 0)?;
-    let principal = indice_principal(&problema.modelo.descricao(), &problema.forma)?;
-    let mut condicoes = Vec::with_capacity(pedido.config.condicoes.len());
-    for c in &pedido.config.condicoes {
+    let desc = problema.modelo.descricao();
+    let principal = indice_principal(&desc, &problema.forma)?;
+    let mut condicoes = Vec::with_capacity(pedido.config.condicoes.len() + 1);
+    for c in &condicoes_do_calculo(&desc, pedido.config) {
         let saida = problema.forma.saida(&c.saida, c.item).ok_or_else(|| avisos::erro(codigo::CONFIG_INVALIDA, &c.chave))?;
         condicoes.push(CondicaoSi { saida, operador: c.operador, valor: grandeza::para_si(c.unidade, c.valor) });
     }
@@ -248,9 +269,16 @@ pub fn saida_principal<'a>(c: &'a ResultadoCenario, modelo: &DescricaoModelo) ->
 
 /// Resumo da linha da lista: "113,2 km/h · 104,1–122,3" (central e intervalo de 95 % da saída principal do
 /// cenário base); sem incerteza, só "113,2 km/h". `None` sem saída principal.
+// F2: na conclusão `evitabilidade`, com incerteza, "<probabilidade do critério> · <margem central>" ("> 99 % · 4,68 m");
+// sem incerteza, só a margem. Os outros modelos, como na F0.
 pub fn destaque(r: &ResultadoCalculo, modelo: &DescricaoModelo) -> Option<String> {
-    let s = saida_principal(cenario_base(r)?, modelo)?;
+    let base = cenario_base(r)?;
+    let s = saida_principal(base, modelo)?;
     let central = formato::com_unidade(&s.central.t, s.unidade);
+    if modelo.conclusao == TipoConclusao::Evitabilidade {
+        let p = base.probabilidades.iter().find(|p| p.chave == CONDICAO_EVITAVEL).filter(|_| s.desvio.v > 0.0);
+        return Some(p.map_or_else(|| central.clone(), |p| format!("{} · {central}", p.texto)));
+    }
     Some(if s.desvio.v > 0.0 { format!("{central} · {}", formato::faixa_curta(&s.percentis.p2_5.t, &s.percentis.p97_5.t)) } else { central })
 }
 
@@ -402,7 +430,13 @@ fn config_valida(c: &ConfigCalculo, desc: &DescricaoModelo, forma: &Forma) -> bo
             && x.valor.is_finite()
             && !c.condicoes[..k].iter().any(|y| y.chave == x.chave)
     };
-    (N_MIN..=N_MAX).contains(&c.n) && c.semente <= SEMENTE_MAX && c.condicoes.len() <= CONDICOES_MAX && (0..c.condicoes.len()).all(condicao_valida)
+    // F2: o modelo de evitabilidade não aceita condição do perito (a dele é o critério)
+    let sem_condicao_do_perito = desc.conclusao != TipoConclusao::Evitabilidade || c.condicoes.is_empty();
+    (N_MIN..=N_MAX).contains(&c.n)
+        && c.semente <= SEMENTE_MAX
+        && c.condicoes.len() <= CONDICOES_MAX
+        && sem_condicao_do_perito
+        && (0..c.condicoes.len()).all(condicao_valida)
 }
 
 /// Primeiro erro da entrada `k` de `entradas`, na ordem de (c). `arvore` = as regras da árvore de origens

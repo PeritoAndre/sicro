@@ -19,6 +19,16 @@ export interface LimiteProps {
   onMudar(condicao: Condicao | null): void | Promise<unknown>;
 }
 
+/**
+ * F2 (O2, P3): a condição do campo "Limite" gravada no documento para a saída principal (`chave` "limite", saída
+ * principal, item 0); outra fica fora do campo (o PDF a mostra). `PainelResultado` chama esta função.
+ */
+export function limiteDaPrincipal(condicoes: readonly Condicao[] | undefined, principal: DescricaoSaida): Condicao | null {
+  // CONTRATO: corpo da F1 (só a chave); o P3 acrescenta a saída e o item.
+  void principal;
+  return condicoes?.find((c) => c.chave === CONDICAO_LIMITE) ?? null;
+}
+
 /** A condição do campo "Limite" sobre a saída. */
 export const condicaoDoLimite = (saida: DescricaoSaida, valor: number): Condicao => ({
   chave: CONDICAO_LIMITE,

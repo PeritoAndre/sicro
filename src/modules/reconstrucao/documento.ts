@@ -19,6 +19,8 @@ import type {
   EstadoOrigem,
   LinhaBalanco,
   PedidoSalvar,
+  PontoDeVirada,
+  ResultadoCondicao,
   ResultadoCenario,
   ResultadoSaida,
   SituacaoOrigem,
@@ -28,6 +30,8 @@ import type {
 export const CONDICAO_LIMITE = "limite";
 /** Chave do cenário que é o cálculo como está. */
 export const CENARIO_BASE = "base";
+/** F2: chave da condição de evitabilidade que o Rust acrescenta (`calculo::CONDICAO_EVITAVEL`). */
+export const CONDICAO_EVITAVEL = "evitavel";
 
 export interface ErroReconstrucao {
   codigo: string;
@@ -82,6 +86,34 @@ export function resultadoPrincipal(modelo: DescricaoModelo, doc: CalculoDoc): { 
   const descricao = saidaPrincipal(modelo);
   const saida = descricao && cenarioBase(doc)?.saidas.find((s) => mesmoItem(s, descricao.chave));
   return descricao && saida ? { descricao, saida } : null;
+}
+
+/** F2: o modelo responde "Seria evitável na velocidade regulamentar?" (conclusão `evitabilidade`). */
+export const ehEvitabilidade = (modelo: DescricaoModelo): boolean => modelo.conclusao === "evitabilidade";
+
+/** F2: a probabilidade do critério de evitabilidade no cenário base (`null` fora desse modelo ou sem resultado). */
+export function probabilidadeEvitavel(doc: CalculoDoc): ResultadoCondicao | null {
+  return cenarioBase(doc)?.probabilidades.find((p) => p.chave === CONDICAO_EVITAVEL) ?? null;
+}
+
+/** F2: os pontos de virada do critério de evitabilidade, na ordem do resultado. */
+export function viradasEvitavel(doc: CalculoDoc): PontoDeVirada[] {
+  return cenarioBase(doc)?.viradas.filter((v) => v.condicao === CONDICAO_EVITAVEL) ?? [];
+}
+
+/**
+ * F2: de que lado do valor central da entrada fica o ponto de virada (só compara dois números vindos do Rust, na
+ * mesma unidade: `valor.v` da virada e `central.v` do resumo da entrada). `null` sem valor, sem a entrada ou igual.
+ */
+export function ladoDaVirada(v: PontoDeVirada, entradas: readonly EntradaResumo[]): "acima" | "abaixo" | null {
+  const e = entradas.find((x) => x.chave === v.chave && (x.item ?? 0) === (v.item ?? 0));
+  if (!v.valor || !e || v.valor.v === e.central.v) return null;
+  return v.valor.v > e.central.v ? "acima" : "abaixo";
+}
+
+/** F2: para que lado a resposta pende, pela probabilidade do critério (a mesma da frase da conclusão). */
+export function ladoDaResposta(p: ResultadoCondicao): "evitavel" | "inevitavel" | "meio" {
+  return p.p > 0.5 ? "evitavel" : p.p < 0.5 ? "inevitavel" : "meio";
 }
 
 /** Balanço de incerteza da saída (a principal) em ordem do que mais pesa (empate: a ordem do modelo). */

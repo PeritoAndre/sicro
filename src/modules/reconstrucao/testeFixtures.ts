@@ -53,6 +53,9 @@ export const fixtures = {
   trechos: () => lerFixture<CalculoDoc>("f1-trechos-forma.json"),
   /** F1: o mesmo cálculo aberto, sem aviso de estado. */
   abertoTrechos: (): CalculoAberto => ({ doc: fixtures.trechos(), origens: [], avisos: [] }),
+  /** F2: evitabilidade (o caso de Silva e Fernandes com a DR dada), com resultado ilustrativo. */
+  evitabilidade: () => lerFixture<CalculoDoc>("f2-evitabilidade-forma.json"),
+  abertoEvitabilidade: (): CalculoAberto => ({ doc: fixtures.evitabilidade(), origens: [], avisos: [] }),
   /** F1: cálculo gravado pelo código da F0 (`f796d80`), com resultado de verdade. */
   gravadoF0: () => lerFixture<CalculoDoc>("f0-gravado-frenagem.json"),
 };

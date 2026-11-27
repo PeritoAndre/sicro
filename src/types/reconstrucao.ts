@@ -259,7 +259,8 @@ export interface DescricaoSaida {
   grupo?: string | null;
 }
 
-export type TipoConclusao = "valor_com_intervalo";
+/** `evitabilidade` (F2): probabilidade de a margem (saída principal) ser ≥ 0; a condição não fica no documento. */
+export type TipoConclusao = "valor_com_intervalo" | "evitabilidade";
 
 export interface DescricaoModelo {
   id: string;

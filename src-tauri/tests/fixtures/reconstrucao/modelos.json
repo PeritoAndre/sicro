@@ -541,5 +541,283 @@
     ],
     "titulo": "Frenagem e arrasto · trechos",
     "versao": 1
+  },
+  {
+    "conclusao": "evitabilidade",
+    "entradas": [
+      {
+        "biblioteca": [],
+        "chave": "dr",
+        "dominio": {
+          "max": 1000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "comprimento",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "croqui",
+          "video",
+          "informado"
+        ],
+        "rotulo": "Distância retroagida",
+        "simbolo": "D_r",
+        "unidades": [
+          "m"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "v_reg",
+        "dominio": {
+          "max": 100.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "velocidade",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Velocidade regulamentar",
+        "simbolo": "v_r",
+        "unidades": [
+          "km_h",
+          "m_s"
+        ]
+      },
+      {
+        "biblioteca": [
+          "tempo_percepcao_reacao"
+        ],
+        "chave": "t_pr",
+        "dominio": {
+          "max": 10.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "tempo",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Tempo de percepção-reação",
+        "simbolo": "t_r",
+        "unidades": [
+          "s"
+        ]
+      },
+      {
+        "biblioteca": [
+          "atrito_pneu_pavimento"
+        ],
+        "chave": "mu",
+        "dominio": {
+          "max": 2.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "coeficiente",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Atrito pneu–pavimento",
+        "simbolo": "μ",
+        "unidades": [
+          "adim"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "eta",
+        "dominio": {
+          "max": 1.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "fracao",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 100.0
+          },
+          "unidade": "pct"
+        },
+        "premissa": null,
+        "procedencias": [
+          "padrao",
+          "informado"
+        ],
+        "rotulo": "Eficiência de frenagem",
+        "simbolo": "η",
+        "unidades": [
+          "pct",
+          "adim"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "theta",
+        "dominio": {
+          "max": 0.5235987755982989,
+          "max_aberto": false,
+          "min": -0.5235987755982989,
+          "min_aberto": false
+        },
+        "grandeza": "inclinacao",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 0.0
+          },
+          "unidade": "rampa_pct"
+        },
+        "premissa": null,
+        "procedencias": [
+          "padrao",
+          "informado"
+        ],
+        "rotulo": "Inclinação da via",
+        "simbolo": "θ",
+        "unidades": [
+          "rampa_pct",
+          "grau"
+        ]
+      },
+      {
+        "biblioteca": [
+          "gravidade"
+        ],
+        "chave": "g",
+        "dominio": {
+          "max": 9.9,
+          "max_aberto": false,
+          "min": 9.7,
+          "min_aberto": false
+        },
+        "grandeza": "aceleracao",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 9.81
+          },
+          "unidade": "m_s2"
+        },
+        "premissa": null,
+        "procedencias": [
+          "padrao",
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Gravidade",
+        "simbolo": "g",
+        "unidades": [
+          "m_s2"
+        ]
+      }
+    ],
+    "formula": "Δ = D_r − D_n; D_n = v_r·t_r + v_r²/(2·a); a = g·(μ·η·cos θ + sen θ)",
+    "formula_typst": "Delta = D_r - D_n \\ D_n = v_r t_r + v_r^2 / (2 a) \\ a = g (mu eta cos theta + op(\"sen\") theta)",
+    "grupos": [],
+    "id": "evitabilidade_parada",
+    "pergunta": "evitavel",
+    "referencias": [
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2026,
+        "autores": "Silva, I. N. L.; Fernandes, É.",
+        "doi": "10.1590/SciELOPreprints.16638",
+        "local": "Seção 2.2: eq. (2) e a definição da distância retroagida no texto; seções 4.2 e 4.3 (resultados)",
+        "titulo": "Estudo da causa determinante em acidentes de trânsito envolvendo atropelamentos: excesso de velocidade",
+        "url": "https://preprints.scielo.org/index.php/scielo/preprint/view/16638",
+        "veiculo": "SciELO Preprints, versão 1 (preprint, sem revisão por pares)"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 1997,
+        "autores": "Fambro, D. B.; Fitzpatrick, K.; Koppa, R. J.",
+        "doi": null,
+        "local": "p. 2 (equação da distância de parada) e p. 9 (distância de reação e de frenagem); Tabela 57, p. 74",
+        "titulo": "Determination of Stopping Sight Distances",
+        "url": "https://onlinepubs.trb.org/onlinepubs/nchrp/nchrp_rpt_400.pdf",
+        "veiculo": "NCHRP Report 400, Transportation Research Board, National Research Council"
+      },
+      {
+        "acessado_em": "2026-11-25",
+        "acesso": "aberto",
+        "ano": 2015,
+        "autores": "Gurgel, W. P.; Gomes, L. M.; Ferreira, F. C. L.; Gester, R. M.",
+        "doi": "10.1590/S1806-11173741966",
+        "local": "Eq. (10) (desaceleração em rampa); a fonte não traz o fator η",
+        "titulo": "Cálculo de velocidades em acidentes de trânsito: um software para investigação em física forense",
+        "url": "https://repositorio.ufpa.br/bitstream/2011/7209/1/Artigo_CalculoVelocidadesAcidentes.pdf",
+        "veiculo": "Revista Brasileira de Ensino de Física, v. 37, n. 4, 4305"
+      }
+    ],
+    "saidas": [
+      {
+        "chave": "dr",
+        "frase": "a distância retroagida",
+        "grandeza": "comprimento",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Distância retroagida",
+        "simbolo": "D_r",
+        "unidade": "m"
+      },
+      {
+        "chave": "dne",
+        "frase": "a distância de não escapada",
+        "grandeza": "comprimento",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Distância de não escapada",
+        "simbolo": "D_n",
+        "unidade": "m"
+      },
+      {
+        "chave": "margem",
+        "frase": "a margem de parada, distância retroagida menos distância de não escapada",
+        "grandeza": "comprimento",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "principal",
+        "rotulo": "Margem (DR − DNE)",
+        "simbolo": "Δ",
+        "unidade": "m"
+      }
+    ],
+    "titulo": "Evitabilidade · DR × DNE",
+    "versao": 1
   }
 ]
