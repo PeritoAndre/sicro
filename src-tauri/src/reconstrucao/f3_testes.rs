@@ -316,3 +316,36 @@ fn fixture_do_momentum_com_o_resultado_do_motor() {
     let simbolos: Vec<&str> = base.memoria.iter().skip(4).map(|p| p.simbolo.as_str()).collect();
     assert_eq!(simbolos.len(), 7, "{simbolos:?}");
 }
+
+/// Fecho F3 (pendência 5): o ΔV dos dois modelos de momentum não é oferecido nem aceito como origem; as velocidades no
+/// impacto continuam (colisões em sequência). A lista de saídas da fixture vai para `f3-saidas-encadeaveis.json`, que
+/// o teste da tela usa no seletor (regravar com `SICRO_RECONSTRUCAO_GRAVAR=1`).
+#[test]
+fn delta_v_nao_e_origem() {
+    use crate::reconstrucao::ponte;
+    use chrono::TimeZone;
+    let d = doc();
+    let lista = ponte::saidas_de(&d);
+    let chaves: Vec<(&str, u32)> = lista.iter().map(|s| (s.saida.as_str(), s.item)).collect();
+    assert_eq!(chaves, [("ec", 0), ("v", 0), ("pdof", 0), ("v", 1), ("pdof", 1)]);
+    let agora = chrono::Utc.with_ymd_and_hms(2026, 11, 27, 12, 0, 0).unwrap();
+    for item in [0, 1] {
+        let erro = ponte::de_calculo(&d, "dv", item, agora).unwrap_err().to_string();
+        assert_eq!(erro, "validation error: procedencia_invalida: dv");
+        assert!(ponte::de_calculo(&d, "v", item, agora).is_ok());
+    }
+    for id in [pl::ID, col::ID] {
+        assert!(!ponte::encadeavel(id, "dv"), "{id}");
+    }
+    assert!(ponte::encadeavel(col::ID, "v_1") && ponte::encadeavel(pl::ID, "v"));
+    for id in [frenagem::ID, trechos::ID, evitabilidade::ID] {
+        for s in modelos::achar(id, 1).unwrap().descricao().saidas {
+            assert!(ponte::encadeavel(id, &s.chave), "{id} {}", s.chave);
+        }
+    }
+    let arquivo = raiz().join("f3-saidas-encadeaveis.json");
+    if std::env::var("SICRO_RECONSTRUCAO_GRAVAR").is_ok() {
+        std::fs::write(&arquivo, serde_json::to_string_pretty(&lista).unwrap() + "\n").unwrap();
+    }
+    assert_eq!(serde_json::to_value(&lista).unwrap(), ler("f3-saidas-encadeaveis.json"));
+}

@@ -154,6 +154,9 @@ pub fn de_calculo(origem: &CalculoDoc, saida: &str, item: u32, agora: DateTime<U
         .ok_or_else(|| avisos::erro(codigo::MODELO_DESCONHECIDO, &origem.modelo_id))?
         .descricao();
     let desc = modelo.saidas.iter().find(|s| s.chave == saida).ok_or_else(|| avisos::erro(codigo::ENTRADA_DESCONHECIDA, saida))?;
+    if !encadeavel(&origem.modelo_id, saida) {
+        return Err(avisos::erro(codigo::PROCEDENCIA_INVALIDA, saida));
+    }
     let base = calculo::cenario_base(r).ok_or_else(|| avisos::erro(codigo::SEM_RESULTADO, ""))?;
     if !base.saidas.iter().any(|s| s.chave == saida && s.item == item) {
         return Err(avisos::erro(codigo::ENTRADA_DESCONHECIDA, &format!("{saida}[{item}]")));
@@ -237,6 +240,15 @@ fn destaque_da_saida(s: &ResultadoSaida) -> String {
     }
 }
 
+/// Fecho F3 (pendência 5): a saída pode abastecer outro cálculo? O ΔV dos dois modelos de momentum não é velocidade
+/// de veículo e não pode; as velocidades no impacto podem (colisões em sequência).
+pub fn encadeavel(modelo_id: &str, saida: &str) -> bool {
+    !((modelo_id == modelos::momentum_plano::ID || modelo_id == modelos::momentum_colinear::ID) && saida == SAIDA_DV)
+}
+
+/// A chave da saída ΔV nos dois modelos de momentum.
+const SAIDA_DV: &str = "dv";
+
 /// Saídas de um cálculo com resultado, oferecidas como entrada de outro.
 pub fn saidas_de(doc: &CalculoDoc) -> Vec<SaidaDeCalculo> {
     let (Some(r), Some(m)) = (&doc.resultado, modelos::achar(&doc.modelo_id, doc.modelo_versao)) else { return Vec::new() };
@@ -244,6 +256,7 @@ pub fn saidas_de(doc: &CalculoDoc) -> Vec<SaidaDeCalculo> {
     let modelo = m.descricao();
     base.saidas
         .iter()
+        .filter(|s| encadeavel(&doc.modelo_id, &s.chave))
         .filter_map(|s| {
             let d = modelo.saidas.iter().find(|d| d.chave == s.chave)?;
             Some(SaidaDeCalculo {
