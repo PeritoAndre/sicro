@@ -116,8 +116,8 @@ dali, sem voltar). Em **Módulos**:
 - **Croquis** — viário, corporal e planta baixa.
 - **Vídeo e Áudio** — análise de vídeo e de áudio, em duas abas.
 - **Imagens** — editor de imagem pericial.
-- **Reconstrução** — cálculo de velocidade e de evitabilidade com incerteza, a
-  partir das medidas do caso.
+- **Reconstrução** — cálculo de velocidade (frenagem e momentum) e de
+  evitabilidade com incerteza, a partir das medidas do caso.
 
 Abaixo, separados: **Configurações** e **Ajuda** (este manual).
 
@@ -1260,9 +1260,10 @@ Vídeo).
 ## 9. Reconstrução
 
 Calcula a velocidade de um veículo pelas marcas de frenagem e pelo deslizamento
-(veículo tombado, moto deitada) e se, na velocidade regulamentar, ele pararia
-antes do ponto de impacto (9.10), com a incerteza de cada medida levada até o
-resultado. As medidas vêm do próprio caso (croqui, vídeo) ou são informadas por
+(veículo tombado, moto deitada), a velocidade de dois veículos no impacto pela
+quantidade de movimento (9.11) e se, na velocidade regulamentar, um veículo
+pararia antes do ponto de impacto (9.10), com a incerteza de cada medida levada
+até o resultado. As medidas vêm do próprio caso (croqui, vídeo) ou são informadas por
 você, com a fonte. O resultado sai como valor, intervalo de 95 % e relatório de
 cálculo em PDF para anexar ao laudo.
 
@@ -1273,7 +1274,8 @@ resultado são do perito.
 
 - **À esquerda**, a lista de cálculos do caso, agrupada pela pergunta (**Qual era
   a velocidade?**, **Seria evitável no limite da via?**), com o valor e o
-  intervalo de cada um. O ícone mostra o
+  intervalo de cada um (no momentum em ângulo, as duas velocidades:
+  **119,7 km/h · 72,4 km/h**). O ícone mostra o
   estado: ✓ calculado, círculo tracejado = incompleto, ✕ = inválido, triângulo =
   aviso pericial sem ciência, cadeado = gravado por versão mais nova do SICRO.
 - **No meio**, **O que entra**: uma linha por entrada, com o valor, a origem e a
@@ -1385,11 +1387,11 @@ As abas do editor mostram só as origens que a entrada aceita e que o caso tem.
 | Aba | Para | O que acontece |
 |---|---|---|
 | **Croqui** | Distância | Lista as cotas, vestígios e linhas dos croquis viários **com escala**. Clique numa medida: o valor fica travado e vem do croqui. |
-| **Vídeo** | Distância, velocidade no fim da marca | Lista as medidas de distância ou velocidade feitas no vídeo (7.4). |
+| **Vídeo** | Distância, velocidade no fim da marca, velocidade de saída | Lista as medidas de distância ou velocidade feitas no vídeo (7.4). |
 | **Biblioteca** | Atrito, fator de arrasto, tempo de percepção-reação, gravidade | Lista os coeficientes com a faixa e a referência; embaixo de cada um, a condição da fonte. Clique num: a observação da fonte aparece embaixo da lista. **Aplicar**: o valor e a faixa vêm da fonte citada. No relatório, a entrada leva **Condição** e **Observação**. |
-| **Outro cálculo** | Velocidade no fim da marca (ou do último trecho) | Lista as velocidades no início da marca de outros cálculos do caso. |
+| **Outro cálculo** | Velocidade no fim da marca (ou do último trecho), velocidade de saída | Lista as velocidades no início da marca e as velocidades no impacto (com o veículo) de outros cálculos do caso. |
 | **Informar** | Todas | Você digita o valor e a **Fonte**. |
-| **Padrão** | Eficiência, inclinação, velocidade final, gravidade | O valor de fábrica. |
+| **Padrão** | Eficiência, inclinação, velocidade final, gravidade, velocidade do veículo 2 no impacto | O valor de fábrica. |
 
 Lista e observação longas rolam dentro do editor: **Cancelar** e **Aplicar**
 ficam sempre à vista, no pé. Uma linha no pé da coluna, ao abrir, rola o editor
@@ -1506,7 +1508,8 @@ ele pede **Ciente** de novo.
     cálculo.
 
 Cálculos e relatórios feitos nas versões anteriores do módulo abrem iguais, e o
-**Refazer** responde **Igual**.
+**Refazer** responde **Igual**. O relatório de um cálculo sem incerteza não traz
+mais o histograma vazio na seção 5.
 
 ### 9.9 Quando a origem muda
 
@@ -1524,6 +1527,9 @@ ou o outro cálculo de onde a entrada veio:
      recalcula. O ✓ volta.
    - **Ciente** — mantém o valor lido antes. O relatório registra que a origem
      mudou depois da leitura.
+
+Se a origem volta a ser o que era, o ✓ volta quando você abre outro cálculo e
+retorna a este, sem sair do módulo.
 
 Se a origem é outro cálculo que também está com a origem alterada, resolva
 primeiro nele (**Ler de novo** ou **Ciente**). Antes disso, **Ler de novo** aqui
@@ -1638,6 +1644,175 @@ et al., 1997). O SICRO reproduz o caso do artigo: a 60 km/h, DNE 33,3 m [31,3;
 margem −4,1 m, probabilidade inferior a 1 %. A DNE a 70 km/h publicada (45 ±
 3 m) não sai da equação do próprio artigo (dá 42,1 m); o sinal da margem é o
 mesmo. Reproduz também a Tabela 57 do NCHRP 400 (82,5 m, 182,9 m e 31,0 m).
+
+### 9.11 Velocidades no impacto (momentum)
+
+Dá a velocidade dos veículos no instante do impacto pela conservação da
+quantidade de movimento, a partir das massas, das direções e das velocidades
+de saída. Dois modelos, sob **Qual era a velocidade?**:
+
+| Modelo | Quando | O que dá |
+|---|---|---|
+| **Momentum · colisão em ângulo** | As trajetórias se cruzam. | A velocidade dos dois veículos no impacto. |
+| **Momentum · colisão alinhada** | Os dois na mesma reta: o veículo 1 alcança o 2 (traseira, veículo parado atingido). | A velocidade do veículo 1 no impacto, com a do veículo 2 conhecida. |
+
+**Os ângulos.** Todo ângulo é a direção para onde o veículo vai, medida a
+partir da direção de aproximação do veículo 1 (0°), positiva no sentido
+anti-horário, vista de cima. O ícone **Anti-horário** no campo lembra o sentido.
+Unidade **°** ou **rad**; o campo aceita até ±360°.
+
+- **Aproximação do veículo 2**: para onde o veículo 2 ia antes do impacto.
+  Vindo da direita do veículo 1 e seguindo para a esquerda dele: +90°. Vindo da
+  esquerda: −90°.
+- **Direção de saída**: para onde cada veículo foi logo depois do impacto (do
+  ponto de impacto para a posição de repouso, ou pela marca pós-impacto).
+
+Para medir: trace no croqui a reta da aproximação do veículo 1 passando pelo
+ponto de impacto e meça com o transferidor cada outra direção a partir dela.
+Anti-horário no desenho é positivo; horário, negativo.
+
+Exemplo (Gloekler, 2022): veículo 1 indo para leste (0°); veículo 2 indo para o
+norte, **Aproximação do veículo 2** +90°; os dois saem para nordeste,
+**Direção de saída** +31,9° (veículo 1) e +27,3° (veículo 2).
+
+**O sinal.** Trocar o sinal de todos os ângulos (a cena espelhada) dá as mesmas
+velocidades. Trocar o sinal de um só, não. No exemplo, com a direção de saída
+do veículo 2 em −27,3°, a conta dá 6,1 km/h no lugar de 65,6 km/h, sem aviso;
+com a do veículo 1 trocada, o cálculo é recusado (**Valor fora do domínio do
+modelo**). A figura **Direções** mostra a seta do lado errado: confira-a sempre
+contra o croqui.
+
+**Criar (colisão em ângulo).**
+
+1. **Novo cálculo** → **Momentum · colisão em ângulo**.
+2. **Aproximação do veículo 2**: **Informar**, com a incerteza e a **Fonte**.
+3. Nos blocos **Veículo 1** (com **→ 0°**, a referência) e **Veículo 2**:
+   - **Massa**: com ocupantes e carga, por **Informar** (documento do veículo,
+     pesagem);
+   - **Direção de saída**: **Informar**;
+   - **Velocidade de saída**: **Outro cálculo**, **Vídeo** ou **Informar**.
+4. Os dois blocos são fixos: não se acrescenta nem se tira veículo.
+
+Entrada em **Fixo** pede **Ciente** (**Entrada sem incerteza**, 9.4).
+
+**De onde vêm as velocidades de saída.** Em geral, de um cálculo de frenagem
+ou de trechos de cada veículo depois do impacto, até o repouso: faça esses
+cálculos primeiro e escolha-os em **Outro cálculo**. A velocidade no impacto
+de outro momentum também serve (colisões em sequência); na lista ela vem com o
+veículo: **… · Velocidade no impacto · Veículo 2**. O ΔV não aparece. O mesmo
+cálculo nas duas velocidades de saída é recusado: **Cálculo de origem com a
+mesma semente**.
+
+Com as velocidades de saída vindas de cálculos de trechos, o cálculo demora
+mais: cerca de 9 s com dois cálculos de 6 trechos (200 000 iterações).
+
+**Ler o resultado.**
+
+- **Velocidade no impacto · Veículo 1** e **Velocidade no impacto · Veículo
+  2**: cada uma com o valor central, o **Intervalo de abrangência de 95 %**, a
+  **Incerteza-padrão** e o histograma.
+- **Por veículo**:
+  - **ΔV**: a variação de velocidade do veículo no impacto (a diferença, como
+    vetor, entre a velocidade de saída e a de impacto);
+  - **PDOF**: a direção principal da força, de onde vem a força sobre o
+    veículo, a partir da frente dele, positiva para a direita, como no relógio
+    (0° de frente, 90° pela direita, −90° pela esquerda; 30° por hora). Perto de
+    ±180° o intervalo continua sem saltar (**170,4° a 201,7°**, por exemplo).
+- **Energia cinética depois / antes**: a energia dos dois logo depois do
+  impacto, em % da de antes.
+- **Direções**: as quatro direções informadas, vista de cima, a partir da
+  aproximação do veículo 1. Tracejado: aproximação; cheio: saída; "1" e "2" em
+  cada seta. As setas têm o mesmo tamanho: não representam velocidade.
+- **O que mais pesa**: um para cada velocidade, como em 9.6.
+- Este cálculo não tem **Limite** nem **Ponto de virada**.
+
+**Avisos.**
+
+- **Direções de aproximação quase alinhadas** (aviso pericial): as direções de
+  aproximação dos dois ficam a menos de 20° do alinhamento. Aí 1° de erro na
+  direção de saída muda as velocidades em 10 % ou mais. Com 15° e 2° de
+  incerteza nos ângulos, o intervalo de 95 % fica quase da largura da própria
+  velocidade (24 a 70 km/h para 50 km/h). A menos de 10°, as iterações são
+  descartadas e, no caso central, o cálculo é recusado: use a colisão alinhada.
+- **Energia cinética maior depois do impacto** (aviso pericial): com os valores
+  centrais, a energia depois passa da de antes. Massas, direções ou velocidades
+  de saída estão incoerentes entre si.
+- **Mesma grandeza com incerteza em duas origens** (aviso pericial, um por
+  veículo): as duas velocidades de saída vêm de cálculos que usam, com
+  incerteza, a mesma entrada da biblioteca (o atrito do mesmo pavimento, por
+  exemplo), sorteada em separado em cada um. Se for a mesma grandeza física, o
+  intervalo sai mais estreito ou mais largo que o correto, conforme a
+  geometria; a conclusão diz o sentido de cada veículo. Medido: dois arrastos
+  para o mesmo lado, os dois mais estreitos; saídas para lados opostos, o do
+  veículo 2 mais largo.
+- Ressalvas, sempre: **Forças externas desprezadas no impacto**, **Velocidades
+  no instante do impacto**, **PDOF medida pela direção de aproximação** e
+  **Intervalos dependentes entre si**.
+- **Valor fora do domínio do modelo** (erro): ângulo fora de ±360°, ou o caso
+  central a menos de 10° do alinhamento ou com velocidade de impacto negativa
+  (em geral, um ângulo com o sinal trocado).
+
+**Colisão alinhada.**
+
+1. **Novo cálculo** → **Momentum · colisão alinhada**. O veículo 1 é o que
+   alcança o outro.
+2. **Velocidade do veículo 2 no impacto**: vem no **Padrão**, parado
+   (0 km/h). Se ele andava, troque.
+3. **Veículo 1** e **Veículo 2**: **Massa** e **Velocidade de saída**, como na
+   colisão em ângulo.
+
+O resultado é **Velocidade do veículo 1 no impacto**, lido como em 9.6 (com
+**Limite**), e **Por veículo** com o **ΔV** e a **Energia cinética depois /
+antes**. As velocidades contam no sentido de marcha do veículo 1 (ressalva
+**Saídas no sentido de marcha do veículo 1**). Com os valores centrais, se o
+veículo 1 sai mais rápido que o 2, vem o aviso pericial **Veículo 1 sai mais
+rápido que o veículo 2**: o que alcança não ultrapassa o outro, e as
+velocidades de saída podem estar trocadas entre os veículos. **Energia cinética
+maior depois do impacto** vale aqui também.
+
+**A conclusão.** Na colisão em ângulo, a frase dá as duas velocidades, cada uma
+com o intervalo de abrangência de 95 %, e diz as premissas: as entradas
+tratadas como independentes e a conservação da quantidade de movimento no
+impacto. Com a mesma grandeza nas origens, acrescenta o sentido de cada
+intervalo. Com as duas velocidades incertas, termina dizendo que os dois
+intervalos decorrem das mesmas medidas e não são independentes entre si: não
+os combine (na velocidade relativa, por exemplo). Sem incerteza: "calcula-se a
+velocidade do veículo 1 no impacto em 108,7 km/h e a do veículo 2 em
+65,64 km/h". Na colisão alinhada, a frase é a da frenagem, com "admitido o
+veículo 2 parado no impacto" (quando no padrão) e a conservação da quantidade
+de movimento.
+
+**O que a conta não afirma.** Dá a velocidade no instante do impacto, não a de
+antes de uma frenagem anterior a ele (essa se calcula à parte, com a velocidade
+no impacto como velocidade no fim da marca). ΔV e PDOF não entram na frase:
+servem para conferir (a PDOF contra o lado do dano). Não diz quem causou nem
+quem tinha preferência.
+
+**No relatório (PDF).** Na seção 1, **Velocidade no impacto · Veículo 1: c,
+intervalo de abrangência de 95 % de lo a hi** e a do veículo 2. Depois da
+tabela de entradas, a figura de direções, com a legenda **Direções informadas,
+vista de cima, a partir da aproximação do veículo 1 (setas sem escala;
+tracejado: aproximação; cheio: saída)**; em tons de cinza, "1"/"2" e
+tracejado/cheio identificam as setas. O método traz a convenção dos ângulos e
+da PDOF; a seção 5, o Monte Carlo, o histograma e o balanço de cada velocidade,
+ΔV e PDOF por veículo e a energia. Quando uma velocidade de saída vem de outro
+momentum, a procedência diz o veículo (**saída Velocidade no impacto · Veículo
+2**).
+
+**Premissa do método.** Durante o contato, as forças externas (pneu–pavimento)
+são desprezíveis frente às do impacto, e a quantidade de movimento dos dois
+se conserva; cada veículo é tratado como um ponto, sem rotação. Com rotação
+relevante depois do impacto, a direção e a velocidade de saída medidas podem
+não ser as da separação.
+
+**Fonte do método.** Krzemień et al. (2026), eqs. (1) e (2), revisado por
+pares; Gloekler (2022), dissertação de mestrado; McNally e Bartlett (2002);
+OpenStax, University Physics v. 1, seções 9.4 e 9.5; a PDOF por Johnson
+(2011). O SICRO reproduz Gloekler (2022), Fig. 13: 108,7 km/h (99,1 ft/s;
+67,5 mph) e 65,64 km/h (59,82 ft/s; 40,8 mph); McNally e Bartlett (2002),
+Exemplo I: 10,9 e 92,4 mph; e, na colisão alinhada, OpenStax, exemplo 9.13:
+99,26 km/h (27,5 m/s na fonte, que arredonda 11,0 m/s antes) e energia depois /
+antes de 40 %.
 
 ---
 
