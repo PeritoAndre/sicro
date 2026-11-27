@@ -105,7 +105,7 @@ describe("trechos: blocos, ordem e botões", () => {
     const dados = (chave: string, item: number) => [...linhaDe(raiz, chave, item).querySelectorAll("[data-dado]")].map((e) => e.textContent);
     expect(linhaDe(raiz, "fa", 1).querySelector("span")!.textContent).toBe("Fator de arrasto");
     expect(dados("d", 1)).toEqual(["15,00 m", "trena", "u = 0,30"]);
-    expect(dados("fa", 1)).toEqual(["0,450", "Motocicleta deitada · asfalto · esportiva com protetor", "u = 0,090"]);
+    expect(dados("fa", 1)).toEqual(["0,450", "Motocicleta deitada · asfalto de pista · esportiva com protetor", "u = 0,090"]);
     expect(dados("theta", 1)).toEqual(["−2,00 %", "nível", "−3 a −1"]);
     expect(dados("d", 0)).toEqual(["20,00 m", "trena", "u = 0,30"]);
   });
