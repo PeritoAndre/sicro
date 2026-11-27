@@ -270,16 +270,16 @@ fn memoria_de_e1_com_os_textos_do_contrato() {
             "Distância de frenagem até parar",
             "d_f = v_reg²/(2·a)",
             "d_f = 16,6667²/(2 × 8,3385)",
-            "16,6563 m",
-            r#"d_f = v_"reg"^2 / (2 a) = "16,6667"^2 / (2 times "8,3385") = "16,6563 m""#,
+            "16,656 m",
+            r#"d_f = v_"reg"^2 / (2 a) = "16,6667"^2 / (2 times "8,3385") = "16,656 m""#,
         ],
         [
             "D_NE",
             "Distância de não escapada",
             "D_NE = d_PR + d_f",
-            "D_NE = 16,6667 + 16,6563",
+            "D_NE = 16,6667 + 16,656",
             "33,323 m",
-            r#"D_"NE" = d_"PR" + d_f = "16,6667" + "16,6563" = "33,323 m""#,
+            r#"D_"NE" = d_"PR" + d_f = "16,6667" + "16,656" = "33,323 m""#,
         ],
         ["Δ", "Margem (DR − DNE)", "Δ = D_R − D_NE", "Δ = 38 − 33,323", "4,677 m", r#"Δ = D_R - D_"NE" = "38" - "33,323" = "4,677 m""#],
     ];
@@ -402,21 +402,17 @@ fn refazer(passos: &[PassoMemoria]) -> ([(f64, String); 4], f64) {
     )
 }
 
-/// Diferença entre o refeito e o impresso, em unidades da sexta casa significativa.
-fn unidades_da_sexta(refeito: f64, impresso: &str) -> u32 {
-    let b = le(impresso);
-    let unidade = 10_f64.powi(refeito.abs().min(b.abs()).log10().floor() as i32 - 5);
-    ((refeito - b).abs() / unidade).round() as u32
-}
-
 /// Propriedade de D-R numa grade (v_reg 20–120 km/h, t 0,5–2,5 s, μ 0,3–1, θ ±10 %, η 100 e 87,5 %; DR 5–200 m e
 /// DR perto da D_NE: ao centímetro dela, um centímetro acima e D_NE + 4 mm com todos os algarismos): refeito com os
-/// impressos, cada passo intermediário fica a até 2 unidades da sexta casa (o d_f, até 6: abaixo) e o último fecha a
-/// ±1 na última casa impressa, com 0, 1, 2, 4 e 6 casas pedidas e as do destaque sem incerteza. Sem exceção.
+/// impressos, a, d_f, D_NE e o último passo fecham a ±1 na última casa impressa (o d_PR, a até 2 unidades da sexta,
+/// regra D-R da F0), com 0, 1, 2, 4 e 6 casas pedidas e as do destaque sem
+/// incerteza. Sem exceção. Fecho da F2 (pendência 2, P-F2-7): o d_f sai com cinco significativos (o v_reg impresso
+/// com seis entra ao quadrado), e a D_NE e a margem não passam das casas dos operandos impressos.
 #[test]
 fn memoria_fecha_na_calculadora() {
-    let (mut casos, mut pior, mut ultimo_difere, mut menos_casas) = (0_u32, [0_u32; 4], 0_u32, 0_u32);
-    let mut acima_de_2 = [0_u32; 4];
+    let (mut casos, mut ultimo_difere, mut menos_casas, mut difere) = (0_u32, 0_u32, 0_u32, [0_u32; 4]);
+    let cs = formato::casas_significativas;
+    let (mut pior_dpr, mut dpr_acima_de_1, mut memorias_passos) = (0_u32, 0_u32, 0_u32);
     for v in (20..=120).step_by(10) {
         for t4 in (2..=10).map(|k| f64::from(k) / 4.0) {
             for m in (3..=10).map(|k| f64::from(k) / 10.0) {
@@ -424,7 +420,12 @@ fn memoria_fecha_na_calculadora() {
                     for eta in [1.0, 0.875] {
                         let mut xx = x(1.0, f64::from(v), t4, m);
                         (xx[X_THETA], xx[X_ETA]) = (grandeza::para_si(Unidade::RampaPct, rampa), eta);
-                        let dne = conta(&xx).unwrap().dne;
+                        let c = conta(&xx).unwrap();
+                        let dne = c.dne;
+                        // as casas de cada passo: a e d_PR com seis significativos, d_f com cinco, a D_NE sem passar
+                        // das dos operandos
+                        let casas_dne = cs(dne, 6).min(cs(c.d_pr, 6)).min(cs(c.d_f, 5));
+                        let casas_inter = [cs(c.a, 6), cs(c.d_pr, 6), cs(c.d_f, 5), casas_dne];
                         let cm = (dne * 100.0).round() / 100.0;
                         for dr in [5.0, 20.0, 50.0, 100.0, 200.0, cm, cm + 0.01, dne + 0.004] {
                             xx[X_DR] = dr;
@@ -434,19 +435,25 @@ fn memoria_fecha_na_calculadora() {
                             for casas in [0, 1, 2, 4, 6, c4] {
                                 let passos = modelo().memoria(&forma(), &xx, &[0, 0, casas]).unwrap();
                                 let (inter, refeito) = refazer(&passos);
-                                for (k, (r, impresso)) in inter.iter().enumerate() {
-                                    let u = unidades_da_sexta(*r, impresso);
-                                    // CONTRATO: D-R diz até 2 unidades da sexta casa nos intermediários; o d_f passa (até 6
-                                    // na grade): é o quadrado do v_reg impresso (passo de entrada, seis significativos)
-                                    // dividido pelo `a` impresso. Medido na revisão: com o `a` de 7, 8 ou 17 algarismos o
-                                    // pior cai só a 5; com o v_reg exato e o `a` de 6, a 4. Teto medido; emenda em (o).
-                                    assert!(u <= if k == 2 { 6 } else { 2 }, "{onde}: passo {} refeito {r} × {impresso}", k + 1);
-                                    pior[k] = pior[k].max(u);
-                                    acima_de_2[k] += u32::from(u > 2);
+                                for (k, ((r, impresso), exato)) in inter.iter().zip([c.a, c.d_pr, c.d_f, dne]).enumerate() {
+                                    let n = casas_inter[k];
+                                    assert_eq!(le(impresso), le(&formato::arredondar(exato, n)), "{onde}: passo {} com {n} casas", k + 1);
+                                    let feito = formato::arredondar(*r, n);
+                                    let u = ((le(&feito) - le(impresso)).abs() * 10_f64.powi(n)).round() as u32;
+                                    if k == 1 {
+                                        // d_PR: a D-R da F0 (até 2 unidades da sexta casa; o v_reg impresso vem do passo de entrada)
+                                        assert!(u <= 2, "{onde}: d_PR refeito {r} × {impresso}");
+                                        pior_dpr = pior_dpr.max(u);
+                                        dpr_acima_de_1 += u32::from(u > 1);
+                                    } else {
+                                        assert!(u <= 1, "{onde}: passo {} refeito {r} × {impresso}", k + 1);
+                                    }
+                                    memorias_passos += 1;
+                                    difere[k] += u32::from(le(&feito) != le(impresso));
                                 }
                                 let impresso = sem(&passos[4].resultado, " m");
                                 // as casas do último passo: as pedidas, sem passar das da D_R e da D_NE impressas
-                                let teto = casas.min(formato::casas_significativas(dne, 6)).min(formato::casas_significativas(dr, 6));
+                                let teto = casas.min(casas_dne).min(cs(dr, 6));
                                 assert_eq!(impresso, formato::arredondar(margem, teto), "{onde}");
                                 menos_casas += u32::from(teto < casas);
                                 let feito = formato::arredondar(refeito, teto);
@@ -462,17 +469,17 @@ fn memoria_fecha_na_calculadora() {
     }
     assert_eq!(casos, 11 * 9 * 8 * 5 * 2 * 8);
     let medido = format!(
-        "{casos} casos; pior em unidades da sexta casa (a, d_PR, d_f, D_NE) {pior:?}, acima de 2 em {acima_de_2:?}; último passo muda a última casa em {ultimo_difere}; \
-         com menos casas que as pedidas em {menos_casas}"
+        "{casos} casos; refeito muda a última casa (a, d_PR, d_f, D_NE) em {difere:?}; último passo muda a última casa em {ultimo_difere}; \
+         com menos casas que as pedidas em {menos_casas}; {memorias_passos} passos intermediários conferidos; d_PR a 2 unidades em \
+         {dpr_acima_de_1}, pior {pior_dpr}"
     );
     println!("memoria_fecha_na_calculadora: {medido}");
-    assert!(pior[0] <= 1 && pior[1] <= 2 && pior[3] <= 1, "{medido}");
     // a grade passa pelo caso que a regra corta (a margem perto de zero)
     assert!(menos_casas > 1000, "{medido}");
 }
 
 /// Margem quase nula (marca `// CONTRATO:` em `memoria`): sem incerteza, as 4 significativas do destaque
-/// ("0,006994 m") passam das casas da D_NE impressa; a memória para nas casas dela e fecha (33,33 − 33,323 = 0,007).
+/// ("0,006994 m") passam das casas da D_NE impressa; a memória para nas casas dela (três, desde o fecho: as do d_f de cinco significativos) e fecha (33,33 − 33,323 = 0,007).
 /// Revisão do M2.
 #[test]
 fn memoria_com_margem_quase_nula_fecha() {
@@ -481,15 +488,16 @@ fn memoria_com_margem_quase_nula_fecha() {
     let casas = casas_fixas(&x);
     assert_eq!(formato::arredondar(avaliar(&x).unwrap()[Y_MARGEM], casas[Y_MARGEM]), "0,006994");
     let passos = modelo().memoria(&forma(), &x, &casas).unwrap();
-    assert_eq!((passos[3].resultado.as_str(), passos[4].substituido.as_str(), passos[4].resultado.as_str()), ("33,323 m", "Δ = 33,33 − 33,323", "0,0070 m"));
-    assert!(passos[4].typst.ends_with(r#"= "33,33" - "33,323" = "0,0070 m""#), "{}", passos[4].typst);
-    // margem negativa quase nula e DR com mais de seis significativos (a DR impressa também limita)
+    assert_eq!((passos[3].resultado.as_str(), passos[4].substituido.as_str(), passos[4].resultado.as_str()), ("33,323 m", "Δ = 33,33 − 33,323", "0,007 m"));
+    assert!(passos[4].typst.ends_with(r#"= "33,33" - "33,323" = "0,007 m""#), "{}", passos[4].typst);
+    // margem negativa quase nula e DR com mais de seis significativos (a DR impressa também limita). Desde o fecho
+    // (D_NE com três casas), −0,000106 m sai "0,000 m": 33,3229 − 33,323 com três casas; o sinal fica no destaque
     x[X_DR] = 33.3229;
-    assert_eq!(modelo().memoria(&forma(), &x, &casas_fixas(&x)).unwrap()[4].resultado, format!("{MENOS}0,0001 m"));
+    assert_eq!(modelo().memoria(&forma(), &x, &casas_fixas(&x)).unwrap()[4].resultado, "0,000 m");
     x[X_DR] = 33.32301234;
     let p = modelo().memoria(&forma(), &x, &[0, 0, 12]).unwrap();
-    assert_eq!((p[4].substituido.as_str(), p[4].resultado.as_str()), ("Δ = 33,323 − 33,323", "0,0000 m"));
-    // DR de três casas impressas e D_NE de quatro: a DR limita (66,6782 não sai de 100,001 − 33,323)
+    assert_eq!((p[4].substituido.as_str(), p[4].resultado.as_str()), ("Δ = 33,323 − 33,323", "0,000 m"));
+    // DR de três casas impressas e D_NE de três: as duas limitam (66,6782 não sai de 100,001 − 33,323)
     x[X_DR] = 100.0012345;
     let p = modelo().memoria(&forma(), &x, &[0, 0, 6]).unwrap();
     assert_eq!((p[4].substituido.as_str(), p[4].resultado.as_str()), ("Δ = 100,001 − 33,323", "66,678 m"));

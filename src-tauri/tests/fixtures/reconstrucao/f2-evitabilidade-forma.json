@@ -760,16 +760,16 @@
             "descricao": "Distância de frenagem até parar",
             "expressao": "d_f = v_reg²/(2·a)",
             "substituido": "d_f = 16,6667²/(2 × 8,3385)",
-            "resultado": "16,6563 m",
-            "typst": "d_f = v_\"reg\"^2 / (2 a) = \"16,6667\"^2 / (2 times \"8,3385\") = \"16,6563 m\""
+            "resultado": "16,656 m",
+            "typst": "d_f = v_\"reg\"^2 / (2 a) = \"16,6667\"^2 / (2 times \"8,3385\") = \"16,656 m\""
           },
           {
             "simbolo": "D_NE",
             "descricao": "Distância de não escapada",
             "expressao": "D_NE = d_PR + d_f",
-            "substituido": "D_NE = 16,6667 + 16,6563",
+            "substituido": "D_NE = 16,6667 + 16,656",
             "resultado": "33,323 m",
-            "typst": "D_\"NE\" = d_\"PR\" + d_f = \"16,6667\" + \"16,6563\" = \"33,323 m\""
+            "typst": "D_\"NE\" = d_\"PR\" + d_f = \"16,6667\" + \"16,656\" = \"33,323 m\""
           },
           {
             "simbolo": "Δ",
