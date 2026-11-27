@@ -6,7 +6,7 @@
  * Dono: T4.
  */
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@components/Dialog/ConfirmDialog";
 import type { CalculoDoc, DescricaoEntrada, DescricaoGrupo, DescricaoModelo } from "@domain/reconstrucao";
@@ -62,6 +62,21 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
   useEffect(() => {
     if (menu) raiz.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [menu]);
+
+  // o menu fecha com clique fora do botão e do menu
+  const acrescentarRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const fora = (e: PointerEvent) => {
+      if (!acrescentarRef.current?.contains(e.target as Node)) setMenu(false);
+    };
+    document.addEventListener("pointerdown", fora, true);
+    return () => document.removeEventListener("pointerdown", fora, true);
+  }, [menu]);
+  // e quando o foco sai do botão e do menu
+  const sairDoMenu = (e: FocusEvent<HTMLDivElement>) => {
+    if (menu && !e.currentTarget.contains(e.relatedTarget as Node | null)) setMenu(false);
+  };
 
   // a confirmação vale para o documento em que foi pedida: documento novo (os itens podem ter outro número), fecha
   useEffect(() => setConfirmacao(null), [doc]);
@@ -168,7 +183,7 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
           );
         })}
       </ol>
-      <div className={styles.acrescentar}>
+      <div className={styles.acrescentar} ref={acrescentarRef} onBlur={sairDoMenu}>
         <button
           ref={botaoMenu}
           type="button"
