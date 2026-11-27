@@ -113,9 +113,12 @@ fn destaque_da_evitabilidade() {
     let desc = evitabilidade::EvitabilidadeV1.descricao();
     let r = d.resultado.clone().unwrap();
     assert_eq!(calculo::destaque(&r, &desc).as_deref(), Some("> 99 % · 4,7 m"));
+    // sem incerteza o cálculo dá 4 significativos ao central (contrato (h): "4,677 m"; `m2_testes::e1_fixo_frase_e_b`
+    // pelo cálculo inteiro); o destaque copia o texto do central
     let mut fixo = r;
     fixo.cenarios[0].saidas[2].desvio.v = 0.0;
-    assert_eq!(calculo::destaque(&fixo, &desc).as_deref(), Some("4,7 m"));
+    fixo.cenarios[0].saidas[2].central.t = "4,677".into();
+    assert_eq!(calculo::destaque(&fixo, &desc).as_deref(), Some("4,677 m"));
 }
 
 /// Cálculo gravado pela F1 (fixture de trechos): lê e regrava igual (a F2 não acrescenta campo aos tipos de fio).
