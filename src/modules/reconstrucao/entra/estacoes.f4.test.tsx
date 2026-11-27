@@ -503,5 +503,6 @@ describe("rótulos e layout", () => {
     expect(linhaE).toBeLessThan(COLUNA);
   });
 
-  it.skip("fecho F4: fumaça", () => {});
+  // Fecho F4 (L5), a fumaça: feita na verificação final da F4 no app inteiro (broadwayd, 1366×768), com capturas e
+  // medidas no relato: croqui desenhado → guinada com corda e flecha do croqui → estação acrescentada → PDF → Refazer.
 });
