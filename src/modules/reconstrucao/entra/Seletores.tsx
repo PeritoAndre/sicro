@@ -10,7 +10,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { commands } from "@core/commands";
-import { ENTRE_EIXOS_PADRAO_M, type Biblioteca, type Grandeza, type LeituraCroqui, type MedidaCroqui, type MedidasDisponiveis, type PedidoLeitura } from "@domain/reconstrucao";
+import { ENTRE_EIXOS_PADRAO_M, type Biblioteca, type EntradaBiblioteca, type Grandeza, type LeituraCroqui, type MedidaCroqui, type MedidasDisponiveis, type PedidoLeitura } from "@domain/reconstrucao";
 import { ENTRA, UNIDADE } from "../rotulos";
 import { CampoValor } from "./CampoValor";
 import { bibliotecaPara, calculosPara, videosPara } from "./entrada";
@@ -177,6 +177,27 @@ export interface SeletorBibliotecaProps extends SeletorProps {
   grandezas: readonly string[];
   /** Id da entrada da biblioteca gravada: reabre realçada. */
   atual?: string | null;
+  // CONTRATO: F5 (T11), opcional a mais; ausente, a lista é a de antes.
+  /** O par A/B: os dois resumos do item, na ordem do modelo ("A 259,4 lb/in · B 43,2 lb/in²"). */
+  par?: ParNaLista;
+}
+
+/** Os símbolos e a outra entrada do par de cada item da lista. */
+export interface ParNaLista {
+  simbolo: string;
+  /** A outra entrada do mesmo conjunto, o símbolo dela e se vem antes deste item na ordem do modelo. */
+  parceira(e: EntradaBiblioteca): { entrada: EntradaBiblioteca; simbolo: string; antes: boolean } | null;
+}
+
+/** "A 259,4 lb/in · B 43,2 lb/in²": os dois resumos do Rust, na ordem do modelo; falta um, nada. */
+export function resumoDoPar(par: ParNaLista, e: EntradaBiblioteca, resumos: ReadonlyMap<string, string>): string {
+  const p = par.parceira(e);
+  const meu = resumos.get(e.id);
+  const outro = p ? resumos.get(p.entrada.id) : undefined;
+  if (!p || !meu || !outro) return "";
+  const a = `${par.simbolo} ${meu}`;
+  const b = `${p.simbolo} ${outro}`;
+  return p.antes ? `${b} · ${a}` : `${a} · ${b}`;
 }
 
 /** F1: a faixa de cada entrada da biblioteca, no texto do Rust; lida uma vez por montagem. Falha = sem o texto. */
@@ -197,7 +218,7 @@ function useResumosBiblioteca(): ReadonlyMap<string, string> {
   return resumos;
 }
 
-export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher, atual }: SeletorBibliotecaProps) {
+export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher, atual, par }: SeletorBibliotecaProps) {
   const [escolhido, setEscolhido] = useState<string | null>(atual ?? null);
   const resumos = useResumosBiblioteca();
   const lista = bibliotecaPara(biblioteca, grandezas);
@@ -222,7 +243,13 @@ export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher, atual }: 
           >
             <span className={styles.opcaoTopo}>
               <span data-dado>{e.rotulo}</span>
-              {resumos.get(e.id) ? (
+              {par ? (
+                resumoDoPar(par, e, resumos) ? (
+                  <span className={styles.opcaoFaixa} data-dado data-par="">
+                    {resumoDoPar(par, e, resumos)}
+                  </span>
+                ) : null
+              ) : resumos.get(e.id) ? (
                 <span className={styles.opcaoFaixa} data-dado>
                   {resumos.get(e.id)}
                 </span>
@@ -257,9 +284,12 @@ export interface SeletorCalculoProps extends SeletorProps {
   grandeza: Grandeza;
   /** "<cálculo>/<saída>/<item>" da entrada gravada: reabre realçada. */
   atual?: string | null;
+  // CONTRATO: F5 (T11), opcional a mais; ausente, a lista é a de antes.
+  /** Cálculos já lidos por outro item do mesmo grupo (o ΔV): id → "Veículo 1", à vista no item. */
+  usados?: ReadonlyMap<string, string>;
 }
 
-export function SeletorCalculo({ medidas, grandeza, onEscolher, atual }: SeletorCalculoProps) {
+export function SeletorCalculo({ medidas, grandeza, onEscolher, atual, usados }: SeletorCalculoProps) {
   const [escolhido, setEscolhido] = useState<string | null>(atual ?? null);
   return (
     <ul className={styles.opcoes}>
@@ -278,6 +308,11 @@ export function SeletorCalculo({ medidas, grandeza, onEscolher, atual }: Seletor
             >
               <span data-dado>{`${c.titulo} · ${c.rotulo}`}</span>
               <small data-dado>{c.resumo}</small>
+              {usados?.get(c.calculo_id) ? (
+                <small data-dado data-usado="">
+                  {usados.get(c.calculo_id)}
+                </small>
+              ) : null}
             </button>
           </li>
         );

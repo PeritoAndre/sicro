@@ -6,6 +6,7 @@
 import type { SicroError } from "@core/errors";
 import type {
   Biblioteca,
+  CalculoDoc,
   DescricaoEntrada,
   DescricaoModelo,
   Distribuicao,
@@ -20,7 +21,7 @@ import type {
   TipoProcedencia,
   Unidade,
 } from "@domain/reconstrucao";
-import { codigoDoErro, grupoDe, modeloDe, rotuloDaSaida } from "../documento";
+import { codigoDoErro, entradaDe, grupoDe, MODELO_ENERGIA, modeloDe, rotuloDaSaida } from "../documento";
 import type { CroquiLido } from "./leitorCroqui";
 
 /** Forma da incerteza no editor (as abas "Fixo", "Faixa", "±", "Mais provável"). */
@@ -205,6 +206,65 @@ export function angulosForaDoDominio(d: Distribuicao, unidade: Unidade): CampoDa
       break;
   }
   return fora;
+}
+
+// ---------------------------------------------------------------------------
+// F5 (T11): A e B só fixos, o par A/B da biblioteca e o mesmo cálculo nos dois veículos do ΔV
+
+/**
+ * CONTRATO: F5, M-F5-2. Espelho de `Modelo::entradas_sem_incerteza` (o Rust recusa outra distribuição): o editor
+ * dessas entradas só mostra "Valor". A descrição não leva o gancho; a lista fica aqui, pelo modelo.
+ */
+export const SEM_INCERTEZA: Readonly<Record<string, readonly string[]>> = { [MODELO_ENERGIA]: ["a", "b"] };
+export const soFixo = (modeloId: string, chave: string): boolean => SEM_INCERTEZA[modeloId]?.includes(chave) ?? false;
+
+/** A outra entrada do mesmo conjunto da biblioteca e a entrada do modelo que ela abastece (fora de grupo). */
+export function parceiraNaBiblioteca(
+  biblioteca: Biblioteca | null,
+  modelo: DescricaoModelo,
+  chave: string,
+  id: string,
+): { descricao: DescricaoEntrada; entrada: EntradaBiblioteca } | null {
+  const lista = biblioteca?.entradas ?? [];
+  const conjunto = lista.find((e) => e.id === id)?.conjunto;
+  if (!conjunto) return null;
+  for (const e of lista) {
+    if (e.id === id || e.conjunto !== conjunto || e.conferencia === "nao_conferida") continue;
+    const d = modelo.entradas.find((x) => x.chave !== chave && !x.grupo && x.biblioteca.includes(e.grandeza));
+    if (d) return { descricao: d, entrada: e };
+  }
+  return null;
+}
+
+/** Entradas do modelo que formam par na biblioteca: as que uma grandeza com `conjunto` abastece (A e B). */
+export function membrosDoPar(modelo: DescricaoModelo, biblioteca: Biblioteca | null, doc: CalculoDoc): string[] {
+  const g = new Set<string>();
+  for (const e of biblioteca?.entradas ?? []) if (e.conjunto) g.add(e.grandeza);
+  for (const e of doc.entradas) if (e.procedencia.tipo === "biblioteca" && e.procedencia.entrada.conjunto) g.add(e.procedencia.entrada.grandeza);
+  const m = modelo.entradas.filter((d) => !d.grupo && d.biblioteca.some((x) => g.has(x))).map((d) => d.chave);
+  return m.length >= 2 ? m : [];
+}
+
+export type EstadoDoPar = "par" | "desfeito";
+
+/**
+ * O par à vista: nenhum membro da biblioteca com conjunto → nada; todos do mesmo conjunto → "par"; senão (um
+ * informado, faltando, ou de outro conjunto) → "desfeito" em todos os membros.
+ */
+export function estadoDoPar(modelo: DescricaoModelo, biblioteca: Biblioteca | null, doc: CalculoDoc): EstadoDoPar | null {
+  const membros = membrosDoPar(modelo, biblioteca, doc);
+  const conjuntos = membros.map((c) => {
+    const p = entradaDe(doc, c, 0)?.procedencia;
+    return p?.tipo === "biblioteca" ? (p.entrada.conjunto ?? null) : null;
+  });
+  if (!conjuntos.some((c) => c != null)) return null;
+  return conjuntos.every((c) => c != null && c === conjuntos[0]) ? "par" : "desfeito";
+}
+
+/** O item de outra entrada da mesma chave que já lê o cálculo `id` (o ΔV: o mesmo cálculo nos dois veículos). */
+export function itemQueJaLe(doc: CalculoDoc, chave: string, item: number, id: string): number | null {
+  const e = doc.entradas.find((x) => x.chave === chave && (x.item ?? 0) !== item && x.procedencia.tipo === "calculo" && x.procedencia.calculo_id === id);
+  return e ? (e.item ?? 0) : null;
 }
 
 /** O pedido de outro cálculo leva quem lê e a entrada que recebe a leitura (o Rust conta o teto de entradas como na validação). */

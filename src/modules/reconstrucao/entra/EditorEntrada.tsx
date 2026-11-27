@@ -5,19 +5,34 @@
  * nenhum outro cálculo) não aparece. Sem texto de exemplo nos campos. "Aplicar" devolve a `EntradaVinculada`.
  * A medida lida (croqui, vídeo, biblioteca, outro cálculo) é a que o Rust devolve (`store.lerOrigem`): o valor lido
  * trava o centro, e a incerteza do perito vai em volta dele. Dono: T2. F4 (T10): na corda e na flecha da guinada a
- * aba "Croqui" lista só a derrapagem e lê a medida de `documento.medidaPedida`.
+ * aba "Croqui" lista só a derrapagem e lê a medida de `documento.medidaPedida`. F5 (T11): A e B dados só com
+ * "Valor"; a escolha de um par na biblioteca lê as duas entradas do conjunto e "Aplicar" grava as duas; no ΔV, o
+ * cálculo que o outro veículo já lê é recusado antes da leitura.
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CircleAlert } from "lucide-react";
 import type { DescricaoEntrada, Distribuicao, EntradaLida, EntradaVinculada, PedidoLeitura, TipoProcedencia, Unidade } from "@domain/reconstrucao";
-import { medidaPedida } from "../documento";
+import { grupoDe, medidaPedida, MODELO_DELTA_V, modeloDe } from "../documento";
 import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { CampoDistribuicao } from "./CampoDistribuicao";
-import { angulosForaDoDominio, centroLido, codigoDe, comLeitor, distribuicaoCompleta, entradaPadrao, leituraGravada, origensDisponiveis } from "./entrada";
+import {
+  angulosForaDoDominio,
+  centroLido,
+  codigoDe,
+  comLeitor,
+  distribuicaoCompleta,
+  entradaPadrao,
+  itemQueJaLe,
+  leituraGravada,
+  membrosDoPar,
+  origensDisponiveis,
+  parceiraNaBiblioteca,
+  soFixo,
+} from "./entrada";
 import { croquisComMedidas, type CroquiLido } from "./leitorCroqui";
-import { SeletorBiblioteca, SeletorCalculo, SeletorCroqui, SeletorVideo } from "./Seletores";
+import { SeletorBiblioteca, SeletorCalculo, SeletorCroqui, SeletorVideo, type ParNaLista } from "./Seletores";
 import styles from "./Entra.module.css";
 
 export interface EditorEntradaProps {
@@ -29,7 +44,8 @@ export interface EditorEntradaProps {
   item?: number;
   /** O valor lido de `atual` (croqui, vídeo) como o Rust formatou (`EstadoOrigem.valor_texto`). */
   textoLido?: string;
-  onAplicar(entrada: EntradaVinculada): void;
+  // CONTRATO: F5 (T11), segundo argumento opcional: a outra entrada do par A/B, gravada junto (uma gravação).
+  onAplicar(entrada: EntradaVinculada, par?: EntradaVinculada): void;
   onCancelar(): void;
 }
 
@@ -39,6 +55,8 @@ interface Rascunho {
   distribuicao: Distribuicao;
   unidade: Unidade;
   fonte: string;
+  /** F5: a outra entrada do par A/B lida da biblioteca junto com esta. */
+  par?: EntradaVinculada | null;
 }
 
 const VAZIO: Distribuicao = { tipo: "fixo", valor: Number.NaN };
@@ -71,6 +89,12 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
   const [croquis, setCroquis] = useState<readonly CroquiLido[] | null>(querCroqui ? null : []);
   const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  // F5: o item que já lê o cálculo escolhido ("Veículo 1"), junto do nome do erro
+  const [jaLido, setJaLido] = useState<string | null>(null);
+  const modelos = useReconstrucaoStore((s) => s.modelos);
+  const doc = useReconstrucaoStore((s) => s.aberto?.doc ?? null);
+  const modelo = doc ? modeloDe(modelos, doc) : null;
+  const semIncerteza = soFixo(modeloId, descricao.chave);
   const pedido = useRef(0);
   const raiz = useRef<HTMLDivElement>(null);
   const carregando = rascunho == null && croquis == null;
@@ -101,6 +125,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
   const trocarOrigem = (o: TipoProcedencia) => {
     pedido.current++;
     setErro(null);
+    setJaLido(null);
     setRascunho(rascunhoDe(o, descricao, atual, textoLido));
   };
 
@@ -108,12 +133,30 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
     const meu = ++pedido.current;
     const origem = r.origem;
     setErro(null);
-    setRascunho({ ...r, lida: null });
+    setJaLido(null);
+    setRascunho({ ...r, lida: null, par: null });
+    // F5: no ΔV, o cálculo que o outro veículo já lê (o motor recusaria: `semente_repetida`) não se lê
+    const aberto = useReconstrucaoStore.getState().aberto?.doc;
+    if (p.tipo === "calculo" && aberto?.modelo_id === MODELO_DELTA_V && modelo) {
+      const k = itemQueJaLe(aberto, descricao.chave, item, p.id);
+      if (k != null) {
+        setErro("semente_repetida");
+        setJaLido(`${grupoDe(modelo, descricao.grupo ?? "")?.rotulo ?? ""} ${k + 1}`.trim());
+        return;
+      }
+    }
+    // F5: o par A/B: a outra entrada do mesmo conjunto, lida junto
+    const parceira = p.tipo === "biblioteca" && modelo ? parceiraNaBiblioteca(useReconstrucaoStore.getState().biblioteca, modelo, descricao.chave, p.id) : null;
     try {
       const leitor = useReconstrucaoStore.getState().aberto?.doc.id;
+      // uma leitura por vez: a store recusa a segunda enquanto a primeira corre (`ocupado`)
       const lida = await lerOrigem(workspacePath, leitor ? comLeitor(p, leitor, descricao.chave, item) : p);
       if (meu !== pedido.current) return;
-      setRascunho({ origem, lida, distribuicao: lida.distribuicao, unidade: lida.unidade, fonte: "" });
+      const outra = parceira ? await lerOrigem(workspacePath, { tipo: "biblioteca", id: parceira.entrada.id }) : null;
+      if (meu !== pedido.current) return;
+      const par: EntradaVinculada | null =
+        parceira && outra ? { chave: parceira.descricao.chave, item: 0, unidade: outra.unidade, distribuicao: outra.distribuicao, procedencia: outra.procedencia } : null;
+      setRascunho({ origem, lida, distribuicao: lida.distribuicao, unidade: lida.unidade, fonte: "", par });
     } catch (e) {
       if (meu === pedido.current) setErro(codigoDe(e));
     }
@@ -123,7 +166,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
   const limpar = () => {
     pedido.current++;
     setErro(null);
-    setRascunho({ ...r, lida: null, distribuicao: VAZIO });
+    setRascunho({ ...r, lida: null, distribuicao: VAZIO, par: null });
   };
 
   const lida = r.lida;
@@ -153,6 +196,27 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
 
   // a escolha da entrada gravada: o seletor reabre com ela realçada (o objeto do croqui, a medida da marca de 4 rodas)
   const p = atual?.procedencia;
+  // F5: a lista da biblioteca com os dois resumos do par; a do outro cálculo com o veículo que já lê cada um
+  const parNaLista: ParNaLista | undefined =
+    modelo && doc && membrosDoPar(modelo, biblioteca, doc).includes(descricao.chave)
+      ? {
+          simbolo: descricao.simbolo,
+          parceira: (e) => {
+            const x = parceiraNaBiblioteca(biblioteca, modelo, descricao.chave, e.id);
+            if (!x) return null;
+            const ordem = (c: string) => modelo.entradas.findIndex((d) => d.chave === c);
+            return { entrada: x.entrada, simbolo: x.descricao.simbolo, antes: ordem(x.descricao.chave) < ordem(descricao.chave) };
+          },
+        }
+      : undefined;
+  const usados =
+    modelo && doc?.modelo_id === MODELO_DELTA_V
+      ? new Map(
+          doc.entradas
+            .filter((e) => e.chave === descricao.chave && (e.item ?? 0) !== item && e.procedencia.tipo === "calculo")
+            .map((e) => [e.procedencia.tipo === "calculo" ? e.procedencia.calculo_id : "", `${grupoDe(modelo, descricao.grupo ?? "")?.rotulo ?? ""} ${(e.item ?? 0) + 1}`.trim()]),
+        )
+      : undefined;
   const seletor = (() => {
     switch (r.origem) {
       case "croqui":
@@ -160,9 +224,17 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
       case "video":
         return <SeletorVideo medidas={medidas} grandeza={descricao.grandeza} atual={p?.tipo === "video" ? p.id : null} onEscolher={escolher} />;
       case "biblioteca":
-        return <SeletorBiblioteca biblioteca={biblioteca} grandezas={descricao.biblioteca} atual={p?.tipo === "biblioteca" ? p.entrada.id : null} onEscolher={escolher} />;
+        return <SeletorBiblioteca biblioteca={biblioteca} grandezas={descricao.biblioteca} atual={p?.tipo === "biblioteca" ? p.entrada.id : null} onEscolher={escolher} {...(parNaLista ? { par: parNaLista } : {})} />;
       case "calculo":
-        return <SeletorCalculo medidas={medidas} grandeza={descricao.grandeza} atual={p?.tipo === "calculo" ? `${p.calculo_id}/${p.saida}/${p.item ?? 0}` : null} onEscolher={escolher} />;
+        return (
+          <SeletorCalculo
+            medidas={medidas}
+            grandeza={descricao.grandeza}
+            atual={p?.tipo === "calculo" ? `${p.calculo_id}/${p.saida}/${p.item ?? 0}` : null}
+            onEscolher={escolher}
+            {...(usados ? { usados } : {})}
+          />
+        );
       default:
         return null;
     }
@@ -181,7 +253,12 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
       {seletor}
 
       {erro ? (
-        <span className={`${styles.icone} ${styles.i_erro}`} role="img" aria-label={mensagemDe(erro)} title={mensagemDe(erro)}>
+        <span
+          className={`${styles.icone} ${styles.i_erro}`}
+          role="img"
+          aria-label={jaLido ? `${mensagemDe(erro)} · ${jaLido}` : mensagemDe(erro)}
+          title={jaLido ? `${mensagemDe(erro)} · ${jaLido}` : mensagemDe(erro)}
+        >
           <CircleAlert size={16} aria-hidden />
         </span>
       ) : null}
@@ -195,6 +272,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
           textoTravado={lendo ? lida?.valor_texto : undefined}
           onMudar={(distribuicao, unidade) => setRascunho({ ...r, distribuicao, unidade })}
           {...(angulo ? { fora, angulo } : {})}
+          {...(semIncerteza ? { soValor: mensagemDe("rigidez_sem_incerteza") } : {})}
         />
       ) : null}
 
@@ -216,7 +294,12 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
             {ENTRA.voltarAoPadrao}
           </button>
         ) : (
-          <button type="button" className={`${styles.botao} ${styles.primario}`} disabled={!pronta} onClick={() => pronta && entrada && onAplicar(entrada)}>
+          <button
+            type="button"
+            className={`${styles.botao} ${styles.primario}`}
+            disabled={!pronta}
+            onClick={() => pronta && entrada && (r.par && r.origem === "biblioteca" ? onAplicar(entrada, r.par) : onAplicar(entrada))}
+          >
             {ENTRA.aplicar}
           </button>
         )}
