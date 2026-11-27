@@ -217,7 +217,13 @@ pub fn montar_com(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, ou
     };
     let outras_principais: Vec<(usize, &motor::GumBruto)> = principais.iter().copied().filter(|j| *j != principal).zip(outras.iter()).collect();
     let avisos = avisos_do_resultado(problema, bruto, &linhas, principal, &outras_principais);
-    let conclusao = conclusao::frase_com(&desc, pedido.entradas, &cenario, &condicoes, bruto.n, grandezas_incertas(problema, &linhas));
+    // F3 (crítica): as entradas de topo do aviso da mesma grandeza dão o sentido na conclusão (contrato-f3, (g), (i))
+    let marcadas: Vec<(String, u32)> = avisos
+        .iter()
+        .filter(|a| a.codigo == codigo::MESMA_GRANDEZA_NAS_ORIGENS && a.origem.is_none())
+        .filter_map(|a| Some((a.chave.clone()?, a.item.unwrap_or(0))))
+        .collect();
+    let conclusao = conclusao::frase_com_marcadas(&desc, pedido.entradas, &cenario, &condicoes, bruto.n, grandezas_incertas(problema, &linhas), &marcadas);
     Ok(ResultadoCalculo { n: bruto.n, cenarios: vec![cenario], avisos, conclusao })
 }
 

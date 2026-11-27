@@ -230,3 +230,64 @@ fn motor_com_duas_principais_e_angulo_desenrolado() {
     assert!((a.central.v - 180.0).abs() < 1e-9 && a.minimo.v > 174.0 && a.maximo.v < 186.0, "{:?} {:?} {:?}", a.central, a.minimo, a.maximo);
     assert!(a.percentis.p2_5.v < 180.0 && a.percentis.p97_5.v > 180.0);
 }
+
+// ---------------------------------------------------------------- emenda da crítica da F3
+
+/// P-F3-6 fechada: condição sobre saída de ângulo é recusada (`config_invalida`), porque o ponto de virada olharia o
+/// valor não desenrolado; a mesma condição sobre uma saída que não é ângulo calcula.
+#[test]
+fn condicao_sobre_angulo_recusada() {
+    let entradas = [entrada_x(0, 1.0, 3.0), entrada_x(1, 0.0, 20.0)];
+    let cond = |saida: &str, item: u32, unidade: Unidade| Condicao { chave: "c".into(), saida: saida.into(), item, operador: Operador::Maior, valor: 1.0, unidade };
+    let calcular = |c: Condicao| {
+        let config = ConfigCalculo { n: 2_000, semente: 7, condicoes: vec![c], correlacoes: vec![] };
+        let p = PedidoCalculo { modelo_id: "teste_duas_principais", modelo_versao: 1, entradas: &entradas, cenarios: &[], config: &config };
+        calculo::calcular_com(&p, &ctx(), achar_duas, motor::resolver).unwrap()
+    };
+    let c = calcular(cond("a", 0, Unidade::Grau));
+    assert_ne!(c.estado, EstadoCalculo::Calculado);
+    assert!(c.problemas.iter().any(|a| a.codigo == crate::reconstrucao::avisos::codigo::CONFIG_INVALIDA), "{:?}", c.problemas);
+    let c = calcular(cond("y", 1, Unidade::M));
+    assert_eq!(c.estado, EstadoCalculo::Calculado, "{:?}", c.problemas);
+}
+
+/// O sentido da mesma grandeza nas origens (contrato-f3, (g) e (i)): pelos sinais dos coeficientes de sensibilidade
+/// das entradas marcadas; a frase da F0 sem marcadas é a de sempre, com marcadas ganha a oração do sentido.
+#[test]
+fn sentido_da_mesma_grandeza_e_frase() {
+    use crate::reconstrucao::conclusao::{self, Sentido};
+    let d: CalculoDoc = serde_json::from_value(ler("calculo-forma.json")).unwrap();
+    let desc = frenagem::FrenagemV1.descricao();
+    let mut r = d.resultado.clone().unwrap().cenarios.remove(0);
+    let antes = conclusao::frase_com(&desc, &d.entradas, &r, &[], d.config.n, 3);
+    assert_eq!(conclusao::frase_com_marcadas(&desc, &d.entradas, &r, &[], d.config.n, 3, &[]), antes);
+    let marcadas = [("d".to_string(), 0), ("mu".to_string(), 0)];
+    let j = r.saidas.iter().position(|s| s.histograma.is_some()).unwrap();
+    fn sinais(s: &mut ResultadoSaida, a: f64, b: f64) {
+        for l in s.balanco.iter_mut() {
+            match l.chave.as_str() {
+                "d" => l.sensibilidade = Some(a),
+                "mu" => l.sensibilidade = Some(b),
+                _ => {}
+            }
+        }
+    }
+    sinais(&mut r.saidas[j], 2.0, 30.0);
+    assert_eq!(conclusao::sentido_mesma_grandeza(&r.saidas[j], &marcadas), Some(Sentido::Estreito));
+    assert_eq!(conclusao::sentido_mesma_grandeza(&r.saidas[j], &marcadas[..1]), None);
+    let f = conclusao::frase_com_marcadas(&desc, &d.entradas, &r, &[], d.config.n, 3, &marcadas);
+    assert_eq!(f, format!("{antes}{}o intervalo fica mais estreito que o correto (incerteza subestimada).", conclusao::PREFIXO_MESMA_GRANDEZA));
+    sinais(&mut r.saidas[j], -2.0, 30.0);
+    assert_eq!(conclusao::sentido_mesma_grandeza(&r.saidas[j], &marcadas), Some(Sentido::Largo));
+    sinais(&mut r.saidas[j], -2.0, -30.0);
+    assert_eq!(conclusao::sentido_mesma_grandeza(&r.saidas[j], &marcadas), Some(Sentido::Estreito));
+    sinais(&mut r.saidas[j], 0.0, -30.0);
+    assert_eq!(conclusao::sentido_mesma_grandeza(&r.saidas[j], &marcadas), None);
+    // três marcadas com sinais misturados
+    let g = r.saidas[j].balanco.iter().find(|l| l.chave != "d" && l.chave != "mu").map(|l| (l.chave.clone(), l.item)).unwrap();
+    for l in r.saidas[j].balanco.iter_mut() {
+        l.sensibilidade = Some(if l.chave == "d" { -1.0 } else { 1.0 });
+    }
+    let tres = [marcadas[0].clone(), marcadas[1].clone(), g];
+    assert_eq!(conclusao::sentido_mesma_grandeza(&r.saidas[j], &tres), Some(Sentido::Indeterminado));
+}

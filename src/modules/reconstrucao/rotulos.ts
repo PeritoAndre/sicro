@@ -188,6 +188,8 @@ export const MOMENTUM = {
   porVeiculo: "Por veículo",
   dv: "ΔV",
   pdof: "PDOF",
+  /** Título da figura de direções (crítica F3): só os ângulos informados, setas sem escala. */
+  direcoes: "Direções",
 } as const;
 
 /** F2 (pendência O2 da F1): o rótulo da probabilidade do "Limite" por operador da condição gravada. */
@@ -257,6 +259,7 @@ export const MENSAGEM: Record<string, string> = {
   momentum_sem_forcas_externas: "Forças externas desprezadas no impacto",
   velocidade_no_impacto: "Velocidades no instante do impacto",
   pdof_pela_aproximacao: "PDOF medida pela direção de aproximação",
+  intervalos_dependentes: "Intervalos dependentes entre si",
   saida_no_sentido_do_veiculo_um: "Saídas no sentido de marcha do veículo 1",
 };
 

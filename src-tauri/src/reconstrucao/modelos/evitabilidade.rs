@@ -347,6 +347,8 @@ impl Modelo for EvitabilidadeV1 {
 /// Os números da conta, em SI, na ordem das operações de (c).
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Conta {
+    // só os testes leem `f` (bits iguais aos da frenagem); sem isto o build de release avisa
+    #[cfg_attr(not(test), allow(dead_code))]
     pub f: f64,
     pub a: f64,
     pub d_pr: f64,

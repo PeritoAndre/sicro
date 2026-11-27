@@ -1,7 +1,8 @@
 //! Momentum em duas dimensões (contrato-f3, (d)): as velocidades de impacto de dois veículos pela conservação da
 //! quantidade de movimento, a partir das massas, das direções de aproximação e de saída e das velocidades de saída.
 //! Convenção de ângulos (contrato-f3, (c)): direções de movimento, a partir da aproximação do veículo 1 (θ₁ ≡ 0),
-//! positivas no sentido anti-horário vistas de cima. Krzemień et al. 2026, eqs. (1) e (2); Gloekler 2022, eqs. 1 a
+//! positivas no sentido anti-horário vistas de cima. A PDOF é a exceção: no referencial do veículo, positiva para a
+//! direita, como no relógio (Johnson 2011, Fig. 2 e eq. 7; crítica da F3). Krzemień et al. 2026, eqs. (1) e (2); Gloekler 2022, eqs. 1 a
 //! 5; McNally e Bartlett 2002, eqs. 3 e 4. Dono: abertura (a descrição e as constantes); M3 (`avaliar`, `memoria`,
 //! `avisos`).
 
@@ -203,7 +204,7 @@ impl Modelo for MomentumPlanoV1 {
                     ano: 2011,
                     titulo: "Assessment of Crash Energy-Based Side Impact Reconstruction Accuracy".into(),
                     veiculo: "Dissertação (Mestrado em Engenharia Mecânica), Virginia Polytechnic Institute and State University".into(),
-                    local: "p. 1 (ΔV como variação vetorial da velocidade), p. 11 e 58 (PDOF como direção do impulso e do ΔV)".into(),
+                    local: "p. 1 (ΔV como variação vetorial da velocidade); p. 11-14, Fig. 2 e eq. 7 (PDOF: linha do impulso, apontando para o centro de massa, medida a partir da frente do veículo)".into(),
                     doi: None,
                     url: Some("https://vtechworks.lib.vt.edu/handle/10919/76999".into()),
                     acesso: Acesso::Aberto,
