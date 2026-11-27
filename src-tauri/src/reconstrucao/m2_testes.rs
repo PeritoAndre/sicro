@@ -412,7 +412,7 @@ fn refazer(passos: &[PassoMemoria]) -> ([(f64, String); 4], f64) {
 fn memoria_fecha_na_calculadora() {
     let (mut casos, mut ultimo_difere, mut menos_casas, mut difere) = (0_u32, 0_u32, 0_u32, [0_u32; 4]);
     let cs = formato::casas_significativas;
-    let (mut pior_dpr, mut dpr_acima_de_1, mut memorias_passos) = (0_u32, 0_u32, 0_u32);
+    let (mut pior_dpr, mut dpr_acima_de_1, mut memorias_passos, mut zero_com_sinal) = (0_u32, 0_u32, 0_u32, 0_u32);
     for v in (20..=120).step_by(10) {
         for t4 in (2..=10).map(|k| f64::from(k) / 4.0) {
             for m in (3..=10).map(|k| f64::from(k) / 10.0) {
@@ -454,11 +454,15 @@ fn memoria_fecha_na_calculadora() {
                                 let impresso = sem(&passos[4].resultado, " m");
                                 // as casas do último passo: as pedidas, sem passar das da D_R e da D_NE impressas
                                 let teto = casas.min(casas_dne).min(cs(dr, 6));
-                                assert_eq!(impresso, formato::arredondar(margem, teto), "{onde}");
+                                // VF-1: negativa que arredonda a zero leva o sinal
+                                let esperado = formato::arredondar(margem, teto);
+                                let esperado = if margem < 0.0 && !esperado.starts_with(MENOS) { format!("{MENOS}{esperado}") } else { esperado };
+                                zero_com_sinal += u32::from(margem < 0.0 && le(&esperado) == 0.0);
+                                assert_eq!(impresso, esperado, "{onde}");
                                 menos_casas += u32::from(teto < casas);
                                 let feito = formato::arredondar(refeito, teto);
                                 assert!((le(&feito) - le(&impresso)).abs() < 1.5 * 10_f64.powi(-teto), "{onde}, {casas} casas: refeito {refeito} × {impresso}");
-                                ultimo_difere += u32::from(feito != impresso);
+                                ultimo_difere += u32::from(le(&feito) != le(&impresso));
                             }
                             casos += 1;
                         }
@@ -471,11 +475,12 @@ fn memoria_fecha_na_calculadora() {
     let medido = format!(
         "{casos} casos; refeito muda a última casa (a, d_PR, d_f, D_NE) em {difere:?}; último passo muda a última casa em {ultimo_difere}; \
          com menos casas que as pedidas em {menos_casas}; {memorias_passos} passos intermediários conferidos; d_PR a 2 unidades em \
-         {dpr_acima_de_1}, pior {pior_dpr}"
+         {dpr_acima_de_1}, pior {pior_dpr}; zero com o sinal da margem negativa em {zero_com_sinal}"
     );
     println!("memoria_fecha_na_calculadora: {medido}");
     // a grade passa pelo caso que a regra corta (a margem perto de zero)
     assert!(menos_casas > 1000, "{medido}");
+    assert!(zero_com_sinal > 0, "{medido}");
 }
 
 /// Margem quase nula (marca `// CONTRATO:` em `memoria`): sem incerteza, as 4 significativas do destaque
@@ -491,9 +496,13 @@ fn memoria_com_margem_quase_nula_fecha() {
     assert_eq!((passos[3].resultado.as_str(), passos[4].substituido.as_str(), passos[4].resultado.as_str()), ("33,323 m", "Δ = 33,33 − 33,323", "0,007 m"));
     assert!(passos[4].typst.ends_with(r#"= "33,33" - "33,323" = "0,007 m""#), "{}", passos[4].typst);
     // margem negativa quase nula e DR com mais de seis significativos (a DR impressa também limita). Desde o fecho
-    // (D_NE com três casas), −0,000106 m sai "0,000 m": 33,3229 − 33,323 com três casas; o sinal fica no destaque
+    // (D_NE com três casas), −0,000106 m sai com três casas. Verificação final (VF-1): o zero arredondado leva o sinal
+    // da margem ("−0,000 m"), senão a memória dizia margem nula ao lado de "Não pararia antes do impacto"
     x[X_DR] = 33.3229;
-    assert_eq!(modelo().memoria(&forma(), &x, &casas_fixas(&x)).unwrap()[4].resultado, "0,000 m");
+    let p = modelo().memoria(&forma(), &x, &casas_fixas(&x)).unwrap();
+    assert_eq!((p[4].substituido.as_str(), p[4].resultado.as_str()), ("Δ = 33,3229 − 33,323", "−0,000 m"));
+    assert!(p[4].typst.ends_with(r#"= "33,3229" - "33,323" = "−0,000 m""#), "{}", p[4].typst);
+    // positiva que arredonda a zero fica sem sinal (não contradiz "Pararia": 0,000 ≥ 0)
     x[X_DR] = 33.32301234;
     let p = modelo().memoria(&forma(), &x, &[0, 0, 12]).unwrap();
     assert_eq!((p[4].substituido.as_str(), p[4].resultado.as_str()), ("Δ = 33,323 − 33,323", "0,000 m"));

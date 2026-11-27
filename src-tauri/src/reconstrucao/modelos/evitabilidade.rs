@@ -275,7 +275,11 @@ impl Modelo for EvitabilidadeV1 {
         // da D_NE impressas: com a margem perto de zero, as casas do destaque passariam delas e "33,33 − 33,323" daria
         // "0,006994", que a calculadora não refaz. Aí a memória mostra o mesmo número com menos casas ("0,0070").
         let casas_m = casas[Y_MARGEM].min(casas_dne).min(formato::casas_significativas(x[X_DR], 6));
-        let margem_res = metros(&formato::arredondar(c.margem, casas_m));
+        // CONTRATO: VF-1 (verificação final): margem negativa que arredonda a zero leva o sinal ("−0,000 m"); sem ele a
+        // memória dizia margem nula ao lado de "Não pararia antes do impacto". Na calculadora, −0,000 = 0,000: fecha igual.
+        let margem_t = formato::arredondar(c.margem, casas_m);
+        let margem_t = if c.margem < 0.0 && !margem_t.starts_with(formato::MENOS) { format!("{}{margem_t}", formato::MENOS) } else { margem_t };
+        let margem_res = metros(&margem_t);
         let saidas = self.descricao().saidas;
         let passo = |simbolo: &str, descricao: &str, expressao: &str, substituido: String, resultado: &str, typst: String| PassoMemoria {
             simbolo: simbolo.to_string(),
