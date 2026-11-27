@@ -146,6 +146,20 @@ fn avisos_do_modelo() {
     }
 }
 
+/// Verificação final F4 (decisão 1): o texto da curva separa o que o TRL mediu (marcas de guinada) da curva, em que
+/// o sentido do erro não foi medido; não afirma o sentido na curva.
+#[test]
+fn vf_atrito_transversal_na_curva_separa_fonte_de_extensao() {
+    let t = crate::reconstrucao::avisos::texto_pdf_no_modelo(codigo::ATRITO_TRANSVERSAL, Some(curva::ID));
+    assert_eq!(
+        t,
+        "A conta usa o coeficiente de atrito pneu–pavimento adotado como o atrito lateral disponível na curva. Os valores da biblioteca do programa vêm de tabelas de frenagem, que não dizem se o ensaio foi com as rodas travadas ou com ABS, e não medem a aderência lateral disponível. Nos ensaios de marcas de guinada do TRL, a velocidade calculada com o coeficiente de deslizamento medido em frenagem ficou abaixo da velocidade medida, muitas vezes em mais de 10 %, e com o de pico ficou acima, por menos (Lambourn et al., 2007, p. 20 e 38). Esses ensaios mediram a velocidade de veículos em marcas de guinada; para a velocidade crítica de uma curva, o sentido do erro não foi medido."
+    );
+    for proibido in ["tende a", "curva admite", "subestima a velocidade crítica"] {
+        assert!(!t.contains(proibido), "{proibido}");
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Memória (D-R)
 
