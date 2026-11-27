@@ -1187,10 +1187,13 @@ fn mesma_grandeza_nas_origens(_problema: &Problema, linhas: &[Linha]) -> Vec<Avi
     lista
 }
 
-/// Fecho F3 (pendência 1): a árvore de origem passa por modelo que não seja frenagem ou trechos (os dois em que a
-/// saída cresce com a grandeza comum, provado nas fases anteriores).
-fn passa_por_modelo_que_nao_cresce(c: &ProcCalculo) -> bool {
-    (c.modelo_id != modelos::frenagem::ID && c.modelo_id != modelos::trechos::ID)
+/// Fecho F3 (pendência 1): a árvore de origem passa por modelo cuja saída não cresce sempre com a grandeza comum.
+/// Crescem: frenagem e trechos (fases anteriores) e, na F4 (contrato-f4, (f)), guinada e curva, em que
+/// `∂/∂μ [(μ + e)/(1 − μ·e)] = (1 + e²)/(1 − μ·e)² > 0`.
+// CONTRATO: `pub(super)` para o teste direto em `m6_testes`; a assinatura não muda.
+pub(super) fn passa_por_modelo_que_nao_cresce(c: &ProcCalculo) -> bool {
+    const CRESCEM: [&str; 4] = [modelos::frenagem::ID, modelos::trechos::ID, modelos::guinada::ID, modelos::curva::ID];
+    !CRESCEM.contains(&c.modelo_id.as_str())
         || c.entradas.iter().any(|e| matches!(&e.procedencia, Procedencia::Calculo(o) if passa_por_modelo_que_nao_cresce(o)))
 }
 
