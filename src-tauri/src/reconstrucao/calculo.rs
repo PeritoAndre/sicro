@@ -141,7 +141,7 @@ pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: 
         memoria,
     };
     let avisos = avisos_do_resultado(problema, bruto, &linhas, principal);
-    let conclusao = conclusao::frase(&desc, pedido.entradas, &cenario, &pedido.config.condicoes, bruto.n);
+    let conclusao = conclusao::frase_com(&desc, pedido.entradas, &cenario, &pedido.config.condicoes, bruto.n, grandezas_incertas(problema, &linhas));
     Ok(ResultadoCalculo { n: bruto.n, cenarios: vec![cenario], avisos, conclusao })
 }
 
@@ -877,10 +877,15 @@ fn probabilidade(chave: &str, k: u32, m: u32) -> ResultadoCondicao {
 
 /// Avisos do resultado, na ordem de (c): os do cálculo (regras de C1 e do modelo) por nível, código e entrada;
 /// depois os das cópias das origens, com o título delas.
+/// Grandezas de entrada com incerteza. F1 (E-1): a entrada que usa o sorteio de outra não é outra grandeza
+/// (identidade sem grupo: nada muda). A ressalva `entradas_independentes` e a frase da conclusão usam esta conta.
+fn grandezas_incertas(problema: &Problema, linhas: &[Linha]) -> usize {
+    linhas.iter().enumerate().filter(|(i, l)| incerteza_da_entrada(l.e) != OrigemIncerteza::Nenhuma && problema.forma.comum(*i) == *i).count()
+}
+
 fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], principal: usize) -> Vec<Aviso> {
     let com_incerteza = |l: &Linha| incerteza_da_entrada(l.e) != OrigemIncerteza::Nenhuma;
-    // F1 (E-1): a entrada que usa o sorteio de outra não é outra grandeza (identidade sem grupo: nada muda)
-    let incertas = linhas.iter().enumerate().filter(|(i, l)| com_incerteza(l) && problema.forma.comum(*i) == *i).count();
+    let incertas = grandezas_incertas(problema, linhas);
     let mut lista = Vec::new();
     for l in linhas {
         let (e, d) = (l.e, l.d);

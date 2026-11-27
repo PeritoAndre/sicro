@@ -9,6 +9,13 @@ use super::formato;
 /// Frase da conclusão do cenário `r` (que traz as válidas). `entradas` = as do documento: a de procedência
 /// `padrao` com `premissa` na descrição põe a premissa na frase. `n` = iterações pedidas.
 pub fn frase(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &ResultadoCenario, condicoes: &[Condicao], n: u32) -> String {
+    let incertas = r.entradas.iter().filter(|x| x.incerteza != OrigemIncerteza::Nenhuma).count();
+    frase_com(modelo, entradas, r, condicoes, n, incertas)
+}
+
+/// A frase com a contagem de grandezas incertas dada por quem chama (F1: a entrada que usa o sorteio de outra, o
+/// coeficiente comum, não conta; é a mesma contagem da ressalva `entradas_independentes`).
+pub fn frase_com(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &ResultadoCenario, condicoes: &[Condicao], n: u32, incertas: usize) -> String {
     let (Some(s), Some(d)) = (calculo::saida_principal(r, modelo), modelo.saidas.iter().find(|s| s.papel == PapelSaida::Principal)) else {
         return String::new();
     };
@@ -29,7 +36,6 @@ pub fn frase(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &Result
             com(&s.central.t)
         );
     }
-    let incertas = r.entradas.iter().filter(|x| x.incerteza != OrigemIncerteza::Nenhuma).count();
     let independentes = if incertas >= 2 { ", tratadas como independentes" } else { "" };
     // forma 3: com falhas, as válidas
     let validas = if r.falhas.is_empty() { String::new() } else { format!(", {} válidas", formato::inteiro(u64::from(r.validas))) };
