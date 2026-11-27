@@ -406,6 +406,17 @@ fn sentido_da_superelevacao(modelo: Option<&DescricaoModelo>, chave: &str, centr
     Some(if central > 0.0 { "caída para dentro da curva" } else { "caída para fora da curva" })
 }
 
+fn eh_f4(modelo: &DescricaoModelo) -> bool {
+    modelo.id == modelos::guinada::ID || modelo.id == modelos::curva::ID
+}
+
+/// F4 (revisão R5): seção 1 com o nome da saída por extenso e o intervalo ("Velocidade crítica da curva: 98,8 km/h,
+/// intervalo de abrangência de 95 % de 95,3 km/h a 102,4 km/h"). O destaque da lista ("crítica 98,8 km/h · …") não
+/// diz de quê é a velocidade.
+fn destaque_f4(principal: &ResultadoSaida, modelo: &DescricaoModelo) -> String {
+    format!("{}: {}", rotulo_da_saida(Some(modelo), &principal.chave, principal.item), central_e_intervalo(principal, true))
+}
+
 fn modelo_da_origem(p: &ProcCalculo) -> Option<DescricaoModelo> {
     modelos::achar(&p.modelo_id, p.modelo_versao).map(|m| m.descricao())
 }
@@ -1045,7 +1056,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         // o resto da forma é do R1
         "titulo": doc.titulo,
         "conclusao": r.conclusao,
-        "destaque": calculo::destaque(r, modelo).unwrap_or_default(),
+        "destaque": if eh_f4(modelo) { destaque_f4(principal, modelo) } else { calculo::destaque(r, modelo).unwrap_or_default() },
         "resposta": resposta,
         "metodo": {
             "modelo": format!("{}, versão {}", modelo.titulo, modelo.versao),
