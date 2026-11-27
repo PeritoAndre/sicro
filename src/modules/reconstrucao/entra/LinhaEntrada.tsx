@@ -115,7 +115,7 @@ export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "
                 {PROCEDENCIA[tipo!]}
               </span>
               {det ? (
-                <span className={styles.detalhe} data-dado>
+                <span className={styles.detalhe} data-dado title={det}>
                   {det}
                 </span>
               ) : null}
