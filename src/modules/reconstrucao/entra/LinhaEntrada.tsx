@@ -3,7 +3,8 @@
  * do estado da origem e o ícone de cada aviso de estado da entrada (`CalculoAberto.avisos`). Os textos de valor e
  * faixa vêm prontos do resultado (`EntradaResumo`); sem resultado (cálculo incompleto ou inválido), o valor
  * digitado como foi digitado (`textoDoValor`), só no valor fixo e na média, e o valor lido do croqui ou do vídeo
- * como o Rust formatou (`EstadoOrigem.valor_texto`); nunca uma conta. Dono: T2.
+ * como o Rust formatou (`EstadoOrigem.valor_texto`); nunca uma conta. F4: na superelevação, o lado (`Superelevacao`)
+ * ao lado do valor. Dono: T2; F4: T9.
  */
 
 import type { ReactNode } from "react";
@@ -11,6 +12,8 @@ import { BookOpen, Calculator, CircleAlert, CircleCheck, CircleOff, Info, MapPin
 import type { Aviso, DescricaoEntrada, EntradaResumo, EntradaVinculada, SituacaoOrigem, TipoProcedencia } from "@domain/reconstrucao";
 import { comUnidade, ENTRA, NIVEL, ORIGEM, PROCEDENCIA } from "../rotulos";
 import { textoDoValor } from "./CampoValor";
+import { ehSuperelevacao, Superelevacao } from "./Superelevacao";
+import sup from "./Superelevacao.module.css";
 import styles from "./Entra.module.css";
 
 export interface LinhaEntradaProps {
@@ -110,9 +113,18 @@ export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "
         <span className={styles.rotulo}>{descricao.rotulo}</span>
         {entrada ? (
           <>
-            <span className={styles.valor} data-dado>
-              {texto?.valor ?? ""}
-            </span>
+            {ehSuperelevacao(descricao) ? (
+              <span className={sup.celula}>
+                <Superelevacao distribuicao={entrada.distribuicao} />
+                <span className={styles.valor} data-dado>
+                  {texto?.valor ?? ""}
+                </span>
+              </span>
+            ) : (
+              <span className={styles.valor} data-dado>
+                {texto?.valor ?? ""}
+              </span>
+            )}
             <span className={styles.procedencia}>
               <span className={`${styles.chip} ${styles[`c_${tipo}`]}`} data-procedencia={tipo}>
                 {ICONE[tipo!]}

@@ -4,7 +4,8 @@
  * "Acrescentar trecho" com o menu dos tipos. Toda mudança é uma gravação só, por `store.definirItens` com as funções
  * de `documento.ts` (calculadas sobre o documento aberto na hora de gravar). Perda de valor pede confirmação.
  * F3: grupo com `min == max` (os veículos) = blocos fixos, cada um com a marca do número e a cor dele.
- * Dono: T4; F3: T8.
+ * F4: o grupo `estacao` (guinada) com os rótulos de `ESTACOES`, sem tipo; a estação 1 diz "início da marca".
+ * Dono: T4; F3: T8; F4: T9.
  */
 
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
@@ -12,7 +13,7 @@ import { ArrowDown, ArrowRight, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@components/Dialog/ConfirmDialog";
 import type { CalculoDoc, DescricaoEntrada, DescricaoGrupo, DescricaoModelo } from "@domain/reconstrucao";
 import { comItemNovo, comTipoDoItem, contagemDeItens, entradasDoTipo, perdidasNaTroca, semItem, tipoDoItem, trocarItens, type MudancaDeItens } from "../documento";
-import { MOMENTUM, TRECHOS } from "../rotulos";
+import { ESTACOES, MOMENTUM, TRECHOS } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import styles from "./Entra.module.css";
 import fixos from "./Veiculos.module.css";
@@ -32,6 +33,47 @@ type Confirmacao = { acao: "tirar"; item: number } | { acao: "trocar"; item: num
 /** Onde o foco vai depois da gravação (o botão que o perito apertou, no lugar novo do item). */
 type Foco = { item: number; alvo: "subir" | "descer" | "titulo" };
 
+/** Rótulos das ações pelo grupo: `estacao` → `ESTACOES`; o resto (os trechos) → `TRECHOS`. */
+type RotulosDoGrupo = Record<"acrescentar" | "tirar" | "tirarTitulo" | "tirarConfirma" | "subir" | "descer" | "cancelar", string>;
+export function rotulosDoGrupo(grupo: string): RotulosDoGrupo {
+  return grupo === "estacao" ? ESTACOES : TRECHOS;
+}
+
+/** Título do item: "Trecho 2", "Estação 1 · início da marca" (a estação 1 é a do início da marca, a principal). */
+export function tituloDoItem(grupo: DescricaoGrupo, item: number): string {
+  const t = `${grupo.rotulo} ${item + 1}`;
+  return grupo.chave === "estacao" && item === 0 ? `${t} · ${ESTACOES.inicio}` : t;
+}
+
+/** Marca das entradas postas no lugar dos itens vazios do fim (`comVazios`); saem antes da gravação. */
+const VAZIO = Symbol("vazio");
+type Mudar = (m: DescricaoModelo, d: CalculoDoc) => MudancaDeItens;
+
+/**
+ * CONTRATO: F4. Item novo de grupo sem padrão (a estação: corda e flecha não têm) não tem entrada para gravar, e o
+ * documento conta os itens pela maior entrada (`contagemDeItens`, `calculo::forma_de`): o item vazio do fim vive
+ * só na tela até ganhar uma entrada. Para mover e tirar com ele, a mudança de `documento.ts` roda sobre o documento
+ * com uma entrada marcada em cada item vazio do fim (contagem = `total`) e as marcadas saem do resultado. Vazio no
+ * meio (depois de subir um vazio) é um item sem entradas, que o documento já representa.
+ */
+export function comVazios(grupo: string, total: number, f: Mudar): Mudar {
+  return (m, d) => {
+    const n = contagemDeItens(m, d.entradas, grupo);
+    const chave = m.entradas.find((x) => x.grupo === grupo)?.chave;
+    if (!chave || n >= total) return f(m, d);
+    const marcadas = Array.from({ length: total - n }, (_, k) => ({
+      chave,
+      item: n + k,
+      unidade: "m" as const,
+      distribuicao: { tipo: "fixo" as const, valor: 0 },
+      procedencia: { tipo: "padrao" as const },
+      [VAZIO]: true,
+    }));
+    const r = f(m, { ...d, entradas: [...d.entradas, ...marcadas] });
+    return { ...r, entradas: r.entradas.filter((e) => !(VAZIO in e)) };
+  };
+}
+
 /** O item tem entrada fora do padrão (tirar perde o que o perito escolheu). */
 function temValor(modelo: DescricaoModelo, doc: CalculoDoc, grupo: string, item: number): boolean {
   const doGrupo = (chave: string) => modelo.entradas.some((d) => d.chave === chave && d.grupo === grupo);
@@ -42,24 +84,28 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
   const definirItens = useReconstrucaoStore((s) => s.definirItens);
   const [menu, setMenu] = useState(false);
   const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null);
+  // itens vazios do fim (só na tela): o total pedido, para o documento aberto
+  const [alvo, setAlvo] = useState<{ id: string; total: number } | null>(null);
   const foco = useRef<Foco | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
   const botaoMenu = useRef<HTMLButtonElement>(null);
   const g = grupo.chave;
   const n = contagemDeItens(modelo, doc.entradas, g);
+  const N = Math.min(grupo.max, Math.max(n, alvo?.id === doc.id ? alvo.total : 0));
   const tipos = grupo.tipos ?? [];
-  const titulo = (item: number) => `${grupo.rotulo} ${item + 1}`;
+  const R = rotulosDoGrupo(g);
+  const titulo = (item: number) => tituloDoItem(grupo, item);
 
   // depois da gravação, o foco segue o item; botão desligado no lugar novo (1º, último) passa ao título
   useEffect(() => {
     const f = foco.current;
     if (!f || !raiz.current) return;
     foco.current = null;
-    const item = raiz.current.querySelector<HTMLElement>(`[data-item-grupo="${Math.min(f.item, n - 1)}"]`);
-    const rotulo = f.alvo === "subir" ? TRECHOS.subir : f.alvo === "descer" ? TRECHOS.descer : null;
+    const item = raiz.current.querySelector<HTMLElement>(`[data-item-grupo="${Math.min(f.item, N - 1)}"]`);
+    const rotulo = f.alvo === "subir" ? R.subir : f.alvo === "descer" ? R.descer : null;
     const botao = rotulo ? item?.querySelector<HTMLButtonElement>(`button[aria-label="${rotulo}"]:not(:disabled)`) : null;
     (botao ?? item?.querySelector<HTMLElement>("h4"))?.focus();
-  }, [doc, n]);
+  }, [doc, N]);
 
   useEffect(() => {
     if (menu) raiz.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
@@ -86,8 +132,9 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
   // com gravação em curso o clique não faz nada: a tela ainda mostra o documento de antes
   const ocupado = () => useReconstrucaoStore.getState().ocupado;
 
-  const mudar = (f: (m: DescricaoModelo, d: CalculoDoc) => MudancaDeItens, depois: Foco | null) => {
+  const mudar = (f0: Mudar, depois: Foco | null) => {
     if (ocupado()) return;
+    const f = comVazios(g, N, f0);
     const antes = useReconstrucaoStore.getState().aberto?.doc;
     foco.current = depois;
     // o estado das linhas do grupo só sai se o documento mudou; erro de gravação vai para `store.erro`
@@ -103,9 +150,26 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
   const acrescentar = (tipo: number) => {
     if (ocupado()) return;
     setMenu(false);
-    mudar((m, d) => comItemNovo(m, d, g, tipo), { item: n, alvo: "titulo" });
+    // sem padrão no tipo, nada a gravar: o item vazio aparece só na tela
+    if (entradasDoTipo(modelo, g, tipo).every((d) => d.padrao == null)) {
+      foco.current = { item: N, alvo: "titulo" };
+      setAlvo({ id: doc.id, total: N + 1 });
+      return;
+    }
+    mudar((m, d) => comItemNovo(m, d, g, tipo), { item: N, alvo: "titulo" });
   };
-  const tirar = (item: number) => mudar((m, d) => semItem(m, d, g, item), { item, alvo: "titulo" });
+  const tirar = (item: number) => {
+    if (ocupado()) return;
+    // com total pedido na tela (vazias, ou um vazio no meio que já foi do fim), ele cai junto
+    if (alvo?.id === doc.id) setAlvo({ id: doc.id, total: N - 1 });
+    // vazio do fim: só na tela
+    if (item >= n) {
+      foco.current = { item, alvo: "titulo" };
+      onMudar();
+      return;
+    }
+    mudar((m, d) => semItem(m, d, g, item), { item, alvo: "titulo" });
+  };
   const trocarTipo = (item: number, tipo: number) => mudar((m, d) => comTipoDoItem(m, d, g, item, tipo), null);
 
   const pedirTirar = (item: number) => {
@@ -167,7 +231,7 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
   return (
     <div className={styles.grupoItens} ref={raiz} data-grupo={g}>
       <ol className={styles.lista}>
-        {Array.from({ length: n }, (_, item) => {
+        {Array.from({ length: N }, (_, item) => {
           const tipo = tipoDoItem(modelo, doc.entradas, g, item);
           return (
             <li key={item} className={styles.trecho} data-item-grupo={item}>
@@ -188,8 +252,8 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
                   <button
                     type="button"
                     className={styles.botaoIcone}
-                    aria-label={TRECHOS.subir}
-                    title={TRECHOS.subir}
+                    aria-label={R.subir}
+                    title={R.subir}
                     disabled={item === 0}
                     onClick={() => mudar((m, d) => trocarItens(m, d, g, item, item - 1), { item: item - 1, alvo: "subir" })}
                   >
@@ -198,14 +262,14 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
                   <button
                     type="button"
                     className={styles.botaoIcone}
-                    aria-label={TRECHOS.descer}
-                    title={TRECHOS.descer}
-                    disabled={item === n - 1}
+                    aria-label={R.descer}
+                    title={R.descer}
+                    disabled={item === N - 1}
                     onClick={() => mudar((m, d) => trocarItens(m, d, g, item, item + 1), { item: item + 1, alvo: "descer" })}
                   >
                     <ArrowDown size={13} aria-hidden />
                   </button>
-                  <button type="button" className={styles.botaoIcone} aria-label={TRECHOS.tirar} title={TRECHOS.tirar} disabled={n <= grupo.min} onClick={() => pedirTirar(item)}>
+                  <button type="button" className={styles.botaoIcone} aria-label={R.tirar} title={R.tirar} disabled={N <= grupo.min} onClick={() => pedirTirar(item)}>
                     <Trash2 size={13} aria-hidden />
                   </button>
                 </span>
@@ -220,16 +284,16 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
           ref={botaoMenu}
           type="button"
           className={styles.botaoAcrescentar}
-          aria-haspopup="menu"
-          aria-expanded={menu}
-          disabled={n >= grupo.max}
+          aria-haspopup={tipos.length > 1 ? "menu" : undefined}
+          aria-expanded={tipos.length > 1 ? menu : undefined}
+          disabled={N >= grupo.max}
           onClick={() => (tipos.length > 1 ? setMenu(!menu) : acrescentar(0))}
         >
           <Plus size={13} aria-hidden />
-          {TRECHOS.acrescentar}
+          {R.acrescentar}
         </button>
-        {menu && n < grupo.max ? (
-          <div className={styles.menuTipos} role="menu" aria-label={TRECHOS.acrescentar} onKeyDown={teclaMenu}>
+        {menu && N < grupo.max ? (
+          <div className={styles.menuTipos} role="menu" aria-label={R.acrescentar} onKeyDown={teclaMenu}>
             {tipos.map((t, j) => (
               <button key={t.chave} type="button" role="menuitem" className={styles.segmento} onClick={() => acrescentar(j)}>
                 {t.rotulo}
@@ -240,10 +304,10 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
       </div>
       <ConfirmDialog
         open={confirmacao != null}
-        title={confirmacao?.acao === "trocar" ? TRECHOS.trocarTitulo : TRECHOS.tirarTitulo}
+        title={confirmacao?.acao === "trocar" ? TRECHOS.trocarTitulo : R.tirarTitulo}
         message={confirmacao ? titulo(confirmacao.item) : ""}
-        confirmLabel={confirmacao?.acao === "trocar" ? TRECHOS.trocarConfirma : TRECHOS.tirarConfirma}
-        cancelLabel={TRECHOS.cancelar}
+        confirmLabel={confirmacao?.acao === "trocar" ? TRECHOS.trocarConfirma : R.tirarConfirma}
+        cancelLabel={R.cancelar}
         destructive
         onCancel={() => setConfirmacao(null)}
         onConfirm={() => {
