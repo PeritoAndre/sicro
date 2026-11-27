@@ -125,7 +125,7 @@ impl Modelo for MomentumColinearV1 {
         let expr_v1 = "v₁ = (m₁·v_s₁ + m₂·v_s₂ − m₂·v₂) / m₁";
         let typst_v1 = "v_1 = (m_1 v_(s,1) + m_2 v_(s,2) - m_2 v_2) / m_1";
         // CONTRATO: o contrato não fixa o texto do ΔV do colinear; o fator 3,6 fica escrito (as velocidades são as
-        // impressas em m/s e o resultado sai em km/h), para a conta fechar na calculadora.
+        // impressas em m/s e o resultado sai em km/h), para a conta fechar na calculadora; "[km/h]" como no M3.
         Ok(vec![
             passo(
                 "v₁",
@@ -139,7 +139,7 @@ impl Modelo for MomentumColinearV1 {
             passo(
                 "ΔV₁",
                 rotulo_da_saida(&d, "dv", 0),
-                "ΔV₁ = 3,6·|v_s₁ − v₁|",
+                "ΔV₁ [km/h] = 3,6·|v_s₁ − v₁|",
                 format!("ΔV₁ = 3,6 × |{vs1} − {f_v1}|"),
                 &dv1,
                 format!(r#"Delta V_1 = "3,6" abs(v_(s,1) - v_1) = "3,6" times abs({t_vs1} - {}) = "{dv1}""#, typst(&f_v1)),
@@ -147,7 +147,7 @@ impl Modelo for MomentumColinearV1 {
             passo(
                 "ΔV₂",
                 rotulo_da_saida(&d, "dv", 1),
-                "ΔV₂ = 3,6·|v_s₂ − v₂|",
+                "ΔV₂ [km/h] = 3,6·|v_s₂ − v₂|",
                 format!("ΔV₂ = 3,6 × |{vs2} − {f_v2}|"),
                 &dv2,
                 format!(r#"Delta V_2 = "3,6" abs(v_(s,2) - v_2) = "3,6" times abs({t_vs2} - {t_v2}) = "{dv2}""#),
