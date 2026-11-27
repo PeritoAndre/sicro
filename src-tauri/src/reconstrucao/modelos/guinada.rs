@@ -10,8 +10,9 @@ use crate::models::reconstrucao::{
     IncertezaEsperada, NaturezaSaida, PapelSaida, PassoMemoria, TipoConclusao, TipoProcedencia, Unidade, ValorPadrao,
 };
 
-use crate::reconstrucao::avisos::codigo;
-use crate::reconstrucao::modelo::{ContextoAvisos, Falha, Forma, Modelo};
+use crate::reconstrucao::avisos::{self, codigo, falha};
+use crate::reconstrucao::modelo::{rotulo_da_saida, simbolo_no_item, ContextoAvisos, Falha, Forma, Modelo};
+use crate::reconstrucao::{formato, grandeza, mat};
 
 use super::frenagem::{BIB_ATRITO, BIB_GRAVIDADE};
 
@@ -255,20 +256,241 @@ impl Modelo for GuinadaV1 {
     }
 
     /// `y[Y_V] = v₁`; `y[Y_ESTACOES + 2k] = R_{k+1}`; `y[Y_ESTACOES + 2k + 1] = v_{k+1}` (M5).
-    fn avaliar(&self, _forma: &Forma, _x: &[f64], _y: &mut [f64]) -> Result<(), Falha> {
-        Err(Falha(codigo::NAO_IMPLEMENTADO))
+    fn avaliar(&self, forma: &Forma, x: &[f64], y: &mut [f64]) -> Result<(), Falha> {
+        let c = conta(forma, x)?;
+        if y.len() != Y_ESTACOES + 2 * c.n {
+            return Err(Falha(codigo::ENTRADA_INVALIDA));
+        }
+        y[Y_V] = c.v[0];
+        for k in 0..c.n {
+            y[Y_ESTACOES + 2 * k] = c.r[k];
+            y[Y_ESTACOES + 2 * k + 1] = c.v[k];
+        }
+        Ok(())
     }
 
-    fn memoria(&self, _forma: &Forma, _x: &[f64], _casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
-        Err(Falha(codigo::NAO_IMPLEMENTADO))
+    /// Por estação, o raio (m) e a velocidade (m/s); por fim v₁ em km/h com `casas[Y_V]`. Seis significativos nos
+    /// intermediários, sem passar das casas que a conta refeita com os operandos impressos sustenta (D-R).
+    fn memoria(&self, forma: &Forma, x: &[f64], casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
+        let c = conta(forma, x)?;
+        let n = c.n;
+        if casas.len() <= Y_V {
+            return Err(Falha(codigo::ENTRADA_INVALIDA));
+        }
+        let d = self.descricao();
+        let ler = |i: usize| x[forma.comum(i)];
+        let m = formato::memoria;
+        let (mu, e, g) = (m(ler(X_MU)), m(c.e), m(ler(X_G)));
+        let (n_mu, n_e, n_g) = (le(&mu), le(&e), le(&g));
+        let f_e = fator(&e);
+        let (t_mu, t_e, t_g) = (typst(&mu), typst(&f_e), typst(&g));
+        let passo = |simbolo: String, descricao: String, expressao: String, substituido: String, resultado: String, typst: String| PassoMemoria {
+            simbolo,
+            descricao,
+            expressao,
+            substituido,
+            resultado,
+            typst,
+        };
+        let mut passos = Vec::with_capacity(2 * n + 1);
+        let mut v1 = String::new();
+        for k in 0..n {
+            let (cc, mm) = (m(ler(X_ESTACOES + 2 * k)), m(ler(X_ESTACOES + 2 * k + 1)));
+            let (n_c, n_m) = (le(&cc), le(&mm));
+            let item = Some(k as u32);
+            let ((s_r, ty_r), (s_c, ty_c), (s_m, ty_m), (s_v, ty_v)) =
+                (simbolo_no_item("R", item), simbolo_no_item("C", item), simbolo_no_item("M", item), simbolo_no_item("v", item));
+            // raio
+            let r = sem_zeros(ate(c.r[k], n_c * n_c / (8.0 * n_m) + n_m / 2.0, formato::casas_significativas(c.r[k], 6)));
+            let n_r = le(&r);
+            let r_m = formato::com_unidade(&r, Unidade::M);
+            passos.push(passo(
+                s_r.clone(),
+                rotulo_da_saida(&d, SAIDA_RAIO, k as u32),
+                format!("{s_r} = {s_c}²/(8·{s_m}) + {s_m}/2"),
+                format!("{s_r} = {cc}²/(8 × {mm}) + {mm}/2"),
+                r_m.clone(),
+                format!(r#"{ty_r} = {ty_c}^2 / (8 {ty_m}) + {ty_m} / 2 = {}^2 / (8 times {}) + {} / 2 = "{r_m}""#, typst(&cc), typst(&mm), typst(&mm)),
+            ));
+            // velocidade na estação, com o e = tan φ impresso
+            let refeito = mat::raiz(n_g * n_r * (n_mu + n_e) / (1.0 - n_mu * n_e));
+            let v = sem_zeros(ate(c.v[k], refeito, formato::casas_significativas(c.v[k], 6)));
+            let v_ms = formato::com_unidade(&v, Unidade::MS);
+            passos.push(passo(
+                s_v.clone(),
+                rotulo_da_saida(&d, "v_e", k as u32),
+                format!("{s_v} = √(g·{s_r}·(μ + e)/(1 − μ·e))"),
+                format!("{s_v} = √({g} × {r} × ({mu} + {f_e})/(1 − {mu} × {f_e}))"),
+                v_ms.clone(),
+                format!(r#"{ty_v} = sqrt(g {ty_r} (mu + e) / (1 - mu e)) = sqrt({t_g} times {} times ({t_mu} + {t_e}) / (1 - {t_mu} times {t_e})) = "{v_ms}""#, typst(&r)),
+            ));
+            if k == 0 {
+                v1 = v;
+            }
+        }
+        let principal = &d.saidas[Y_V];
+        let s1 = simbolo_no_item("v", Some(0)).0;
+        let v_kmh = formato::com_unidade(&ate(grandeza::de_si(Unidade::KmH, c.v[0]), 3.6 * le(&v1), casas[Y_V]), Unidade::KmH);
+        passos.push(passo(
+            principal.simbolo.clone(),
+            principal.rotulo.clone(),
+            format!("{0} [km/h] = 3,6·{s1} [m/s]", principal.simbolo),
+            format!("{} = 3,6 × {v1}", principal.simbolo),
+            v_kmh.clone(),
+            format!(r#"{} = "3,6" times "{v1}" = "{v_kmh}""#, principal.simbolo),
+        ));
+        Ok(passos)
     }
 
-    fn avisos(&self, _forma: &Forma, _ctx: &ContextoAvisos) -> Vec<Aviso> {
-        Vec::new()
+    /// Caso central, na ordem do catálogo e, no código, na das estações: `flecha_pequena` (1 cm muda o raio em 10 % ou
+    /// mais, pela derivada), `corda_curta` (corda abaixo de 15 m), `uma_estacao`, e sempre `premissas_da_guinada`,
+    /// `raio_da_marca`, `atrito_transversal`.
+    fn avisos(&self, forma: &Forma, ctx: &ContextoAvisos) -> Vec<Aviso> {
+        let Ok(n) = estacoes(forma, ctx.centrais.len()) else { return Vec::new() };
+        let central = |i: usize| ctx.centrais[forma.comum(i)];
+        let mut lista = Vec::with_capacity(n + 4);
+        for k in 0..n {
+            let (ic, im) = (X_ESTACOES + 2 * k, X_ESTACOES + 2 * k + 1);
+            let (cc, mm) = (central(ic), central(im));
+            let r = cc * cc / (8.0 * mm) + mm / 2.0;
+            let derivada = -(cc * cc) / (8.0 * mm * mm) + 0.5;
+            if derivada.abs() * ERRO_FLECHA_M / r >= SENSIBILIDADE_FLECHA_AVISO {
+                lista.push(avisos::aviso_da_entrada(codigo::FLECHA_PEQUENA, "m", k as u32));
+            }
+            if cc < CORDA_CURTA_M {
+                lista.push(avisos::aviso_da_entrada(codigo::CORDA_CURTA, "c", k as u32));
+            }
+        }
+        if n == 1 {
+            lista.push(avisos::aviso(codigo::UMA_ESTACAO));
+        }
+        for r in [codigo::PREMISSAS_DA_GUINADA, codigo::RAIO_DA_MARCA, codigo::ATRITO_TRANSVERSAL] {
+            lista.push(avisos::aviso(r));
+        }
+        // a ordem do catálogo; dentro do código, a das estações (ordenação estável)
+        lista.sort_by_key(|a| avisos::ordem(&a.codigo));
+        lista
     }
 
-    fn avisos_das_saidas(&self, _forma: &Forma, _ctx: &ContextoAvisos, _centrais: &[f64], _desvios: &[f64]) -> Vec<Aviso> {
-        Vec::new()
+    /// `raios_nao_decrescem` na estação k + 1 quando `R_{k+1} − R_k > RAIO_CRESCE_Z·√(u_k² + u_{k+1}²)` (centrais e
+    /// desvios do Monte Carlo, em SI; com os dois desvios nulos, qualquer aumento).
+    fn avisos_das_saidas(&self, forma: &Forma, _ctx: &ContextoAvisos, centrais: &[f64], desvios: &[f64]) -> Vec<Aviso> {
+        let n = forma.itens(GRUPO) as usize;
+        if centrais.len() != Y_ESTACOES + 2 * n || desvios.len() != centrais.len() {
+            return Vec::new();
+        }
+        let raio = |k: usize| (centrais[Y_ESTACOES + 2 * k], desvios[Y_ESTACOES + 2 * k]);
+        (1..n)
+            .filter(|&k| {
+                let ((r0, u0), (r1, u1)) = (raio(k - 1), raio(k));
+                r1 - r0 > RAIO_CRESCE_Z * mat::raiz(u0 * u0 + u1 * u1)
+            })
+            .map(|k| avisos::aviso_da_entrada(codigo::RAIOS_NAO_DECRESCEM, "c", k as u32))
+            .collect()
+    }
+}
+
+const MAX: usize = ESTACOES_MAX as usize;
+
+/// O resultado de `conta`, em SI: `e = tan φ`, e por estação o raio e a velocidade.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Conta {
+    pub n: usize,
+    pub e: f64,
+    pub r: [f64; MAX],
+    pub v: [f64; MAX],
+}
+
+/// Estações da forma (1..=6) e o tamanho de `x` conferido (μ, e, g e duas por estação).
+fn estacoes(forma: &Forma, ne: usize) -> Result<usize, Falha> {
+    let n = forma.itens(GRUPO) as usize;
+    if n == 0 || n > MAX || ne != X_ESTACOES + 2 * n {
+        return Err(Falha(codigo::ENTRADA_INVALIDA));
+    }
+    Ok(n)
+}
+
+/// A conta de (d), na ordem das operações do contrato (a curva repete esta ordem: CV3 bit a bit).
+pub fn conta(forma: &Forma, x: &[f64]) -> Result<Conta, Falha> {
+    let n = estacoes(forma, x.len())?;
+    let ler = |i: usize| x[forma.comum(i)];
+    let e = mat::tan(ler(X_E));
+    let mu = ler(X_MU);
+    let num = mu + e;
+    let den = 1.0 - mu * e;
+    if num <= ADERENCIA_MIN || den <= ADERENCIA_MIN {
+        return Err(Falha(falha::ADERENCIA_NAO_POSITIVA));
+    }
+    let g = ler(X_G);
+    let (mut r, mut v) = ([0.0; MAX], [0.0; MAX]);
+    for k in 0..n {
+        let (c, m) = (ler(X_ESTACOES + 2 * k), ler(X_ESTACOES + 2 * k + 1));
+        if m > c / 2.0 {
+            return Err(Falha(falha::FLECHA_ALEM_DA_MEIA_CORDA));
+        }
+        r[k] = c * c / (8.0 * m) + m / 2.0;
+        v[k] = mat::raiz(g * r[k] * num / den);
+        if !(r[k].is_finite() && v[k].is_finite()) {
+            return Err(Falha(falha::NAO_FINITO));
+        }
+    }
+    Ok(Conta { n, e, r, v })
+}
+
+/// Teto de casas abaixo do qual não se procura a que fecha (como no momentum, F3).
+const CASAS_MIN: i32 = -2;
+
+/// O valor `exato` com `casas` decimais, ou menos: as que a conta `refeita` com os operandos impressos sustenta
+/// (|refeita − exato| < 10^−k: os dois arredondados a k casas diferem em no máximo uma unidade da última).
+fn ate(exato: f64, refeita: f64, casas: i32) -> String {
+    let erro = (refeita - exato).abs();
+    let mut k = casas;
+    while k > CASAS_MIN && !(erro < unidade_da_casa(k)) {
+        k -= 1;
+    }
+    formato::arredondar(exato, k)
+}
+
+/// 10^−k sem potência de ponto flutuante.
+fn unidade_da_casa(k: i32) -> f64 {
+    let mut p = 1.0_f64;
+    for _ in 0..k.unsigned_abs() {
+        p *= 10.0;
+    }
+    if k > 0 {
+        1.0 / p
+    } else {
+        p
+    }
+}
+
+fn sem_zeros(s: String) -> String {
+    if s.contains(',') {
+        s.trim_end_matches('0').trim_end_matches(',').to_string()
+    } else {
+        s
+    }
+}
+
+/// O número impresso de volta a f64 ("−2,5" → −2.5).
+fn le(texto: &str) -> f64 {
+    texto.replace(formato::MENOS, "-").replace(',', ".").parse().unwrap_or(f64::NAN)
+}
+
+/// Número negativo que entra depois de operador vai entre parênteses (D-R).
+fn fator(texto: &str) -> String {
+    if texto.starts_with(formato::MENOS) {
+        format!("({texto})")
+    } else {
+        texto.to_string()
+    }
+}
+
+/// O número em matemática Typst: entre aspas, por dentro do parêntese.
+fn typst(texto: &str) -> String {
+    match texto.strip_prefix('(').and_then(|t| t.strip_suffix(')')) {
+        Some(dentro) => format!(r#"("{dentro}")"#),
+        None => format!(r#""{texto}""#),
     }
 }
 
