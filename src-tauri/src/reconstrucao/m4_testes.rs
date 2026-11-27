@@ -250,7 +250,7 @@ fn memoria_de_c1() {
         [
             "ΔV₁",
             "Variação de velocidade (ΔV) · Veículo 1",
-            "ΔV₁ = 3,6·|v_s₁ − v₁|",
+            "ΔV₁ [km/h] = 3,6·|v_s₁ − v₁|",
             "ΔV₁ = 3,6 × |0 − 27,5731|",
             "99,26 km/h",
             r#"Delta V_1 = "3,6" abs(v_(s,1) - v_1) = "3,6" times abs("0" - "27,5731") = "99,26 km/h""#,
@@ -258,7 +258,7 @@ fn memoria_de_c1() {
         [
             "ΔV₂",
             "Variação de velocidade (ΔV) · Veículo 2",
-            "ΔV₂ = 3,6·|v_s₂ − v₂|",
+            "ΔV₂ [km/h] = 3,6·|v_s₂ − v₂|",
             "ΔV₂ = 3,6 × |11,0292 − 0|",
             "39,71 km/h",
             r#"Delta V_2 = "3,6" abs(v_(s,2) - v_2) = "3,6" times abs("11,0292" - "0") = "39,71 km/h""#,
@@ -786,4 +786,88 @@ fn modelos_antigos_nao_recebem_o_aviso() {
     ];
     let r = calcular(trechos::ID, &t, 2000, 303);
     assert!(r.avisos.iter().all(|a| a.codigo != codigo::MESMA_GRANDEZA_NAS_ORIGENS));
+}
+
+// ---------------------------------------------------------------------------
+// Revisão M4
+
+/// A grandeza é a da descrição (o programa não distingue biblioteca de valor digitado): o μ digitado à mão, com
+/// incerteza, nas duas origens avisa; neto de OUTRO modelo (frenagem com `v_f` de uma moto deitada) conta pela
+/// descrição do modelo dele; origem com duas grandezas (trecho de frenagem no asfalto e trecho de moto deitada) avisa
+/// com a outra origem que tem só uma delas.
+#[test]
+fn revisao_grandeza_pela_descricao_e_neto_de_outro_modelo() {
+    let n = 2000;
+    let mu = (normal(0.75, 0.03), informado("Tabela"));
+    let a = copia("F1", frenagem::ID, frenagem(9.0, 0.2, mu.clone(), None), 501);
+    let b = copia("F2", frenagem::ID, frenagem(17.0, 0.2, mu, None), 502);
+    let r = calcular(col::ID, &colinear(parado(), de_calculo("v_s", 0, a), de_calculo("v_s", 1, b)), n, 9);
+    assert_eq!(marcadas(&r), pares(&[("v_s", 0), ("v_s", 1)]));
+    // neto de outro modelo: a frenagem do topo tem μ fixo; a grandeza (`arrasto_motocicleta`) só está no neto
+    let mut mu_fixo = mu_da_biblioteca();
+    mu_fixo.0 = fixo(0.75);
+    if let Procedencia::Biblioteca(bb) = &mut mu_fixo.1 {
+        bb.entrada.distribuicao = fixo(0.75);
+    }
+    let filho = copia("Frenagem depois da moto", frenagem::ID, frenagem(9.0, 0.2, mu_fixo, Some(copia("Moto", trechos::ID, arrasto_moto(12.0), 503))), 504);
+    let moto = copia("Moto 2", trechos::ID, arrasto_moto(20.0), 505);
+    let r = calcular(col::ID, &colinear(parado(), de_calculo("v_s", 0, filho), de_calculo("v_s", 1, moto)), n, 9);
+    assert_eq!(marcadas(&r), pares(&[("v_s", 0), ("v_s", 1)]));
+    // duas grandezas numa origem (frenagem no asfalto + moto deitada) × só o asfalto na outra
+    let (mu_d, mu_p) = mu_da_biblioteca();
+    let misto = vec![
+        ev("v_f", 0, Unidade::KmH, fixo(0.0), Procedencia::Padrao),
+        ev("g", 0, Unidade::MS2, fixo(9.81), Procedencia::Padrao),
+        ev("d", 0, Unidade::M, normal(6.0, 0.2), informado("Trena")),
+        ev("mu", 0, Unidade::Adim, mu_d, mu_p),
+        ev("eta", 0, Unidade::Pct, fixo(100.0), Procedencia::Padrao),
+        ev("theta", 0, Unidade::RampaPct, fixo(0.0), Procedencia::Padrao),
+        ev("d", 1, Unidade::M, normal(15.0, 0.3), informado("Trena")),
+        ev("fa", 1, Unidade::Adim, Distribuicao::Uniforme { min: 0.5, max: 0.7 }, informado("Ensaio")),
+        ev("theta", 1, Unidade::RampaPct, fixo(0.0), Procedencia::Padrao),
+    ];
+    let misto = copia("Frenagem e moto", trechos::ID, misto, 506);
+    let r = calcular(col::ID, &colinear(parado(), de_calculo("v_s", 0, origem("Asfalto", 9.0, 507)), de_calculo("v_s", 1, misto)), n, 9);
+    assert_eq!(marcadas(&r), pares(&[("v_s", 0), ("v_s", 1)]));
+}
+
+/// O sentido pelos sinais dos coeficientes do topo supõe que a saída de cada origem CRESCE com a grandeza comum
+/// (vale para frenagem e trechos). Uma origem que decresce (aqui o `v_1` de outro colinear cujo `v_2` vem de uma
+/// frenagem) inverte o sentido: o topo tem coeficientes +1 (`v_s`·0) e −m₂/m₁ (`v_2`), a regra diz "mais largo", e o
+/// Monte Carlo com o μ comum mostra o separado MAIS ESTREITO (razão ≈ 0,88; revisão M4). Fica para o fecho.
+#[test]
+#[ignore = "fecho F3: sentido da mesma grandeza com origem que decresce com a grandeza (revisão M4)"]
+fn revisao_sentido_com_origem_que_decresce() {
+    const N: usize = 200_000;
+    let frear = |d: f64, mu: f64| (2.0 * 9.81 * d * mu).sqrt();
+    let mut s = Sorteio(20_261_128);
+    let (mut comum, mut separado) = (Vec::with_capacity(N), Vec::with_capacity(N));
+    for _ in 0..N {
+        let (m1, m2, ma, mb) = (s.normal(1500.0, 15.0), s.normal(1200.0, 12.0), s.normal(1000.0, 10.0), s.normal(1000.0, 10.0));
+        let (da, db) = (s.normal(20.0, 0.2), s.normal(8.0, 0.2));
+        let (vs1c, vs2c, vs2t) = (s.normal(50.0, 1.0) / 3.6, s.normal(40.0, 1.0) / 3.6, s.normal(60.0, 1.0) / 3.6);
+        let (mu, mu_a, mu_b) = (0.7 + 0.1 * s.u(), 0.7 + 0.1 * s.u(), 0.7 + 0.1 * s.u());
+        let v1 = |mua: f64, mub: f64| {
+            let v2 = (ma * vs1c + mb * vs2c - mb * frear(db, mub)) / ma;
+            3.6 * (m1 * frear(da, mua) + m2 * vs2t - m2 * v2) / m1
+        };
+        comum.push(v1(mu, mu));
+        separado.push(v1(mu_a, mu_b));
+    }
+    let razao = largura(separado) / largura(comum);
+    assert!(razao < 0.95, "{razao}");
+    let cl = vec![
+        de_calculo("v_2", 0, origem("Frenagem B", 8.0, 401)),
+        ev("m", 0, Unidade::Kg, normal(1000.0, 10.0), informado("Documento do veículo")),
+        ev("v_s", 0, Unidade::KmH, normal(50.0, 1.0), informado("Vídeo")),
+        ev("m", 1, Unidade::Kg, normal(1000.0, 10.0), informado("Documento do veículo")),
+        ev("v_s", 1, Unidade::KmH, normal(40.0, 1.0), informado("Vídeo")),
+    ];
+    let mut c = copia("Colinear anterior", col::ID, cl, 402);
+    c.saida = "v_1".into();
+    let topo = colinear(de_calculo("v_2", 0, c), de_calculo("v_s", 0, origem("Frenagem A", 20.0, 403)), ev("v_s", 1, Unidade::KmH, normal(60.0, 1.0), informado("Vídeo")));
+    let r = calcular(col::ID, &topo, 20_000, 20_261_127);
+    assert_eq!(marcadas(&r), pares(&[("v_2", 0), ("v_s", 0)]));
+    // hoje: "…, o intervalo fica mais largo que o correto." — o sentido medido é o oposto
+    assert!(!r.conclusao.ends_with("o intervalo fica mais largo que o correto."), "{}", r.conclusao);
 }
