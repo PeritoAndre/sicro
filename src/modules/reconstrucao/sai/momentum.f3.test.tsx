@@ -415,5 +415,5 @@ describe("momentum: layout", () => {
 });
 
 // Fecho F3 (L5): o app real a 1366×768 (broadwayd): criar → θ₂, dois veículos → resultado → dois destaques, por
-// veículo, energia, direções → PDF → Refazer "Igual"; `scrollWidth ≤ clientWidth`.
-it.skip("fecho F3: fumaça", () => undefined);
+// veículo, energia, direções → PDF → Refazer "Igual"; `scrollWidth ≤ clientWidth`: feita na verificação final da F3
+// (broadwayd), com capturas e medidas no relato.
