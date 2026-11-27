@@ -93,11 +93,14 @@
 #let simb(s, alt) = math.equation(block: false, alt: alt, eval(s, mode: "math"))
 #let formula(e) = math.equation(block: true, alt: e.alt, eval(e.typst, mode: "math"))
 // F5: passo da memória mais largo que a linha (os números do perfil, entre aspas, numa equação só) sai reduzido até caber,
-// em vez de passar da margem (nos outros modelos nada muda: os mesmos bytes)
+// em vez de passar da margem (nos outros modelos nada muda: os mesmos bytes). Revisão R6: no máximo a 70 % (corpo de
+// 7,35 pt, o menor legível impresso); mais largo que isso passa da margem e o teste de transbordo acusa: o passo tem de
+// quebrar em linhas
 #let formula-que-cabe(e) = layout(t => {
   let f = formula(e)
   let w = measure(f).width
-  if w > t.width { scale(x: t.width / w * 100%, y: t.width / w * 100%, reflow: true, f) } else { f }
+  let k = calc.max(t.width / w, 0.7)
+  if w > t.width { scale(x: k * 100%, y: k * 100%, reflow: true, f) } else { f }
 })
 
 #let caso = if completo { juntar((d.caso.numero, d.caso.referencia)) } else { "" }

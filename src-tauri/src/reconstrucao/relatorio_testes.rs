@@ -4097,6 +4097,21 @@ fn r6_duas_e_seis_estacoes_sem_nada_partido() {
     assert_eq!(partidos, vec![]);
 }
 
+/// Revisão R6: o passo de memória largo demais encolhe no máximo a 70 % (corpo de 7,35 pt); mais largo que isso não
+/// some da vista encolhido: passa da margem e o transbordo acusa (o passo tem de quebrar em linhas). Um passo um pouco
+/// mais largo que a linha continua reduzido até caber.
+#[test]
+fn r6_passo_largo_nao_encolhe_abaixo_de_7_pt() {
+    let largo = |termos: usize| {
+        let mut a = en(6);
+        let p = &mut a.doc.resultado.as_mut().unwrap().cenarios[0].memoria[0];
+        p.typst = format!("E = {}\"12345,6\"", "\"12345,6\" + ".repeat(termos - 1));
+        transbordos(&entrada_f5(&a))
+    };
+    assert_eq!(largo(11), vec![], "um pouco mais largo: reduzido até caber");
+    assert!(!largo(24).is_empty(), "largo demais: não pode encolher abaixo de 70 %");
+}
+
 /// Grava os PDFs da F5 para olhar (só com `SICRO_R6_PDFS=<pasta>`; sem ela, nada).
 #[test]
 fn r6_gravar_pdfs_para_olhar() {
