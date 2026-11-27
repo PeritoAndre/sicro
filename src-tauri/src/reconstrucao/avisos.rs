@@ -39,6 +39,12 @@ pub mod codigo {
     pub const GRANDEZA_REPETIDA: &str = "grandeza_repetida";
     pub const VIDEO_ASSIMETRICA: &str = "video_assimetrica";
     pub const SIMULACOES_FORA_DO_DOMINIO: &str = "simulacoes_fora_do_dominio";
+    /// F3: momentum em 2D, caso central com as direções de aproximação a menos de 20° do alinhamento.
+    pub const APROXIMACAO_QUASE_COLINEAR: &str = "aproximacao_quase_colinear";
+    /// F3: momentum, caso central com mais energia cinética depois do impacto que antes.
+    pub const ENERGIA_CRESCE: &str = "energia_cresce";
+    /// F3: duas entradas de outro cálculo cujas origens têm, com incerteza, a mesma grandeza de biblioteca.
+    pub const MESMA_GRANDEZA_NAS_ORIGENS: &str = "mesma_grandeza_nas_origens";
     // periciais de estado (não entram no resultado gravado: `CalculoAberto.avisos`)
     pub const ORIGEM_DESATUALIZADA: &str = "origem_desatualizada";
     pub const ORIGEM_AUSENTE: &str = "origem_ausente";
@@ -65,6 +71,14 @@ pub mod codigo {
     pub const PERCEPCAO_NO_MESMO_PONTO: &str = "percepcao_no_mesmo_ponto";
     /// F2: evitabilidade, sempre: a conta só examina a parada antes do ponto de impacto.
     pub const SO_PARADA_ANTES_DO_IMPACTO: &str = "so_parada_antes_do_impacto";
+    /// F3: momentum, sempre: conservação no impacto, sem forças externas, veículos como pontos.
+    pub const MOMENTUM_SEM_FORCAS_EXTERNAS: &str = "momentum_sem_forcas_externas";
+    /// F3: momentum, sempre: a velocidade é a do instante do impacto.
+    pub const VELOCIDADE_NO_IMPACTO: &str = "velocidade_no_impacto";
+    /// F3: momentum em 2D, sempre: a PDOF medida a partir da direção de aproximação.
+    pub const PDOF_PELA_APROXIMACAO: &str = "pdof_pela_aproximacao";
+    /// F3: momentum alinhado, sempre: os dois seguem no sentido de marcha do veículo 1.
+    pub const SAIDA_NO_SENTIDO_DO_VEICULO_UM: &str = "saida_no_sentido_do_veiculo_um";
 }
 
 /// Falhas de uma iteração (o `codigo` de `ContagemFalha`).
@@ -73,6 +87,12 @@ pub mod falha {
     pub const ARRASTO_NAO_POSITIVO: &str = "arrasto_nao_positivo";
     pub const NAO_FINITO: &str = "nao_finito";
     pub const ORIGEM: &str = "origem";
+    /// F3: |sen(θ₂ − θ₁)| abaixo de `momentum_plano::SEN_DELTA_FALHA` (10°).
+    pub const QUASE_COLINEAR: &str = "quase_colinear";
+    /// F3: velocidade de impacto calculada negativa (sentido contrário ao informado).
+    pub const VELOCIDADE_NEGATIVA: &str = "velocidade_negativa";
+    /// F3: momentum alinhado, veículo 1 sem velocidade para alcançar o veículo 2 (v₁ ≤ v₂).
+    pub const SEM_APROXIMACAO: &str = "sem_aproximacao";
 }
 
 /// (código, nível, texto de tela, texto do PDF). Tela: curto, sem ponto final, sem explicar a tela. PDF: frase
@@ -127,6 +147,24 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Pericial,
         "Iterações fora do domínio do modelo",
         "Parte das iterações do Monte Carlo caiu fora do domínio do modelo e não entrou no resultado; as contagens e os motivos estão na seção Incerteza.",
+    ),
+    (
+        codigo::APROXIMACAO_QUASE_COLINEAR,
+        Nivel::Pericial,
+        "Direções de aproximação quase alinhadas",
+        "No caso central, as direções de aproximação dos dois veículos ficam a menos de 20° do alinhamento. Perto dele a conta do momentum em duas dimensões perde condição: 1° de erro na direção de saída muda as velocidades calculadas em 10 % ou mais (conta de sensibilidade do programa), e as iterações a menos de 10° do alinhamento são descartadas.",
+    ),
+    (
+        codigo::ENERGIA_CRESCE,
+        Nivel::Pericial,
+        "Energia cinética maior depois do impacto",
+        "Com os valores centrais, a energia cinética dos dois veículos logo depois do impacto é maior que a de antes dele, o que a colisão não produz sem outra fonte de energia: massas, direções ou velocidades de saída são incoerentes entre si.",
+    ),
+    (
+        codigo::MESMA_GRANDEZA_NAS_ORIGENS,
+        Nivel::Pericial,
+        "Mesma grandeza com incerteza em duas origens",
+        "Duas entradas vêm de cálculos de origem que têm, com incerteza, a mesma grandeza (o atrito do mesmo pavimento, por exemplo), sorteada em separado em cada um. Se for a mesma grandeza física, o intervalo calculado fica mais estreito que o correto.",
     ),
     (
         codigo::ORIGEM_DESATUALIZADA,
@@ -226,6 +264,30 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         "Só a parada antes do ponto de impacto",
         "A conta examina só se o veículo, na velocidade regulamentar, pararia antes de alcançar o ponto de impacto. Não examina o desvio da trajetória nem se, chegando mais tarde ao ponto de impacto, o veículo deixaria de encontrar a outra parte.",
     ),
+    (
+        codigo::MOMENTUM_SEM_FORCAS_EXTERNAS,
+        Nivel::Ressalva,
+        "Forças externas desprezadas no impacto",
+        "A conta admite que, durante o contato, as forças externas (pneu–pavimento) são desprezíveis frente às do impacto, de modo que a quantidade de movimento dos dois veículos se conserva, e trata cada veículo como um ponto, sem rotação. Com rotação relevante depois do impacto, a direção e a velocidade de saída medidas podem não ser as da separação.",
+    ),
+    (
+        codigo::VELOCIDADE_NO_IMPACTO,
+        Nivel::Ressalva,
+        "Velocidades no instante do impacto",
+        "A conta dá as velocidades no instante do impacto. A velocidade antes de uma frenagem anterior ao impacto se calcula à parte, com a velocidade no impacto como velocidade no fim da marca.",
+    ),
+    (
+        codigo::PDOF_PELA_APROXIMACAO,
+        Nivel::Ressalva,
+        "PDOF medida pela direção de aproximação",
+        "A direção principal da força (PDOF) de cada veículo é a direção oposta à da variação de velocidade dele (de onde vem a força), medida a partir da direção de aproximação do próprio veículo: admite o veículo alinhado com a trajetória no impacto.",
+    ),
+    (
+        codigo::SAIDA_NO_SENTIDO_DO_VEICULO_UM,
+        Nivel::Ressalva,
+        "Saídas no sentido de marcha do veículo 1",
+        "A conta admite os dois veículos, logo depois do impacto, movendo-se no sentido de marcha do veículo 1 antes dele, ou parados. A velocidade do veículo 2 no impacto entra com sinal: negativa quando ele vinha no sentido oposto.",
+    ),
 ];
 
 /// Texto de cada falha de iteração (PDF e detalhe do aviso `simulacoes_fora_do_dominio`).
@@ -234,6 +296,9 @@ pub const FALHAS: &[(&str, &str)] = &[
     (falha::ARRASTO_NAO_POSITIVO, "fator de arrasto não positivo"),
     (falha::NAO_FINITO, "resultado não finito"),
     (falha::ORIGEM, "falha no cálculo de origem"),
+    (falha::QUASE_COLINEAR, "direções de aproximação quase alinhadas"),
+    (falha::VELOCIDADE_NEGATIVA, "velocidade de impacto negativa"),
+    (falha::SEM_APROXIMACAO, "veículo 1 sem velocidade para alcançar o veículo 2"),
 ];
 
 fn achar(codigo: &str) -> Option<&'static (&'static str, Nivel, &'static str, &'static str)> {

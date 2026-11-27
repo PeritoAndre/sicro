@@ -416,12 +416,14 @@ pub struct DescricaoSaida {
 }
 
 /// `evitabilidade` (F2): a frase da probabilidade de a saída principal (a margem) ser ≥ 0, condição que o cálculo
-/// acrescenta sozinho (`calculo::criterio`, chave "evitavel"); não fica no documento.
+/// acrescenta sozinho (`calculo::criterio`, chave "evitavel"); não fica no documento. `momentum` (F3): a frase com
+/// as duas saídas principais (a velocidade de cada veículo no impacto); também só na descrição.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum TipoConclusao {
     ValorComIntervalo,
     Evitabilidade,
+    Momentum,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

@@ -182,6 +182,14 @@ export const EVITABILIDADE = {
   viraAbaixo: "vira abaixo de",
 } as const;
 
+/** F3: "O que sai" do momentum em 2D (contrato-f3, (j)). As velocidades, o ΔV, a PDOF e a energia têm o rótulo da
+ *  saída (do modelo); "Veículo 1"/"Veículo 2" vêm do grupo. `dv` e `pdof` = cabeçalhos curtos da tabela por veículo. */
+export const MOMENTUM = {
+  porVeiculo: "Por veículo",
+  dv: "ΔV",
+  pdof: "PDOF",
+} as const;
+
 /** F2 (pendência O2 da F1): o rótulo da probabilidade do "Limite" por operador da condição gravada. */
 export const LIMITE_OPERADOR: Record<Operador, string> = {
   maior: "Acima do limite",
@@ -243,6 +251,13 @@ export const MENSAGEM: Record<string, string> = {
   coeficiente_comum: "Mesmo coeficiente em mais de um trecho",
   percepcao_no_mesmo_ponto: "Percepção no mesmo ponto na velocidade regulamentar",
   so_parada_antes_do_impacto: "Só a parada antes do ponto de impacto",
+  aproximacao_quase_colinear: "Direções de aproximação quase alinhadas",
+  energia_cresce: "Energia cinética maior depois do impacto",
+  mesma_grandeza_nas_origens: "Mesma grandeza com incerteza em duas origens",
+  momentum_sem_forcas_externas: "Forças externas desprezadas no impacto",
+  velocidade_no_impacto: "Velocidades no instante do impacto",
+  pdof_pela_aproximacao: "PDOF medida pela direção de aproximação",
+  saida_no_sentido_do_veiculo_um: "Saídas no sentido de marcha do veículo 1",
 };
 
 /** Texto do código; fora do catálogo, o próprio código. */

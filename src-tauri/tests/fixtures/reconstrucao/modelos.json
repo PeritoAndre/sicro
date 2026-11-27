@@ -819,5 +819,386 @@
     ],
     "titulo": "Evitabilidade · DR × DNE",
     "versao": 1
+  },
+  {
+    "conclusao": "momentum",
+    "entradas": [
+      {
+        "biblioteca": [],
+        "chave": "theta_2",
+        "dominio": {
+          "max": 6.283185307179586,
+          "max_aberto": false,
+          "min": -6.283185307179586,
+          "min_aberto": false
+        },
+        "grandeza": "angulo",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Aproximação do veículo 2",
+        "simbolo": "θ_2",
+        "unidades": [
+          "grau",
+          "rad"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "m",
+        "dominio": {
+          "max": 100000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "massa",
+        "grupo": "veiculo",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Massa",
+        "simbolo": "m",
+        "unidades": [
+          "kg"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "phi",
+        "dominio": {
+          "max": 6.283185307179586,
+          "max_aberto": false,
+          "min": -6.283185307179586,
+          "min_aberto": false
+        },
+        "grandeza": "angulo",
+        "grupo": "veiculo",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Direção de saída",
+        "simbolo": "φ",
+        "unidades": [
+          "grau",
+          "rad"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "v_s",
+        "dominio": {
+          "max": 100.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": false
+        },
+        "grandeza": "velocidade",
+        "grupo": "veiculo",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "video",
+          "calculo",
+          "informado"
+        ],
+        "rotulo": "Velocidade de saída",
+        "simbolo": "v_s",
+        "unidades": [
+          "km_h",
+          "m_s"
+        ]
+      }
+    ],
+    "formula": "v₁ = [m₁·v_s₁·sen(θ₂ − φ₁) + m₂·v_s₂·sen(θ₂ − φ₂)] / (m₁·sen θ₂); v₂ = (m₁·v_s₁·sen φ₁ + m₂·v_s₂·sen φ₂) / (m₂·sen θ₂)",
+    "formula_typst": "v_1 = (m_1 v_(s,1) op(\"sen\")(theta_2 - phi_1) + m_2 v_(s,2) op(\"sen\")(theta_2 - phi_2)) / (m_1 op(\"sen\") theta_2) \\ v_2 = (m_1 v_(s,1) op(\"sen\") phi_1 + m_2 v_(s,2) op(\"sen\") phi_2) / (m_2 op(\"sen\") theta_2)",
+    "grupos": [
+      {
+        "chave": "veiculo",
+        "max": 2,
+        "min": 2,
+        "rotulo": "Veículo",
+        "tipos": []
+      }
+    ],
+    "id": "momentum_plano",
+    "pergunta": "velocidade",
+    "referencias": [
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2026,
+        "autores": "Krzemień, P.; Okuniewski, M.; Murzyński, D.; Piątkowski, P.",
+        "doi": "10.19206/CE-221177",
+        "local": "Seção 4: eqs. (1) e (2) e Fig. 8 (velocidades de impacto pelos ângulos de aproximação e de saída); conclusão 4 (sensibilidade aos ângulos)",
+        "titulo": "Analysis of uncertainty in vehicle collision calculation methods",
+        "url": "https://www.combustion-engines.eu/Analysis-of-uncertainty-a-vehicle-collision-calculation-methods,221177,0,2.html",
+        "veiculo": "Combustion Engines, v. 207, n. 4, p. 85-92"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2022,
+        "autores": "Gloekler, T. L.",
+        "doi": null,
+        "local": "Seção 1.4.1, p. 20-25: eqs. 1 a 5, Figs. 12 e 13 (caso resolvido)",
+        "titulo": "Force Deflection and Energy Dissipation Characteristics of Motorcycle Wheels",
+        "url": "https://scholars.csus.edu/esploro/outputs/graduate/Force-deflection-and-energy-dissipation-characteristics/99258023263901671",
+        "veiculo": "Dissertação (Mestrado em Engenharia Mecânica), California State University, Sacramento"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2002,
+        "autores": "McNally, B. F.; Bartlett, W.",
+        "doi": null,
+        "local": "Eqs. 1, 3 e 4 e Exemplo I, p. 2-6",
+        "titulo": "Motorcycle Speed Estimates Using Conservation of Linear and Rotational Momentum",
+        "url": "https://mcnallyassociates.com/wp-content/uploads/TechnicalPapers/MCMomentum.pdf",
+        "veiculo": "20th Annual Special Problems in Traffic Crash Reconstruction, Institute of Police Technology and Management, University of North Florida"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2016,
+        "autores": "Ling, S. J.; Sanny, J.; Moebs, W.",
+        "doi": null,
+        "local": "Seção 9.5, exemplo \"Traffic Collision\"; seção 9.3 (impulso e variação da quantidade de movimento)",
+        "titulo": "University Physics, Volume 1",
+        "url": "https://openstax.org/books/university-physics-volume-1/pages/9-5-collisions-in-multiple-dimensions",
+        "veiculo": "OpenStax, Rice University, Houston"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2011,
+        "autores": "Johnson, N.",
+        "doi": null,
+        "local": "p. 1 (ΔV como variação vetorial da velocidade), p. 11 e 58 (PDOF como direção do impulso e do ΔV)",
+        "titulo": "Assessment of Crash Energy-Based Side Impact Reconstruction Accuracy",
+        "url": "https://vtechworks.lib.vt.edu/handle/10919/76999",
+        "veiculo": "Dissertação (Mestrado em Engenharia Mecânica), Virginia Polytechnic Institute and State University"
+      }
+    ],
+    "saidas": [
+      {
+        "chave": "v",
+        "frase": "a velocidade do veículo no impacto",
+        "grandeza": "velocidade",
+        "grupo": "veiculo",
+        "natureza": "estimativa",
+        "papel": "principal",
+        "rotulo": "Velocidade no impacto",
+        "simbolo": "v",
+        "unidade": "km_h"
+      },
+      {
+        "chave": "dv",
+        "frase": "a variação de velocidade do veículo no impacto",
+        "grandeza": "velocidade",
+        "grupo": "veiculo",
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Variação de velocidade (ΔV)",
+        "simbolo": "Δv",
+        "unidade": "km_h"
+      },
+      {
+        "chave": "pdof",
+        "frase": "a direção principal da força sobre o veículo",
+        "grandeza": "angulo",
+        "grupo": "veiculo",
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Direção principal da força (PDOF)",
+        "simbolo": "α",
+        "unidade": "grau"
+      },
+      {
+        "chave": "ec",
+        "frase": "a razão entre a energia cinética depois e antes do impacto",
+        "grandeza": "fracao",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Energia cinética depois / antes",
+        "simbolo": "r_K",
+        "unidade": "pct"
+      }
+    ],
+    "titulo": "Momentum · colisão em ângulo",
+    "versao": 1
+  },
+  {
+    "conclusao": "valor_com_intervalo",
+    "entradas": [
+      {
+        "biblioteca": [],
+        "chave": "v_2",
+        "dominio": {
+          "max": 100.0,
+          "max_aberto": false,
+          "min": -100.0,
+          "min_aberto": false
+        },
+        "grandeza": "velocidade",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 0.0
+          },
+          "unidade": "km_h"
+        },
+        "premissa": "admitido o veículo 2 parado no impacto",
+        "procedencias": [
+          "padrao",
+          "video",
+          "calculo",
+          "informado"
+        ],
+        "rotulo": "Velocidade do veículo 2 no impacto",
+        "simbolo": "v_2",
+        "unidades": [
+          "km_h",
+          "m_s"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "m",
+        "dominio": {
+          "max": 100000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "massa",
+        "grupo": "veiculo",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Massa",
+        "simbolo": "m",
+        "unidades": [
+          "kg"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "v_s",
+        "dominio": {
+          "max": 100.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": false
+        },
+        "grandeza": "velocidade",
+        "grupo": "veiculo",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "video",
+          "calculo",
+          "informado"
+        ],
+        "rotulo": "Velocidade de saída",
+        "simbolo": "v_s",
+        "unidades": [
+          "km_h",
+          "m_s"
+        ]
+      }
+    ],
+    "formula": "v₁ = (m₁·v_s₁ + m₂·v_s₂ − m₂·v₂) / m₁",
+    "formula_typst": "v_1 = (m_1 v_(s,1) + m_2 v_(s,2) - m_2 v_2) / m_1",
+    "grupos": [
+      {
+        "chave": "veiculo",
+        "max": 2,
+        "min": 2,
+        "rotulo": "Veículo",
+        "tipos": []
+      }
+    ],
+    "id": "momentum_colinear",
+    "pergunta": "velocidade",
+    "referencias": [
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2016,
+        "autores": "Ling, S. J.; Sanny, J.; Moebs, W.",
+        "doi": null,
+        "local": "Seção 9.4, exemplo 9.13 (veículo parado atingido; velocidade de saída pelo arrasto)",
+        "titulo": "University Physics, Volume 1",
+        "url": "https://openstax.org/books/university-physics-volume-1/pages/9-4-types-of-collisions",
+        "veiculo": "OpenStax, Rice University, Houston"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2002,
+        "autores": "McNally, B. F.; Bartlett, W.",
+        "doi": null,
+        "local": "Eq. 1, p. 2",
+        "titulo": "Motorcycle Speed Estimates Using Conservation of Linear and Rotational Momentum",
+        "url": "https://mcnallyassociates.com/wp-content/uploads/TechnicalPapers/MCMomentum.pdf",
+        "veiculo": "20th Annual Special Problems in Traffic Crash Reconstruction, Institute of Police Technology and Management, University of North Florida"
+      }
+    ],
+    "saidas": [
+      {
+        "chave": "v_1",
+        "frase": "a velocidade do veículo 1 no impacto",
+        "grandeza": "velocidade",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "principal",
+        "rotulo": "Velocidade do veículo 1 no impacto",
+        "simbolo": "v_1",
+        "unidade": "km_h"
+      },
+      {
+        "chave": "ec",
+        "frase": "a razão entre a energia cinética depois e antes do impacto",
+        "grandeza": "fracao",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Energia cinética depois / antes",
+        "simbolo": "r_K",
+        "unidade": "pct"
+      },
+      {
+        "chave": "dv",
+        "frase": "a variação de velocidade do veículo no impacto",
+        "grandeza": "velocidade",
+        "grupo": "veiculo",
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Variação de velocidade (ΔV)",
+        "simbolo": "Δv",
+        "unidade": "km_h"
+      }
+    ],
+    "titulo": "Momentum · colisão alinhada",
+    "versao": 1
   }
 ]

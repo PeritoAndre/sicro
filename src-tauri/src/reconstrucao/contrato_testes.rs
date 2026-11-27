@@ -386,7 +386,9 @@ fn descricoes_coerentes() {
             assert_eq!(f.url.is_some(), f.acessado_em.is_some(), "{}: {}", d.id, f.titulo);
         }
         let forma = super::modelo::Forma::nova(&d, &[]).unwrap();
-        assert_eq!((forma.entradas().len(), forma.saidas().len()), (d.entradas.len(), d.saidas.len()));
+        // CONTRATO: M-F3-7: a forma mínima tem `min` itens de cada grupo (até a F2 todo grupo tinha `min` 1)
+        let minimo = |grupo: &Option<String>| grupo.as_ref().map_or(1, |g| d.grupos.iter().find(|x| &x.chave == g).map_or(1, |x| x.min as usize));
+        assert_eq!((forma.entradas().len(), forma.saidas().len()), (d.entradas.iter().map(|e| minimo(&e.grupo)).sum::<usize>(), d.saidas.iter().map(|s| minimo(&s.grupo)).sum::<usize>()));
     }
     // as posições que o modelo de referência usa são as da ordem canônica
     use modelos::frenagem as f;

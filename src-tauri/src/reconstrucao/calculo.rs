@@ -139,7 +139,14 @@ pub fn preparar(pedido: &PedidoCalculo) -> Result<Problema> {
 }
 
 /// Resultado para a tela e o PDF a partir do resultado bruto.
-pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: &Contexto) -> Result<ResultadoCalculo> {
+pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, ctx: &Contexto) -> Result<ResultadoCalculo> {
+    montar_com(pedido, problema, bruto, &[], ctx)
+}
+
+/// F3 (contrato-f3, (f)): `montar` com o balanço das outras saídas principais (`outras[k]` = o da (k+1)-ésima
+/// posição de `posicoes_principais`, de `motor::gum_das_saidas`). Com `outras` vazio é o `montar` da F0: a primeira
+/// principal leva `bruto.gum`; principal sem balanço fica com `gum` nulo e `balanco` vazio.
+pub fn montar_com(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, outras: &[motor::GumBruto], _ctx: &Contexto) -> Result<ResultadoCalculo> {
     let desc = problema.modelo.descricao();
     let forma = &problema.forma;
     let condicoes = condicoes_do_calculo(&desc, pedido.config);
@@ -149,6 +156,10 @@ pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: 
         return Err(incoerente());
     }
     let principal = indice_principal(&desc, forma)?;
+    let principais = posicoes_principais(&desc, forma);
+    if outras.len() >= principais.len() || outras.iter().any(|g| g.linhas.len() != ne) {
+        return Err(incoerente());
+    }
 
     let mut linhas = Vec::with_capacity(ne);
     for (i, (chave, item)) in forma.entradas().iter().enumerate() {
@@ -166,9 +177,13 @@ pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: 
         casas_saida.push(formato::casas_do_valor(s.central.v, s.desvio.v));
         saidas.push(s);
     }
-    let casas = casas_saida[principal];
-    saidas[principal].gum = Some(gum_da_saida(&bruto.gum, saidas[principal].unidade, casas));
-    saidas[principal].balanco = balanco(&bruto.gum, &entradas, saidas[principal].unidade, casas);
+    // a primeira principal com o balanço do motor; as outras (F3) com o de `outras`, na ordem da forma
+    let gums = std::iter::once(&bruto.gum).chain(outras.iter());
+    for (j, g) in principais.iter().copied().filter(|j| *j == principal).chain(principais.iter().copied().filter(|j| *j != principal)).zip(gums) {
+        let casas = casas_saida[j];
+        saidas[j].gum = Some(gum_da_saida(g, saidas[j].unidade, casas));
+        saidas[j].balanco = balanco(g, &entradas, saidas[j].unidade, casas);
+    }
 
     let probabilidades = condicoes.iter().zip(&bruto.probabilidades).map(|(c, p)| probabilidade(&c.chave, p.favoraveis, p.validas)).collect();
     let mut viradas = Vec::with_capacity(bruto.viradas.len());
@@ -200,7 +215,8 @@ pub fn montar(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, _ctx: 
         viradas,
         memoria,
     };
-    let avisos = avisos_do_resultado(problema, bruto, &linhas, principal);
+    let outras_principais: Vec<(usize, &motor::GumBruto)> = principais.iter().copied().filter(|j| *j != principal).zip(outras.iter()).collect();
+    let avisos = avisos_do_resultado(problema, bruto, &linhas, principal, &outras_principais);
     let conclusao = conclusao::frase_com(&desc, pedido.entradas, &cenario, &condicoes, bruto.n, grandezas_incertas(problema, &linhas));
     Ok(ResultadoCalculo { n: bruto.n, cenarios: vec![cenario], avisos, conclusao })
 }
@@ -235,13 +251,16 @@ fn resolver_e_montar(pedido: &PedidoCalculo, ctx: &Contexto, achar: Achar, resol
     let problema = problema_de(pedido.modelo_id, pedido.modelo_versao, pedido.entradas, pedido.config.semente, achar, 0)?;
     let desc = problema.modelo.descricao();
     let principal = indice_principal(&desc, &problema.forma)?;
+    // F3: o balanço das outras saídas principais (modelo de uma principal: lista vazia, nada muda)
+    let outras: Vec<usize> = posicoes_principais(&desc, &problema.forma).into_iter().filter(|j| *j != principal).collect();
     let mut condicoes = Vec::with_capacity(pedido.config.condicoes.len() + 1);
     for c in &condicoes_do_calculo(&desc, pedido.config) {
         let saida = problema.forma.saida(&c.saida, c.item).ok_or_else(|| avisos::erro(codigo::CONFIG_INVALIDA, &c.chave))?;
         condicoes.push(CondicaoSi { saida, operador: c.operador, valor: grandeza::para_si(c.unidade, c.valor) });
     }
     let bruto = resolver(&motor::Pedido { problema: &problema, n: pedido.config.n, condicoes: &condicoes, principal })?;
-    montar(pedido, &problema, &bruto, ctx)
+    let gums = motor::gum_das_saidas(&problema, &outras)?;
+    montar_com(pedido, &problema, &bruto, &gums, ctx)
 }
 
 /// Erro do motor ou da montagem que é do pedido (código de erro do catálogo, menos `nao_implementado`) vira
@@ -277,6 +296,18 @@ fn indice_principal(desc: &DescricaoModelo, forma: &Forma) -> Result<usize> {
         .ok_or_else(|| avisos::erro(codigo::MODELO_DESCONHECIDO, "sem saída principal"))
 }
 
+/// F3: posições (na forma) de todas as saídas de papel `principal`, de todos os itens, na ordem canônica. Nos
+/// modelos da F0 à F2 é uma só, a de `indice_principal`.
+pub(crate) fn posicoes_principais(desc: &DescricaoModelo, forma: &Forma) -> Vec<usize> {
+    forma
+        .saidas()
+        .iter()
+        .enumerate()
+        .filter(|(_, (c, _))| desc.saidas.iter().any(|s| &s.chave == c && s.papel == PapelSaida::Principal))
+        .map(|(j, _)| j)
+        .collect()
+}
+
 /// De onde vem a incerteza de uma entrada válida (contrato, (c) regra das procedências).
 pub fn incerteza_da_entrada(e: &EntradaVinculada) -> OrigemIncerteza {
     let fixa = matches!(e.distribuicao, Distribuicao::Fixo { .. });
@@ -307,6 +338,12 @@ pub fn saida_principal<'a>(c: &'a ResultadoCenario, modelo: &DescricaoModelo) ->
     c.saidas.iter().find(|s| s.chave == d.chave && s.item == 0)
 }
 
+/// F3: todas as saídas principais do cenário, na ordem em que estão nele (a canônica): na F0 à F2 só a de
+/// `saida_principal`; no momentum em 2D, a velocidade de cada veículo.
+pub fn saidas_principais<'a>(c: &'a ResultadoCenario, modelo: &DescricaoModelo) -> Vec<&'a ResultadoSaida> {
+    c.saidas.iter().filter(|s| modelo.saidas.iter().any(|d| d.chave == s.chave && d.papel == PapelSaida::Principal)).collect()
+}
+
 /// Resumo da linha da lista: "113,2 km/h · 104,1–122,3" (central e intervalo de 95 % da saída principal do
 /// cenário base); sem incerteza, só "113,2 km/h". `None` sem saída principal.
 // F2: na conclusão `evitabilidade`, com incerteza, "<probabilidade do critério> · <margem central>" ("> 99 % · 4,68 m");
@@ -315,6 +352,11 @@ pub fn destaque(r: &ResultadoCalculo, modelo: &DescricaoModelo) -> Option<String
     let base = cenario_base(r)?;
     let s = saida_principal(base, modelo)?;
     let central = formato::com_unidade(&s.central.t, s.unidade);
+    if modelo.conclusao == TipoConclusao::Momentum {
+        // F3 (contrato-f3, (h)): os centrais das principais, na ordem dos itens ("108,7 km/h · 65,6 km/h")
+        let partes: Vec<String> = saidas_principais(base, modelo).iter().map(|x| formato::com_unidade(&x.central.t, x.unidade)).collect();
+        return Some(partes.join(" · "));
+    }
     if modelo.conclusao == TipoConclusao::Evitabilidade {
         let p = base.probabilidades.iter().find(|p| p.chave == CONDICAO_EVITAVEL).filter(|_| s.desvio.v > 0.0);
         return Some(p.map_or_else(|| central.clone(), |p| format!("{} · {central}", p.texto)));
@@ -957,7 +999,7 @@ fn grandezas_incertas(problema: &Problema, linhas: &[Linha]) -> usize {
     linhas.iter().enumerate().filter(|(i, l)| incerteza_da_entrada(l.e) != OrigemIncerteza::Nenhuma && problema.forma.comum(*i) == *i).count()
 }
 
-fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], principal: usize) -> Vec<Aviso> {
+fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], principal: usize, outras: &[(usize, &motor::GumBruto)]) -> Vec<Aviso> {
     let com_incerteza = |l: &Linha| incerteza_da_entrada(l.e) != OrigemIncerteza::Nenhuma;
     let incertas = grandezas_incertas(problema, linhas);
     let mut lista = Vec::new();
@@ -1010,11 +1052,16 @@ fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], pri
         lista.push(Aviso { n: Some(falhas), ..avisos::aviso(codigo::SIMULACOES_FORA_DO_DOMINIO) });
     }
     // D-N, em SI: média e u_c do GUM contra o desvio s do Monte Carlo
-    let r = &bruto.saidas[principal].resumo;
-    let (s, yc, uc) = (r.desvio, bruto.gum.central, bruto.gum.incerteza_combinada);
-    if s > 0.0 && ((r.media - yc).abs() > LIMIAR_GUM * s || (uc - s).abs() > LIMIAR_GUM * s) {
+    // F3: um aviso só, se qualquer das principais diverge (com uma principal, a regra da F0)
+    let diverge = |j: usize, g: &motor::GumBruto| {
+        let r = &bruto.saidas[j].resumo;
+        let (s, yc, uc) = (r.desvio, g.central, g.incerteza_combinada);
+        s > 0.0 && ((r.media - yc).abs() > LIMIAR_GUM * s || (uc - s).abs() > LIMIAR_GUM * s)
+    };
+    if diverge(principal, &bruto.gum) || outras.iter().any(|(j, g)| diverge(*j, g)) {
         lista.push(avisos::aviso(codigo::GUM_DIVERGE));
     }
+    lista.extend(mesma_grandeza_nas_origens(problema, linhas));
     if incertas > 0 && bruto.validas < N_PADRAO {
         lista.push(avisos::aviso(codigo::POUCAS_ITERACOES));
     }
@@ -1039,6 +1086,13 @@ fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], pri
         }
     }
     lista
+}
+
+/// F3 (contrato-f3, (g); dono: M4): o aviso pericial `mesma_grandeza_nas_origens`, um por entrada de topo de
+/// procedência `calculo` com incerteza cuja árvore de origem tem entrada com incerteza de grandeza de biblioteca em
+/// comum com a árvore de origem de OUTRA entrada de topo de procedência `calculo` com incerteza.
+fn mesma_grandeza_nas_origens(_problema: &Problema, _linhas: &[Linha]) -> Vec<Aviso> {
+    Vec::new()
 }
 
 /// Pericial, aviso, ressalva; no nível, a ordem do catálogo; no código, a ordem canônica (sem entrada primeiro).

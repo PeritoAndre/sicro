@@ -1061,8 +1061,8 @@ mod testes {
         tauri::async_runtime::block_on(async {
             assert!(reconstrucao_listar(ws.clone()).await.unwrap().is_empty());
             let ms = reconstrucao_modelos().await.unwrap();
-            // CONTRATO: F1 acrescenta o modelo de vários trechos ao registro (contrato-f1, (a) M-F1-2); M-F2-6: e a F2, o de evitabilidade
-            assert_eq!(ms.iter().map(|m| (m.id.as_str(), m.versao)).collect::<Vec<_>>(), [(frenagem::ID, 1), (crate::reconstrucao::modelos::trechos::ID, 1), (crate::reconstrucao::modelos::evitabilidade::ID, 1)]);
+            // CONTRATO: F1 acrescenta o modelo de vários trechos ao registro (contrato-f1, (a) M-F1-2); M-F2-6: e a F2, o de evitabilidade; M-F3-7: e a F3, os dois de momentum
+            assert_eq!(ms.iter().map(|m| (m.id.as_str(), m.versao)).collect::<Vec<_>>(), [(frenagem::ID, 1), (crate::reconstrucao::modelos::trechos::ID, 1), (crate::reconstrucao::modelos::evitabilidade::ID, 1), (crate::reconstrucao::modelos::momentum_plano::ID, 1), (crate::reconstrucao::modelos::momentum_colinear::ID, 1)]);
             assert_eq!(&reconstrucao_biblioteca().await.unwrap(), biblioteca::biblioteca());
             assert_eq!(erro_de(reconstrucao_abrir(ws.clone(), "x".into()).await), "validation error: calculo_ausente");
             assert_eq!(erro_de(reconstrucao_excluir(ws.clone(), Uuid::new_v4().to_string()).await), "validation error: calculo_ausente");

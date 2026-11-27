@@ -259,8 +259,9 @@ export interface DescricaoSaida {
   grupo?: string | null;
 }
 
-/** `evitabilidade` (F2): probabilidade de a margem (saída principal) ser ≥ 0; a condição não fica no documento. */
-export type TipoConclusao = "valor_com_intervalo" | "evitabilidade";
+/** `evitabilidade` (F2): probabilidade de a margem (saída principal) ser ≥ 0; a condição não fica no documento.
+ * `momentum` (F3): a frase com as duas saídas principais (a velocidade de cada veículo no impacto). */
+export type TipoConclusao = "valor_com_intervalo" | "evitabilidade" | "momentum";
 
 export interface DescricaoModelo {
   id: string;

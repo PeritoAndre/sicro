@@ -1,0 +1,1071 @@
+{
+  "esquema": 1,
+  "id": "3c9d6f20-7b1e-4a52-9e0b-5d4c2a1f8e33",
+  "occurrence_id": "6f1c2a52-0d5e-4c1b-9a43-2f7d0c1e9b10",
+  "revisao": 1,
+  "titulo": "Cruzamento: momentum",
+  "modelo_id": "momentum_plano",
+  "modelo_versao": 1,
+  "entradas": [
+    {
+      "chave": "theta_2",
+      "item": 0,
+      "unidade": "grau",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 90.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "Fonte de teste, 2026, p. 1"
+      }
+    },
+    {
+      "chave": "m",
+      "item": 0,
+      "unidade": "kg",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 1650.0,
+        "max": 1750.0
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "Fonte de teste, 2026, p. 1"
+      }
+    },
+    {
+      "chave": "phi",
+      "item": 0,
+      "unidade": "grau",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 31.9,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "Fonte de teste, 2026, p. 1"
+      }
+    },
+    {
+      "chave": "v_s",
+      "item": 0,
+      "unidade": "km_h",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 64.0,
+        "desvio": 2.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "Fonte de teste, 2026, p. 1"
+      }
+    },
+    {
+      "chave": "m",
+      "item": 1,
+      "unidade": "kg",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 1550.0,
+        "max": 1650.0
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "Fonte de teste, 2026, p. 1"
+      }
+    },
+    {
+      "chave": "phi",
+      "item": 1,
+      "unidade": "grau",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 27.3,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "Fonte de teste, 2026, p. 1"
+      }
+    },
+    {
+      "chave": "v_s",
+      "item": 1,
+      "unidade": "km_h",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 64.9,
+        "desvio": 2.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "Fonte de teste, 2026, p. 1"
+      }
+    }
+  ],
+  "cenarios": [],
+  "config": {
+    "n": 200000,
+    "semente": 20261127,
+    "condicoes": [],
+    "correlacoes": []
+  },
+  "ciencias": [],
+  "estado": "calculado",
+  "resultado": {
+    "n": 200000,
+    "cenarios": [
+      {
+        "chave": "base",
+        "validas": 200000,
+        "falhas": [],
+        "entradas": [
+          {
+            "chave": "theta_2",
+            "item": 0,
+            "unidade": "grau",
+            "central": {
+              "v": 90.0,
+              "t": "90,0"
+            },
+            "faixa": "u = 1,0",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 1.0,
+              "t": "1,0"
+            }
+          },
+          {
+            "chave": "m",
+            "item": 0,
+            "unidade": "kg",
+            "central": {
+              "v": 1700.0,
+              "t": "1700"
+            },
+            "faixa": "1650 – 1750",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 28.86751345948129,
+              "t": "29"
+            }
+          },
+          {
+            "chave": "phi",
+            "item": 0,
+            "unidade": "grau",
+            "central": {
+              "v": 31.9,
+              "t": "31,9"
+            },
+            "faixa": "u = 1,0",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 1.0,
+              "t": "1,0"
+            }
+          },
+          {
+            "chave": "v_s",
+            "item": 0,
+            "unidade": "km_h",
+            "central": {
+              "v": 64.0,
+              "t": "64,0"
+            },
+            "faixa": "u = 2,0",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 2.0,
+              "t": "2,0"
+            }
+          },
+          {
+            "chave": "m",
+            "item": 1,
+            "unidade": "kg",
+            "central": {
+              "v": 1600.0,
+              "t": "1600"
+            },
+            "faixa": "1550 – 1650",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 28.86751345948129,
+              "t": "29"
+            }
+          },
+          {
+            "chave": "phi",
+            "item": 1,
+            "unidade": "grau",
+            "central": {
+              "v": 27.3,
+              "t": "27,3"
+            },
+            "faixa": "u = 1,0",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 1.0,
+              "t": "1,0"
+            }
+          },
+          {
+            "chave": "v_s",
+            "item": 1,
+            "unidade": "km_h",
+            "central": {
+              "v": 64.9,
+              "t": "64,9"
+            },
+            "faixa": "u = 2,0",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 2.0,
+              "t": "2,0"
+            }
+          }
+        ],
+        "saidas": [
+          {
+            "chave": "ec",
+            "item": 0,
+            "unidade": "pct",
+            "central": {
+              "v": 50.823179537252706,
+              "t": "50,82"
+            },
+            "media": {
+              "v": 50.85402625350852,
+              "t": "50,85"
+            },
+            "desvio": {
+              "v": 0.8044740051312236,
+              "t": "0,80"
+            },
+            "minimo": {
+              "v": 47.568583799321814,
+              "t": "47,57"
+            },
+            "maximo": {
+              "v": 54.32861741372035,
+              "t": "54,33"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 49.289560647547205,
+                "t": "49,29"
+              },
+              "p5": {
+                "v": 49.536181657385676,
+                "t": "49,54"
+              },
+              "p25": {
+                "v": 50.307424079165784,
+                "t": "50,31"
+              },
+              "p50": {
+                "v": 50.85282713713764,
+                "t": "50,85"
+              },
+              "p75": {
+                "v": 51.39758997710337,
+                "t": "51,40"
+              },
+              "p95": {
+                "v": 52.182161500085066,
+                "t": "52,18"
+              },
+              "p97_5": {
+                "v": 52.43701092555486,
+                "t": "52,44"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          },
+          {
+            "chave": "v",
+            "item": 0,
+            "unidade": "km_h",
+            "central": {
+              "v": 108.61301944290616,
+              "t": "108,6"
+            },
+            "media": {
+              "v": 108.60282770674979,
+              "t": "108,6"
+            },
+            "desvio": {
+              "v": 3.030562187721232,
+              "t": "3,0"
+            },
+            "minimo": {
+              "v": 95.93479778244705,
+              "t": "95,9"
+            },
+            "maximo": {
+              "v": 121.45970387469245,
+              "t": "121,5"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 102.73766241545206,
+                "t": "102,7"
+              },
+              "p5": {
+                "v": 103.64684085735117,
+                "t": "103,6"
+              },
+              "p25": {
+                "v": 106.53441607953135,
+                "t": "106,5"
+              },
+              "p50": {
+                "v": 108.58466764068237,
+                "t": "108,6"
+              },
+              "p75": {
+                "v": 110.63652638376463,
+                "t": "110,6"
+              },
+              "p95": {
+                "v": 113.63285475679113,
+                "t": "113,6"
+              },
+              "p97_5": {
+                "v": 114.60942706713759,
+                "t": "114,6"
+              }
+            },
+            "histograma": {
+              "min": 95.93479778244705,
+              "max": 121.45970387469245,
+              "contagens": [
+                4,
+                7,
+                9,
+                12,
+                22,
+                33,
+                112,
+                162,
+                278,
+                436,
+                708,
+                1030,
+                1564,
+                2168,
+                3037,
+                3996,
+                5226,
+                6345,
+                7826,
+                9079,
+                10495,
+                11554,
+                12287,
+                12956,
+                13572,
+                13335,
+                12766,
+                12199,
+                10850,
+                9585,
+                8558,
+                6968,
+                5822,
+                4534,
+                3523,
+                2730,
+                1941,
+                1470,
+                979,
+                697,
+                415,
+                287,
+                183,
+                115,
+                48,
+                35,
+                19,
+                15,
+                5,
+                3
+              ]
+            },
+            "gum": {
+              "incerteza_combinada": {
+                "v": 3.0401320211608587,
+                "t": "3,0"
+              },
+              "intervalo_min": {
+                "v": 102.65447017318392,
+                "t": "102,7"
+              },
+              "intervalo_max": {
+                "v": 114.5715687126284,
+                "t": "114,6"
+              }
+            },
+            "balanco": [
+              {
+                "chave": "theta_2",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 1.0,
+                  "t": "1,0"
+                },
+                "sensibilidade": 1.0793417489802373,
+                "sensibilidade_texto": "1,08 km/h por °",
+                "contribuicao": {
+                  "v": 1.0793417489802373,
+                  "t": "1,1"
+                },
+                "fracao": 0.1260471598282979,
+                "fracao_texto": "13 %"
+              },
+              {
+                "chave": "m",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 28.86751345948129,
+                  "t": "29"
+                },
+                "sensibilidade": -0.031937933696760276,
+                "sensibilidade_texto": "−0,0319 km/h por kg",
+                "contribuicao": {
+                  "v": 0.9219687308592484,
+                  "t": "0,9"
+                },
+                "fracao": 0.09197027739576143,
+                "fracao_texto": "9 %"
+              },
+              {
+                "chave": "phi",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 1.0,
+                  "t": "1,0"
+                },
+                "sensibilidade": -0.5902413180554164,
+                "sensibilidade_texto": "−0,59 km/h por °",
+                "contribuicao": {
+                  "v": 0.5902413180554164,
+                  "t": "0,6"
+                },
+                "fracao": 0.037694182413229825,
+                "fracao_texto": "4 %"
+              },
+              {
+                "chave": "v_s",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 2.0,
+                  "t": "2,0"
+                },
+                "sensibilidade": 0.8489716876291411,
+                "sensibilidade_texto": "0,849 km/h por km/h",
+                "contribuicao": {
+                  "v": 1.6979433752582822,
+                  "t": "1,7"
+                },
+                "fracao": 0.3119331409011816,
+                "fracao_texto": "31 %"
+              },
+              {
+                "chave": "m",
+                "item": 1,
+                "incerteza_padrao": {
+                  "v": 28.86751345948129,
+                  "t": "29"
+                },
+                "sensibilidade": 0.033924269646650525,
+                "sensibilidade_texto": "0,0339 km/h por kg",
+                "contribuicao": {
+                  "v": 0.9793093106277567,
+                  "t": "1,0"
+                },
+                "fracao": 0.10376595311633909,
+                "fracao_texto": "10 %"
+              },
+              {
+                "chave": "phi",
+                "item": 1,
+                "incerteza_padrao": {
+                  "v": 1.0,
+                  "t": "1,0"
+                },
+                "sensibilidade": -0.4889360419485527,
+                "sensibilidade_texto": "−0,489 km/h por °",
+                "contribuicao": {
+                  "v": 0.4889360419485527,
+                  "t": "0,5"
+                },
+                "fracao": 0.02586540109952778,
+                "fracao_texto": "3 %"
+              },
+              {
+                "chave": "v_s",
+                "item": 1,
+                "incerteza_padrao": {
+                  "v": 2.0,
+                  "t": "2,0"
+                },
+                "sensibilidade": 0.8363456307340681,
+                "sensibilidade_texto": "0,836 km/h por km/h",
+                "contribuicao": {
+                  "v": 1.6726912614681362,
+                  "t": "1,7"
+                },
+                "fracao": 0.30272388524566246,
+                "fracao_texto": "30 %"
+              }
+            ]
+          },
+          {
+            "chave": "dv",
+            "item": 0,
+            "unidade": "km_h",
+            "central": {
+              "v": 63.95301052642236,
+              "t": "64,0"
+            },
+            "media": {
+              "v": 63.97383076012782,
+              "t": "64,0"
+            },
+            "desvio": {
+              "v": 2.2085680331065642,
+              "t": "2,2"
+            },
+            "minimo": {
+              "v": 54.35990209781051,
+              "t": "54,4"
+            },
+            "maximo": {
+              "v": 74.20178823657137,
+              "t": "74,2"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 59.7320963252895,
+                "t": "59,7"
+              },
+              "p5": {
+                "v": 60.38298777005919,
+                "t": "60,4"
+              },
+              "p25": {
+                "v": 62.45576655643851,
+                "t": "62,5"
+              },
+              "p50": {
+                "v": 63.949596734995524,
+                "t": "63,9"
+              },
+              "p75": {
+                "v": 65.45390229040817,
+                "t": "65,5"
+              },
+              "p95": {
+                "v": 67.66114735485147,
+                "t": "67,7"
+              },
+              "p97_5": {
+                "v": 68.3711919472449,
+                "t": "68,4"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          },
+          {
+            "chave": "pdof",
+            "item": 0,
+            "unidade": "grau",
+            "central": {
+              "v": -31.926207474418167,
+              "t": "−31,9"
+            },
+            "media": {
+              "v": -31.950130975228237,
+              "t": "−32,0"
+            },
+            "desvio": {
+              "v": 1.587258755135153,
+              "t": "1,6"
+            },
+            "minimo": {
+              "v": -39.435261408300335,
+              "t": "−39,4"
+            },
+            "maximo": {
+              "v": -25.80699649728837,
+              "t": "−25,8"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": -35.129152648595294,
+                "t": "−35,1"
+              },
+              "p5": {
+                "v": -34.600378172349565,
+                "t": "−34,6"
+              },
+              "p25": {
+                "v": -33.011700016244276,
+                "t": "−33,0"
+              },
+              "p50": {
+                "v": -31.923856814781377,
+                "t": "−31,9"
+              },
+              "p75": {
+                "v": -30.86222402379352,
+                "t": "−30,9"
+              },
+              "p95": {
+                "v": -29.38324488884709,
+                "t": "−29,4"
+              },
+              "p97_5": {
+                "v": -28.911626442593448,
+                "t": "−28,9"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          },
+          {
+            "chave": "v",
+            "item": 1,
+            "unidade": "km_h",
+            "central": {
+              "v": 65.70016284715165,
+              "t": "65,7"
+            },
+            "media": {
+              "v": 65.71398729863245,
+              "t": "65,7"
+            },
+            "desvio": {
+              "v": 2.225668981074897,
+              "t": "2,2"
+            },
+            "minimo": {
+              "v": 55.02361539343808,
+              "t": "55,0"
+            },
+            "maximo": {
+              "v": 76.01374472502673,
+              "t": "76,0"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 61.4358249105658,
+                "t": "61,4"
+              },
+              "p5": {
+                "v": 62.09719666111241,
+                "t": "62,1"
+              },
+              "p25": {
+                "v": 64.19925600801189,
+                "t": "64,2"
+              },
+              "p50": {
+                "v": 65.68312204187256,
+                "t": "65,7"
+              },
+              "p75": {
+                "v": 67.20460388125451,
+                "t": "67,2"
+              },
+              "p95": {
+                "v": 69.42918330102393,
+                "t": "69,4"
+              },
+              "p97_5": {
+                "v": 70.14704591217765,
+                "t": "70,1"
+              }
+            },
+            "histograma": {
+              "min": 55.02361539343808,
+              "max": 76.01374472502673,
+              "contagens": [
+                1,
+                0,
+                0,
+                0,
+                2,
+                9,
+                15,
+                40,
+                68,
+                136,
+                243,
+                384,
+                710,
+                1102,
+                1685,
+                2651,
+                3602,
+                4979,
+                6470,
+                8111,
+                10067,
+                11493,
+                12967,
+                14399,
+                14857,
+                15147,
+                14391,
+                13739,
+                12518,
+                11015,
+                9337,
+                7716,
+                6275,
+                4639,
+                3618,
+                2564,
+                1829,
+                1249,
+                802,
+                458,
+                323,
+                178,
+                94,
+                52,
+                28,
+                15,
+                6,
+                12,
+                2,
+                2
+              ]
+            },
+            "gum": {
+              "incerteza_combinada": {
+                "v": 2.2188965408077537,
+                "t": "2,2"
+              },
+              "intervalo_min": {
+                "v": 61.35120554174794,
+                "t": "61,4"
+              },
+              "intervalo_max": {
+                "v": 70.04912015255535,
+                "t": "70,0"
+              }
+            },
+            "balanco": [
+              {
+                "chave": "theta_2",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 1.0,
+                  "t": "1,0"
+                },
+                "sensibilidade": 0.0,
+                "sensibilidade_texto": "0 km/h por °",
+                "contribuicao": {
+                  "v": 0.0,
+                  "t": "0,0"
+                },
+                "fracao": 0.0,
+                "fracao_texto": "0 %"
+              },
+              {
+                "chave": "m",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 28.86751345948129,
+                  "t": "29"
+                },
+                "sensibilidade": 0.021137533388893886,
+                "sensibilidade_texto": "0,0211 km/h por kg",
+                "contribuicao": {
+                  "v": 0.6101880296041294,
+                  "t": "0,6"
+                },
+                "fracao": 0.07562288837284323,
+                "fracao_texto": "8 %"
+              },
+              {
+                "chave": "phi",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 1.0,
+                  "t": "1,0"
+                },
+                "sensibilidade": 1.0075287283450238,
+                "sensibilidade_texto": "1,01 km/h por °",
+                "contribuicao": {
+                  "v": 1.0075287283450238,
+                  "t": "1,0"
+                },
+                "fracao": 0.20617726316572926,
+                "fracao_texto": "21 %"
+              },
+              {
+                "chave": "v_s",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 2.0,
+                  "t": "2,0"
+                },
+                "sensibilidade": 0.5614657306424977,
+                "sensibilidade_texto": "0,561 km/h por km/h",
+                "contribuicao": {
+                  "v": 1.1229314612849954,
+                  "t": "1,1"
+                },
+                "fracao": 0.2561134539814686,
+                "fracao_texto": "26 %"
+              },
+              {
+                "chave": "m",
+                "item": 1,
+                "incerteza_padrao": {
+                  "v": 28.86751345948129,
+                  "t": "29"
+                },
+                "sensibilidade": -0.022465942357977702,
+                "sensibilidade_texto": "−0,0225 km/h por kg",
+                "contribuicao": {
+                  "v": 0.6485358933988522,
+                  "t": "0,6"
+                },
+                "fracao": 0.08542675865434193,
+                "fracao_texto": "9 %"
+              },
+              {
+                "chave": "phi",
+                "item": 1,
+                "incerteza_padrao": {
+                  "v": 1.0,
+                  "t": "1,0"
+                },
+                "sensibilidade": 1.006502241334298,
+                "sensibilidade_texto": "1,01 km/h por °",
+                "contribuicao": {
+                  "v": 1.006502241334298,
+                  "t": "1,0"
+                },
+                "fracao": 0.20575736353151333,
+                "fracao_texto": "21 %"
+              },
+              {
+                "chave": "v_s",
+                "item": 1,
+                "incerteza_padrao": {
+                  "v": 2.0,
+                  "t": "2,0"
+                },
+                "sensibilidade": 0.45864955448431316,
+                "sensibilidade_texto": "0,459 km/h por km/h",
+                "contribuicao": {
+                  "v": 0.9172991089686263,
+                  "t": "0,9"
+                },
+                "fracao": 0.17090227229410376,
+                "fracao_texto": "17 %"
+              }
+            ]
+          },
+          {
+            "chave": "dv",
+            "item": 1,
+            "unidade": "km_h",
+            "central": {
+              "v": 67.95007368432377,
+              "t": "68,0"
+            },
+            "media": {
+              "v": 67.968773557489,
+              "t": "68,0"
+            },
+            "desvio": {
+              "v": 2.0658404457984343,
+              "t": "2,1"
+            },
+            "minimo": {
+              "v": 58.29867993112133,
+              "t": "58,3"
+            },
+            "maximo": {
+              "v": 77.11347329114464,
+              "t": "77,1"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 63.95392450667276,
+                "t": "64,0"
+              },
+              "p5": {
+                "v": 64.59590582170743,
+                "t": "64,6"
+              },
+              "p25": {
+                "v": 66.56396905000476,
+                "t": "66,6"
+              },
+              "p50": {
+                "v": 67.95697341017276,
+                "t": "68,0"
+              },
+              "p75": {
+                "v": 69.3532616906006,
+                "t": "69,4"
+              },
+              "p95": {
+                "v": 71.38827248230945,
+                "t": "71,4"
+              },
+              "p97_5": {
+                "v": 72.04962257734286,
+                "t": "72,0"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          },
+          {
+            "chave": "pdof",
+            "item": 1,
+            "unidade": "grau",
+            "central": {
+              "v": 58.07379252558186,
+              "t": "58,1"
+            },
+            "media": {
+              "v": 58.051432041055605,
+              "t": "58,1"
+            },
+            "desvio": {
+              "v": 1.5802076749594225,
+              "t": "1,6"
+            },
+            "minimo": {
+              "v": 49.99158501556496,
+              "t": "50,0"
+            },
+            "maximo": {
+              "v": 64.5677186244163,
+              "t": "64,6"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 54.94686550055476,
+                "t": "54,9"
+              },
+              "p5": {
+                "v": 55.444875425791246,
+                "t": "55,4"
+              },
+              "p25": {
+                "v": 56.9818147149144,
+                "t": "57,0"
+              },
+              "p50": {
+                "v": 58.06197857692202,
+                "t": "58,1"
+              },
+              "p75": {
+                "v": 59.12468892385251,
+                "t": "59,1"
+              },
+              "p95": {
+                "v": 60.632892897266935,
+                "t": "60,6"
+              },
+              "p97_5": {
+                "v": 61.123636016282795,
+                "t": "61,1"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          }
+        ],
+        "probabilidades": [],
+        "viradas": [],
+        "memoria": [],
+        "falhas_texto": "0"
+      }
+    ],
+    "avisos": [
+      {
+        "nivel": "ressalva",
+        "codigo": "entradas_independentes",
+        "mensagem": "Entradas tratadas como independentes",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "momentum_sem_forcas_externas",
+        "mensagem": "Forças externas desprezadas no impacto",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "velocidade_no_impacto",
+        "mensagem": "Velocidades no instante do impacto",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "pdof_pela_aproximacao",
+        "mensagem": "PDOF medida pela direção de aproximação",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      }
+    ],
+    "conclusao": "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a conservação da quantidade de movimento no impacto, estima-se a velocidade do veículo 1 no impacto em 108,6 km/h, com intervalo de abrangência de 95 % de 102,7 km/h a 114,6 km/h, e a do veículo 2 em 65,7 km/h, com intervalo de abrangência de 95 % de 61,4 km/h a 70,1 km/h (simulação de Monte Carlo, 200.000 iterações)."
+  },
+  "problemas": [],
+  "versoes": {
+    "sicro": "6.4.0",
+    "motor": 1,
+    "biblioteca": "2027.01"
+  },
+  "autor": {
+    "nome": "Fulano de Tal",
+    "matricula": "12345",
+    "cargo": "Perito Criminal"
+  },
+  "criado_em": "2026-11-27T14:00:00Z",
+  "atualizado_em": "2026-11-27T14:30:00Z"
+}

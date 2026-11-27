@@ -21,6 +21,9 @@ pub fn frase_com(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &Re
     if modelo.conclusao == TipoConclusao::Evitabilidade {
         return frase_evitabilidade(modelo, entradas, r, n, incertas);
     }
+    if modelo.conclusao == TipoConclusao::Momentum {
+        return frase_momentum(modelo, entradas, r, n, incertas);
+    }
     let (Some(s), Some(d)) = (calculo::saida_principal(r, modelo), modelo.saidas.iter().find(|s| s.papel == PapelSaida::Principal)) else {
         return String::new();
     };
@@ -159,4 +162,10 @@ pub fn frase_evitabilidade(modelo: &DescricaoModelo, entradas: &[EntradaVinculad
         calculo::LadoEvitabilidade::NaoPara => f.push_str(NAO_EXAMINA),
     }
     f
+}
+
+/// F3 (contrato-f3, (i)): a frase do momentum em duas dimensões, com as duas velocidades no impacto (formas M-A,
+/// com incerteza, e M-B, sem); `incertas` e as premissas pela regra da F0. Dono: M3.
+pub fn frase_momentum(_modelo: &DescricaoModelo, _entradas: &[EntradaVinculada], _r: &ResultadoCenario, _n: u32, _incertas: usize) -> String {
+    String::new()
 }

@@ -3,11 +3,20 @@
 
 pub mod evitabilidade;
 pub mod frenagem;
+pub mod momentum_colinear;
+pub mod momentum_plano;
 pub mod trechos;
 
 use super::modelo::Modelo;
 
-static REGISTRO: &[&dyn Modelo] = &[&frenagem::FrenagemV1, &trechos::TrechosV1, &evitabilidade::EvitabilidadeV1];
+// F3: os dois de momentum no fim (a tela agrupa por pergunta: ficam sob "Qual era a velocidade?", depois dos trechos)
+static REGISTRO: &[&dyn Modelo] = &[
+    &frenagem::FrenagemV1,
+    &trechos::TrechosV1,
+    &evitabilidade::EvitabilidadeV1,
+    &momentum_plano::MomentumPlanoV1,
+    &momentum_colinear::MomentumColinearV1,
+];
 
 /// Todos os modelos, em ordem fixa (a da tela "Novo cálculo").
 pub fn registro() -> &'static [&'static dyn Modelo] {
