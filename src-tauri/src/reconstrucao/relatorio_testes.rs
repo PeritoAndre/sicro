@@ -813,7 +813,7 @@ fn biblioteca_condicao_e_observacao_no_pdf() {
     assert!(!texto.contains("Condição") && !texto.contains("Observação"), "{texto}");
 }
 
-// ---------- F1: trechos (contrato-f1 (j)); fixture `f1-trechos-forma.json` (forma: os números não são de conta) ----------
+// ---------- F1: trechos (contrato-f1 (j)); fixture `f1-trechos-forma.json` (forma: as saídas não são de conta; a memória é a do motor) ----------
 
 fn modelo_trechos() -> DescricaoModelo {
     fixture::<Vec<DescricaoModelo>>("modelos.json").into_iter().find(|d| d.id == "velocidade_trechos").unwrap()

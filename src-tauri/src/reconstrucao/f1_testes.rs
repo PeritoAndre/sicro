@@ -243,3 +243,20 @@ fn moto_deitada_sem_falha_de_dominio_em_2000_sementes() {
     }
     assert!(com_falha.is_empty(), "{} sementes com falha de domínio: {com_falha:?}", com_falha.len());
 }
+
+/// Fecho da F1, item 4: a fixture de trechos traz a entrada de verdade da biblioteca (Peck, pista) e a memória que o
+/// motor imprime para ela (v₂ 11,2483 m/s, v₁ 20,0301 m/s, v 72,1 km/h; símbolos de `simbolo_no_item`).
+#[test]
+fn fixture_de_trechos_com_a_memoria_do_motor() {
+    let doc: CalculoDoc = serde_json::from_value(ler("f1-trechos-forma.json")).unwrap();
+    let fa = doc.entradas.iter().find(|e| e.chave == "fa").unwrap();
+    let Procedencia::Biblioteca(b) = &fa.procedencia else { panic!() };
+    assert_eq!((&b.entrada, b.versao.as_str()), (biblioteca::achar(&b.entrada.id).unwrap(), biblioteca::biblioteca().versao.as_str()));
+    assert_eq!(fa.distribuicao, b.entrada.distribuicao);
+    let p = PedidoCalculo { modelo_id: &doc.modelo_id, modelo_versao: 1, entradas: &doc.entradas, cenarios: &doc.cenarios, config: &doc.config };
+    let r = calculo::calcular(&p, &ctx()).unwrap().resultado.unwrap();
+    let gravada = &doc.resultado.as_ref().unwrap().cenarios[0].memoria;
+    assert_eq!(gravada, &r.cenarios[0].memoria);
+    let fim: Vec<&str> = gravada.iter().rev().take(3).map(|x| x.resultado.as_str()).collect();
+    assert_eq!(fim, ["72,1 km/h", "20,0301 m/s", "11,2483 m/s"]);
+}

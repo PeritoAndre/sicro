@@ -378,8 +378,9 @@ fn memoria_do_gt1_com_os_textos_do_contrato() {
     assert_eq!(passos.iter().map(campos).collect::<Vec<_>>(), esperado);
 }
 
-/// Trecho de arrasto em declive de 2 % (as entradas da fixture de forma `f1-trechos-forma.json`; os números da memória
-/// dela são ilustrativos: os daqui foram refeitos por fora em Python, f₂ 0,429914026, v₂ 11,2482753 m/s, v 72,108 km/h).
+/// Trecho de arrasto em declive de 2 % (as entradas da fixture de forma `f1-trechos-forma.json`, cuja memória o fecho
+/// regravou pelo motor; os números daqui foram refeitos por fora em Python, f₂ 0,429914026, v₂ 11,2482753 m/s, v 72,108
+/// km/h).
 #[test]
 fn memoria_do_arrasto_com_angulo_negativo() {
     let ts = [fr(20.0, 0.7), T::A { d: 15.0, fa: 0.45, theta: rampa(-2.0) }];

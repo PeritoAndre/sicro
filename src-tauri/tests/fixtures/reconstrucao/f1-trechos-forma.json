@@ -109,8 +109,8 @@
     "tipo": "normal",
     "media": 0.45,
     "desvio": 0.09,
-    "min": null,
-    "max": null
+    "min": 0.09,
+    "max": 0.81
    },
    "procedencia": {
     "tipo": "biblioteca",
@@ -118,15 +118,19 @@
     "entrada": {
      "id": "arrasto_motocicleta_pista_protetor_peck_2014",
      "grandeza": "arrasto_motocicleta",
-     "rotulo": "Motocicleta deitada · asfalto · esportiva com protetor",
+     "rotulo": "Motocicleta deitada · asfalto de pista · esportiva com protetor",
      "condicao": [
       {
        "chave": "veiculo",
-       "valor": "motocicleta esportiva com protetor de quadro"
+       "valor": "motocicleta esportiva com protetor de quadro de plástico"
       },
       {
        "chave": "pavimento",
-       "valor": "asfalto"
+       "valor": "asfalto de pista de corrida"
+      },
+      {
+       "chave": "velocidade",
+       "valor": "de 36 a 148 km/h no início do deslizamento"
       }
      ],
      "unidade": "adim",
@@ -134,23 +138,23 @@
       "tipo": "normal",
       "media": 0.45,
       "desvio": 0.09,
-      "min": null,
-      "max": null
+      "min": 0.09,
+      "max": 0.81
      },
      "fonte": {
       "autores": "Peck, L. R.; Focha, B.; Gloekler, T. L.",
       "ano": 2014,
       "titulo": "Motorcycle Sliding Friction for Accident Investigation",
-      "veiculo": "Proceedings of the 10th International Motorcycle Conference, ifz, Forschungshefte Zweiradsicherheit n. 16",
-      "local": "p. 70, Tabela 1",
+      "veiculo": "Proceedings of the 10th International Motorcycle Conference (Tagungsband der 10. Internationalen Motorradkonferenz), Institut für Zweiradsicherheit (ifz), Forschungshefte Zweiradsicherheit n. 16, p. 62–78",
+      "local": "p. 70, Tabela 1, e resumo (p. 63)",
       "doi": null,
       "url": "https://www.ifz.de/wordpress/wp-content/uploads/2020/10/ifz_Forschungsheft_16.pdf",
       "acesso": "aberto",
       "acessado_em": "2026-11-26"
      },
      "conferencia": "primaria_aberta",
-     "conferido_em": "ilustrativo (fixture de forma)",
-     "observacao": "",
+     "conferido_em": "“The average sliding drag factor for the track crashes on asphalt was -0.45 g’s (SD = 0.09)” (p. 70); 15 quedas reais em pista, GPS; a Tabela 1 dá média 0,4487 e desvio 0,0942 (conferido)",
+     "observacao": "Desvio-padrão entre os 15 eventos, não incerteza da média; para um evento novo, o intervalo de 95 % pela t de Student (14 graus de liberdade) é cerca de 13 % mais largo que o da normal com este desvio. Média no tempo (GPS), não pela distância, que é a que a conta usa; nos ensaios de queda da mesma fonte (Tabela 2), 0,48 pelo GPS e 0,51 pela distância. Pistas NJMP e NHMS; um evento em asfalto molhado (0,41) e um em asfalto e terra (0,45). A fonte mede a rampa (de −4,7 % a 4,3 %, média 0,9 %) e não diz se o fator foi corrigido por ela; corrigir ou não muda a média em cerca de 0,01. Para motocicleta carenada a fonte cita valores menores de outros trabalhos: 0,26, 0,29 e 0,36 em ensaios e média 0,37 (desvio 0,08) numa compilação de esportivas; nos ensaios dela, duas carenadas sem protetor deram 0,47 e 0,42. Normal truncada em média ± 4 desvios (de 0,09 a 0,81): o fator de arrasto não pode ser negativo, e sem o corte a normal sorteia valores negativos; o corte tira 6·10⁻⁵ da massa.",
      "conjunto": null
     }
    }
@@ -759,68 +763,76 @@
     ],
     "memoria": [
      {
-      "simbolo": "μ",
+      "simbolo": "μ₁",
       "descricao": "Atrito pneu–pavimento · Trecho 1",
       "expressao": "μ₁ = (mín + máx)/2",
       "substituido": "μ₁ = (0,65 + 0,75)/2",
       "resultado": "0,7",
-      "typst": "mu_1 = (\"0,65\" + \"0,75\") / 2 = \"0,7\""
+      "typst": "μ_1 = (\"0,65\" + \"0,75\") / 2 = \"0,7\""
      },
      {
-      "simbolo": "θ",
+      "simbolo": "f_a₂",
+      "descricao": "Fator de arrasto · Trecho 2",
+      "expressao": "f_a₂ = média da normal truncada",
+      "substituido": "normal de média 0,45 e desvio-padrão 0,09, truncada de 0,09 a 0,81",
+      "resultado": "0,45",
+      "typst": "f_(a,2) = \"0,45\""
+     },
+     {
+      "simbolo": "θ₂",
       "descricao": "Inclinação da via · Trecho 2",
       "expressao": "θ₂ = (mín + mais provável + máx)/3",
       "substituido": "θ₂ = (−3 + (−2) + (−1))/3",
       "resultado": "−2 %",
-      "typst": "theta_2 = (\"−3\" + (\"−2\") + (\"−1\")) / 3 = \"−2 %\""
+      "typst": "θ_2 = (\"−3\" + (\"−2\") + (\"−1\")) / 3 = \"−2 %\""
      },
      {
-      "simbolo": "θ",
+      "simbolo": "θ₂",
       "descricao": "Inclinação da via · Trecho 2",
       "expressao": "θ₂ = arctan(rampa ÷ 100)",
       "substituido": "θ₂ = arctan(−2 ÷ 100)",
       "resultado": "−1,14576°",
-      "typst": "theta_2 = arctan(\"−2\" div 100) = \"−1,14576°\""
+      "typst": "θ_2 = arctan(\"−2\" div 100) = \"−1,14576°\""
      },
      {
-      "simbolo": "f",
+      "simbolo": "f₁",
       "descricao": "Fator de arrasto efetivo · Trecho 1",
-      "expressao": "f₁ = μ·η·cos θ + sen θ",
+      "expressao": "f₁ = μ₁·η₁·cos θ₁ + sen θ₁",
       "substituido": "f₁ = 0,7 × 1 × cos(0°) + sen(0°)",
       "resultado": "0,7",
-      "typst": "f_1 = mu eta cos theta + op(\"sen\") theta = \"0,7\" times \"1\" times cos(\"0°\") + op(\"sen\")(\"0°\") = \"0,7\""
+      "typst": "f_1 = μ_1 η_1 cos θ_1 + op(\"sen\") θ_1 = \"0,7\" times \"1\" times cos(\"0°\") + op(\"sen\")(\"0°\") = \"0,7\""
      },
      {
-      "simbolo": "f",
+      "simbolo": "f₂",
       "descricao": "Fator de arrasto efetivo · Trecho 2",
-      "expressao": "f₂ = f_a·cos θ + sen θ",
+      "expressao": "f₂ = f_a₂·cos θ₂ + sen θ₂",
       "substituido": "f₂ = 0,45 × cos(−1,14576°) + sen(−1,14576°)",
       "resultado": "0,429914",
-      "typst": "f_2 = f_a cos theta + op(\"sen\") theta = \"0,45\" times cos(\"−1,14576°\") + op(\"sen\")(\"−1,14576°\") = \"0,429914\""
+      "typst": "f_2 = f_(a,2) cos θ_2 + op(\"sen\") θ_2 = \"0,45\" times cos(\"−1,14576°\") + op(\"sen\")(\"−1,14576°\") = \"0,429914\""
      },
      {
-      "simbolo": "v_t",
+      "simbolo": "v₂",
       "descricao": "Velocidade no início do trecho · Trecho 2",
       "expressao": "v₂ = √(v_f² + 2·g·d₂·f₂)",
       "substituido": "v₂ = √(0² + 2 × 9,81 × 15 × 0,429914)",
-      "resultado": "11,2482 m/s",
-      "typst": "v_2 = sqrt(v_f^2 + 2 g d_2 f_2) = sqrt(\"0\"^2 + 2 times \"9,81\" times \"15\" times \"0,429914\") = \"11,2482 m/s\""
+      "resultado": "11,2483 m/s",
+      "typst": "v_2 = sqrt(v_f^2 + 2 g d_2 f_2) = sqrt(\"0\"^2 + 2 times \"9,81\" times \"15\" times \"0,429914\") = \"11,2483 m/s\""
      },
      {
-      "simbolo": "v_t",
+      "simbolo": "v₁",
       "descricao": "Velocidade no início do trecho · Trecho 1",
       "expressao": "v₁ = √(v₂² + 2·g·d₁·f₁)",
-      "substituido": "v₁ = √(11,2482² + 2 × 9,81 × 20 × 0,7)",
-      "resultado": "19,9126 m/s",
-      "typst": "v_1 = sqrt(v_2^2 + 2 g d_1 f_1) = sqrt(\"11,2482\"^2 + 2 times \"9,81\" times \"20\" times \"0,7\") = \"19,9126 m/s\""
+      "substituido": "v₁ = √(11,2483² + 2 × 9,81 × 20 × 0,7)",
+      "resultado": "20,0301 m/s",
+      "typst": "v_1 = sqrt(v_2^2 + 2 g d_1 f_1) = sqrt(\"11,2483\"^2 + 2 times \"9,81\" times \"20\" times \"0,7\") = \"20,0301 m/s\""
      },
      {
       "simbolo": "v",
       "descricao": "Velocidade no início do primeiro trecho",
       "expressao": "v [km/h] = 3,6·v₁ [m/s]",
-      "substituido": "v = 3,6 × 19,9126",
-      "resultado": "71,7 km/h",
-      "typst": "v = \"3,6\" times \"19,9126\" = \"71,7 km/h\""
+      "substituido": "v = 3,6 × 20,0301",
+      "resultado": "72,1 km/h",
+      "typst": "v = \"3,6\" times \"20,0301\" = \"72,1 km/h\""
      }
     ],
     "falhas_texto": "0"
