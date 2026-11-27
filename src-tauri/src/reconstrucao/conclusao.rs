@@ -7,7 +7,7 @@ use crate::models::reconstrucao::{
 
 use super::calculo;
 use super::formato;
-use super::modelos::{curva, energia, guinada, momentum_colinear};
+use super::modelos::{curva, delta_v, energia, guinada, momentum_colinear};
 
 /// Frase da conclusão do cenário `r` (que traz as válidas). `entradas` = as do documento: a de procedência
 /// `padrao` com `premissa` na descrição põe a premissa na frase. `n` = iterações pedidas.
@@ -90,11 +90,7 @@ pub fn frase_com_sentido(
     // fecho F4 (pendência 2): na curva a frase da saída termina em "com esse atrito": a vírgula separa o valor
     let em = if modelo.id == curva::ID { ", em" } else { " em" };
     // crítica da F5: o que o resultado da energia não inclui (coeficientes ou ensaio tomados como exatos; o erro do método)
-    let nao_inclui = match modelo.id.as_str() {
-        energia::ID => RESULTADO_SEM_RIGIDEZ,
-        energia::ID_ENSAIO => RESULTADO_SEM_ENSAIO,
-        _ => "",
-    };
+    let nao_inclui = nao_inclui(&modelo.id, entradas);
     if s.desvio.v <= 0.0 {
         // forma 4
         return format!(
@@ -165,8 +161,38 @@ pub const RESULTADO_SEM_RIGIDEZ: &str =
     " O resultado não inclui a incerteza dos coeficientes de rigidez A e B, tomados como exatos, nem o erro do próprio método.";
 pub const RESULTADO_SEM_ENSAIO: &str =
     " O resultado não inclui a incerteza dos dados do ensaio de barreira, tomados como exatos, nem o erro do próprio método.";
-pub const RESULTADOS_SEM_METODO: &str =
-    " Os resultados não incluem a incerteza dos coeficientes de rigidez tomados como exatos nos cálculos de energia nem o erro do próprio método.";
+// fecho F5 (pendência 2): a oração final do ΔV pela origem das duas energias (`nao_inclui_do_delta_v`)
+pub const RESULTADOS_SEM_RIGIDEZ: &str =
+    " Os resultados não incluem a incerteza dos coeficientes de rigidez A e B, tomados como exatos, nem o erro do próprio método.";
+pub const RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO: &str = " Os resultados não incluem a incerteza do que os cálculos de energia tomaram como exato (os coeficientes de rigidez A e B ou os dados do ensaio de barreira), nem o erro do próprio método.";
+pub const RESULTADOS_SO_METODO: &str = " Os resultados não incluem o erro do próprio método.";
+
+/// Fecho F5 (pendência 2): o que os resultados do ΔV não incluem, pela origem das entradas `e`: alguma de um cálculo pelo
+/// ensaio → A e B ou os dados do ensaio; senão, alguma de um cálculo com A e B dados → A e B (também com a outra
+/// informada: decisão do orquestrador); nenhuma de cálculo de energia (energias informadas) → só o erro do método.
+pub fn nao_inclui_do_delta_v(entradas: &[EntradaVinculada]) -> &'static str {
+    let origem = |id: &str| {
+        entradas.iter().any(|e| e.chave == "e" && matches!(&e.procedencia, Procedencia::Calculo(c) if c.modelo_id == id))
+    };
+    if origem(energia::ID_ENSAIO) {
+        RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO
+    } else if origem(energia::ID) {
+        RESULTADOS_SEM_RIGIDEZ
+    } else {
+        RESULTADOS_SO_METODO
+    }
+}
+
+/// Fecho F5 (pendência 7e): a oração do que o resultado não inclui, a mesma da frase, para cada modelo da F5 (vazia
+/// nos outros).
+pub fn nao_inclui(modelo_id: &str, entradas: &[EntradaVinculada]) -> &'static str {
+    match modelo_id {
+        energia::ID => RESULTADO_SEM_RIGIDEZ,
+        energia::ID_ENSAIO => RESULTADO_SEM_ENSAIO,
+        delta_v::ID => nao_inclui_do_delta_v(entradas),
+        _ => "",
+    }
+}
 
 /// F5 (contrato-f5, (i)): a frase do ΔV de dois veículos (formas 3 e 4 com as duas principais). Pacote M8.
 pub fn frase_delta_v(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &ResultadoCenario, n: u32, incertas: usize) -> String {
@@ -187,9 +213,10 @@ pub fn frase_delta_v(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r:
     if !com_incerteza(s1) && !com_incerteza(s2) {
         // forma 4
         return format!(
-            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada{premissas}, {PREMISSA_DELTA_V}, calcula-se a variação de velocidade do veículo 1 na colisão em {}, e a do veículo 2 em {}.{DELTA_V_NAO_E_VELOCIDADE}{RESULTADOS_SEM_METODO}",
+            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada{premissas}, {PREMISSA_DELTA_V}, calcula-se a variação de velocidade do veículo 1 na colisão em {}, e a do veículo 2 em {}.{DELTA_V_NAO_E_VELOCIDADE}{}",
             com(s1, &s1.central.t),
-            com(s2, &s2.central.t)
+            com(s2, &s2.central.t),
+            nao_inclui_do_delta_v(entradas)
         );
     }
     // forma 3; o intervalo do veículo 2 com as palavras de (i) ("com intervalo de … a …"); desvio 0 sai sem intervalo
@@ -209,11 +236,11 @@ pub fn frase_delta_v(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r:
         formato::inteiro(u64::from(n))
     );
     f.push_str(DELTA_V_NAO_E_VELOCIDADE);
-    // CONTRATO: (i) põe a oração da F3 "depois da frase" e `RESULTADOS_SEM_METODO` por último: fica entre as duas
+    // CONTRATO: (i) põe a oração da F3 "depois da frase" e a oração do que não inclui por último: fica entre as duas
     if com_incerteza(s1) && com_incerteza(s2) {
         f.push_str(INTERVALOS_DEPENDENTES);
     }
-    f.push_str(RESULTADOS_SEM_METODO);
+    f.push_str(nao_inclui_do_delta_v(entradas));
     f
 }
 

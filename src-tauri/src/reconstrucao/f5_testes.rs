@@ -218,8 +218,8 @@ fn catalogo_da_f5() {
     assert!(avisos::texto_pdf(codigo::RESTITUICAO_IGNORADA).contains("p. 2.15 e 2.16") && avisos::mensagem(codigo::RESTITUICAO_IGNORADA) == "Restituição não modelada");
     assert!(avisos::texto_pdf(codigo::EXATIDAO_DO_METODO).contains("até 40 % a 45 %") && avisos::texto_pdf(codigo::EXATIDAO_DO_METODO).contains("não inclui esse erro do método"));
     {
-        use crate::reconstrucao::conclusao::{RESULTADOS_SEM_METODO, RESULTADO_SEM_ENSAIO, RESULTADO_SEM_RIGIDEZ};
-        for t in [RESULTADO_SEM_RIGIDEZ, RESULTADO_SEM_ENSAIO, RESULTADOS_SEM_METODO] {
+        use crate::reconstrucao::conclusao::{RESULTADOS_SEM_RIGIDEZ, RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO, RESULTADOS_SO_METODO, RESULTADO_SEM_ENSAIO, RESULTADO_SEM_RIGIDEZ};
+        for t in [RESULTADO_SEM_RIGIDEZ, RESULTADO_SEM_ENSAIO, RESULTADOS_SEM_RIGIDEZ, RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO, RESULTADOS_SO_METODO] {
             assert!(t.starts_with(' ') && t.ends_with('.') && t.contains("erro do próprio método"), "{t}");
         }
         assert!(!PREMISSA_DELTA_V.contains("restituição"));

@@ -3496,7 +3496,7 @@ fn calculado_com(mut doc: CalculoDoc, achar: calculo::Achar) -> CalculoAberto {
     (doc.estado, doc.resultado) = (c.estado, c.resultado);
     let r = doc.resultado.as_mut().unwrap();
     if doc.modelo_id == delta_v::ID && r.conclusao.is_empty() {
-        r.conclusao = frase_dv_bancada(&r.cenarios[0], r.n);
+        r.conclusao = frase_dv_bancada(&r.cenarios[0], r.n, &doc.entradas);
     }
     // F5 (M7): `rigidez_da_frota` vem de `calculo::avisos_do_resultado` quando A ou B é da biblioteca
     if doc.modelo_id == energia::ID && doc.entradas.iter().any(|e| matches!(e.procedencia, Procedencia::Biblioteca(_))) && !r.avisos.iter().any(|a| a.codigo == codigo::RIGIDEZ_DA_FROTA) {
@@ -3506,7 +3506,7 @@ fn calculado_com(mut doc: CalculoDoc, achar: calculo::Achar) -> CalculoAberto {
 }
 
 /// A frase do ΔV de (i) (formas 3 e 4), com as orações da crítica, para a bancada.
-fn frase_dv_bancada(base: &ResultadoCenario, n: u32) -> String {
+fn frase_dv_bancada(base: &ResultadoCenario, n: u32, entradas: &[EntradaVinculada]) -> String {
     let dv: Vec<&ResultadoSaida> = base.saidas.iter().filter(|s| s.chave == "dv").collect();
     let c = |s: &ResultadoSaida| formato::com_unidade(&s.central.t, s.unidade);
     let lo = |s: &ResultadoSaida| formato::com_unidade(&s.percentis.p2_5.t, s.unidade);
@@ -3535,7 +3535,7 @@ fn frase_dv_bancada(base: &ResultadoCenario, n: u32) -> String {
     if dv[0].desvio.v > 0.0 {
         f.push_str(conclusao::INTERVALOS_DEPENDENTES);
     }
-    f.push_str(conclusao::RESULTADOS_SEM_METODO);
+    f.push_str(conclusao::nao_inclui_do_delta_v(entradas));
     f
 }
 
@@ -3740,7 +3740,7 @@ fn r6_secao_1_nome_por_extenso_e_frase_inteira() {
     let d = dv();
     let linhas: Vec<String> = (0..2).map(|k| format!("Variação de velocidade (ΔV) · Veículo {}: {}", k + 1, com_intervalo(principal_de(&d, "dv", k)))).collect();
     let conc = &d.doc.resultado.as_ref().unwrap().conclusao;
-    assert!(conc.ends_with(conclusao::RESULTADOS_SEM_METODO) && conc.contains(conclusao::DELTA_V_NAO_E_VELOCIDADE));
+    assert!(conc.ends_with(conclusao::nao_inclui_do_delta_v(&d.doc.entradas)) && conc.contains(conclusao::DELTA_V_NAO_E_VELOCIDADE));
     assert_eq!(um(&d), sem_espacos(&format!("{pergunta} {} {} {conc}", linhas[0], linhas[1])));
     let fixo = calculado_com(sem_incerteza_doc(d.doc.clone()), achar_bancada);
     let so: Vec<String> = (0..2).map(|k| {
@@ -4136,7 +4136,7 @@ fn fecho_f5_numeros_de_um_resultado_de_verdade() {
         (com_rigidez(en_doc(6), (Unidade::LbIn, 288.2), (Unidade::LbIn2, 66.3)), conclusao::RESULTADO_SEM_RIGIDEZ),
         (en_doc(3), conclusao::RESULTADO_SEM_RIGIDEZ),
         (ensaio_doc(4), conclusao::RESULTADO_SEM_ENSAIO),
-        (fixture("f5-delta-v-forma.json"), conclusao::RESULTADOS_SEM_METODO),
+        (fixture("f5-delta-v-forma.json"), conclusao::RESULTADOS_SO_METODO),
     ] {
         let a = calculado_com(doc, modelos::achar);
         let m = modelo_f5(&a.doc.modelo_id);

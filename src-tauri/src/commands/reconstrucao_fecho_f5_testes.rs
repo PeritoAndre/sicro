@@ -69,3 +69,108 @@ fn pelo_comando(c: &Caso, doc: &CalculoDoc, m: &Meio) -> CalculoAberto {
     assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{}: {:?}", doc.titulo, a.doc.problemas);
     a
 }
+
+// ------------------------------------------------------------------ ajudantes da energia e do ΔV
+
+use crate::models::reconstrucao::{LeituraCalculo, RefEntrada};
+use crate::reconstrucao::conclusao;
+use crate::reconstrucao::modelos::energia;
+
+fn salvar_com(c: &Caso, a: &CalculoAberto, entradas: Vec<EntradaVinculada>, semente: u64, ciencias: Vec<Ciencia>, m: &Meio) -> CalculoAberto {
+    let mut p = pedido_de(&a.doc);
+    p.entradas = entradas;
+    p.config.semente = semente;
+    p.ciencias = ciencias;
+    salvar_impl(&c.conn, &c.occ, &c.ws, p, m).unwrap()
+}
+
+/// Ciente nos periciais do próprio resultado (a rigidez sem incerteza): sem isso a cópia da origem é `origem_invalida`.
+fn ciente(c: &Caso, a: &CalculoAberto, m: &Meio) -> CalculoAberto {
+    let mut ciencias = a.doc.ciencias.clone();
+    let do_resultado = a.doc.resultado.iter().flat_map(|r| r.avisos.iter());
+    for x in do_resultado.chain(a.avisos.iter()).filter(|x| x.nivel == Nivel::Pericial && x.origem.is_none()) {
+        if !calculo::ciente(x, &ciencias) {
+            ciencias.push(Ciencia { codigo: x.codigo.clone(), chave: x.chave.clone(), item: x.item, n: x.n, ciente_em: String::new() });
+        }
+    }
+    salvar_com(c, a, a.doc.entradas.clone(), a.doc.config.semente, ciencias, m)
+}
+
+/// Um cálculo de energia com as entradas de uma fixture da F5 (trocadas as de `troca`), com ciência.
+fn energia_de(c: &Caso, nome: &str, titulo: &str, semente: u64, troca: Vec<EntradaVinculada>, m: &Meio) -> CalculoAberto {
+    let f: CalculoDoc = fixture(nome);
+    let a = criar_impl(&c.conn, &c.occ, &c.ws, &PedidoCriar { modelo_id: f.modelo_id.clone(), titulo: titulo.into() }, m).unwrap();
+    let mut entradas = f.entradas.clone();
+    for e in troca {
+        entradas.retain(|x| (x.chave.as_str(), x.item) != (e.chave.as_str(), e.item));
+        entradas.push(e);
+    }
+    let a = salvar_com(c, &a, entradas, semente, vec![], m);
+    assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{nome}: {:?}", a.doc.problemas);
+    ciente(c, &a, m)
+}
+
+fn energia_lida(c: &Caso, origem: &CalculoAberto, leitor: &CalculoAberto, item: u32, m: &Meio) -> EntradaVinculada {
+    let pede = PedidoLeitura::Calculo(LeituraCalculo { id: origem.doc.id, saida: energia::SAIDA_E.into(), item: 0, leitor: Some(leitor.doc.id), para: Some(RefEntrada { chave: "e".into(), item }) });
+    let l = ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, m).unwrap();
+    EntradaVinculada { chave: "e".into(), item, unidade: l.unidade, distribuicao: l.distribuicao, procedencia: l.procedencia }
+}
+
+fn inf(chave: &str, item: u32, unidade: Unidade, distribuicao: Distribuicao) -> EntradaVinculada {
+    EntradaVinculada { chave: chave.into(), item, unidade, distribuicao, procedencia: Procedencia::Informado(ProcInformado { fonte: "Fonte de teste".into() }) }
+}
+
+fn massa(item: u32, kg: f64) -> EntradaVinculada {
+    inf("m", item, Unidade::Kg, Distribuicao::Normal { media: kg, desvio: 20.0, min: None, max: None })
+}
+
+fn energia_informada(item: u32, kj: f64) -> EntradaVinculada {
+    inf("e", item, Unidade::Kj, Distribuicao::Normal { media: kj, desvio: 4.0, min: None, max: None })
+}
+
+/// Um ΔV novo com as entradas dadas (e₁, m₁, e₂, m₂).
+fn delta_v(c: &Caso, titulo: &str, entradas: impl FnOnce(&CalculoAberto) -> Vec<EntradaVinculada>, semente: u64, m: &Meio) -> CalculoAberto {
+    let d = criar_impl(&c.conn, &c.occ, &c.ws, &PedidoCriar { modelo_id: dv::ID.into(), titulo: titulo.into() }, m).unwrap();
+    let e = entradas(&d);
+    let d = salvar_com(c, &d, e, semente, vec![], m);
+    assert_eq!(d.doc.estado, EstadoCalculo::Calculado, "{titulo}: {:?}", d.doc.problemas);
+    d
+}
+
+fn conclusao_de(a: &CalculoAberto) -> &str {
+    &a.doc.resultado.as_ref().unwrap().conclusao
+}
+
+// ------------------------------------------------------------------ pendência 2
+
+/// Pendência 2: a última oração da frase do ΔV pela origem das duas energias. As duas de cálculo com A e B dados → "A e
+/// B, tomados como exatos"; uma pelo ensaio → "o que os cálculos de energia tomaram como exato (…)"; as duas informadas
+/// → só "o erro do próprio método"; uma de A e B dados e a outra informada → a dos A e B dados (decisão do orquestrador).
+#[test]
+fn p2_a_oracao_final_do_delta_v_pela_origem() {
+    let c = caso();
+    let m = verdade();
+    let dados_1 = energia_de(&c, "f5-energia-forma.json", "Energia 1 (A e B)", 20_261_301, vec![], &m);
+    let dados_2 = energia_de(&c, "f5-energia-forma.json", "Energia 2 (A e B)", 20_261_302, vec![], &m);
+    let ensaio = energia_de(&c, "f5-energia-ensaio-forma.json", "Energia (ensaio)", 20_261_303, vec![], &m);
+    let casos: Vec<(&str, Box<dyn Fn(&CalculoAberto) -> Vec<EntradaVinculada>>, &str)> = vec![
+        ("dados × dados", Box::new(|d| vec![energia_lida(&c, &dados_1, d, 0, &m), massa(0, 1300.0), energia_lida(&c, &dados_2, d, 1, &m), massa(1, 1300.0)]), conclusao::RESULTADOS_SEM_RIGIDEZ),
+        ("ensaio × dados", Box::new(|d| vec![energia_lida(&c, &ensaio, d, 0, &m), massa(0, 1250.0), energia_lida(&c, &dados_1, d, 1, &m), massa(1, 1300.0)]), conclusao::RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO),
+        ("informadas", Box::new(|_| vec![energia_informada(0, 87.6), massa(0, 1250.0), energia_informada(1, 36.7), massa(1, 1300.0)]), conclusao::RESULTADOS_SO_METODO),
+        ("dados × informada", Box::new(|d| vec![energia_lida(&c, &dados_1, d, 0, &m), massa(0, 1300.0), energia_informada(1, 87.6), massa(1, 1250.0)]), conclusao::RESULTADOS_SEM_RIGIDEZ),
+    ];
+    for (k, (nome, entradas, oracao)) in casos.into_iter().enumerate() {
+        let d = delta_v(&c, nome, entradas, 20_261_310 + k as u64, &m);
+        assert!(conclusao_de(&d).ends_with(oracao), "{nome}: {}", conclusao_de(&d));
+        for outra in [conclusao::RESULTADOS_SEM_RIGIDEZ, conclusao::RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO, conclusao::RESULTADOS_SO_METODO].into_iter().filter(|o| o != &oracao) {
+            assert!(!conclusao_de(&d).contains(outra), "{nome}");
+        }
+        assert!(!conclusao_de(&d).contains("coeficientes de rigidez tomados como exatos nos cálculos de energia"), "{nome}");
+    }
+    assert_eq!(conclusao::RESULTADOS_SEM_RIGIDEZ, " Os resultados não incluem a incerteza dos coeficientes de rigidez A e B, tomados como exatos, nem o erro do próprio método.");
+    assert_eq!(
+        conclusao::RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO,
+        " Os resultados não incluem a incerteza do que os cálculos de energia tomaram como exato (os coeficientes de rigidez A e B ou os dados do ensaio de barreira), nem o erro do próprio método."
+    );
+    assert_eq!(conclusao::RESULTADOS_SO_METODO, " Os resultados não incluem o erro do próprio método.");
+}
