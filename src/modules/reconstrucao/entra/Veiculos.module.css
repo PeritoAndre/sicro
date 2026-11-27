@@ -51,8 +51,17 @@
   color: var(--sicro-fg);
 }
 
+/* "→ 0°": o veículo 1 é a referência das direções (a seta na cor dele, o texto na do texto) */
 .referencia {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--sicro-fg);
+}
+.referencia > svg {
   color: var(--veiculo);
 }
 
@@ -71,6 +80,7 @@
 
 /* ícones dentro da caixa do campo do ângulo: o sentido positivo e o estado fora do domínio */
 .sentido {
+  display: inline-flex;
   flex: none;
   margin-right: 8px;
   color: var(--sicro-fg-dim);

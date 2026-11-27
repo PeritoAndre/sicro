@@ -15,6 +15,7 @@ import { comItemNovo, comTipoDoItem, contagemDeItens, entradasDoTipo, perdidasNa
 import { TRECHOS } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import styles from "./Entra.module.css";
+import { SENTIDO } from "./entrada";
 import fixos from "./Veiculos.module.css";
 
 export interface BlocoGrupoProps {
@@ -149,7 +150,12 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
                   {titulo(item)}
                 </h4>
                 {/* o 1 é a referência das direções (0°, a seta para a direita da figura) */}
-                {item === 0 ? <ArrowRight size={14} className={fixos.referencia} aria-hidden data-referencia="" /> : null}
+                {item === 0 ? (
+                  <span className={fixos.referencia} data-referencia="">
+                    <ArrowRight size={14} aria-hidden />
+                    {SENTIDO.referencia}
+                  </span>
+                ) : null}
               </div>
               <ul className={styles.lista}>{entradasDoTipo(modelo, g, tipoDoItem(modelo, doc.entradas, g, item)).map((d) => linha(d, item))}</ul>
             </li>

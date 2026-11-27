@@ -148,20 +148,26 @@ export function entradaPadrao(d: DescricaoEntrada, item = 0): EntradaVinculada |
 /** Campo de uma distribuição no editor. */
 export type CampoDaDistribuicao = "valor" | "media" | "moda" | "min" | "max";
 
-/** Meia volta e volta inteira por unidade de ângulo (contrato-f3, (c) e (d)). */
-const VOLTA: Partial<Record<Unidade, [number, number]>> = { grau: [180, 360], rad: [Math.PI, 2 * Math.PI] };
+/** O ângulo em rad como o Rust converte (`grandeza::para_si`), para comparar com o domínio do modelo. */
+const PARA_RAD: Partial<Record<Unidade, (x: number) => number>> = { grau: (x) => (x * Math.PI) / 180, rad: (x) => x };
+const VOLTA = 2 * Math.PI;
+
+// CONTRATO: F3 (T8, revisão): rótulos dos ícones do ângulo e da referência (o integrador leva para `rotulos.ts`)
+export const SENTIDO = { antiHorario: "Anti-horário", referencia: "0°" } as const;
+
+/** Campos do centro (valor, média, mais provável): fora do domínio, o motor diz `centro_fora_do_dominio`. */
+export const CENTROS: readonly CampoDaDistribuicao[] = ["valor", "media", "moda"];
 
 /**
- * F3: campos de um ângulo fora do domínio (contrato-f3, (c)). O centro digitado (valor, média, mais provável) em
- * (−180°, 180°]; os limites (faixa, truncamento) no domínio do modelo, [−360°, 360°]. Só comparações; campo vazio
- * não conta (o editor já não aplica). Outra unidade: nenhum.
+ * F3: campos de um ângulo fora do domínio do modelo, [−360°, 360°] (rad: [−2π, 2π]), o mesmo que o motor confere
+ * (seno e cosseno: 200° e −160° são a mesma direção; (−180°, 180°] é a convenção de leitura, não trava). A conversão
+ * do Rust e comparações; campo vazio não conta (o editor já não aplica). Outra unidade: nenhum.
  */
 export function angulosForaDoDominio(d: Distribuicao, unidade: Unidade): CampoDaDistribuicao[] {
-  const v = VOLTA[unidade];
-  if (!v) return [];
-  const [meia, volta] = v;
-  const centro = (x: number) => Number.isFinite(x) && !(x > -meia && x <= meia);
-  const limite = (x: number | null | undefined) => x != null && Number.isFinite(x) && !(x >= -volta && x <= volta);
+  const rad = PARA_RAD[unidade];
+  if (!rad) return [];
+  const limite = (x: number | null | undefined) => x != null && Number.isFinite(x) && !(rad(x) >= -VOLTA && rad(x) <= VOLTA);
+  const centro = limite;
   const fora: CampoDaDistribuicao[] = [];
   const marcar = (c: CampoDaDistribuicao, f: boolean) => {
     if (f) fora.push(c);
