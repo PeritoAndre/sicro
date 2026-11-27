@@ -2,7 +2,7 @@
 //! documento. Nenhum número é refeito aqui: os textos vêm do `ResultadoCalculo`, e os poucos que não estão nele
 //! (comprimentos do croqui, medida do vídeo) seguem as regras do contrato. O texto do perito entra como dado,
 //! nunca como código Typst. Contrato, (i); com trechos, contrato-f1 (j); evitabilidade, contrato-f2 (k) R3; momentum,
-//! contrato-f3 (k) R4. Dono: R1 (F0), R2 (F1), R3 (F2), R4 (F3).
+//! contrato-f3 (k) R4; guinada e curva, contrato-f4 (k) R5. Dono: R1 (F0), R2 (F1), R3 (F2), R4 (F3), R5 (F4).
 
 use std::collections::VecDeque;
 
@@ -383,10 +383,27 @@ fn cabecalhos(desc: &DescricaoModelo, es: &[EntradaVinculada]) -> Vec<(String, u
         for k in 0..tipos.len() as u32 {
             let tipo = forma.as_ref().and_then(|f| f.tipo(g, k)).and_then(|t| grupo.and_then(|x| x.tipos.iter().find(|y| y.chave == t)));
             let rotulo = grupo.map_or(*g, |x| x.rotulo.as_str());
-            v.push((g.to_string(), k, tipo.map_or_else(|| format!("{rotulo} {}", k + 1), |t| format!("{rotulo} {} · {}", k + 1, t.rotulo))));
+            let mut t = tipo.map_or_else(|| format!("{rotulo} {}", k + 1), |t| format!("{rotulo} {} · {}", k + 1, t.rotulo));
+            if k == 0 && desc.id == modelos::guinada::ID && *g == modelos::guinada::GRUPO {
+                t = format!("{t} · {INICIO_DA_MARCA}");
+            }
+            v.push((g.to_string(), k, t));
         }
     }
     v
+}
+
+/// F4 (contrato-f4 (k), M-F4-15): a estação 1 da guinada é a do início da marca; o texto de `rotulos.ESTACOES.inicio`.
+const INICIO_DA_MARCA: &str = "início da marca";
+
+/// F4 (contrato-f4 (k)): o sentido da superelevação junto do valor, pelo sinal do central ("4,0 % (caída para dentro da
+/// curva)"); zero, nada. Só na guinada e na curva.
+fn sentido_da_superelevacao(modelo: Option<&DescricaoModelo>, chave: &str, central: f64) -> Option<&'static str> {
+    let id = modelo?.id.as_str();
+    if (id != modelos::guinada::ID && id != modelos::curva::ID) || chave != "e" || central == 0.0 {
+        return None;
+    }
+    Some(if central > 0.0 { "caída para dentro da curva" } else { "caída para fora da curva" })
 }
 
 fn modelo_da_origem(p: &ProcCalculo) -> Option<DescricaoModelo> {
@@ -565,7 +582,13 @@ fn linha(e: &EntradaVinculada, resumo: Option<&EntradaResumo>, modelo: Option<&D
         rotulo: rotulo_da_entrada(modelo, &e.chave, e.item),
         simbolo,
         simbolo_texto,
-        valor: resumo.map_or_else(|| "—".into(), |r| com(&r.central.t, r.unidade)),
+        valor: resumo.map_or_else(
+            || "—".into(),
+            |r| match sentido_da_superelevacao(modelo, &e.chave, r.central.v) {
+                Some(s) => format!("{} ({s})", com(&r.central.t, r.unidade)),
+                None => com(&r.central.t, r.unidade),
+            },
+        ),
         incerteza_padrao: match resumo {
             Some(r) if !fixa => com(&r.incerteza_padrao.t, r.unidade),
             _ => "—".into(),

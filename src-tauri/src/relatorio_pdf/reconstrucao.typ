@@ -4,7 +4,8 @@
 // passam por eval, e toda equação leva `alt` (sem ele o PDF/UA-1 recusa o documento). Com trechos (contrato-f1 (j)):
 // cabeçalho por item nas entradas e uma tabela por saída de grupo, uma linha por item. Evitabilidade (contrato-f2
 // (k) R3): o lado, a probabilidade e a margem no lugar do destaque, e DR e DNE juntas. Momentum (contrato-f3 (k) R4):
-// as duas velocidades, cada uma com o seu bloco, e a figura de direções. Dono: R1 (F0), R2 (F1), R3 (F2), R4 (F3).
+// as duas velocidades, cada uma com o seu bloco, e a figura de direções. Guinada e curva (contrato-f4 (k) R5): o caminho
+// da F1, com as palavras de hífen inteiras. Dono: R1 (F0), R2 (F1), R3 (F2), R4 (F3), R5 (F4).
 #let d = json("dados.json")
 #assert(d.esquema == "sicro.relatorio_reconstrucao/1", message: "dados de outro contrato: " + str(d.esquema))
 // Sem "pergunta": só equações e barras soltas (a prova do gerador da abertura, teste casca_do_relatorio_compila).
@@ -13,6 +14,8 @@
 #let resposta = d.at("resposta", default: none)
 // F3: os blocos das saídas principais só no momentum em 2D; nos outros modelos, o caminho de antes (os mesmos bytes)
 #let principais = if completo { d.incerteza.at("principais", default: none) } else { none }
+// F4: guinada e curva (nos outros modelos nada muda: os mesmos bytes)
+#let f4 = completo and d.modelo.id in ("velocidade_guinada", "velocidade_critica_curva")
 
 // Identidade do SICRO, a mesma do relatório do júri: marinho, filetes dourados e o logotipo em vetor.
 #let marinho = rgb("#111f35")
@@ -239,7 +242,8 @@
 }
 
 // Saída de grupo (velocidade no início de cada trecho): uma linha por item, em duas tabelas inteiras numa página.
-// `folga`: 4pt nas distâncias da evitabilidade, para "Distância de não escapada (D_NE)" caber numa linha.
+// `folga`: 4pt nas distâncias da evitabilidade, para "Distância de não escapada (D_NE)" caber numa linha, e na guinada,
+// para "Velocidade na estação · Estação 1" (com 6pt, o "Estação 1" ia para a linha de baixo).
 #let tabela-grupo(g, folga: 6pt) = {
   let rotulo-u = if g.unidade != "" { " (" + g.unidade + ")" } else { "" }
   let parte(cabecalho, campos) = table(
@@ -314,7 +318,8 @@
 } else [
   // evitabilidade: palavra com hífen não se parte no hífen (o pt-BR do Typst repete o hífen na linha de baixo,
   // "percepção-" / "-reação", e num laudo isso parece erro); nos outros modelos nada muda (os mesmos bytes)
-  #show: c => if resposta != none or principais != none { show regex("\\p{L}{1,40}(?:-\\p{L}{1,40}){1,4}"): box; c } else { c }
+  // F4: também na guinada e na curva (o endereço da Royal Society saía "science-" / "-and-law")
+  #show: c => if resposta != none or principais != none or f4 { show regex("\\p{L}{1,40}(?:-\\p{L}{1,40}){1,4}"): box; c } else { c }
   #let quem =(d.perito.nome, d.perito.cargo, if d.perito.matricula != "" { "matrícula " + d.perito.matricula } else { "" }).filter(x => x != "")
 
   // ---------- Abertura ----------
@@ -502,7 +507,7 @@
     #tabela((1fr, auto), ([Motivo], [Iterações]), ..inc.falhas.map(f => (f.texto, f.n)).flatten())
   ]
   #for s in inc.saidas.filter(s => not s.principal) { tabela-mc(s) }
-  #for g in inc.grupos_de_saidas { tabela-grupo(g) }
+  #for g in inc.grupos_de_saidas { if f4 { tabela-grupo(g, folga: 4pt) } else { tabela-grupo(g) } }
 
   = Avisos e ressalvas
   #tabela-ou([Nenhum aviso.], d.avisos.map(a => inteira((
