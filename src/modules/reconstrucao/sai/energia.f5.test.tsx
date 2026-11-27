@@ -135,20 +135,21 @@ describe("O que sai da energia de deformação (A e B dados)", () => {
   });
 });
 
-describe("revisão T12: condição gravada por comando na energia", () => {
-  it("a tela mostra o que o PDF e a conclusão trazem: o campo com o valor, a probabilidade e os pontos de virada", async () => {
+// Verificação final da F5 (decisão do orquestrador sobre a pendência 5): o motor recusa condição nos modelos da F5
+// (`config_invalida`), então nenhum documento da energia tem resultado com condição; a tela da revisão T12 que a
+// mostrava saiu. Uma condição gravada por comando dá "Configuração inválida" (estado inválido, sem resultado).
+describe("verificação final F5: energia sem a tela da condição gravada", () => {
+  it("mesmo com condição no documento, nada de Limite, linha no histograma nem pontos de virada", async () => {
     const doc = energiaCalculada(fixtures.energia());
     doc.config.condicoes = [{ chave: "limite", saida: "ebs", item: 0, operador: "maior", valor: 30, unidade: "km_h" }];
     const base = cenarioBase(doc)!;
     base.probabilidades = [{ chave: "limite", favoraveis: 10, validas: 200000, p: 0.00005, erro_padrao: 0, texto: "<p>", erro_padrao_texto: "" }];
     base.viradas = [{ condicao: "limite", chave: "m", item: 0, unidade: "kg", estado: "fora_da_faixa", valor: { v: 900, t: "<900>" } }];
     const raiz = await abrir(doc);
-    const limite = raiz.querySelector('[data-testid="limite"]')!;
-    expect(limite).not.toBeNull();
-    expect(limite.querySelector("input")!.value).toBe("30");
-    expect(texto(limite)).toContain("<p>");
-    expect(texto(raiz.querySelector('[data-testid="pontos-de-virada"]'))).toContain("<900>");
-    expect(blocoDoResultado(raiz).map((e) => e.getAttribute("data-testid"))).toEqual(["destaque", "histograma", "limite", "intermediarias", "o-que-mais-pesa", "pontos-de-virada"]);
+    expect(raiz.querySelector('[data-testid="limite"]')).toBeNull();
+    expect(raiz.querySelector('[data-testid="pontos-de-virada"]')).toBeNull();
+    expect(texto(raiz)).not.toContain("<p>");
+    expect(blocoDoResultado(raiz).map((e) => e.getAttribute("data-testid"))).toEqual(["destaque", "histograma", "intermediarias", "o-que-mais-pesa"]);
   });
 });
 

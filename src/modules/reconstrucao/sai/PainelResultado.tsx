@@ -133,13 +133,6 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
           doc={doc}
           principal={principal}
           semRigidez={semRigidez}
-          gravada={
-            condicao && {
-              valor: condicao.valor,
-              limite: <Limite key={doc.id} descricao={principal.descricao} condicao={condicao} resultado={probabilidade} onMudar={mudarLimite} />,
-              viradas: <PontosDeVirada modelo={modelo} viradas={viradas} />,
-            }
-          }
         />
       )}
       {principal && doc.resultado && !ehEvitabilidade(modelo) && !duas && !energia && (
