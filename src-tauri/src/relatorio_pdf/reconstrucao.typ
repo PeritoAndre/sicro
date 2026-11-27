@@ -458,9 +458,12 @@
     ("Gerador", "ChaCha20 (RFC 8439), um subfluxo por entrada"),
     ("Motor de incerteza", "versão " + inc.motor),
   ), coluna: 4.2cm)
+  // fecho F5 (pendência 7e): logo depois do intervalo, a oração do que ele não inclui (a mesma da seção 1)
+  #let nao-inclui = inc.at("nao_inclui", default: none)
   #for s in inc.saidas.filter(s => s.principal) {
     tabela-mc(s)
     par[Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): #inc.intervalo]
+    if nao-inclui != none { par(nao-inclui) }
     if inc.histograma != none { histograma(inc.histograma) }
   }
   #if principais != none {
@@ -468,6 +471,7 @@
     for b in principais {
       tabela-mc(b.saida)
       par[Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): #b.intervalo]
+      if nao-inclui != none { par(nao-inclui) }
       if b.histograma != none { histograma(b.histograma) }
       if b.balanco.len() > 0 {
         block(breakable: false, width: 100%, {

@@ -93,6 +93,10 @@ fn ciente(c: &Caso, a: &CalculoAberto, m: &Meio) -> CalculoAberto {
             ciencias.push(Ciencia { codigo: x.codigo.clone(), chave: x.chave.clone(), item: x.item, n: x.n, ciente_em: String::new() });
         }
     }
+    // sem ciência nova não grava (gravar sobe a revisão e deixaria desatualizado quem leu este cálculo)
+    if ciencias.len() == a.doc.ciencias.len() {
+        return abrir_impl(&c.conn, &c.occ, &c.ws, &a.doc.id.to_string(), m).unwrap();
+    }
     salvar_com(c, a, a.doc.entradas.clone(), a.doc.config.semente, ciencias, m)
 }
 
@@ -366,4 +370,45 @@ fn p7d_balanco_sem_zero_para_a_e_b_dados() {
     assert!(l["contribuicao"].as_str().unwrap().ends_with("km/h") && l["fracao"].as_str().unwrap().ends_with('%'), "{l}");
     // nos modelos sem `entradas_sem_incerteza` nada muda: os hashes dos PDFs da F0 à F4 (`relatorio::testes`)
     assert!(modelos::atual("frenagem_trecho_unico").unwrap().entradas_sem_incerteza().is_empty());
+}
+
+// ------------------------------------------------------------------ pendência 7e
+
+/// Pendência 7e: no PDF dos modelos da F5, logo depois de cada linha do intervalo de abrangência da seção 5.1, a oração
+/// do que o resultado não inclui, a mesma da seção 1 (o texto da frase; no ΔV, o da pendência 2). Nos modelos
+/// anteriores a chave não existe (o `dados.json` e os bytes da F0 à F4 ficam os mesmos).
+#[test]
+fn p7e_oracao_junto_do_intervalo() {
+    let c = caso();
+    let m = verdade();
+    let dados = energia_de(&c, "f5-energia-forma.json", "Energia (A e B)", 20_261_391, vec![], &m);
+    let ensaio = energia_de(&c, "f5-energia-ensaio-forma.json", "Energia (ensaio)", 20_261_392, vec![], &m);
+    let informadas = delta_v(&c, "ΔV informadas", |_| vec![energia_informada(0, 87.6), massa(0, 1250.0), energia_informada(1, 36.7), massa(1, 1300.0)], 20_261_393, &m);
+    let lidas = delta_v(&c, "ΔV lidas", |d| vec![energia_lida(&c, &ensaio, d, 0, &m), massa(0, 1250.0), energia_lida(&c, &dados, d, 1, &m), massa(1, 1300.0)], 20_261_394, &m);
+    let marca = sem_espacos("probabilisticamente simétrico (JCGM 101:2008, 7.7.2):");
+    for (a, oracao, intervalos) in [
+        (&dados, conclusao::RESULTADO_SEM_RIGIDEZ, 1),
+        (&ensaio, conclusao::RESULTADO_SEM_ENSAIO, 1),
+        (&informadas, conclusao::RESULTADOS_SO_METODO, 2),
+        (&lidas, conclusao::RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO, 2),
+    ] {
+        assert!(conclusao_de(a).ends_with(oracao), "{}", a.doc.titulo);
+        let (_, t) = pdf(&c, a, &m);
+        let t = sem_espacos(&t);
+        let o = sem_espacos(oracao);
+        let partes: Vec<&str> = t.split(&marca).skip(1).collect();
+        assert_eq!(partes.len(), intervalos, "{}", a.doc.titulo);
+        for p in partes {
+            // logo depois da linha do intervalo: antes do histograma (que vem a seguir) e de qualquer outro bloco; no
+            // meio, só pode haver o rodapé e o cabeçalho de uma quebra de página
+            let k = p.find(&o).unwrap_or_else(|| panic!("{}: {p}", a.doc.titulo));
+            let histograma = p.find("2,5%50%97,5%").unwrap_or(usize::MAX);
+            assert!(k < histograma && !p[..k].contains("MonteCarlo") && !p[..k].contains("Balanço"), "{}: {k}: {p}", a.doc.titulo);
+        }
+        assert_eq!(t.matches(&o).count(), 1 + intervalos, "{}", a.doc.titulo);
+    }
+    // nos modelos anteriores, nenhuma chave nova no `dados.json`
+    let f = pelo_comando(&c, &fixture("f3-momentum-forma.json"), &m);
+    let d = relatorio::dados(&ciente(&c, &f, &m), &modelo_do(&f.doc).unwrap(), &ident_de_teste(), m.agora).unwrap();
+    assert!(d["incerteza"].get("nao_inclui").is_none());
 }

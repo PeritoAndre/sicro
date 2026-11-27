@@ -22,7 +22,7 @@ use crate::relatorio_pdf::{self, Entrada, Saida};
 
 use super::avisos::{self, codigo};
 use super::modelo::{self as m, Forma};
-use super::{calculo, formato, grandeza, medida, modelos};
+use super::{calculo, conclusao, formato, grandeza, medida, modelos};
 
 /// Contrato dos dados que o modelo Typst lê (`dados.json`).
 pub const ESQUEMA_RELATORIO: &str = "sicro.relatorio_reconstrucao/1";
@@ -1114,6 +1114,10 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         dados["incerteza"]["por_veiculo"] = serde_json::to_value(&por_veiculo)?;
     } else if duas_principais {
         dados["incerteza"]["principais"] = serde_json::to_value(&principais)?;
+    }
+    // fecho F5 (pendência 7e): a oração do que o resultado não inclui, a da frase, junto do intervalo (só na F5)
+    if modelos::da_f5(&modelo.id) {
+        dados["incerteza"]["nao_inclui"] = conclusao::nao_inclui(&modelo.id, &doc.entradas).trim().into();
     }
     // fora da evitabilidade as duas chaves não existem: o `dados.json` da F0/F1 fica o mesmo, byte a byte
     if !evitabilidade {
