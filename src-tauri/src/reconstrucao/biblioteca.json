@@ -1,5 +1,5 @@
 {
-  "versao": "2027.01",
+  "versao": "2027.02",
   "entradas": [
     {
       "id": "atrito_asfalto_seco_automovel_silva_fernandes_2026",
@@ -912,6 +912,2658 @@
       "conferido_em": "“All (n=56) 1.51 (.39) 1.44 1.91” (Tabela 7, p. 37: média (desvio), mediana e percentil 85); “All sessions for the SSD PRT study were conducted in daytime” (p. 34)",
       "observacao": "Só quem freou: dos 116 com registro válido (de 253 testados), 59 frearam (os outros só desviaram ou não fizeram manobra visível) e 56 tiveram o tempo medido. Os condutores julgavam que o estudo avaliava a qualidade da via (p. 34). Mediana 1,44 s e percentil 85 1,91 s publicados (a normal dá 1,51 e 1,91); o mais lento, 2,54 s; o mais rápido, cerca de 0,7 s (Figura 5, p. 38, lido no gráfico); sem diferença significativa por idade nem sexo; distribuição bimodal no grupo de 20 a 40 anos (p. 36–37). Normal truncada em média ± 3,5 desvios (0,145 s a 2,875 s; corta 0,05 % da massa); abaixo de 0,7 s fica 1,9 % da massa sorteada.",
       "conjunto": null
+    },
+    {
+      "id": "hicks1993_t1_frente_c1_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · frente · classe 1 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 301.5
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Offset”, coluna da classe 1 (“Mini”): “301.5”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 1, “FRONT”, A: “302” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_frente_c1"
+    },
+    {
+      "id": "hicks1993_t1_frente_c1_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · frente · classe 1 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 47.0
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Slope”, coluna da classe 1 (“Mini”): “47.0”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 1, “FRONT”, B: “47” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_frente_c1"
+    },
+    {
+      "id": "hicks1993_t1_frente_c2_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · frente · classe 2 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "2 (subcompacto) · entre-eixos 94,8–101,6 in (2408–2581 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 259.4
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Offset”, coluna da classe 2 (“SubC”): “259.4”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 2, “FRONT”, A: “259” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_frente_c2"
+    },
+    {
+      "id": "hicks1993_t1_frente_c2_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · frente · classe 2 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "2 (subcompacto) · entre-eixos 94,8–101,6 in (2408–2581 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 43.2
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Slope”, coluna da classe 2 (“SubC”): “43.2”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 2, “FRONT”, B: “43” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_frente_c2"
+    },
+    {
+      "id": "hicks1993_t1_frente_c3_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · frente · classe 3 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 317.4
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Offset”, coluna da classe 3 (“Comp”): “317.4”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 3, “FRONT”, A: “317” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_frente_c3"
+    },
+    {
+      "id": "hicks1993_t1_frente_c3_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · frente · classe 3 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 55.9
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Slope”, coluna da classe 3 (“Comp”): “55.9”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 3, “FRONT”, B: “56” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_frente_c3"
+    },
+    {
+      "id": "hicks1993_t1_frente_c4_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · frente · classe 4 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "4 (intermediário) · entre-eixos 110,4–117,5 in (2804–2985 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 355.9
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Offset”, coluna da classe 4 (“Intm”): “355.9”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 4, “FRONT”, A: “356” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_frente_c4"
+    },
+    {
+      "id": "hicks1993_t1_frente_c4_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · frente · classe 4 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "4 (intermediário) · entre-eixos 110,4–117,5 in (2804–2985 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 33.8
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Slope”, coluna da classe 4 (“Intm”): “33.8”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 4, “FRONT”, B: “34” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_frente_c4"
+    },
+    {
+      "id": "hicks1993_t1_frente_c5_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · frente · classe 5 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 (grande) · entre-eixos 117,5–123,2 in (2985–3129 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 325.2
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Offset”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 5: “325.2”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 5, “FRONT”, A: “325” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_frente_c5"
+    },
+    {
+      "id": "hicks1993_t1_frente_c5_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · frente · classe 5 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 (grande) · entre-eixos 117,5–123,2 in (2985–3129 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 37.0
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Slope”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 5: “37.0”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 5, “FRONT”, B: “37” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_frente_c5"
+    },
+    {
+      "id": "hicks1993_t1_frente_c6_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · frente · classe 6 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "6 (luxo) · entre-eixos 123,2–150,0 in (3129–3810 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 325.2
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Offset”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 6: “325.2”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.57), categoria 6, “FRONT”, A: “325” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_frente_c6"
+    },
+    {
+      "id": "hicks1993_t1_frente_c6_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · frente · classe 6 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "6 (luxo) · entre-eixos 123,2–150,0 in (3129–3810 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 37.0
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Slope”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 6: “37.0”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.57), categoria 6, “FRONT”, B: “37” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_frente_c6"
+    },
+    {
+      "id": "hicks1993_t1_frente_c7_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · frente · classe 7 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "7 (van) · entre-eixos 109,0–130,0 in (2769–3302 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 383.0
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Offset”, coluna da classe 7 (“Van”): “383.0”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.57), categoria 7 (“Vans & 4WD”), “FRONT”, A: “383” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. Classe 7 (van): entre-eixos 109,0–130,0 in, sobreposto às classes 3 a 6. Na lateral a fonte não dá valor para van (“–”); o manual manda escolher a categoria de 1 a 6 pelo entre-eixos (nota 3, p. 1.57). Na Tabela 1.2 do manual a categoria 7 (“Vans & 4WD”) traz B = 126 na frente; aqui 125,0, o de Hicks.",
+      "conjunto": "hicks1993_t1_frente_c7"
+    },
+    {
+      "id": "hicks1993_t1_frente_c7_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · frente · classe 7 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "7 (van) · entre-eixos 109,0–130,0 in (2769–3302 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 125.0
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Front Slope”, coluna da classe 7 (“Van”): “125.0”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.57), categoria 7 (“Vans & 4WD”), “FRONT”, B: “126” (difere do de Hicks).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. Classe 7 (van): entre-eixos 109,0–130,0 in, sobreposto às classes 3 a 6. Na lateral a fonte não dá valor para van (“–”); o manual manda escolher a categoria de 1 a 6 pelo entre-eixos (nota 3, p. 1.57). Na Tabela 1.2 do manual a categoria 7 (“Vans & 4WD”) traz B = 126 na frente; aqui 125,0, o de Hicks.",
+      "conjunto": "hicks1993_t1_frente_c7"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c1_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · lateral · classe 1 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 77.2
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Offset”, coluna da classe 1 (“Mini”): “77.2”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 1, “SIDE”, A: “77” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_lateral_c1"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c1_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · lateral · classe 1 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 36.7
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Slope”, coluna da classe 1 (“Mini”): “36.7”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 1, “SIDE”, B: “37” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_lateral_c1"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c2_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · lateral · classe 2 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "2 (subcompacto) · entre-eixos 94,8–101,6 in (2408–2581 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 140.4
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Offset”, coluna da classe 2 (“SubC”): “140.4”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 2, “SIDE”, A: “140” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_lateral_c2"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c2_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · lateral · classe 2 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "2 (subcompacto) · entre-eixos 94,8–101,6 in (2408–2581 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 66.7
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Slope”, coluna da classe 2 (“SubC”): “66.7”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 2, “SIDE”, B: “67” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_lateral_c2"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c3_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · lateral · classe 3 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 173.3
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Offset”, coluna da classe 3 (“Comp”): “173.3”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 3, “SIDE”, A: “173” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_lateral_c3"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c3_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · lateral · classe 3 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 57.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Slope”, coluna da classe 3 (“Comp”): “57.1”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 3, “SIDE”, B: “57” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_lateral_c3"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c4_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · lateral · classe 4 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "4 (intermediário) · entre-eixos 110,4–117,5 in (2804–2985 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 143.0
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Offset”, coluna da classe 4 (“Intm”): “143.0”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 4, “SIDE”, A: “143” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_lateral_c4"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c4_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · lateral · classe 4 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "4 (intermediário) · entre-eixos 110,4–117,5 in (2804–2985 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 50.4
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Slope”, coluna da classe 4 (“Intm”): “50.4”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 4, “SIDE”, B: “50” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_lateral_c4"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c5_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · lateral · classe 5 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 (grande) · entre-eixos 117,5–123,2 in (2985–3129 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 176.5
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Offset”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 5: “176.5”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 5, “SIDE”, A: “177” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_lateral_c5"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c5_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · lateral · classe 5 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 (grande) · entre-eixos 117,5–123,2 in (2985–3129 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 47.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Slope”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 5: “47.1”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 5, “SIDE”, B: “47” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_lateral_c5"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c6_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · lateral · classe 6 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "6 (luxo) · entre-eixos 123,2–150,0 in (3129–3810 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 176.5
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Offset”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 6: “176.5”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.57), categoria 6, “SIDE”, A: “177” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_lateral_c6"
+    },
+    {
+      "id": "hicks1993_t1_lateral_c6_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · lateral · classe 6 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "6 (luxo) · entre-eixos 123,2–150,0 in (3129–3810 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 47.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Side Slope”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 6: “47.1”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.57), categoria 6, “SIDE”, B: “47” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_lateral_c6"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c1_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · traseira · classe 1 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 365.7
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Offset”, coluna da classe 1 (“Mini”): “365.7”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 1, “REAR”, A: “366” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_traseira_c1"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c1_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · traseira · classe 1 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 38.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Slope”, coluna da classe 1 (“Mini”): “38.1”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 1, “REAR”, B: “38” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_traseira_c1"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c2_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · traseira · classe 2 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "2 (subcompacto) · entre-eixos 94,8–101,6 in (2408–2581 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 390.5
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Offset”, coluna da classe 2 (“SubC”): “390.5”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 2, “REAR”, A: “391” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_traseira_c2"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c2_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · traseira · classe 2 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "2 (subcompacto) · entre-eixos 94,8–101,6 in (2408–2581 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 40.7
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Slope”, coluna da classe 2 (“SubC”): “40.7”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 2, “REAR”, B: “41” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_traseira_c2"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c3_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · traseira · classe 3 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 410.3
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Offset”, coluna da classe 3 (“Comp”): “410.3”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 3, “REAR”, A: “410” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_traseira_c3"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c3_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · traseira · classe 3 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 43.6
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Slope”, coluna da classe 3 (“Comp”): “43.6”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 3, “REAR”, B: “44” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_traseira_c3"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c4_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · traseira · classe 4 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "4 (intermediário) · entre-eixos 110,4–117,5 in (2804–2985 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 356.6
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Offset”, coluna da classe 4 (“Intm”): “356.6”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 4, “REAR”, A: “357” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_traseira_c4"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c4_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · traseira · classe 4 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "4 (intermediário) · entre-eixos 110,4–117,5 in (2804–2985 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 12.8
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Slope”, coluna da classe 4 (“Intm”): “12.8”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 4, “REAR”, B: “13” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo.",
+      "conjunto": "hicks1993_t1_traseira_c4"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c5_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · traseira · classe 5 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 (grande) · entre-eixos 117,5–123,2 in (2985–3129 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 296.8
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Offset”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 5: “296.8”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 5, “REAR”, A: “297” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_traseira_c5"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c5_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · traseira · classe 5 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 (grande) · entre-eixos 117,5–123,2 in (2985–3129 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 70.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Slope”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 5: “70.1”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.56), categoria 5, “REAR”, B: “70” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_traseira_c5"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c6_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · traseira · classe 6 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "6 (luxo) · entre-eixos 123,2–150,0 in (3129–3810 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 296.8
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Offset”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 6: “296.8”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.57), categoria 6, “REAR”, A: “297” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_traseira_c6"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c6_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · traseira · classe 6 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "6 (luxo) · entre-eixos 123,2–150,0 in (3129–3810 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 70.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Slope”, coluna das classes 5 e 6 (“— 5 & 6 —”), classe 6: “70.1”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.57), categoria 6, “REAR”, B: “70” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. As classes 5 e 6 dividem a coluna (“— 5 & 6 —”): mesmos A e B.",
+      "conjunto": "hicks1993_t1_traseira_c6"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c7_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 1 · traseira · classe 7 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "7 (van) · entre-eixos 109,0–130,0 in (2769–3302 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 300.0
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Offset”, coluna da classe 7 (“Van”): “300.0”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.57), categoria 7 (“Vans & 4WD”), “REAR”, A: “300” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. Classe 7 (van): entre-eixos 109,0–130,0 in, sobreposto às classes 3 a 6. Na lateral a fonte não dá valor para van (“–”); o manual manda escolher a categoria de 1 a 6 pelo entre-eixos (nota 3, p. 1.57).",
+      "conjunto": "hicks1993_t1_traseira_c7"
+    },
+    {
+      "id": "hicks1993_t1_traseira_c7_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 1 · traseira · classe 7 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 1: padrões HCCI do CRASH3"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "7 (van) · entre-eixos 109,0–130,0 in (2769–3302 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 55.0
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 57, Tabela 1 (“CRASH3 Crush Coefficients”)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "secundaria_aberta",
+      "conferido_em": "Tabela 1 (p. 57), bloco “CRASH3 Crush Coefficients:”, linha “Back Slope”, coluna da classe 7 (“Van”): “55.0”; lida na página renderizada do PDF (300 dpi). Tabela 1.2 do CRASH3 Technical Manual (NHTSA 1986, p. 1.57), categoria 7 (“Vans & 4WD”), “REAR”, B: “55” (ao inteiro).",
+      "observacao": "Padrão de classe do CRASH3 publicado pela HCCI e reproduzido por Hicks (p. 54 e 57). Veículos americanos antigos: a Tabela 1.2 do manual do CRASH3 (NHTSA 1986, p. 1.56–1.57), com os mesmos números ao inteiro, avisa “THE DATA INCLUDES VEHICLE MODEL YEARS FROM THE 1970'S”; nenhum é da frota de hoje. b₀ não informado na fonte. Número de ensaios não informado na fonte. Valor médio de classe, não de um modelo de veículo. Classe 7 (van): entre-eixos 109,0–130,0 in, sobreposto às classes 3 a 6. Na lateral a fonte não dá valor para van (“–”); o manual manda escolher a categoria de 1 a 6 pelo entre-eixos (nota 3, p. 1.57).",
+      "conjunto": "hicks1993_t1_traseira_c7"
+    },
+    {
+      "id": "hicks1993_t3_frente_c1_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · frente · classe 1 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 244.6
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Offset”, coluna da classe 1 (“Count” 75, “Avg Wb” 92.8): “244.6”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 92,8 in (2357 mm), dentro do intervalo da classe 1 da Tabela 1. Ensaios na coluna: 75.",
+      "conjunto": "hicks1993_t3_frente_c1"
+    },
+    {
+      "id": "hicks1993_t3_frente_c1_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · frente · classe 1 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 71.2
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Slope”, coluna da classe 1 (“Count” 75, “Avg Wb” 92.8): “71.2”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 92,8 in (2357 mm), dentro do intervalo da classe 1 da Tabela 1. Ensaios na coluna: 75.",
+      "conjunto": "hicks1993_t3_frente_c1"
+    },
+    {
+      "id": "hicks1993_t3_frente_c2_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · frente · classe 2 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "2 (subcompacto) · entre-eixos 94,8–101,6 in (2408–2581 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 257.8
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Offset”, coluna da classe 2 (“Count” 121, “Avg Wb” 97.9): “257.8”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 97,9 in (2487 mm), dentro do intervalo da classe 2 da Tabela 1. Ensaios na coluna: 121.",
+      "conjunto": "hicks1993_t3_frente_c2"
+    },
+    {
+      "id": "hicks1993_t3_frente_c2_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · frente · classe 2 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "2 (subcompacto) · entre-eixos 94,8–101,6 in (2408–2581 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 72.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Slope”, coluna da classe 2 (“Count” 121, “Avg Wb” 97.9): “72.1”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 97,9 in (2487 mm), dentro do intervalo da classe 2 da Tabela 1. Ensaios na coluna: 121.",
+      "conjunto": "hicks1993_t3_frente_c2"
+    },
+    {
+      "id": "hicks1993_t3_frente_c3_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · frente · classe 3 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 276.2
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Offset”, coluna da classe 3 (“Count” 80, “Avg Wb” 106.2): “276.2”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 106,2 in (2697 mm), dentro do intervalo da classe 3 da Tabela 1. Ensaios na coluna: 80.",
+      "conjunto": "hicks1993_t3_frente_c3"
+    },
+    {
+      "id": "hicks1993_t3_frente_c3_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · frente · classe 3 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 73.4
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Slope”, coluna da classe 3 (“Count” 80, “Avg Wb” 106.2): “73.4”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 106,2 in (2697 mm), dentro do intervalo da classe 3 da Tabela 1. Ensaios na coluna: 80.",
+      "conjunto": "hicks1993_t3_frente_c3"
+    },
+    {
+      "id": "hicks1993_t3_frente_c4_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · frente · classe 4 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "4 (intermediário) · entre-eixos 110,4–117,5 in (2804–2985 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 283.6
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Offset”, coluna da classe 4 (“Count” 48, “Avg Wb” 114.6): “283.6”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 114,6 in (2911 mm), dentro do intervalo da classe 4 da Tabela 1. Ensaios na coluna: 48.",
+      "conjunto": "hicks1993_t3_frente_c4"
+    },
+    {
+      "id": "hicks1993_t3_frente_c4_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · frente · classe 4 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "4 (intermediário) · entre-eixos 110,4–117,5 in (2804–2985 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 69.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Slope”, coluna da classe 4 (“Count” 48, “Avg Wb” 114.6): “69.1”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 114,6 in (2911 mm), dentro do intervalo da classe 4 da Tabela 1. Ensaios na coluna: 48.",
+      "conjunto": "hicks1993_t3_frente_c4"
+    },
+    {
+      "id": "hicks1993_t3_frente_c5_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · frente · classe 5 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 (grande) · entre-eixos 117,5–123,2 in (2985–3129 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 293.7
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Offset”, coluna da classe 5 (“Count” 23, “Avg Wb” 120.0): “293.7”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 120,0 in (3048 mm), dentro do intervalo da classe 5 da Tabela 1. Ensaios na coluna: 23.",
+      "conjunto": "hicks1993_t3_frente_c5"
+    },
+    {
+      "id": "hicks1993_t3_frente_c5_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · frente · classe 5 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 (grande) · entre-eixos 117,5–123,2 in (2985–3129 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 81.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Slope”, coluna da classe 5 (“Count” 23, “Avg Wb” 120.0): “81.1”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 120,0 in (3048 mm), dentro do intervalo da classe 5 da Tabela 1. Ensaios na coluna: 23.",
+      "conjunto": "hicks1993_t3_frente_c5"
+    },
+    {
+      "id": "hicks1993_t3_frente_c6_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · frente · classe 6 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "6 (luxo) · entre-eixos 123,2–150,0 in (3129–3810 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 320.8
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Offset”, coluna da classe 6 (“Count” 3, “Avg Wb” 126.5): “320.8”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 126,5 in (3213 mm), dentro do intervalo da classe 6 da Tabela 1. Ensaios na coluna: 3.",
+      "conjunto": "hicks1993_t3_frente_c6"
+    },
+    {
+      "id": "hicks1993_t3_frente_c6_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · frente · classe 6 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "6 (luxo) · entre-eixos 123,2–150,0 in (3129–3810 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 69.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Slope”, coluna da classe 6 (“Count” 3, “Avg Wb” 126.5): “69.1”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 126,5 in (3213 mm), dentro do intervalo da classe 6 da Tabela 1. Ensaios na coluna: 3.",
+      "conjunto": "hicks1993_t3_frente_c6"
+    },
+    {
+      "id": "hicks1993_t3_frente_c5e6_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · frente · classe 5 e 6 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 e 6 (grande e luxo, juntas) · entre-eixos 117,5–150,0 in (2985–3810 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 296.8
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Offset”, coluna “5 & 6” (“Count” 26, “Avg Wb” 120.8): “296.8”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a coluna “5 & 6” junta as classes 5 e 6; entre-eixos médio 120,8 in (3068 mm). Ensaios na coluna: 26 (23 da classe 5 e 3 da classe 6).",
+      "conjunto": "hicks1993_t3_frente_c5e6"
+    },
+    {
+      "id": "hicks1993_t3_frente_c5e6_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · frente · classe 5 e 6 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "frente"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 e 6 (grande e luxo, juntas) · entre-eixos 117,5–150,0 in (2985–3810 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 79.7
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (350)”, linha “Front Slope”, coluna “5 & 6” (“Count” 26, “Avg Wb” 120.8): “79.7”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a coluna “5 & 6” junta as classes 5 e 6; entre-eixos médio 120,8 in (3068 mm). Ensaios na coluna: 26 (23 da classe 5 e 3 da classe 6).",
+      "conjunto": "hicks1993_t3_frente_c5e6"
+    },
+    {
+      "id": "hicks1993_t3_lateral_c1_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · lateral · classe 1 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 152.9
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (10)”, linha “Side Offset”, coluna sob a classe 1 do cabeçalho (“Count” 3, “Avg Wb” 94.8): “152.9”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀: o cabeçalho da tabela diz 5 mph (8,05 km/h; “5mph Offset”), mas o texto diz 2½ mph (4,02 km/h) para impactos laterais (“2½ mph for side impacts”, p. 54). Classe inferida pela coluna: a tabela dá só o entre-eixos médio, 94,8 in (2408 mm), na fronteira das classes 1 e 2 da Tabela 1. Ensaios na coluna: 3.",
+      "conjunto": "hicks1993_t3_lateral_c1"
+    },
+    {
+      "id": "hicks1993_t3_lateral_c1_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · lateral · classe 1 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 141.7
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (10)”, linha “Side Slope”, coluna sob a classe 1 do cabeçalho (“Count” 3, “Avg Wb” 94.8): “141.7”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀: o cabeçalho da tabela diz 5 mph (8,05 km/h; “5mph Offset”), mas o texto diz 2½ mph (4,02 km/h) para impactos laterais (“2½ mph for side impacts”, p. 54). Classe inferida pela coluna: a tabela dá só o entre-eixos médio, 94,8 in (2408 mm), na fronteira das classes 1 e 2 da Tabela 1. Ensaios na coluna: 3.",
+      "conjunto": "hicks1993_t3_lateral_c1"
+    },
+    {
+      "id": "hicks1993_t3_lateral_c3_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · lateral · classe 3 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 110.6
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (10)”, linha “Side Offset”, coluna sob a classe 3 do cabeçalho (“Count” 5, “Avg Wb” 105.1): “110.6”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀: o cabeçalho da tabela diz 5 mph (8,05 km/h; “5mph Offset”), mas o texto diz 2½ mph (4,02 km/h) para impactos laterais (“2½ mph for side impacts”, p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 105,1 in (2670 mm), dentro do intervalo da classe 3 da Tabela 1. Ensaios na coluna: 5.",
+      "conjunto": "hicks1993_t3_lateral_c3"
+    },
+    {
+      "id": "hicks1993_t3_lateral_c3_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · lateral · classe 3 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "lateral"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 56.2
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (10)”, linha “Side Slope”, coluna sob a classe 3 do cabeçalho (“Count” 5, “Avg Wb” 105.1): “56.2”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀: o cabeçalho da tabela diz 5 mph (8,05 km/h; “5mph Offset”), mas o texto diz 2½ mph (4,02 km/h) para impactos laterais (“2½ mph for side impacts”, p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 105,1 in (2670 mm), dentro do intervalo da classe 3 da Tabela 1. Ensaios na coluna: 5.",
+      "conjunto": "hicks1993_t3_lateral_c3"
+    },
+    {
+      "id": "hicks1993_t3_traseira_c1_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · traseira · classe 1 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 256.6
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (94)”, linha “Rear Offset”, coluna sob a classe 1 do cabeçalho (“Count” 30, “Avg Wb” 91.9): “256.6”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 91,9 in (2334 mm), dentro do intervalo da classe 1 da Tabela 1. Ensaios na coluna: 30.",
+      "conjunto": "hicks1993_t3_traseira_c1"
+    },
+    {
+      "id": "hicks1993_t3_traseira_c1_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · traseira · classe 1 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "1 (mini) · entre-eixos 80,0–94,8 in (2032–2408 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 80.0
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (94)”, linha “Rear Slope”, coluna sob a classe 1 do cabeçalho (“Count” 30, “Avg Wb” 91.9): “80.0”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 91,9 in (2334 mm), dentro do intervalo da classe 1 da Tabela 1. Ensaios na coluna: 30.",
+      "conjunto": "hicks1993_t3_traseira_c1"
+    },
+    {
+      "id": "hicks1993_t3_traseira_c2_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · traseira · classe 2 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "2 (subcompacto) · entre-eixos 94,8–101,6 in (2408–2581 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 286.7
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (94)”, linha “Rear Offset”, coluna sob a classe 2 do cabeçalho (“Count” 28, “Avg Wb” 97.6): “286.7”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 97,6 in (2479 mm), dentro do intervalo da classe 2 da Tabela 1. Ensaios na coluna: 28.",
+      "conjunto": "hicks1993_t3_traseira_c2"
+    },
+    {
+      "id": "hicks1993_t3_traseira_c2_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · traseira · classe 2 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "2 (subcompacto) · entre-eixos 94,8–101,6 in (2408–2581 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 84.8
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (94)”, linha “Rear Slope”, coluna sob a classe 2 do cabeçalho (“Count” 28, “Avg Wb” 97.6): “84.8”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 97,6 in (2479 mm), dentro do intervalo da classe 2 da Tabela 1. Ensaios na coluna: 28.",
+      "conjunto": "hicks1993_t3_traseira_c2"
+    },
+    {
+      "id": "hicks1993_t3_traseira_c3_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · traseira · classe 3 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 266.5
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (94)”, linha “Rear Offset”, coluna sob a classe 3 do cabeçalho (“Count” 15, “Avg Wb” 106.2): “266.5”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 106,2 in (2697 mm), dentro do intervalo da classe 3 da Tabela 1. Ensaios na coluna: 15.",
+      "conjunto": "hicks1993_t3_traseira_c3"
+    },
+    {
+      "id": "hicks1993_t3_traseira_c3_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · traseira · classe 3 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "3 (compacto) · entre-eixos 101,6–110,4 in (2581–2804 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 68.1
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (94)”, linha “Rear Slope”, coluna sob a classe 3 do cabeçalho (“Count” 15, “Avg Wb” 106.2): “68.1”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 106,2 in (2697 mm), dentro do intervalo da classe 3 da Tabela 1. Ensaios na coluna: 15.",
+      "conjunto": "hicks1993_t3_traseira_c3"
+    },
+    {
+      "id": "hicks1993_t3_traseira_c4_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · traseira · classe 4 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "4 (intermediário) · entre-eixos 110,4–117,5 in (2804–2985 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 287.9
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (94)”, linha “Rear Offset”, coluna sob a classe 4 do cabeçalho (“Count” 16, “Avg Wb” 113.8): “287.9”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 113,8 in (2891 mm), dentro do intervalo da classe 4 da Tabela 1. Ensaios na coluna: 16.",
+      "conjunto": "hicks1993_t3_traseira_c4"
+    },
+    {
+      "id": "hicks1993_t3_traseira_c4_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · traseira · classe 4 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "4 (intermediário) · entre-eixos 110,4–117,5 in (2804–2985 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 68.8
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (94)”, linha “Rear Slope”, coluna sob a classe 4 do cabeçalho (“Count” 16, “Avg Wb” 113.8): “68.8”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 113,8 in (2891 mm), dentro do intervalo da classe 4 da Tabela 1. Ensaios na coluna: 16.",
+      "conjunto": "hicks1993_t3_traseira_c4"
+    },
+    {
+      "id": "hicks1993_t3_traseira_c5_a",
+      "grandeza": "rigidez_a",
+      "rotulo": "Tab. 3 · traseira · classe 5 · A",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 (grande) · entre-eixos 117,5–123,2 in (2985–3129 mm)"
+        }
+      ],
+      "unidade": "lb_in",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 250.0
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (94)”, linha “Rear Offset”, coluna sob a classe 5 do cabeçalho (“Count” 5, “Avg Wb” 118.7): “250.0”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 118,7 in (3015 mm), dentro do intervalo da classe 5 da Tabela 1. Ensaios na coluna: 5.",
+      "conjunto": "hicks1993_t3_traseira_c5"
+    },
+    {
+      "id": "hicks1993_t3_traseira_c5_b",
+      "grandeza": "rigidez_b",
+      "rotulo": "Tab. 3 · traseira · classe 5 · B",
+      "condicao": [
+        {
+          "chave": "tabela",
+          "valor": "Hicks 1993, Tabela 3: coeficientes de pesquisa, só automóveis"
+        },
+        {
+          "chave": "setor",
+          "valor": "traseira"
+        },
+        {
+          "chave": "classe",
+          "valor": "5 (grande) · entre-eixos 117,5–123,2 in (2985–3129 mm)"
+        }
+      ],
+      "unidade": "lb_in2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 47.2
+      },
+      "fonte": {
+        "autores": "Hicks, J. T.",
+        "ano": 1993,
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65",
+        "local": "p. 58, Tabela 3; p. 54 (frota, b₀, médias)",
+        "doi": null,
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "Tabela 3 (p. 58), “EDC Filtered Data, 5mph Offset, Cars only, not vans, LT, 4WD:”, bloco “Count (94)”, linha “Rear Slope”, coluna sob a classe 5 do cabeçalho (“Count” 5, “Avg Wb” 118.7): “47.2”; lida na página renderizada do PDF (300 dpi).",
+      "observacao": "Média de Hicks dos coeficientes que a EDC recalculou em 1987 para os ensaios de “1970-1984 vehicles” (p. 54), da frota dos EUA; só automóveis (sem vans, caminhonetes e 4×4); nenhum é da frota de hoje. A e B promediados em separado por classe: “there is no particular technical basis for averaging them independently” (p. 54); o par de classe não é o de um veículo. b₀ de 5 mph (8,05 km/h): “5mph Offset” no cabeçalho da tabela; para frente e traseira o texto diz o mesmo (p. 54). Classe inferida: a tabela dá só o entre-eixos médio da coluna, 118,7 in (3015 mm), dentro do intervalo da classe 5 da Tabela 1. Ensaios na coluna: 5.",
+      "conjunto": "hicks1993_t3_traseira_c5"
     }
   ]
 }
