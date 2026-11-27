@@ -834,9 +834,9 @@ fn revisao_grandeza_pela_descricao_e_neto_de_outro_modelo() {
 /// O sentido pelos sinais dos coeficientes do topo supõe que a saída de cada origem CRESCE com a grandeza comum
 /// (vale para frenagem e trechos). Uma origem que decresce (aqui o `v_1` de outro colinear cujo `v_2` vem de uma
 /// frenagem) inverte o sentido: o topo tem coeficientes +1 (`v_s`·0) e −m₂/m₁ (`v_2`), a regra diz "mais largo", e o
-/// Monte Carlo com o μ comum mostra o separado MAIS ESTREITO (razão ≈ 0,88; revisão M4). Fica para o fecho.
+/// Monte Carlo com o μ comum mostra o separado MAIS ESTREITO (razão ≈ 0,88; revisão M4). Fecho F3 (pendência 1): com
+/// uma origem que passa por modelo que não seja frenagem ou trechos, o sentido é indeterminado.
 #[test]
-#[ignore = "fecho F3: sentido da mesma grandeza com origem que decresce com a grandeza (revisão M4)"]
 fn revisao_sentido_com_origem_que_decresce() {
     const N: usize = 200_000;
     let frear = |d: f64, mu: f64| (2.0 * 9.81 * d * mu).sqrt();
@@ -868,6 +868,52 @@ fn revisao_sentido_com_origem_que_decresce() {
     let topo = colinear(de_calculo("v_2", 0, c), de_calculo("v_s", 0, origem("Frenagem A", 20.0, 403)), ev("v_s", 1, Unidade::KmH, normal(60.0, 1.0), informado("Vídeo")));
     let r = calcular(col::ID, &topo, 20_000, 20_261_127);
     assert_eq!(marcadas(&r), pares(&[("v_2", 0), ("v_s", 0)]));
-    // hoje: "…, o intervalo fica mais largo que o correto." — o sentido medido é o oposto
-    assert!(!r.conclusao.ends_with("o intervalo fica mais largo que o correto."), "{}", r.conclusao);
+    // antes do fecho: "…, o intervalo fica mais largo que o correto." — o sentido medido é o oposto
+    let indeterminado = format!("{}o intervalo pode ficar mais estreito ou mais largo que o correto.", crate::reconstrucao::conclusao::PREFIXO_MESMA_GRANDEZA);
+    assert!(r.conclusao.ends_with(&indeterminado), "{}", r.conclusao);
+}
+
+/// Fecho F3 (pendência 1), o mesmo caso no modelo em ângulo: `v_s`·0 vem da velocidade no impacto de uma colisão
+/// alinhada anterior (cuja saída do veículo 1 vem de uma frenagem com o μ da biblioteca) e `v_s`·1 de uma frenagem com
+/// o mesmo μ. As duas entradas levam o aviso; a origem que passa por um momentum deixa o sentido indeterminado nas duas
+/// velocidades (os sinais do topo, iguais, diriam "mais estreitos"). Sem o momentum no meio (as duas de frenagem), o
+/// sentido pelos sinais continua.
+#[test]
+fn fecho_sentido_indeterminado_no_modelo_em_angulo() {
+    use crate::reconstrucao::conclusao::PREFIXO_MESMA_GRANDEZA;
+    use crate::reconstrucao::modelos::momentum_plano as pl;
+    let cl = vec![
+        parado(),
+        ev("m", 0, Unidade::Kg, normal(1500.0, 15.0), informado("Documento do veículo")),
+        de_calculo("v_s", 0, origem("Frenagem do 1 depois da primeira colisão", 20.0, 601)),
+        ev("m", 1, Unidade::Kg, normal(1000.0, 10.0), informado("Documento do veículo")),
+        ev("v_s", 1, Unidade::KmH, normal(70.0, 1.0), informado("Vídeo")),
+    ];
+    let mut anterior = copia("Colisão alinhada anterior", col::ID, cl, 602);
+    anterior.saida = "v_1".into();
+    let plano = |vs0: EntradaVinculada| {
+        vec![
+            ev("theta_2", 0, Unidade::Grau, normal(90.0, 1.0), informado("Croqui")),
+            ev("m", 0, Unidade::Kg, Distribuicao::Uniforme { min: 1650.0, max: 1750.0 }, informado("Documento do veículo")),
+            ev("phi", 0, Unidade::Grau, normal(31.9, 1.0), informado("Croqui")),
+            vs0,
+            ev("m", 1, Unidade::Kg, Distribuicao::Uniforme { min: 1550.0, max: 1650.0 }, informado("Documento do veículo")),
+            ev("phi", 1, Unidade::Grau, normal(27.3, 1.0), informado("Croqui")),
+            de_calculo("v_s", 1, origem("Frenagem do 2", 17.0, 603)),
+        ]
+    };
+    let r = calcular(pl::ID, &plano(de_calculo("v_s", 0, anterior)), 20_000, 20_261_127);
+    assert_eq!(marcadas(&r), pares(&[("v_s", 0), ("v_s", 1)]));
+    let base = calculo::cenario_base(&r).unwrap();
+    // os sinais do topo são iguais nas duas velocidades (G1: as duas saídas pesam no mesmo sentido)
+    for k in [pl::Y_V1, pl::Y_V2] {
+        assert_eq!(crate::reconstrucao::conclusao::sentido_mesma_grandeza(&base.saidas[k], &marcadas(&r)), Some(Sentido::Estreito));
+    }
+    let oracao = format!("{PREFIXO_MESMA_GRANDEZA}os dois intervalos podem ficar mais estreitos ou mais largos que o correto.");
+    assert!(r.conclusao.contains(&oracao), "{}", r.conclusao);
+    // as duas de frenagem: o sentido pelos sinais
+    let r = calcular(pl::ID, &plano(de_calculo("v_s", 0, origem("Frenagem do 1", 20.0, 604))), 20_000, 20_261_127);
+    assert_eq!(marcadas(&r), pares(&[("v_s", 0), ("v_s", 1)]));
+    let oracao = format!("{PREFIXO_MESMA_GRANDEZA}os dois intervalos ficam mais estreitos que o correto (incerteza subestimada).");
+    assert!(r.conclusao.contains(&oracao), "{}", r.conclusao);
 }

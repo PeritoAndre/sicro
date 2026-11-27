@@ -33,11 +33,28 @@ pub fn frase_com_marcadas(
     incertas: usize,
     marcadas: &[(String, u32)],
 ) -> String {
+    frase_com_sentido(modelo, entradas, r, condicoes, n, incertas, marcadas, false)
+}
+
+/// Fecho F3 (pendência 1): `frase_com_marcadas` com `indeterminado` = a árvore de origem de alguma marcada passa por
+/// modelo em que a saída não cresce sempre com a grandeza comum (só frenagem e trechos crescem): o sentido que os
+/// sinais do topo dariam vira `Indeterminado` (os sinais do topo não bastam).
+#[allow(clippy::too_many_arguments)]
+pub fn frase_com_sentido(
+    modelo: &DescricaoModelo,
+    entradas: &[EntradaVinculada],
+    r: &ResultadoCenario,
+    condicoes: &[Condicao],
+    n: u32,
+    incertas: usize,
+    marcadas: &[(String, u32)],
+    indeterminado: bool,
+) -> String {
     if modelo.conclusao == TipoConclusao::Evitabilidade {
         return frase_evitabilidade(modelo, entradas, r, n, incertas);
     }
     if modelo.conclusao == TipoConclusao::Momentum {
-        return frase_momentum(modelo, entradas, r, n, incertas, marcadas);
+        return frase_momentum_com(modelo, entradas, r, n, incertas, marcadas, indeterminado);
     }
     let (Some(s), Some(d)) = (calculo::saida_principal(r, modelo), modelo.saidas.iter().find(|s| s.papel == PapelSaida::Principal)) else {
         return String::new();
@@ -70,7 +87,7 @@ pub fn frase_com_marcadas(
         com(&s.percentis.p97_5.t),
         formato::inteiro(u64::from(n))
     );
-    if let Some(t) = sentido_mesma_grandeza(s, marcadas) {
+    if let Some(t) = sentido_na_cadeia(s, marcadas, indeterminado) {
         f.push_str(&format!("{PREFIXO_MESMA_GRANDEZA}o intervalo {}.", texto_do_sentido(t)));
     }
     // forma 5
@@ -186,6 +203,19 @@ pub fn frase_evitabilidade(modelo: &DescricaoModelo, entradas: &[EntradaVinculad
 /// com incerteza, e M-B, sem); `incertas` e as premissas pela regra da F0; `marcadas` como em `frase_com_marcadas`
 /// (a oração do sentido, contrato-f3 (i)). Dono: M3.
 pub fn frase_momentum(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &ResultadoCenario, n: u32, incertas: usize, marcadas: &[(String, u32)]) -> String {
+    frase_momentum_com(modelo, entradas, r, n, incertas, marcadas, false)
+}
+
+/// `frase_momentum` com o `indeterminado` de `frase_com_sentido`.
+fn frase_momentum_com(
+    modelo: &DescricaoModelo,
+    entradas: &[EntradaVinculada],
+    r: &ResultadoCenario,
+    n: u32,
+    incertas: usize,
+    marcadas: &[(String, u32)],
+    indeterminado: bool,
+) -> String {
     let ps = calculo::saidas_principais(r, modelo);
     let (Some(s1), Some(s2)) = (ps.iter().find(|s| s.item == 0), ps.iter().find(|s| s.item == 1)) else {
         return String::new();
@@ -228,7 +258,7 @@ pub fn frase_momentum(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r
         formato::inteiro(u64::from(n))
     );
     // a oração do sentido da mesma grandeza (contrato-f3, (i)): só a velocidade com intervalo
-    let sentido = |s: &ResultadoSaida| if com_incerteza(s) { sentido_mesma_grandeza(s, marcadas) } else { None };
+    let sentido = |s: &ResultadoSaida| if com_incerteza(s) { sentido_na_cadeia(s, marcadas, indeterminado) } else { None };
     let plural = |t: Sentido| match t {
         Sentido::Estreito => "ficam mais estreitos que o correto (incerteza subestimada)",
         Sentido::Largo => "ficam mais largos que o correto",
@@ -283,6 +313,12 @@ pub fn sentido_mesma_grandeza(s: &ResultadoSaida, marcadas: &[(String, u32)]) ->
     } else {
         Sentido::Indeterminado
     })
+}
+
+/// `sentido_mesma_grandeza`, com `Indeterminado` no lugar de qualquer sentido quando `indeterminado` (fecho F3,
+/// pendência 1).
+fn sentido_na_cadeia(s: &ResultadoSaida, marcadas: &[(String, u32)], indeterminado: bool) -> Option<Sentido> {
+    sentido_mesma_grandeza(s, marcadas).map(|t| if indeterminado { Sentido::Indeterminado } else { t })
 }
 
 /// Fim da oração para um intervalo (singular): "fica mais estreito que o correto (incerteza subestimada)" etc.
