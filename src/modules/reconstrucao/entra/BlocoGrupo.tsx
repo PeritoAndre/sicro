@@ -92,6 +92,18 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
   const g = grupo.chave;
   const n = contagemDeItens(modelo, doc.entradas, g);
   const N = Math.min(grupo.max, Math.max(n, alvo?.id === doc.id ? alvo.total : 0));
+  // fecho F4 (leve 9, T9-revisão D3): o número de itens visto do documento aberto. Se cai por fora do bloco (o
+  // "Tirar" do editor leva a última entrada do último item), o item fica na tela, vazio, em vez de sumir.
+  const visto = useRef<{ id: string; n: number } | null>(null);
+  const emCurso = useRef(false);
+  useEffect(() => {
+    const v = visto.current;
+    if (v && v.id === doc.id && n < v.n && !emCurso.current) {
+      const total = v.n;
+      setAlvo((a) => ({ id: doc.id, total: Math.max(total, a?.id === doc.id ? a.total : 0) }));
+    }
+    visto.current = { id: doc.id, n };
+  }, [doc.id, n]);
   const tipos = grupo.tipos ?? [];
   const R = rotulosDoGrupo(g);
   const titulo = (item: number) => tituloDoItem(grupo, item);
@@ -132,14 +144,23 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
   // com gravação em curso o clique não faz nada: a tela ainda mostra o documento de antes
   const ocupado = () => useReconstrucaoStore.getState().ocupado;
 
-  const mudar = (f0: Mudar, depois: Foco | null) => {
+  const mudar = (f0: Mudar, depois: Foco | null, naoGravou?: () => void) => {
     if (ocupado()) return;
     const f = comVazios(g, N, f0);
     const antes = useReconstrucaoStore.getState().aberto?.doc;
     foco.current = depois;
+    emCurso.current = true;
     // o estado das linhas do grupo só sai se o documento mudou; erro de gravação vai para `store.erro`
     const fim = () => {
-      if (useReconstrucaoStore.getState().aberto?.doc !== antes) onMudar();
+      emCurso.current = false;
+      const agora = useReconstrucaoStore.getState().aberto?.doc;
+      if (agora === antes) {
+        naoGravou?.();
+        return;
+      }
+      // a mudança é do bloco: o número novo é o visto (D3 não a desfaz)
+      if (agora) visto.current = { id: agora.id, n: contagemDeItens(modelo, agora.entradas, g) };
+      onMudar();
     };
     definirItens(workspacePath, f).then(fim, () => {
       if (foco.current === depois) foco.current = null;
@@ -161,14 +182,16 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
   const tirar = (item: number) => {
     if (ocupado()) return;
     // com total pedido na tela (vazias, ou um vazio no meio que já foi do fim), ele cai junto
-    if (alvo?.id === doc.id) setAlvo({ id: doc.id, total: N - 1 });
+    const pedido = alvo?.id === doc.id ? alvo : null;
+    if (pedido) setAlvo({ id: doc.id, total: N - 1 });
     // vazio do fim: só na tela
     if (item >= n) {
       foco.current = { item, alvo: "titulo" };
       onMudar();
       return;
     }
-    mudar((m, d) => semItem(m, d, g, item), { item, alvo: "titulo" });
+    // fecho F4 (leve 9, T9-revisão D2): se a gravação não muda o documento, o total pedido volta (as vazias ficam)
+    mudar((m, d) => semItem(m, d, g, item), { item, alvo: "titulo" }, () => setAlvo(pedido));
   };
   const trocarTipo = (item: number, tipo: number) => mudar((m, d) => comTipoDoItem(m, d, g, item, tipo), null);
 
