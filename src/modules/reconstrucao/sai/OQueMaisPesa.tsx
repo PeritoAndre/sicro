@@ -9,10 +9,13 @@ import type { DescricaoModelo, LinhaBalanco, ResultadoSaida } from "@domain/reco
 import { balancoOrdenado, rotuloDaEntrada } from "../documento";
 import { SAI } from "../rotulos";
 import styles from "./Sai.module.css";
+import momentum from "./Momentum.module.css";
 
 export interface OQueMaisPesaProps {
   modelo: DescricaoModelo;
   balanco: readonly LinhaBalanco[];
+  /** F3: o rótulo da saída quando há mais de uma principal (momentum); sem ele, o HTML da F0. */
+  subtitulo?: string;
 }
 
 /** As linhas que a tela mostra, na ordem do que mais pesa. */
@@ -21,12 +24,13 @@ export function linhasQuePesam(balanco: readonly LinhaBalanco[]): LinhaBalanco[]
   return balancoOrdenado({ balanco: [...balanco] } as Pick<ResultadoSaida, "balanco"> as ResultadoSaida).filter((l) => l.incerteza_padrao.v > 0);
 }
 
-export function OQueMaisPesa({ modelo, balanco }: OQueMaisPesaProps) {
+export function OQueMaisPesa({ modelo, balanco, subtitulo }: OQueMaisPesaProps) {
   const linhas = linhasQuePesam(balanco);
   if (linhas.length === 0) return null;
   return (
     <section className={styles.cartao} data-testid="o-que-mais-pesa">
       <h4 className={styles.cabecalho}>{SAI.oQueMaisPesa}</h4>
+      {subtitulo != null && <p className={momentum.subtitulo}>{subtitulo}</p>}
       <ul className={styles.pesos}>
         {linhas.map((l) => (
           <li key={`${l.chave}:${l.item ?? 0}`} className={styles.peso} data-chave={l.chave}>

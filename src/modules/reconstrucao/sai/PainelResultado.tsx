@@ -10,6 +10,9 @@
  * tentativa, D9); a simulação trava com `ocupado` (D10).
  *
  * F2 (T6): o modelo de evitabilidade troca o bloco do resultado por `Evitabilidade` (sem "Limite").
+ *
+ * F3 (T7): o momentum em ângulo troca o bloco por `Momentum` (duas principais, sem "Limite"); o alinhado fica com o
+ * painel da F0 e ganha "Por veículo" abaixo, no lugar da saída por item do ΔV.
  */
 
 import { useRef, useState } from "react";
@@ -17,7 +20,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { pushToast } from "@components/toast/toastStore";
 import { revealExported } from "@core/reveal";
 import type { Aviso, Condicao } from "@domain/reconstrucao";
-import { avisosDe, cenarioBase, CONDICAO_LIMITE, ehEvitabilidade, modeloDe, podeEmitir, resultadoPrincipal } from "../documento";
+import { avisosDe, cenarioBase, CONDICAO_LIMITE, ehEvitabilidade, ehMomentum, modeloDe, podeEmitir, resultadoPrincipal } from "../documento";
 import { ACOES, SAI } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { Acoes } from "./Acoes";
@@ -27,8 +30,10 @@ import { Evitabilidade } from "./Evitabilidade";
 import { Histograma } from "./Histograma";
 import { Limite, limiteDaPrincipal } from "./Limite";
 import { Memoria } from "./Memoria";
+import { Momentum } from "./Momentum";
 import { OQueMaisPesa } from "./OQueMaisPesa";
 import { PontosDeVirada } from "./PontosDeVirada";
+import { grupoPorVeiculo, PorVeiculo, SAIDA_DV } from "./PorVeiculo";
 import { PorTrecho, saidasPorItem } from "./PorTrecho";
 import { Simulacao } from "./Simulacao";
 import styles from "./Sai.module.css";
@@ -78,6 +83,10 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
   const condicao = saidaPrincipal ? limiteDaPrincipal(doc.config.condicoes, saidaPrincipal) : null;
   const probabilidade = base?.probabilidades.find((p) => p.chave === CONDICAO_LIMITE) ?? null;
   const viradas = condicao ? (base?.viradas.filter((v) => v.condicao === CONDICAO_LIMITE) ?? []) : [];
+  // F3: bloco próprio do momentum em ângulo; "Por veículo" no alinhado (o ΔV sai dele, não da saída por item)
+  // CONTRATO: (j) no alinhado, "Por veículo" vai depois do painel da F0 e a saída por item do ΔV (F1) não aparece.
+  const momentum = ehMomentum(modelo);
+  const porVeiculo = !momentum && grupoPorVeiculo(modelo) != null;
 
   const mudarLimite = (c: Condicao | null) => acao().definirCondicao(ws, CONDICAO_LIMITE, c);
   const darCiencia = (a: Aviso) => void engolir(acao().darCiencia(ws, a));
@@ -108,16 +117,20 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
     <div className={styles.painel} data-testid="painel-resultado">
       <h3 className={styles.titulo}>{SAI.titulo}</h3>
       {principal && doc.resultado && ehEvitabilidade(modelo) && <Evitabilidade modelo={modelo} doc={doc} />}
-      {principal && doc.resultado && !ehEvitabilidade(modelo) && (
+      {principal && doc.resultado && momentum && <Momentum modelo={modelo} doc={doc} />}
+      {principal && doc.resultado && !ehEvitabilidade(modelo) && !momentum && (
         <>
           <Destaque descricao={principal.descricao} saida={principal.saida} />
           <Histograma saida={principal.saida} limite={condicao?.valor ?? null} />
           <Limite key={doc.id} descricao={principal.descricao} condicao={condicao} resultado={probabilidade} onMudar={mudarLimite} />
-          {saidasPorItem(modelo, base).map((s) => (
-            <PorTrecho key={s.descricao.chave} saida={s} />
-          ))}
+          {saidasPorItem(modelo, base)
+            .filter((s) => !porVeiculo || s.descricao.chave !== SAIDA_DV)
+            .map((s) => (
+              <PorTrecho key={s.descricao.chave} saida={s} />
+            ))}
           <OQueMaisPesa modelo={modelo} balanco={principal.saida.balanco} />
           <PontosDeVirada modelo={modelo} viradas={viradas} />
+          {porVeiculo && base && <PorVeiculo modelo={modelo} base={base} />}
         </>
       )}
       <Avisos avisos={avisosDe(doc, aberto.avisos)} ciencias={doc.ciencias ?? []} onCiente={darCiencia} modelo={modelo} ocupado={ocupado} entradas={doc.entradas} modelos={modelos} />
