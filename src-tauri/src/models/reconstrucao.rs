@@ -48,6 +48,8 @@ pub enum Unidade {
     RampaPct,
     S,
     Kg,
+    /// F4 (crítica): a flecha da guinada em centímetros; o documento que a usa grava `esquema` 2.
+    Cm,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]

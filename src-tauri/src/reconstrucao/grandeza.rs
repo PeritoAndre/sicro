@@ -21,7 +21,7 @@ pub fn si_de(g: Grandeza) -> Unidade {
 /// Unidades aceitas para a grandeza; a primeira é a de exibição.
 pub fn unidades_de(g: Grandeza) -> &'static [Unidade] {
     match g {
-        Grandeza::Comprimento => &[Unidade::M],
+        Grandeza::Comprimento => &[Unidade::M, Unidade::Cm],
         Grandeza::Velocidade => &[Unidade::KmH, Unidade::MS],
         Grandeza::Aceleracao => &[Unidade::MS2],
         Grandeza::Coeficiente => &[Unidade::Adim],
@@ -45,6 +45,7 @@ pub fn para_si(u: Unidade, x: f64) -> f64 {
         Unidade::Pct => x / 100.0,
         Unidade::Grau => x * mat::PI / 180.0,
         Unidade::RampaPct => mat::atan(x / 100.0),
+        Unidade::Cm => x / 100.0,
     }
 }
 
@@ -56,6 +57,7 @@ pub fn de_si(u: Unidade, x: f64) -> f64 {
         Unidade::Pct => x * 100.0,
         Unidade::Grau => x * 180.0 / mat::PI,
         Unidade::RampaPct => mat::tan(x) * 100.0,
+        Unidade::Cm => x * 100.0,
     }
 }
 
@@ -77,6 +79,7 @@ pub fn simbolo(u: Unidade) -> &'static str {
         Unidade::Grau => "°",
         Unidade::S => "s",
         Unidade::Kg => "kg",
+        Unidade::Cm => "cm",
     }
 }
 
@@ -85,7 +88,7 @@ pub fn simbolo(u: Unidade) -> &'static str {
 pub fn casas(u: Unidade) -> i32 {
     match u {
         Unidade::Kg => 0,
-        Unidade::KmH | Unidade::Pct | Unidade::RampaPct => 1,
+        Unidade::KmH | Unidade::Pct | Unidade::RampaPct | Unidade::Cm => 1,
         Unidade::M | Unidade::MS | Unidade::MS2 | Unidade::Grau | Unidade::S => 2,
         Unidade::Adim => 3,
         Unidade::Rad => 4,

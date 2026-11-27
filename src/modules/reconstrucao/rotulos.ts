@@ -96,6 +96,8 @@ export const TRECHOS = {
 /** F4: grupo de estações da guinada em "O que entra" (o `BlocoGrupo` escolhe pelo grupo; o título "Estação k" vem
  *  do modelo). Mesmas ações dos trechos, sem tipo. */
 export const ESTACOES = {
+  /** Crítica F4: junto do cabeçalho da estação 1 ("Estação 1 · início da marca"), na tela e no PDF. */
+  inicio: "início da marca",
   acrescentar: "Acrescentar estação",
   tirar: "Tirar estação",
   tirarTitulo: "Tirar estação?",
@@ -315,6 +317,7 @@ export const CASAS: Record<Unidade, number> = {
   rampa_pct: 1,
   s: 2,
   kg: 0,
+  cm: 1,
 };
 
 /** Símbolo da unidade ("" = adimensional). O mesmo de `reconstrucao::grandeza::simbolo`. */
@@ -330,6 +333,7 @@ export const UNIDADE: Record<Unidade, string> = {
   rampa_pct: "%",
   s: "s",
   kg: "kg",
+  cm: "cm",
 };
 
 /** Texto com a unidade, como `reconstrucao::formato::com_unidade`: "113,2 km/h", "85 %", "2,5°", "0,80". */

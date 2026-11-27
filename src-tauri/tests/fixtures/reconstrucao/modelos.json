@@ -1249,6 +1249,7 @@
         "rotulo": "Flecha",
         "simbolo": "M",
         "unidades": [
+          "cm",
           "m"
         ]
       },
@@ -1416,7 +1417,7 @@
     "saidas": [
       {
         "chave": "v",
-        "frase": "a velocidade do veículo no início da marca de guinada",
+        "frase": "a velocidade do veículo no início da marca",
         "grandeza": "velocidade",
         "grupo": null,
         "natureza": "estimativa",
@@ -1600,7 +1601,7 @@
     "saidas": [
       {
         "chave": "v_c",
-        "frase": "a velocidade crítica da curva, acima da qual o veículo não a percorre sem derrapar",
+        "frase": "a velocidade crítica da curva, a maior com que ela é percorrida sem derrapagem com esse atrito",
         "grandeza": "velocidade",
         "grupo": null,
         "natureza": "estimativa",

@@ -207,7 +207,7 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         codigo::RAIOS_NAO_DECRESCEM,
         Nivel::Pericial,
         "Raios não decrescem ao longo da marca",
-        "O raio de uma estação é maior que o da estação anterior além da incerteza das duas (diferença acima de 1,96 vez a incerteza-padrão combinada). Na marca de guinada de um veículo no limite de aderência o raio diminui ao longo da marca; raio que cresce indica marca que pode não ser de guinada, estações fora de ordem ou erro de medida.",
+        "O raio de uma estação é maior que o da estação anterior além da incerteza das duas (diferença acima de 1,96 vez a incerteza-padrão combinada). Na marca de guinada de um veículo no limite de aderência o raio diminui ao longo da marca; raio que cresce indica marca que pode não ser de guinada, estações fora de ordem (a estação 1 é a do início da marca) ou erro de medida.",
     ),
     (
         codigo::ORIGEM_DESATUALIZADA,
@@ -347,19 +347,19 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         codigo::PREMISSAS_DA_GUINADA,
         Nivel::Ressalva,
         "Premissas do método da guinada",
-        "A conta admite o veículo no limite de aderência lateral ao longo da marca medida, sem frenagem nem aceleração relevantes, em guinada provocada pelo esterçamento (não por colisão anterior, buraco ou mudança de pavimento), com a marca de guinada verdadeira (estrias diagonais) e o atrito constante no trecho. Fora dessas condições o método erra num sentido que a conta não diz.",
+        "A conta admite o veículo no limite de aderência lateral ao longo da marca medida, sem frenagem nem aceleração relevantes, em guinada provocada pelo esterçamento (não por colisão anterior, buraco ou mudança de pavimento), com a marca de guinada verdadeira (estrias diagonais) e o atrito constante no trecho, e as marcas dianteira e traseira sem se afastar mais que cerca de meia bitola no trecho medido (Royal Society, 2022, p. 17; Zębala et al., 2018, p. 17). Fora dessas condições o método erra num sentido que a conta não diz. Com mais de uma estação, as velocidades delas partem do mesmo atrito, da mesma superelevação e da mesma gravidade: não são estimativas independentes e não se combinam como se fossem.",
     ),
     (
         codigo::RAIO_DA_MARCA,
         Nivel::Ressalva,
         "Raio da marca tomado como o do centro de massa",
-        "O raio calculado é o da marca medida (a do pneu dianteiro externo), tomado como o da trajetória do veículo, sem correção pela bitola: \"The radius of curvature of the offside front tyre mark of a car at critical speed has been found to reflect the radius of the path of the vehicle as a whole with sufficient accuracy\" (Royal Society, 2022, p. 17), desde que as marcas dianteira e traseira não se afastem mais que cerca de meia bitola no trecho medido.",
+        "O raio calculado é o da marca medida (a do pneu dianteiro externo), tomado como o da trajetória do veículo, sem correção pela bitola: \"The radius of curvature of the offside front tyre mark of a car at critical speed has been found to reflect the radius of the path of the vehicle as a whole with sufficient accuracy, provided certain guidelines are met for the appearance of the marks over the section to be measured\" (Royal Society, 2022, p. 17, citando Lambourn, 1989).",
     ),
     (
         codigo::ATRITO_TRANSVERSAL,
         Nivel::Ressalva,
         "Atrito na direção transversal",
-        "A conta usa o coeficiente de atrito pneu–pavimento informado como o da direção transversal. O usual é o de deslizamento, medido em frenagem com as rodas travadas (Royal Society, 2022, p. 18). Nos ensaios do TRL ele subestimou a velocidade, muitas vezes em mais de 10 %, e o de pico a superestimou, por menos (Lambourn et al., 2007, p. 20 e 38). A faixa de erro citada para o método vai de −13,5 % a +10 % (Royal Society, 2022, p. 17, citando a SAE J2969).",
+        "A conta usa o coeficiente de atrito pneu–pavimento informado como o da direção transversal. O usual é o de deslizamento, medido em frenagem com as rodas travadas (Royal Society, 2022, p. 18); os valores da biblioteca do programa vêm de tabelas de frenagem que não dizem se o ensaio foi com as rodas travadas ou com ABS. Nos ensaios do TRL ele subestimou a velocidade, muitas vezes em mais de 10 %, e o de pico a superestimou, por menos (Lambourn et al., 2007, p. 20 e 38). Sem considerar a forma de condução, a velocidade calculada pelo método pode ficar até 13,5 % abaixo ou até 10 % acima da real (norma SAE J2969, citada pela Royal Society, 2022, p. 17).",
     ),
     (
         codigo::UMA_ESTACAO,

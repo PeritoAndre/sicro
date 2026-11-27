@@ -134,12 +134,56 @@ fn esquema_pela_corda_e_flecha() {
     assert!(ESQUEMA >= 2);
 }
 
-/// O raio não se encadeia; as velocidades sim (`ponte::encadeavel`).
+/// O raio não se encadeia; as velocidades da guinada sim; a velocidade crítica da curva não (é da via, não de
+/// veículo: crítica da F4) (`ponte::encadeavel`).
 #[test]
 fn raio_nao_encadeia() {
     assert!(!ponte::encadeavel(guinada::ID, guinada::SAIDA_RAIO));
-    assert!(ponte::encadeavel(guinada::ID, "v") && ponte::encadeavel(guinada::ID, "v_e") && ponte::encadeavel(curva::ID, "v_c"));
+    assert!(ponte::encadeavel(guinada::ID, "v") && ponte::encadeavel(guinada::ID, "v_e"));
+    assert!(!ponte::encadeavel(curva::ID, "v_c"));
     assert!(ponte::encadeavel(frenagem::ID, "v"));
+}
+
+/// Crítica da F4: a flecha aceita cm (a primeira unidade: o perito mede em cm), convertida por ÷ 100; o documento
+/// com uma entrada em cm, também na cópia de origem, grava esquema 2.
+#[test]
+fn flecha_em_centimetros() {
+    use crate::reconstrucao::grandeza;
+    let d = guinada::GuinadaV1.descricao();
+    let m = d.entradas.iter().find(|e| e.chave == "m").unwrap();
+    assert_eq!(m.unidades, [Unidade::Cm, Unidade::M]);
+    for e in d.entradas.iter().filter(|e| e.chave != "m") {
+        assert!(!e.unidades.contains(&Unidade::Cm), "{}", e.chave);
+    }
+    assert_eq!(grandeza::para_si(Unidade::Cm, 35.0).to_bits(), (35.0_f64 / 100.0).to_bits());
+    assert_eq!(grandeza::de_si(Unidade::Cm, 0.35).to_bits(), (0.35_f64 * 100.0).to_bits());
+    assert_eq!((grandeza::simbolo(Unidade::Cm), grandeza::casas(Unidade::Cm), grandeza::linear(Unidade::Cm)), ("cm", 1, true));
+    assert_eq!(serde_json::to_value(Unidade::Cm).unwrap(), serde_json::json!("cm"));
+    let g = doc();
+    let informado: Vec<EntradaVinculada> = g
+        .entradas
+        .iter()
+        .map(|e| EntradaVinculada { procedencia: Procedencia::Informado(ProcInformado { fonte: "trena".into() }), ..e.clone() })
+        .collect();
+    assert_eq!(calculo::esquema_do_documento(&informado), 1);
+    let mut em_cm = informado.clone();
+    let k = em_cm.iter().position(|e| e.chave == "m" && e.item == 1).unwrap();
+    em_cm[k].unidade = Unidade::Cm;
+    em_cm[k].distribuicao = Distribuicao::Normal { media: 60.0, desvio: 1.3, min: None, max: None };
+    assert_eq!(calculo::esquema_do_documento(&em_cm), 2);
+}
+
+/// Crítica da F4: a frase da curva não fala do veículo; a da guinada toma a marca como de guinada (premissa, não
+/// afirmação); o destaque da curva na lista leva o prefixo.
+#[test]
+fn frases_e_destaque_da_f4() {
+    use crate::reconstrucao::conclusao::{PREMISSA_CURVA, PREMISSA_GUINADA};
+    let c = curva::CurvaV1.descricao();
+    let frase_c = format!("{PREMISSA_CURVA} {}", c.saidas[0].frase);
+    assert!(!frase_c.contains("veículo") && !frase_c.contains("acima"), "{frase_c}");
+    let g = guinada::GuinadaV1.descricao();
+    assert!(!g.saidas[0].frase.contains("guinada") && PREMISSA_GUINADA.contains("admitidos a marca como de guinada"));
+    assert_eq!(calculo::DESTAQUE_CURVA, "crítica");
 }
 
 /// Os modelos da F0 à F3 não têm regra sobre as saídas (o gancho novo devolve vazio neles).

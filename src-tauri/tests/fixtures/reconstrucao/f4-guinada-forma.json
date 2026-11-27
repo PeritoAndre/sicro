@@ -767,7 +767,7 @@
         "origem": null
       }
     ],
-    "conclusao": "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitido o veículo no limite de aderência lateral ao longo da marca, sem frenagem nem aceleração relevantes, estima-se a velocidade do veículo no início da marca de guinada em 98,8 km/h, com intervalo de abrangência de 95 % de 95,3 km/h a 102,4 km/h (simulação de Monte Carlo, 200.000 iterações)."
+    "conclusao": "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitidos a marca como de guinada por esterçamento e o veículo no limite de aderência lateral ao longo dela, sem frenagem nem aceleração relevantes, estima-se a velocidade do veículo no início da marca em 98,8 km/h, com intervalo de abrangência de 95 % de 95,3 km/h a 102,4 km/h (simulação de Monte Carlo, 200.000 iterações)."
   },
   "problemas": [],
   "versoes": {
