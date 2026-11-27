@@ -325,9 +325,10 @@ export const MENSAGEM: Record<string, string> = {
   rigidez_da_frota: "Coeficientes de veículos americanos de 1970 a 1984",
   rigidez_do_ensaio: "Rigidez de um ensaio de barreira",
   forca_obliqua: "Energia corrigida pela força oblíqua",
-  restituicao_ignorada: "Restituição desconsiderada",
+  restituicao_ignorada: "Restituição não modelada",
   colisao_central: "Colisão central, sem massa efetiva",
   dv_nao_e_velocidade: "ΔV não é velocidade de tráfego nem de impacto",
+  exatidao_do_metodo: "Exatidão do método em colisões encenadas",
 };
 
 /** Texto do código; fora do catálogo, o próprio código. */

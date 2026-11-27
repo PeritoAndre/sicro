@@ -89,10 +89,16 @@ pub fn frase_com_sentido(
     }
     // fecho F4 (pendência 2): na curva a frase da saída termina em "com esse atrito": a vírgula separa o valor
     let em = if modelo.id == curva::ID { ", em" } else { " em" };
+    // crítica da F5: o que o resultado da energia não inclui (coeficientes ou ensaio tomados como exatos; o erro do método)
+    let nao_inclui = match modelo.id.as_str() {
+        energia::ID => RESULTADO_SEM_RIGIDEZ,
+        energia::ID_ENSAIO => RESULTADO_SEM_ENSAIO,
+        _ => "",
+    };
     if s.desvio.v <= 0.0 {
         // forma 4
         return format!(
-            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada{premissas}, calcula-se {}{em} {}.",
+            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada{premissas}, calcula-se {}{em} {}.{nao_inclui}",
             d.frase,
             com(&s.central.t)
         );
@@ -136,6 +142,8 @@ pub fn frase_com_sentido(
             formato::inteiro(u64::from(p.validas))
         ));
     }
+    // por último: "esse valor" das probabilidades continua apontando para o da frase
+    f.push_str(nao_inclui);
     f
 }
 
@@ -147,9 +155,18 @@ pub const PREMISSA_GUINADA: &str =
 pub const PREMISSA_CURVA: &str = "e admitido o atrito pneu–pavimento adotado como o disponível na curva";
 /// F5 (contrato-f5, (i)): as premissas do método da energia de deformação e do ΔV.
 pub const PREMISSA_ENERGIA: &str = "e admitidas a força de deformação linear no esmagamento e a rigidez uniforme na largura do dano";
-pub const PREMISSA_DELTA_V: &str = "e admitida a colisão central, sem restituição";
+// crítica: sem "sem restituição" (os coeficientes a incorporam de modo empírico, NHTSA 1986, p. 2.15 e 2.16)
+pub const PREMISSA_DELTA_V: &str = "e admitida a colisão central";
 /// F5: a oração final da frase do ΔV, que não deixa ler o número como velocidade de tráfego.
 pub const DELTA_V_NAO_E_VELOCIDADE: &str = " Nenhuma das duas é a velocidade de um veículo no tráfego ou no impacto.";
+/// Crítica da F5: a oração que não deixa ler o intervalo como a incerteza do resultado (a do método e a dos coeficientes
+/// tomados como exatos ficam de fora). Energia com A e B dados, energia pelo ensaio e ΔV (este no corpo do M8).
+pub const RESULTADO_SEM_RIGIDEZ: &str =
+    " O resultado não inclui a incerteza dos coeficientes de rigidez A e B, tomados como exatos, nem o erro do próprio método.";
+pub const RESULTADO_SEM_ENSAIO: &str =
+    " O resultado não inclui a incerteza dos dados do ensaio de barreira, tomados como exatos, nem o erro do próprio método.";
+pub const RESULTADOS_SEM_METODO: &str =
+    " Os resultados não incluem a incerteza dos coeficientes de rigidez tomados como exatos nos cálculos de energia nem o erro do próprio método.";
 
 /// F5 (contrato-f5, (i)): a frase do ΔV de dois veículos (formas 3 e 4 com as duas principais). Pacote M8.
 pub fn frase_delta_v(_modelo: &DescricaoModelo, _entradas: &[EntradaVinculada], _r: &ResultadoCenario, _n: u32, _incertas: usize) -> String {

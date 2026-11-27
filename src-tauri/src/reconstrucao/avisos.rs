@@ -113,6 +113,8 @@ pub mod codigo {
     pub const RESTITUICAO_IGNORADA: &str = "restituicao_ignorada";
     pub const COLISAO_CENTRAL: &str = "colisao_central";
     pub const DV_NAO_E_VELOCIDADE: &str = "dv_nao_e_velocidade";
+    /// Crítica da F5: o erro do método em colisões encenadas, fora do intervalo (nos três modelos da F5).
+    pub const EXATIDAO_DO_METODO: &str = "exatidao_do_metodo";
 }
 
 /// Falhas de uma iteração (o `codigo` de `ContagemFalha`).
@@ -436,8 +438,8 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
     (
         codigo::RESTITUICAO_IGNORADA,
         Nivel::Ressalva,
-        "Restituição desconsiderada",
-        "A conta trata a energia de deformação como toda absorvida, sem o retorno elástico das estruturas (restituição). Por isso o método tende a subestimar a variação de velocidade nas colisões de baixa velocidade, em que a deformação elástica é parte grande da energia (NHTSA, 1986, p. 2.31).",
+        "Restituição não modelada",
+        "A restituição (o retorno elástico das estruturas) não entra na conta como grandeza própria: os coeficientes A e B, tirados do esmagamento residual de ensaios, só a incorporam de modo empírico (NHTSA, 1986, p. 2.15 e 2.16). Sem dado melhor sobre ela, o manual registra que o procedimento tende a subestimar a variação de velocidade nas colisões de baixa velocidade (NHTSA, 1986, p. 2.31).",
     ),
     (
         codigo::COLISAO_CENTRAL,
@@ -450,6 +452,12 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Ressalva,
         "ΔV não é velocidade de tráfego nem de impacto",
         "A variação de velocidade é a mudança de velocidade de cada veículo durante a colisão. Não é a velocidade do veículo no tráfego nem a de impacto: chegar a elas exige outra informação, como a velocidade de um dos veículos depois da colisão. As duas variações saem da mesma energia total, iteração a iteração, e não se combinam como se fossem independentes.",
+    ),
+    (
+        codigo::EXATIDAO_DO_METODO,
+        Nivel::Ressalva,
+        "Exatidão do método em colisões encenadas",
+        "Em 27 colisões encenadas, com 53 veículos, a variação de velocidade estimada pelo método a partir do dano diferiu da medida, em média, em cerca de 10 %, e, caso a caso, em até 40 % a 45 % (Smith e Noga, apud NHTSA, 1986, p. 1.5 e 2.103 a 2.106). O intervalo de abrangência deste relatório vem só das entradas e das distribuições informadas e não inclui esse erro do método.",
     ),
 ];
 
