@@ -58,6 +58,10 @@ struct Linha {
     distribuicao: String,
     procedencia: String,
     fonte: String,
+    /// Entrada de biblioteca: a condição e a observação da fonte, da cópia gravada no documento (fecho F1, item 1);
+    /// vazias no resto (a linha não aparece e o PDF fica com os bytes de antes)
+    condicao: String,
+    observacao: String,
     estado: String,
     ressalvas: Vec<String>,
 }
@@ -418,6 +422,14 @@ fn linha(e: &EntradaVinculada, resumo: Option<&EntradaResumo>, modelo: Option<&D
         distribuicao: texto_da_distribuicao(&e.distribuicao, resumo),
         procedencia: texto_da_procedencia(e, desc),
         fonte: texto_da_fonte(e),
+        condicao: match &e.procedencia {
+            Procedencia::Biblioteca(b) => b.entrada.condicao.iter().map(|c| c.valor.trim()).filter(|v| !v.is_empty()).collect::<Vec<_>>().join("; "),
+            _ => String::new(),
+        },
+        observacao: match &e.procedencia {
+            Procedencia::Biblioteca(b) => b.entrada.observacao.trim().to_string(),
+            _ => String::new(),
+        },
         estado: texto_do_estado(e, situacao),
         ressalvas: match &e.procedencia {
             Procedencia::Video(v) => v.ressalvas.clone(),

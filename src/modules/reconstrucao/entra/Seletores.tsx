@@ -2,7 +2,9 @@
  * Listas de onde uma entrada pode vir: objetos medidos de um croqui com escala, medidas do vídeo, entradas da
  * biblioteca (as `nao_conferida` não aparecem) e saídas de outros cálculos. Cada escolha devolve o
  * `PedidoLeitura`; quem lê é o Rust (`store.lerOrigem`). F1: a biblioteca mostra a faixa (resumo do Rust) ao lado do
- * rótulo. Dono: T2; F1: T4.
+ * rótulo; fecho F1: a condição da fonte na linha de baixo de cada item (fora
+ * do botão: o nome acessível dele fica o da F0) e a observação do item escolhido abaixo da lista. Dono:
+ * T2; F1: T4.
  */
 
 import { useEffect, useState } from "react";
@@ -190,9 +192,13 @@ function useResumosBiblioteca(): ReadonlyMap<string, string> {
 export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher, atual }: SeletorBibliotecaProps) {
   const [escolhido, setEscolhido] = useState<string | null>(atual ?? null);
   const resumos = useResumosBiblioteca();
+  const lista = bibliotecaPara(biblioteca, grandezas);
+  // fecho F1: a observação da fonte, inteira, do item escolhido
+  const observacao = lista.find((e) => e.id === escolhido)?.observacao.trim() ?? "";
   return (
+    <>
     <ul className={styles.opcoes}>
-      {bibliotecaPara(biblioteca, grandezas).map((e) => (
+      {lista.map((e) => (
         <li key={e.id}>
           <button
             type="button"
@@ -213,9 +219,20 @@ export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher, atual }: 
             </span>
             <small data-dado>{`${e.fonte.autores}, ${e.fonte.ano}`}</small>
           </button>
+          {e.condicao.length > 0 ? (
+            <small className={styles.opcaoCondicao} data-dado data-condicao>
+              {e.condicao.map((c) => c.valor).join("; ")}
+            </small>
+          ) : null}
         </li>
       ))}
     </ul>
+    {observacao ? (
+      <p className={styles.observacaoBiblioteca} data-dado data-observacao>
+        {observacao}
+      </p>
+    ) : null}
+    </>
   );
 }
 

@@ -685,14 +685,45 @@ fn fecho_numeros_de_um_resultado_de_verdade() {
     assert!(texto.contains("109,6 km/h"));
 }
 
-/// SHA-256 do PDF (PDF/A) gerado por `relatorio.rs` e `reconstrucao.typ` da F0 (`de5dd72`), com o mesmo documento,
-/// identificação e momento, com o `creator` "SICRO 6.4.0" (a versão do pacote). `_SEM_VERSAO`: o mesmo PDF sem o que
-/// depende dela (ver `sha256_sem_versao`), também gerado com os fontes de `de5dd72`.
+/// SHA-256 do PDF (PDF/A) com o mesmo documento, identificação e momento, com o `creator` "SICRO 6.4.0" (a versão do
+/// pacote). `_SEM_VERSAO`: o mesmo PDF sem o que depende dela (ver `sha256_sem_versao`).
+/// As duas fixtures da F0 têm entrada de biblioteca: desde o fecho da F1 (item 1) o PDF delas traz a condição e a
+/// observação da fonte, e os hashes foram regerados (antes, gerados pelos fontes de `de5dd72`: forma `aae1d4fd…`,
+/// gravado `48a8f45f…`). O texto novo difere do de `de5dd72` só pelas linhas "Condição" e "Observação" e pela
+/// paginação que elas empurram (conferido pelo integrador, palavra a palavra, nos dois documentos sem os avisos de
+/// estado).
 const PDF_F0_VERSAO: &str = "6.4.0";
-const PDF_F0_FORMA: &str = "aae1d4fd8c8bedc7c3ac11a07d469de22a0e6ac5a07ff1d6a51fda5be1f17acf";
-const PDF_F0_GRAVADO: &str = "48a8f45f570f722607368031b53a533829110e8d353d1755fa67a3159fdfd60d";
-const PDF_F0_FORMA_SEM_VERSAO: &str = "a69c3f0d2c00d453b530cb72d5b05f12dacfb19b3dfc281147994cd73dacd64a";
-const PDF_F0_GRAVADO_SEM_VERSAO: &str = "a110c38f4406832009af39dfaa07648ef508e99bb0ed9e14ffb7582fefa50cad";
+const PDF_F0_FORMA: &str = "279208232b176b56f291fe1931b92cd9229714d1286ba1416e5175fcc0adb43a";
+const PDF_F0_GRAVADO: &str = "72f163a902d3db0825e15254cd1139e6eeb8d20bbcf61bccb6beee14be56997b";
+const PDF_F0_FORMA_SEM_VERSAO: &str = "cca5e29f109694007698ebb81f38a32b804edb05f835ca78834ac7aab23714cb";
+const PDF_F0_GRAVADO_SEM_VERSAO: &str = "5c269fc1f0f655ae05fb707867ce12b89e8a6b4069a4a498ba464f919d745783";
+/// Os mesmos dois documentos com toda entrada de biblioteca trocada por informada (`sem_biblioteca`), gerados pelos
+/// fontes de `de5dd72`: o PDF sem biblioteca continua com os bytes da F0.
+const PDF_F0_FORMA_SEM_BIB: &str = "0aab2c822fd34d6e19c12ff56b42b39c8d79cde8cf76db4bcfcf2c9f3b8c29dd";
+const PDF_F0_GRAVADO_SEM_BIB: &str = "ba4b1ee71fe93526d422986f4fd9df57b5dfe5599cd7ff2348664a96b485868b";
+const PDF_F0_FORMA_SEM_BIB_SEM_VERSAO: &str = "8f827655dd3f2f5cd30fb55fe022adc754e6b6fd4e27a291885c86642bbe0ed0";
+const PDF_F0_GRAVADO_SEM_BIB_SEM_VERSAO: &str = "f8a54b4ce4bdf317a9d77ade4a7994132758882a699aafb378b5557770f59c83";
+
+/// Toda procedência de biblioteca (também nas cópias das origens) vira informada.
+fn sem_biblioteca(doc: &CalculoDoc) -> CalculoDoc {
+    fn trocar(v: &mut Value) {
+        match v {
+            Value::Object(o) => {
+                if let Some(p) = o.get_mut("procedencia") {
+                    if p.get("tipo").and_then(Value::as_str) == Some("biblioteca") {
+                        *p = serde_json::json!({"tipo": "informado", "fonte": "Silva e Fernandes (2026), Tabela 2"});
+                    }
+                }
+                o.values_mut().for_each(trocar);
+            }
+            Value::Array(a) => a.iter_mut().for_each(trocar),
+            _ => {}
+        }
+    }
+    let mut v = serde_json::to_value(doc).unwrap();
+    trocar(&mut v);
+    serde_json::from_value(v).unwrap()
+}
 
 fn sha256(b: &[u8]) -> String {
     use sha2::{Digest, Sha256};
@@ -721,21 +752,65 @@ fn sha256_sem_versao(pdf: &[u8]) -> String {
     sha256(&corpo)
 }
 
-/// F1 (j): nada muda no PDF de um cálculo sem grupo: o da fixture da F0 e o de `f0-gravado-frenagem.json` saem com os
-/// mesmos bytes de antes (na versão 6.4.0) e, em qualquer versão, com o mesmo corpo.
+/// F1 (j): nada muda no PDF de um cálculo sem grupo além da condição e da observação da biblioteca (fecho F1, item 1):
+/// sem entrada de biblioteca, os bytes de `de5dd72` (na versão 6.4.0) e, em qualquer versão, o mesmo corpo.
 #[test]
 fn pdf_sem_grupo_igual_ao_da_f0() {
+    let pdf = |doc: CalculoDoc| {
+        let s = gerar(&CalculoAberto { doc, origens: vec![], avisos: vec![] }, &modelo(), &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+        s.pdf
+    };
     let forma = gerar(&aberto(), &modelo(), &ident(), momento()).unwrap();
-    let doc: CalculoDoc = fixture("f0-gravado-frenagem.json");
-    let gravado = gerar(&CalculoAberto { doc, origens: vec![], avisos: vec![] }, &modelo(), &ident(), momento()).unwrap();
-    assert!(forma.avisos.is_empty() && gravado.avisos.is_empty());
+    assert!(forma.avisos.is_empty());
+    let gravado_doc: CalculoDoc = fixture("f0-gravado-frenagem.json");
+    let gravado = pdf(gravado_doc.clone());
+    let forma_sem = pdf(sem_biblioteca(&fixture("calculo-forma.json")));
+    let gravado_sem = pdf(sem_biblioteca(&gravado_doc));
     assert_eq!(
-        (sha256_sem_versao(&forma.pdf), sha256_sem_versao(&gravado.pdf)),
-        (PDF_F0_FORMA_SEM_VERSAO.to_string(), PDF_F0_GRAVADO_SEM_VERSAO.to_string())
+        [&forma.pdf, &gravado, &forma_sem, &gravado_sem].map(|p| sha256_sem_versao(p)),
+        [PDF_F0_FORMA_SEM_VERSAO, PDF_F0_GRAVADO_SEM_VERSAO, PDF_F0_FORMA_SEM_BIB_SEM_VERSAO, PDF_F0_GRAVADO_SEM_BIB_SEM_VERSAO].map(String::from)
     );
     if env!("CARGO_PKG_VERSION") == PDF_F0_VERSAO {
-        assert_eq!((sha256(&forma.pdf), sha256(&gravado.pdf)), (PDF_F0_FORMA.to_string(), PDF_F0_GRAVADO.to_string()));
+        assert_eq!(
+            [&forma.pdf, &gravado, &forma_sem, &gravado_sem].map(|p| sha256(p)),
+            [PDF_F0_FORMA, PDF_F0_GRAVADO, PDF_F0_FORMA_SEM_BIB, PDF_F0_GRAVADO_SEM_BIB].map(String::from)
+        );
     }
+}
+
+/// Fecho F1, item 1: a condição e a observação de cada entrada de biblioteca chegam ao PDF, da cópia gravada no
+/// documento (nenhum campo novo no documento), na linha da entrada e na subtabela da origem; sem biblioteca, não há
+/// "Condição" nem "Observação".
+#[test]
+fn biblioteca_condicao_e_observacao_no_pdf() {
+    let gravado: CalculoDoc = fixture("f0-gravado-frenagem.json");
+    let copia = |doc: &CalculoDoc, chave: &str| match &doc.entradas.iter().find(|e| e.chave == chave).unwrap().procedencia {
+        Procedencia::Biblioteca(b) => b.entrada.clone(),
+        _ => unreachable!(),
+    };
+    let mu = copia(&gravado, "mu");
+    let a = CalculoAberto { doc: gravado.clone(), origens: vec![], avisos: vec![] };
+    let texto = texto_de(&a);
+    assert!(texto.contains("Condição asfalto; seco; automóvel leve"), "{texto}");
+    assert!(sem_espacos(&texto).contains(&sem_espacos(&format!("Observação {}", mu.observacao))), "{texto}");
+    let d = dados(&a, &modelo(), &ident(), momento()).unwrap();
+    let linha_mu = d["entradas"].as_array().unwrap().iter().find(|l| l["rotulo"] == "Atrito pneu–pavimento").unwrap();
+    assert_eq!((linha_mu["condicao"].as_str(), linha_mu["observacao"].as_str()), (Some("asfalto; seco; automóvel leve"), Some(mu.observacao.as_str())));
+    assert!(d["entradas"].as_array().unwrap().iter().filter(|l| l["rotulo"] != "Atrito pneu–pavimento").all(|l| l["condicao"] == "" && l["observacao"] == ""));
+    // trechos: a moto deitada de Peck
+    let t = aberto_trechos();
+    let fa = copia(&t.doc, "fa");
+    let texto = texto_t(&t);
+    let condicao = fa.condicao.iter().map(|c| c.valor.as_str()).collect::<Vec<_>>().join("; ");
+    assert!(sem_espacos(&texto).contains(&sem_espacos(&format!("Condição {condicao}"))), "{texto}");
+    assert!(sem_espacos(&texto).contains(&sem_espacos(&fa.observacao)), "{texto}");
+    // subtabela da origem (trecho único lendo de trechos): a condição e a observação da origem
+    let texto = texto_de(&trecho_unico_com_origem_trechos());
+    assert!(sem_espacos(&texto).contains(&sem_espacos(&condicao)), "{texto}");
+    // sem biblioteca: nada disso
+    let texto = texto_de(&CalculoAberto { doc: sem_biblioteca(&gravado), origens: vec![], avisos: vec![] });
+    assert!(!texto.contains("Condição") && !texto.contains("Observação"), "{texto}");
 }
 
 // ---------- F1: trechos (contrato-f1 (j)); fixture `f1-trechos-forma.json` (forma: os números não são de conta) ----------
