@@ -776,10 +776,10 @@
           {
             "simbolo": "e",
             "descricao": "Superelevação",
-            "expressao": "e = arctan(rampa ÷ 100)",
-            "substituido": "e = arctan(4 ÷ 100)",
-            "resultado": "2,29061°",
-            "typst": "e = arctan(\"4\" div 100) = \"2,29061°\""
+            "expressao": "e = rampa ÷ 100",
+            "substituido": "e = 4 ÷ 100",
+            "resultado": "0,04",
+            "typst": "e = \"4\" div 100 = \"0,04\""
           },
           {
             "simbolo": "R₁",
