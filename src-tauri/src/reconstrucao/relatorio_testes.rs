@@ -2997,10 +2997,63 @@ fn guin_pdf_a_secoes_e_numeros() {
             assert!(!tem_palavra(&texto, p), "{nome}: {p}");
         }
     }
-    // a curva: o destaque da lista (com "crítica") na seção 1, sem tabela por estação
+    // a curva: sem tabela por estação (a seção 1: `guin_secao_1_nome_da_saida_por_extenso`)
     let texto = relatorio_pdf::texto(&entrada_g(&aberto_curva(), &modelo_curva())).unwrap();
-    assert!(secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ").starts_with(" 1 Pergunta e conclusão Qual era a velocidade? crítica 98,8 km/h · 95,3–102,4 Admitidas"), "{texto}");
     assert!(!texto.contains("Estação"));
+}
+
+/// Revisão R5: na guinada e na curva o endereço de cada referência é um link para o endereço inteiro (o texto
+/// partido em linhas continua apontando para o mesmo endereço); os outros modelos seguem sem link.
+#[test]
+fn guin_referencias_com_link() {
+    for (a, m) in [(guin_com_memoria(), modelo_guin()), (aberto_curva(), modelo_curva())] {
+        let s = gerar(&a, &m, &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+        let urls: Vec<&str> = m.referencias.iter().filter_map(|r| r.url.as_deref()).collect();
+        assert!(!urls.is_empty());
+        for u in urls {
+            // a cadeia do PDF escapa os parênteses
+            let u_pdf = u.replace('(', "\\(").replace(')', "\\)");
+            assert!(contem(&s.pdf, format!("/URI/URI({u_pdf})").as_bytes()), "{u}");
+        }
+    }
+    for (a, m) in [(aberto(), modelo()), (aberto_trechos(), modelo_trechos()), (aberto_mom(), modelo_mom())] {
+        assert!(!contem(&gerar(&a, &m, &ident(), momento()).unwrap().pdf, b"/URI"), "{}", m.id);
+    }
+}
+
+/// Revisão R5: a seção 1 da guinada e da curva dá o nome da saída por extenso, com o intervalo de abrangência ("crítica
+/// 98,8 km/h · 95,3–102,4", o destaque da lista, se leria como a velocidade do veículo); sem incerteza, só o valor. A
+/// lista segue com o seu destaque; nos outros modelos a seção 1 é a da lista.
+#[test]
+fn guin_secao_1_nome_da_saida_por_extenso() {
+    let um = |a: &CalculoAberto, m: &DescricaoModelo| {
+        let t = relatorio_pdf::texto(&entrada_g(a, m)).unwrap();
+        sem_espacos(secao(&t, " 1 Pergunta e conclusão ", " 2 Entradas "))
+    };
+    let intervalo = ": 98,8 km/h, intervalo de abrangência de 95 % de 95,3 km/h a 102,4 km/h";
+    let sem_inc = |mut a: CalculoAberto| {
+        for s in a.doc.resultado.as_mut().unwrap().cenarios[0].saidas.iter_mut() {
+            s.desvio.v = 0.0;
+        }
+        a
+    };
+    for (a, m, rotulo) in [(aberto_curva(), modelo_curva(), "Velocidade crítica da curva"), (guin_com_memoria(), modelo_guin(), "Velocidade no início da marca")] {
+        let d = dados(&a, &m, &ident(), momento()).unwrap();
+        assert_eq!(d["destaque"], format!("{rotulo}{intervalo}"));
+        assert!(um(&a, &m).starts_with(&sem_espacos(&format!("1 Pergunta e conclusão Qual era a velocidade? {rotulo}{intervalo} Admitidas"))), "{}", um(&a, &m));
+        assert!(!um(&a, &m).contains(&sem_espacos("98,8 km/h · 95,3–102,4")));
+        let fixo = sem_inc(a.clone());
+        assert_eq!(dados(&fixo, &m, &ident(), momento()).unwrap()["destaque"], format!("{rotulo}: 98,8 km/h"));
+        assert!(um(&fixo, &m).starts_with(&sem_espacos(&format!("1 Pergunta e conclusão Qual era a velocidade? {rotulo}: 98,8 km/h Admitidas"))));
+    }
+    // a lista não muda (calculo::destaque é de outro pacote)
+    assert_eq!(calculo::destaque(aberto_curva().doc.resultado.as_ref().unwrap(), &modelo_curva()).unwrap(), "crítica 98,8 km/h · 95,3–102,4");
+    // os outros modelos: o destaque da lista
+    for (a, m) in [(aberto(), modelo()), (aberto_trechos(), modelo_trechos())] {
+        let d = dados(&a, &m, &ident(), momento()).unwrap();
+        assert_eq!(d["destaque"], calculo::destaque(a.doc.resultado.as_ref().unwrap(), &m).unwrap());
+    }
 }
 
 /// Página, com 1 e com 6 estações, em toda altura (a conclusão mais longa empurra tudo): nada fora da margem nem da

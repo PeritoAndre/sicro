@@ -69,6 +69,15 @@
 #let palavras(s, w) = s.split(" ").map(p => if p.clusters().len() <= 12 or measure(p).width <= w { p } else { partir(p, w) }).join(" ")
 #let cabe(s) = if type(s) == str { layout(t => palavras(s, t.width)) } else { s }
 #let cabe-linha(s) = context palavras(s, 400pt)
+// F4: referência com o endereço clicável ("… Disponível em <url>. Acesso em …"); o texto é o mesmo de `cabe`.
+#let com-link(r) = {
+  let partes = r.split(" Disponível em ")
+  if partes.len() != 2 { return cabe(r) }
+  let url = partes.at(1).split(" ").at(0).trim(".", at: end, repeat: false)
+  let depois = partes.at(1).slice(url.len())
+  // endereço mais largo que a linha: começa numa linha própria (sem pedaço solto entre o texto e o resto)
+  layout(t => [#palavras(partes.at(0) + " Disponível em", t.width)#if measure(url).width > t.width { linebreak() } else [ ]#link(url, palavras(url, t.width))#palavras(depois, t.width)])
+}
 // Cabeçalho e rodapé: uma linha só (texto do perito longo ou com quebras ficaria fora da página).
 #let uma-linha(s, n) = {
   let t = s.replace(regex("\s+"), " ").trim()
@@ -356,6 +365,9 @@
   } else if principais != none {
     // momentum: as duas velocidades, nenhuma como "o" resultado
     block(below: 0.8em, stack(spacing: 0.55em, ..principais.map(b => cabe(b.linha)).map(x => text(size: 11pt, weight: "bold", x))))
+  } else if f4 {
+    // guinada e curva: o nome da saída e o intervalo por extenso (no tamanho das linhas do momentum)
+    block(below: 0.8em, text(size: 11pt, weight: "bold", cabe(d.destaque)))
   } else if d.destaque != "" { block(below: 0.8em, text(size: 15pt, weight: "bold", d.destaque)) }
   #caixa(cabe(d.conclusao))
 
@@ -398,7 +410,7 @@
   #par[Propagação de distribuições pelo método de Monte Carlo (JCGM 101:2008); conferência pela lei de propagação de incertezas (JCGM 100:2008).]
   #if d.metodo.referencias.len() > 0 [
     #par(rotulo[Referências do modelo])
-    #for r in d.metodo.referencias [- #cabe(r)]
+    #for r in d.metodo.referencias [- #if f4 { com-link(r) } else { cabe(r) }]
   ]
 
   = Memória de cálculo
