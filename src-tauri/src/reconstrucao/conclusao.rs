@@ -80,10 +80,12 @@ pub fn frase_com_sentido(
     if modelo.id == curva::ID {
         premissas.push_str(&format!(", {PREMISSA_CURVA}"));
     }
+    // fecho F4 (pendência 2): na curva a frase da saída termina em "com esse atrito": a vírgula separa o valor
+    let em = if modelo.id == curva::ID { ", em" } else { " em" };
     if s.desvio.v <= 0.0 {
         // forma 4
         return format!(
-            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada{premissas}, calcula-se {} em {}.",
+            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada{premissas}, calcula-se {}{em} {}.",
             d.frase,
             com(&s.central.t)
         );
@@ -92,7 +94,7 @@ pub fn frase_com_sentido(
     // forma 3: com falhas, as válidas
     let validas = if r.falhas.is_empty() { String::new() } else { format!(", {} válidas", formato::inteiro(u64::from(r.validas))) };
     let mut f = format!(
-        "Admitidas as entradas e as distribuições do relatório de cálculo anexo{independentes}{premissas}, estima-se {} em {}, com intervalo de abrangência de 95 % de {} a {} (simulação de Monte Carlo, {} iterações{validas}).",
+        "Admitidas as entradas e as distribuições do relatório de cálculo anexo{independentes}{premissas}, estima-se {}{em} {}, com intervalo de abrangência de 95 % de {} a {} (simulação de Monte Carlo, {} iterações{validas}).",
         d.frase,
         com(&s.central.t),
         com(&s.percentis.p2_5.t),

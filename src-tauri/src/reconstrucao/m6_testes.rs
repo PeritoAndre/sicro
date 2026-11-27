@@ -450,7 +450,6 @@ fn ponta_a_ponta_com_incerteza() {
 /// Contrato-f4, (i): "… sem derrapagem com esse atrito, em …" (com a vírgula; sem ela, "com esse atrito em 42,17 km/h"
 /// lê-se como atrito a 42,17 km/h). `conclusao::frase_com_sentido` (compartilhado) escreve "{frase} em {valor}".
 #[test]
-#[ignore = "fecho F4: vírgula antes de \"em\" na frase da curva (conclusao.rs, emenda proposta no M6)"]
 fn frase_da_curva_com_a_virgula_do_contrato() {
     let fixos = vec![
         ev("r", 0, Unidade::M, fixo(20.0), informado("Projeto da via")),
