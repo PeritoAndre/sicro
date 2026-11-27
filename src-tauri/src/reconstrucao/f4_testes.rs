@@ -248,3 +248,48 @@ fn fixture_da_guinada_com_o_resultado_do_motor() {
     assert_eq!(simbolos, ["μ", "e", "R₁", "v₁", "R₂", "v₂", "v"]);
     assert_eq!(calculo::destaque(d.resultado.as_ref().unwrap(), &guinada::GuinadaV1.descricao()).as_deref(), Some("98,8 km/h · 95,3–102,4"));
 }
+
+/// Fecho da F4 (pendência 1): na guinada e na curva, o passo de entrada da superelevação mostra o `e` que o passo da
+/// velocidade usa: em rampa "e = 4 ÷ 100" → "0,04"; em grau "e = tan(10°)" → "0,176327"; negativa, "−0,04" e, no
+/// passo seguinte, "(−0,04)". O mesmo número impresso nos dois passos. A θ da frenagem segue com arctan
+/// (`c1_testes`, `m1_testes`).
+#[test]
+fn fecho_superelevacao_na_memoria() {
+    let inf = |chave: &str, item: u32, unidade: Unidade, valor: f64| EntradaVinculada {
+        chave: chave.into(),
+        item,
+        unidade,
+        distribuicao: Distribuicao::Fixo { valor },
+        procedencia: Procedencia::Informado(ProcInformado { fonte: "teste".into() }),
+    };
+    let memoria = |modelo: &str, un: Unidade, e: f64| {
+        let mut entradas = vec![inf("mu", 0, Unidade::Adim, 0.75), inf("e", 0, un, e), inf("g", 0, Unidade::MS2, 9.81)];
+        if modelo == guinada::ID {
+            entradas.extend([inf("c", 0, Unidade::M, 30.0), inf("m", 0, Unidade::M, 1.2)]);
+        } else {
+            entradas.insert(0, inf("r", 0, Unidade::M, 94.35));
+        }
+        let cfg = ConfigCalculo { n: 1000, semente: 7, condicoes: vec![], correlacoes: vec![] };
+        let p = PedidoCalculo { modelo_id: modelo, modelo_versao: 1, entradas: &entradas, cenarios: &[], config: &cfg };
+        let c = calculo::calcular(&p, &ctx()).unwrap();
+        assert_eq!(c.estado, EstadoCalculo::Calculado, "{:?}", c.problemas);
+        c.resultado.unwrap().cenarios[0].memoria.clone()
+    };
+    let casos = [
+        (Unidade::RampaPct, 4.0, ["e = rampa ÷ 100", "e = 4 ÷ 100", "0,04", r#"e = "4" div 100 = "0,04""#], "0,04"),
+        (Unidade::RampaPct, -4.0, ["e = rampa ÷ 100", "e = −4 ÷ 100", "−0,04", r#"e = "−4" div 100 = "−0,04""#], "(−0,04)"),
+        (Unidade::Grau, 10.0, ["e = tan φ", "e = tan(10°)", "0,176327", r#"e = tan("10°") = "0,176327""#], "0,176327"),
+    ];
+    for modelo in [guinada::ID, curva::ID] {
+        for (un, e, esperado, no_seguinte) in &casos {
+            let mem = memoria(modelo, *un, *e);
+            let i = mem.iter().position(|p| p.simbolo == "e").unwrap_or_else(|| panic!("{modelo} {e}: sem passo do e"));
+            let p = &mem[i];
+            assert_eq!([p.expressao.as_str(), p.substituido.as_str(), p.resultado.as_str(), p.typst.as_str()], *esperado, "{modelo} {e}");
+            assert_eq!(mem.iter().filter(|p| p.simbolo == "e").count(), 1);
+            assert!(!mem.iter().any(|p| p.expressao.contains("arctan")), "{modelo} {e}");
+            let v = mem.iter().find(|p| p.expressao.contains("(μ + e)")).unwrap();
+            assert!(v.substituido.contains(&format!("+ {no_seguinte})")) && v.substituido.contains(&format!("× {no_seguinte})")), "{modelo} {e}: {}", v.substituido);
+        }
+    }
+}

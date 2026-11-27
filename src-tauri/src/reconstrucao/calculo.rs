@@ -913,6 +913,19 @@ impl<'a> Linha<'a> {
             Distribuicao::Fixo { .. } | Distribuicao::Normal { .. } => {}
         }
         let graus = || formato::com_unidade(&formato::memoria(grandeza::de_si(Unidade::Grau, self.x_si)), Unidade::Grau);
+        // fecho F4 (pendência 1): a superelevação da guinada e da curva mostra o e = tan φ que o passo da velocidade
+        // usa (o mesmo texto: `formato::memoria` da mesma tangente); a θ dos outros modelos segue em arctan
+        if self.d.chave == "e" && (desc.id == modelos::guinada::ID || desc.id == modelos::curva::ID) && matches!(un, Unidade::RampaPct | Unidade::Grau) {
+            let r = formato::memoria(super::mat::tan(self.x_si));
+            if un == Unidade::RampaPct {
+                let typst = format!("{st} = {} div 100 = {}", aspas(&xt), aspas(&r));
+                passos.push(passo(format!("{s} = rampa ÷ 100"), format!("{s} = {xt} ÷ 100"), &r, typst));
+            } else {
+                let typst = format!("{st} = tan({}) = {}", aspas(&central), aspas(&r));
+                passos.push(passo(format!("{s} = tan φ"), format!("{s} = tan({central})"), &r, typst));
+            }
+            return passos;
+        }
         match un {
             Unidade::KmH => {
                 let r = formato::com_unidade(&formato::memoria(self.x_si), Unidade::MS);
