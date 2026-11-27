@@ -70,8 +70,10 @@ function geometria(o: SicroObject, pedida: MedidaPedida | null): Geometria | nul
   let tipo: TipoObjetoCroqui;
   let pontos: PontoPx[];
   if (pedida) {
-    // F4: corda e flecha só do vestígio de derrapagem com curva (reta não tem flecha)
+    // F4: corda e flecha só do vestígio de derrapagem com curva (reta não tem flecha) e pontas distintas (sem corda
+    // o laço com `bend` tem comprimento, e o Rust recusaria a corda depois do clique)
     if (o.kind !== "trace" || o.subtype !== "derrapagem" || !(Math.abs(o.bend ?? 0) > 0)) return null;
+    if (o.p0.x === o.p1.x && o.p0.y === o.p1.y) return null;
     tipo = "vestigio";
     pontos = pontosDaCurva(o);
   } else if (o.kind === "measurement") {
