@@ -37,13 +37,14 @@ function IconeDoLado({ lado }: { lado: Lado }) {
   return <CircleHelp {...p} />;
 }
 
-function Resposta({ p }: { p: ResultadoCondicao }) {
+// CONTRATO: T6-4 (revisão): sem incerteza na margem, sem a probabilidade (como `calculo::destaque`); o lado é o do sinal.
+function Resposta({ p, comIncerteza }: { p: ResultadoCondicao; comIncerteza: boolean }) {
   const lado = ladoDaResposta(p);
   return (
     <section className={styles.resposta} data-lado={lado} data-testid="resposta">
       <IconeDoLado lado={lado} />
       <span className={styles.respostaRotulo}>{EVITABILIDADE.probabilidade}</span>{" "}
-      <span className={styles.respostaValor}>{p.texto}</span>
+      {comIncerteza && <span className={styles.respostaValor}>{p.texto}</span>}
     </section>
   );
 }
@@ -66,7 +67,7 @@ export function Evitabilidade({ modelo, doc }: EvitabilidadeProps) {
   const dne = saida("dne");
   return (
     <>
-      {p && <Resposta p={p} />}
+      {p && <Resposta p={p} comIncerteza={principal.saida.desvio.v > 0} />}
       <Destaque descricao={principal.descricao} saida={principal.saida} />
       <Histograma saida={principal.saida} limite={zeroNoEixo(principal.saida) ? 0 : null} tituloDoLimite={null} />
       {dr && dne && <DrDne modelo={modelo} dr={dr} dne={dne} lado={lado} />}

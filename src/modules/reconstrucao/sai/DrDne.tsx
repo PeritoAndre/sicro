@@ -36,15 +36,14 @@ export interface Regua {
 const limites = (s: ResultadoSaida) => [s.percentis.p2_5.v, s.percentis.p97_5.v, s.central.v];
 
 /**
- * A régua vai de min(p2_5) a max(p97_5) das duas (com os centrais dentro). O 0 m entra quando cabe: quando a
- * régua a partir do 0 fica no máximo com o dobro do comprimento (as faixas ocupam pelo menos metade da largura).
+ * A régua vai sempre do 0 m a max(p97_5) das duas (com os centrais dentro): sem texto de eixo, origem cortada
+ * aumentaria a folga entre DR e DNE para quem olha de relance.
  */
-// CONTRATO: "com 0 m se couber" sem regra; a menor escolha que mantém as faixas legíveis.
+// CONTRATO: T6-2 (revisão): origem sempre no 0, no lugar de "com 0 m se couber".
 export function reguaDrDne(dr: ResultadoSaida, dne: ResultadoSaida): Regua {
   const todos = [...limites(dr), ...limites(dne)].filter(Number.isFinite);
-  let min = Math.min(...todos);
+  const min = Math.min(0, ...todos);
   const max = Math.max(...todos);
-  if (min > 0 && min <= max - min) min = 0;
   const f = (v: number) => (max > min ? Math.min(1, Math.max(0, (v - min) / (max - min))) : 0.5);
   const faixa = (s: ResultadoSaida): FaixaNaRegua => ({ ini: f(s.percentis.p2_5.v), fim: f(s.percentis.p97_5.v), central: f(s.central.v) });
   return { min, max, dr: faixa(dr), dne: faixa(dne) };

@@ -126,6 +126,18 @@ describe("evitabilidade: a resposta", () => {
     });
   }
 
+  it("sem incerteza na margem: ícone pelo sinal, sem a probabilidade (como o destaque da lista)", async () => {
+    const doc = comBase((b) => ({
+      ...b,
+      saidas: b.saidas.map((s) => (s.chave === "margem" ? saidaCom(s, 4.677, 4.677, 4.677, 0) : s)),
+      probabilidades: b.probabilidades.map((p) => (p.chave === "evitavel" ? { ...p, favoraveis: 10, validas: 10, p: 1, texto: "PX" } : p)),
+    }));
+    const { raiz } = await abrir(aberto(doc));
+    const r = sel(raiz, '[data-testid="resposta"]');
+    expect(sel(r, '[role="img"]').getAttribute("aria-label")).toBe(EVITABILIDADE.para);
+    expect(texto(r)).toBe(EVITABILIDADE.probabilidade);
+  });
+
   it("o ícone é outro em cada lado (CircleCheck, CircleHelp, CircleX)", async () => {
     const classes: string[] = [];
     for (const [k, m] of [[39, 40], [20, 40], [1, 40]] as const) {
@@ -225,7 +237,7 @@ describe("evitabilidade: DR × DNE", () => {
     return { left: parseFloat(e.style.left), width: parseFloat(e.style.width || "0") };
   };
 
-  it("duas linhas com o rótulo das saídas; posições por regra de três na régua de min(p2_5) a max(p97_5)", async () => {
+  it("duas linhas com o rótulo das saídas; posições por regra de três na régua de 0 a max(p97_5)", async () => {
     const { raiz } = await abrir();
     const linhas = [...raiz.querySelectorAll('[data-testid="dr-dne"] li')];
     expect(linhas.map((l) => l.getAttribute("data-chave"))).toEqual(["dr", "dne"]);
@@ -233,42 +245,43 @@ describe("evitabilidade: DR × DNE", () => {
     expect(texto(linhas[0]!)).toMatch(/^Distância retroagida /);
     expect(texto(linhas[1]!)).toMatch(/^Distância de não escapada /);
     // fixture: DR 37,049984884220144–38,95026626029316 (central 38); DNE 31,27004564786903–35,42487254742102
-    // (central 33,323006402697004). Régua 31,27004564786903 a 38,95026626029316 (7,68022061242413 m); o 0 não cabe.
-    const span = 38.95026626029316 - 31.27004564786903;
-    const f = (v: number) => ((v - 31.27004564786903) / span) * 100;
+    // (central 33,323006402697004). Régua de 0 a 38,95026626029316 (revisão, T6-2: origem sempre no 0).
+    const fim = 38.95026626029316;
+    const f = (v: number) => (v / fim) * 100;
     const dr = pos(raiz, "faixa", "dr");
     expect(dr.left).toBeCloseTo(f(37.049984884220144), 9);
     expect(dr.width).toBeCloseTo(100 - f(37.049984884220144), 9);
     expect(pos(raiz, "central", "dr").left).toBeCloseTo(f(38), 9);
     const dne = pos(raiz, "faixa", "dne");
-    expect(dne.left).toBeCloseTo(0, 9);
-    expect(dne.width).toBeCloseTo(f(35.42487254742102), 9);
+    expect(dne.left).toBeCloseTo(f(31.27004564786903), 9);
+    expect(dne.width).toBeCloseTo(f(35.42487254742102) - f(31.27004564786903), 9);
     expect(pos(raiz, "central", "dne").left).toBeCloseTo(f(33.323006402697004), 9);
-    // conta independente (python3): 75,2575 % (início da DR), 87,6271 % (central da DR), 26,7305 % (central da DNE)
-    expect(dr.left).toBeCloseTo(75.2575, 3);
-    expect(pos(raiz, "central", "dr").left).toBeCloseTo(87.6271, 3);
-    expect(pos(raiz, "central", "dne").left).toBeCloseTo(26.7305, 3);
+    // conta independente (python3, revisão): 95,121262 % (início da DR), 97,560309 % (central da DR),
+    // 80,281982 % (início da DNE), 85,552705 % (central da DNE)
+    expect(dr.left).toBeCloseTo(95.121262, 4);
+    expect(pos(raiz, "central", "dr").left).toBeCloseTo(97.560309, 4);
+    expect(dne.left).toBeCloseTo(80.281982, 4);
+    expect(pos(raiz, "central", "dne").left).toBeCloseTo(85.552705, 4);
   });
 
-  it("o 0 m entra quando cabe (régua a partir do 0 no máximo com o dobro do comprimento)", () => {
+  it("a régua começa sempre no 0 m: a razão entre as posições é a razão entre as distâncias", () => {
     const molde = cenarioBase(fixtures.evitabilidade())!.saidas[0]!;
-    // DR 10 a 12, DNE 15 a 25: de 10 a 25 (15 m); o 10 cabe no comprimento → régua de 0 a 25
+    // DR 10 a 12, DNE 15 a 25 → de 0 a 25
     const a = reguaDrDne(saidaCom(molde, 11, 10, 12), saidaCom(molde, 20, 15, 25));
     expect([a.min, a.max]).toEqual([0, 25]);
     expect(a.dr).toEqual({ ini: 0.4, fim: 0.48, central: 0.44 });
     expect(a.dne).toEqual({ ini: 0.6, fim: 1, central: 0.8 });
-    // DR 30 a 31, DNE 32 a 40: de 30 a 40 (10 m); 30 > 10 → sem o 0
+    // DR 30 a 31, DNE 32 a 40: longe do 0, ainda de 0 a 40
     const b = reguaDrDne(saidaCom(molde, 30.5, 30, 31), saidaCom(molde, 36, 32, 40));
-    expect([b.min, b.max]).toEqual([30, 40]);
-    expect(b.dr).toEqual({ ini: 0, fim: 0.1, central: 0.05 });
-    // limiar: mínimo igual ao comprimento → entra o 0
-    expect(reguaDrDne(saidaCom(molde, 10, 10, 10, 0), saidaCom(molde, 20, 20, 20, 0)).min).toBe(0);
+    expect([b.min, b.max]).toEqual([0, 40]);
+    expect(b.dr).toEqual({ ini: 0.75, fim: 0.775, central: 0.7625 });
+    expect(b.dne.central / b.dr.central).toBeCloseTo(36 / 30.5, 12);
   });
 
-  it("sem incerteza: só o central, e as duas iguais ficam no meio", async () => {
+  it("sem incerteza: só o central, e as duas iguais ficam na ponta da régua de 0 a 5", async () => {
     const molde = cenarioBase(fixtures.evitabilidade())!.saidas[0]!;
     const r = reguaDrDne(saidaCom(molde, 5, 5, 5, 0), saidaCom(molde, 5, 5, 5, 0));
-    expect(r.dr).toEqual({ ini: 0.5, fim: 0.5, central: 0.5 });
+    expect(r.dr).toEqual({ ini: 1, fim: 1, central: 1 });
     const doc = comBase((b) => ({ ...b, saidas: b.saidas.map((s) => (s.chave === "dr" ? saidaCom(s, 38, 38, 38, 0) : s)) }));
     const { raiz } = await abrir(aberto(doc));
     expect(texto(sel(raiz, '[data-testid="dr-dne"] [data-chave="dr"]'))).toBe("Distância retroagida C38 m");
@@ -342,6 +355,16 @@ describe("evitabilidade: layout", () => {
     expect(css).not.toMatch(/flex-wrap/);
     expect(css).toMatch(/\.reguaLinha\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto/);
     expect(css).toMatch(/\.resposta\s*\{[^}]*grid-template-columns:\s*auto\s+minmax\(0,\s*1fr\)\s+auto/);
+  });
+
+  it("tema claro: verde e vermelho do lado escurecidos no cartão e na DNE (contraste)", () => {
+    const css = readFileSync(join(process.cwd(), "src/modules/reconstrucao/sai/Evitabilidade.module.css"), "utf8");
+    for (const [lado, cor] of [["para", "success"], ["nao_para", "danger"]]) {
+      const bloco = new RegExp(
+        `:global\\(:root\\[data-theme="light"\\]\\) \\.resposta\\[data-lado="${lado}"\\],\\s*:global\\(:root\\[data-theme="light"\\]\\) \\[data-lado="${lado}"\\] \\.dne\\s*\\{[^}]*--lado: color-mix\\(in srgb, var\\(--sicro-${cor}\\) 55%, var\\(--sicro-fg\\)\\);[^}]*--cor: var\\(--lado\\)`,
+      );
+      expect([lado, bloco.test(css)]).toEqual([lado, true]);
+    }
   });
 });
 
