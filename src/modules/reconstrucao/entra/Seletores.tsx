@@ -4,10 +4,11 @@
  * `PedidoLeitura`; quem lê é o Rust (`store.lerOrigem`). F1: a biblioteca mostra a faixa (resumo do Rust) ao lado do
  * rótulo; fecho F1: a condição da fonte na linha de baixo de cada item (fora
  * do botão: o nome acessível dele fica o da F0) e a observação do item escolhido abaixo da lista. Dono:
- * T2; F1: T4.
+ * T2; F1: T4. F2 (O1, P3): a condição descreve o botão (`aria-describedby`), a observação é anunciada
+ * (`aria-live`), e lista e observação rolam em alturas fixas (`Seletores.module.css`).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { commands } from "@core/commands";
 import { ENTRE_EIXOS_PADRAO_M, type Biblioteca, type Grandeza, type LeituraCroqui, type MedidaCroqui, type MedidasDisponiveis, type PedidoLeitura } from "@domain/reconstrucao";
 import { ENTRA, UNIDADE } from "../rotulos";
@@ -15,6 +16,8 @@ import { CampoValor } from "./CampoValor";
 import { bibliotecaPara, calculosPara, videosPara } from "./entrada";
 import { croquisComMedidas, type CroquiLido } from "./leitorCroqui";
 import styles from "./Entra.module.css";
+// CONTRATO: folha nova do P3 (o Entra.module.css não tem dono na F2; ver P3-construcao.md)
+import sel from "./Seletores.module.css";
 
 export interface SeletorProps {
   onEscolher(pedido: PedidoLeitura): void;
@@ -193,17 +196,20 @@ export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher, atual }: 
   const [escolhido, setEscolhido] = useState<string | null>(atual ?? null);
   const resumos = useResumosBiblioteca();
   const lista = bibliotecaPara(biblioteca, grandezas);
+  const base = useId();
   // fecho F1: a observação da fonte, inteira, do item escolhido
   const observacao = lista.find((e) => e.id === escolhido)?.observacao.trim() ?? "";
   return (
-    <>
-    <ul className={styles.opcoes}>
-      {lista.map((e) => (
+    <div className={sel.blocoBiblioteca}>
+    <div className={sel.rolaLista} data-rolagem="lista">
+    <ul className={`${styles.opcoes} ${sel.itensBiblioteca}`}>
+      {lista.map((e, i) => (
         <li key={e.id}>
           <button
             type="button"
             className={styles.opcao}
             aria-pressed={escolhido === e.id}
+            aria-describedby={e.condicao.length > 0 ? `${base}-condicao-${i}` : undefined}
             onClick={() => {
               setEscolhido(e.id);
               onEscolher({ tipo: "biblioteca", id: e.id });
@@ -220,19 +226,24 @@ export function SeletorBiblioteca({ biblioteca, grandezas, onEscolher, atual }: 
             <small data-dado>{`${e.fonte.autores}, ${e.fonte.ano}`}</small>
           </button>
           {e.condicao.length > 0 ? (
-            <small className={styles.opcaoCondicao} data-dado data-condicao>
+            <small id={`${base}-condicao-${i}`} className={styles.opcaoCondicao} data-dado data-condicao>
               {e.condicao.map((c) => c.valor).join("; ")}
             </small>
           ) : null}
         </li>
       ))}
     </ul>
-    {observacao ? (
-      <p className={styles.observacaoBiblioteca} data-dado data-observacao>
-        {observacao}
-      </p>
-    ) : null}
-    </>
+    </div>
+    {/* a região viva fica montada: o leitor de tela anuncia a observação quando ela entra ou muda */}
+    <div aria-live="polite" data-rolagem="observacao">
+      {observacao ? (
+        // focável: a observação longa rola pelo teclado
+        <p className={`${styles.observacaoBiblioteca} ${sel.rolaObservacao}`} tabIndex={0} data-dado data-observacao>
+          {observacao}
+        </p>
+      ) : null}
+    </div>
+    </div>
   );
 }
 
