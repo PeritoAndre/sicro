@@ -187,6 +187,7 @@ struct EquacaoPdf {
 fn pergunta(codigo: &str) -> &str {
     match codigo {
         "velocidade" => "Qual era a velocidade?",
+        "evitavel" => "Seria evitável no limite da via?",
         outro => outro,
     }
 }

@@ -1,12 +1,13 @@
 //! Registro estático dos modelos. Modelo publicado não muda: comportamento novo entra como versão nova, e o
 //! cálculo gravado com a v1 refaz com a v1 para sempre. Dono: N2 (a lista da F0 já está aqui).
 
+pub mod evitabilidade;
 pub mod frenagem;
 pub mod trechos;
 
 use super::modelo::Modelo;
 
-static REGISTRO: &[&dyn Modelo] = &[&frenagem::FrenagemV1, &trechos::TrechosV1];
+static REGISTRO: &[&dyn Modelo] = &[&frenagem::FrenagemV1, &trechos::TrechosV1, &evitabilidade::EvitabilidadeV1];
 
 /// Todos os modelos, em ordem fixa (a da tela "Novo cálculo").
 pub fn registro() -> &'static [&'static dyn Modelo] {

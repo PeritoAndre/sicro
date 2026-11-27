@@ -61,6 +61,10 @@ pub mod codigo {
     pub const REPOUSO_NO_FIM_DOS_TRECHOS: &str = "repouso_no_fim_dos_trechos";
     /// F1: o mesmo coeficiente em mais de um item do grupo, sorteado uma vez só (`Forma::comum`).
     pub const COEFICIENTE_COMUM: &str = "coeficiente_comum";
+    /// F2: evitabilidade, sempre: a hipótese da percepção no mesmo ponto (contrato-f2, (c)).
+    pub const PERCEPCAO_NO_MESMO_PONTO: &str = "percepcao_no_mesmo_ponto";
+    /// F2: evitabilidade, sempre: a conta só examina a parada antes do ponto de impacto.
+    pub const SO_PARADA_ANTES_DO_IMPACTO: &str = "so_parada_antes_do_impacto";
 }
 
 /// Falhas de uma iteração (o `codigo` de `ContagemFalha`).
@@ -209,6 +213,18 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Ressalva,
         "Mesmo coeficiente em mais de um trecho",
         "O mesmo coeficiente, com a mesma distribuição e a mesma procedência, entra em mais de um trecho e foi tratado como uma grandeza só: um sorteio por iteração, valendo para todos esses trechos. No balanço de incerteza e nos pontos de virada, o efeito dele aparece no primeiro desses trechos.",
+    ),
+    (
+        codigo::PERCEPCAO_NO_MESMO_PONTO,
+        Nivel::Ressalva,
+        "Percepção no mesmo ponto na velocidade regulamentar",
+        "A conta admite que, na velocidade regulamentar, o condutor perceberia o perigo no mesmo ponto, à distância retroagida do ponto de impacto, reagiria no mesmo tempo de percepção-reação e frearia no mesmo pavimento até parar. A distância retroagida entra como medida independente das demais entradas: se foi deduzida da velocidade do veículo com o mesmo atrito ou o mesmo tempo de percepção-reação, a incerteza da margem não leva em conta essa dependência.",
+    ),
+    (
+        codigo::SO_PARADA_ANTES_DO_IMPACTO,
+        Nivel::Ressalva,
+        "Só a parada antes do ponto de impacto",
+        "A conta examina só se o veículo, na velocidade regulamentar, pararia antes de alcançar o ponto de impacto. Não examina o desvio da trajetória nem se, chegando mais tarde ao ponto de impacto, o veículo deixaria de encontrar a outra parte.",
     ),
 ];
 

@@ -4,17 +4,18 @@
  * Dono: abertura (rótulo novo só pelo orquestrador).
  */
 
-import type { EstadoVirada, MedidaCroqui, Nivel, SituacaoOrigem, TipoMedidaVideo, TipoObjetoCroqui, TipoProcedencia, Unidade } from "@domain/reconstrucao";
+import type { EstadoVirada, MedidaCroqui, Nivel, Operador, SituacaoOrigem, TipoMedidaVideo, TipoObjetoCroqui, TipoProcedencia, Unidade } from "@domain/reconstrucao";
 
 export const MODULO = "Reconstrução";
 
 /** Pergunta (código do modelo) → título do grupo na lista e do cálculo. */
 export const PERGUNTA: Record<string, string> = {
   velocidade: "Qual era a velocidade?",
+  evitavel: "Seria evitável no limite da via?",
 };
 
 /** Ordem dos grupos na lista. */
-export const ORDEM_DAS_PERGUNTAS = ["velocidade"] as const;
+export const ORDEM_DAS_PERGUNTAS = ["velocidade", "evitavel"] as const;
 
 export const LISTA = {
   novo: "Novo cálculo",
@@ -168,6 +169,26 @@ export const VIRADA: Record<EstadoVirada, string> = {
   nao_vira: "Não vira",
 };
 
+/** F2: "O que sai" da evitabilidade (a pergunta, as saídas e as entradas vêm do modelo). `pende*` = nome acessível
+ *  do ícone da resposta, pela probabilidade (contrato-f2, (h)). `acima`/`abaixo` = lado do ponto de virada. */
+export const EVITABILIDADE = {
+  probabilidade: "Parada antes do impacto",
+  pendeEvitavel: "Pende para evitável",
+  pendeInevitavel: "Pende para inevitável",
+  meioAMeio: "Meio a meio",
+  distancias: "DR × DNE",
+  viraAcima: "vira acima de",
+  viraAbaixo: "vira abaixo de",
+} as const;
+
+/** F2 (pendência O2 da F1): o rótulo da probabilidade do "Limite" por operador da condição gravada. */
+export const LIMITE_OPERADOR: Record<Operador, string> = {
+  maior: "Acima do limite",
+  maior_igual: "No limite ou acima",
+  menor: "Abaixo do limite",
+  menor_igual: "No limite ou abaixo",
+};
+
 /**
  * Texto de tela de cada código de erro e de aviso: o mesmo de `reconstrucao::avisos::CATALOGO` (o conferidor
  * compara). Os avisos do resultado já chegam com a `mensagem`; este mapa serve ao erro de comando (`codigoDoErro`).
@@ -219,6 +240,8 @@ export const MENSAGEM: Record<string, string> = {
   video_com_ressalvas: "Medida do vídeo com ressalvas próprias",
   repouso_no_fim_dos_trechos: "Velocidade nula admitida no fim do último trecho",
   coeficiente_comum: "Mesmo coeficiente em mais de um trecho",
+  percepcao_no_mesmo_ponto: "Percepção no mesmo ponto na velocidade regulamentar",
+  so_parada_antes_do_impacto: "Só a parada antes do ponto de impacto",
 };
 
 /** Texto do código; fora do catálogo, o próprio código. */

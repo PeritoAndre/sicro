@@ -415,10 +415,13 @@ pub struct DescricaoSaida {
     pub grupo: Option<String>,
 }
 
+/// `evitabilidade` (F2): a frase da probabilidade de a saída principal (a margem) ser ≥ 0, condição que o cálculo
+/// acrescenta sozinho (`calculo::criterio`, chave "evitavel"); não fica no documento.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum TipoConclusao {
     ValorComIntervalo,
+    Evitabilidade,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
