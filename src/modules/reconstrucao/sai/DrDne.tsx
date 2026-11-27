@@ -70,6 +70,17 @@ export function estiloDaFaixa(f: FaixaNaRegua): { left: string; width: string; "
   };
 }
 
+/** Largura da marca do valor central no trilho (`.centralMarca`). */
+export const MARCA_CENTRAL_PX = 2;
+
+/**
+ * Fecho F3 (leve 6, o remédio da P-3): a marca do central fica centrada na posição (recuo de meia largura) e, perto
+ * do máximo, presa em `100% − largura`, senão o trilho corta 1 px dela.
+ */
+export function estiloDaMarca(central: number): { left: string; "--recuo": string } {
+  return { left: pct(central), "--recuo": `min(-${MARCA_CENTRAL_PX / 2}px, calc(${pct(1 - central)} - ${MARCA_CENTRAL_PX}px))` };
+}
+
 function Linha({ rotulo, saida, faixa, classe, chave }: { rotulo: string; saida: ResultadoSaida; faixa: FaixaNaRegua; classe: string; chave: string }) {
   const { p2_5, p97_5 } = saida.percentis;
   const comIncerteza = saida.desvio.v > 0;
@@ -90,7 +101,7 @@ function Linha({ rotulo, saida, faixa, classe, chave }: { rotulo: string; saida:
       </span>
       <span className={styles.trilho} aria-hidden="true">
         <span className={`${styles.faixa} ${classe}`} data-faixa={chave} style={estiloDaFaixa(faixa) as CSSProperties} />
-        <span className={`${styles.centralMarca} ${classe}`} data-central={chave} style={{ left: pct(faixa.central) }} />
+        <span className={`${styles.centralMarca} ${classe}`} data-central={chave} style={estiloDaMarca(faixa.central) as CSSProperties} />
       </span>
     </li>
   );

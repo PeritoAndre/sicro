@@ -125,7 +125,8 @@
   top: 0;
   bottom: 0;
   width: 2px;
-  margin-left: -1px;
+  /* fecho F3: recuo de meia largura, preso no máximo da régua (`DrDne.estiloDaMarca`) */
+  margin-left: var(--recuo, -1px);
   background: var(--cor);
 }
 
