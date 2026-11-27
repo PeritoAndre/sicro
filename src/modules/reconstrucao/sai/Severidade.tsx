@@ -5,6 +5,7 @@
  * momentum. O aviso pericial da rigidez sem incerteza fica junto de cada número. Todo número vem do Rust. Dono: T12.
  */
 
+import type { ReactNode } from "react";
 import { ShieldAlert } from "lucide-react";
 import type { Aviso, CalculoDoc, DescricaoModelo, ResultadoCenario, ResultadoSaida } from "@domain/reconstrucao";
 import { cenarioBase, MODELO_ENERGIA, MODELO_ENERGIA_ENSAIO, mesmoItem } from "../documento";
@@ -94,16 +95,21 @@ export interface EnergiaProps {
   doc: CalculoDoc;
   principal: { descricao: DescricaoModelo["saidas"][number]; saida: ResultadoSaida };
   semRigidez: Aviso | null;
+  /** Revisão T12: condição gravada por comando (o PDF e a conclusão a trazem): o valor dela, o campo e os pontos de virada. */
+  gravada?: { valor: number; limite: ReactNode; viradas: ReactNode } | null;
 }
 
 // CONTRATO: (j) "o painel da F0": sem "Limite" e, por isso, sem pontos de virada (dependem da condição do limite).
-export function Energia({ modelo, doc, principal, semRigidez }: EnergiaProps) {
+// Revisão T12: a tela não cria a condição, mas a que já está gravada aparece (nada no PDF que a tela não mostre).
+export function Energia({ modelo, doc, principal, semRigidez, gravada }: EnergiaProps) {
   return (
     <>
       <Destaque descricao={principal.descricao} saida={principal.saida} marca={semRigidez && <MarcaSemRigidez aviso={semRigidez} />} />
-      <Histograma saida={principal.saida} limite={null} />
+      <Histograma saida={principal.saida} limite={gravada?.valor ?? null} />
+      {gravada?.limite}
       <Intermediarias modelo={modelo} base={cenarioBase(doc)} />
       <OQueMaisPesa modelo={modelo} balanco={principal.saida.balanco} />
+      {gravada?.viradas}
     </>
   );
 }
