@@ -319,6 +319,7 @@ export const MENSAGEM: Record<string, string> = {
   uma_estacao: "Uma estação só",
   curva_sem_tombamento: "Curva pelo atrito, sem tombamento",
   rigidez_sem_incerteza: "Rigidez sem incerteza",
+  massa_difere_da_origem: "Massa diferente da do cálculo de energia",
   perfil_fora_do_protocolo: "Perfil fora de 2, 4 ou 6 estações",
   premissas_da_energia: "Premissas do método da energia de deformação",
   ebs_nao_e_velocidade: "EBS não é velocidade de tráfego nem de impacto",
