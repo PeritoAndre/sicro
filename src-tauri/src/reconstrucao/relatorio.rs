@@ -696,7 +696,7 @@ fn avisos_do_pdf(aberto: &CalculoAberto, modelo: &DescricaoModelo, avisos_do_res
             let desc = if a.origem.is_some() { desc_origem.as_ref() } else { Some(modelo) };
             AvisoPdf {
                 nivel: avisos::nome_do_nivel(a.nivel),
-                texto: avisos::texto_pdf(&a.codigo).to_string(),
+                texto: avisos::texto_pdf_no_modelo(&a.codigo, desc.map(|d| d.id.as_str())).to_string(),
                 entrada: a.chave.as_deref().map(|k| rotulo_da_entrada(desc, k, a.item.unwrap_or(0))),
                 origem: a.origem.clone(),
                 ciente_em: if a.nivel == Nivel::Pericial { ciencia.map(data_da_ciencia) } else { None },

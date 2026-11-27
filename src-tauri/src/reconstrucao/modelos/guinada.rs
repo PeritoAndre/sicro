@@ -150,6 +150,21 @@ pub(crate) fn referencia_nchrp() -> FonteBibliografica {
     }
 }
 
+/// TRL PPR223 (Lambourn et al. 2007). Fecho F4 (pendência 6): também na curva, que cita o viés do coeficiente.
+pub(crate) fn referencia_trl() -> FonteBibliografica {
+    FonteBibliografica {
+        autores: "Lambourn, R. F.; Jennings, P. W.; Knight, I.; Brightman, T.".into(),
+        ano: 2007,
+        titulo: "New and improved accident reconstruction techniques for modern vehicles equipped with ESC systems".into(),
+        veiculo: "TRL Published Project Report PPR223, Transport Research Laboratory".into(),
+        local: "p. 13 (atrito de pico e de deslizamento), p. 19–20 e 38 (raios, corda, viés do coeficiente), Tabela 1".into(),
+        doi: None,
+        url: Some("https://www.trl.co.uk/uploads/trl/documents/PPR223.pdf".into()),
+        acesso: Acesso::Aberto,
+        acessado_em: Some(ACESSO.into()),
+    }
+}
+
 impl Modelo for GuinadaV1 {
     fn descricao(&self) -> DescricaoModelo {
         use TipoProcedencia::{Croqui, Informado};
@@ -227,17 +242,7 @@ impl Modelo for GuinadaV1 {
                     acesso: Acesso::Aberto,
                     acessado_em: Some(ACESSO.into()),
                 },
-                FonteBibliografica {
-                    autores: "Lambourn, R. F.; Jennings, P. W.; Knight, I.; Brightman, T.".into(),
-                    ano: 2007,
-                    titulo: "New and improved accident reconstruction techniques for modern vehicles equipped with ESC systems".into(),
-                    veiculo: "TRL Published Project Report PPR223, Transport Research Laboratory".into(),
-                    local: "p. 13 (atrito de pico e de deslizamento), p. 19–20 e 38 (raios, corda, viés do coeficiente), Tabela 1".into(),
-                    doi: None,
-                    url: Some("https://www.trl.co.uk/uploads/trl/documents/PPR223.pdf".into()),
-                    acesso: Acesso::Aberto,
-                    acessado_em: Some(ACESSO.into()),
-                },
+                referencia_trl(),
                 FonteBibliografica {
                     autores: "Zębala, J.; Wach, W.; Ciępka, P.; Janczur, R.".into(),
                     ano: 2018,
