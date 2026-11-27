@@ -10,7 +10,7 @@ import type { Distribuicao, Unidade } from "@domain/reconstrucao";
 import { RotateCcw } from "lucide-react";
 import { ENTRA, mensagemDe, UNIDADE } from "../rotulos";
 import { CampoValor } from "./CampoValor";
-import { FORMAS, trocarForma, type CampoDaDistribuicao, type FormaIncerteza } from "./entrada";
+import { CENTROS, FORMAS, SENTIDO, trocarForma, type CampoDaDistribuicao, type FormaIncerteza } from "./entrada";
 import styles from "./Entra.module.css";
 import veiculos from "./Veiculos.module.css";
 
@@ -41,9 +41,18 @@ const simbolo = (u: Unidade) => UNIDADE[u] || SEM_UNIDADE;
 
 export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTravado, onMudar, fora = [], angulo = false }: CampoDistribuicaoProps) {
   // F3: estado do campo do ângulo (o texto do ícone é o do catálogo) e o sentido positivo
+  // o nome é o erro que o motor daria: centro fora → `centro_fora_do_dominio`; limite fora → `entrada_invalida`
   const est = (c: CampoDaDistribuicao) => ({
-    ...(fora.includes(c) ? { invalido: mensagemDe("entrada_invalida") } : {}),
-    ...(angulo ? { sufixo: <RotateCcw size={13} className={veiculos.sentido} aria-hidden data-sentido="" /> } : {}),
+    ...(fora.includes(c) ? { invalido: mensagemDe(CENTROS.includes(c) ? "centro_fora_do_dominio" : "entrada_invalida") } : {}),
+    ...(angulo
+      ? {
+          sufixo: (
+            <span className={veiculos.sentido} role="img" aria-label={SENTIDO.antiHorario} title={SENTIDO.antiHorario} data-sentido="">
+              <RotateCcw size={13} aria-hidden />
+            </span>
+          ),
+        }
+      : {}),
   });
   const forma: FormaIncerteza = valor.tipo === "encadeada" ? "fixo" : valor.tipo;
   const mudar = (d: Distribuicao) => onMudar(d, unidade);

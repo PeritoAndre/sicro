@@ -23,7 +23,7 @@ import { Avisos } from "../sai/Avisos";
 import { ESTADO_INICIAL, useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { fixtures } from "../testeFixtures";
 import { SEM_UNIDADE } from "./CampoDistribuicao";
-import { angulosForaDoDominio } from "./entrada";
+import { angulosForaDoDominio, SENTIDO } from "./entrada";
 import { PainelEntradas } from "./PainelEntradas";
 
 const WS = "/caso";
@@ -95,7 +95,7 @@ describe("dois veículos em blocos fixos", () => {
     expect(blocos.map((b) => b.querySelector("[data-marca]")?.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
     // a cor de cada bloco é outra classe (o CSS: Veiculos.module.css, .v0 e .v1)
     expect(blocos[0]!.className).not.toBe(blocos[1]!.className);
-    expect(blocos.map((b) => b.querySelector("[data-referencia]") != null)).toEqual([true, false]);
+    expect(blocos.map((b) => b.querySelector("[data-referencia]")?.textContent ?? null)).toEqual([SENTIDO.referencia, null]);
   });
 
   it("sem acrescentar, tirar, subir, descer nem tipo (por ausência), no plano e no colinear", async () => {
@@ -141,6 +141,7 @@ describe("dois veículos em blocos fixos", () => {
       else if (v && typeof v === "object") Object.values(v).forEach(juntar);
     };
     juntar(ROTULOS);
+    juntar(SENTIDO);
     for (const m of fixtures.modelos()) for (const e of m.entradas) permitidos.add(e.rotulo);
     for (const m of fixtures.modelos()) for (const g of m.grupos) for (const k of [1, 2]) permitidos.add(`${g.rotulo} ${k}`);
     expect(textosVisiveis(raiz).filter((t) => !permitidos.has(t))).toEqual([]);
@@ -164,11 +165,12 @@ describe("ângulos", () => {
   const fora = (raiz: HTMLElement, campo: string = ENTRA.campo.valor) => valor(raiz, campo).parentElement!.querySelector('[role="img"][data-fora]');
   const aplicar = (raiz: HTMLElement) => botao(editor(raiz), ENTRA.aplicar);
 
-  it("unidades ° e rad; ° com o ícone do sentido positivo (anti-horário) ao lado; a massa sem ele", async () => {
+  it("unidades ° e rad; ° com o ícone do sentido positivo (anti-horário, com nome) ao lado; a massa sem ele", async () => {
     const { raiz } = await abrirAngulo();
     const campoValor = valor(raiz).parentElement!;
     expect(campoValor.textContent).toContain(ROTULOS.UNIDADE.grau);
-    expect(campoValor.querySelector("[data-sentido]")?.getAttribute("aria-hidden")).toBe("true");
+    const sentido = campoValor.querySelector("[data-sentido]")!;
+    expect([sentido.getAttribute("role"), sentido.getAttribute("aria-label"), sentido.getAttribute("title")]).toEqual(["img", SENTIDO.antiHorario, SENTIDO.antiHorario]);
     const unidade = entradaDe(editor(raiz), ENTRA.campo.unidade) as HTMLSelectElement;
     expect([...unidade.options].map((o) => o.value)).toEqual(["grau", "rad"]);
     await abrirLinha(raiz, "m", 0);
@@ -188,35 +190,38 @@ describe("ângulos", () => {
     }
   });
 
-  it("fora de (−180°, 180°]: ícone de estado no campo (nome do catálogo), aria-invalid e Aplicar desligado; 180 vale, −180 não", async () => {
+  // revisão T8: o domínio é o do motor, [−360°, 360°] (seno e cosseno): −180, 200 e π arredondado (3,1416 rad) passam
+  it("fora do domínio do modelo [−360°, 360°]: ícone com o nome do erro do motor, aria-invalid e Aplicar desligado", async () => {
     const { raiz } = await abrirAngulo();
     await digitar(entradaDe(editor(raiz), ENTRA.campo.fonte) as HTMLInputElement, "Croqui do local");
     const casos: [string, boolean][] = [
       ["90", true],
       ["180", true],
-      ["200", false],
-      ["−180", false],
-      ["−179,9", true],
-      ["360", false],
+      ["−180", true],
+      ["200", true],
+      ["360", true],
+      ["−360", true],
+      ["360,01", false],
+      ["−400", false],
     ];
     for (const [t, vale] of casos) {
       await escrever(raiz, t);
       expect([t, fora(raiz) == null, valor(raiz).getAttribute("aria-invalid") == null, aplicar(raiz).disabled]).toEqual([t, vale, vale, !vale]);
     }
-    await escrever(raiz, "200");
-    expect(fora(raiz)!.getAttribute("aria-label")).toBe(MENSAGEM.entrada_invalida);
+    expect(fora(raiz)!.getAttribute("aria-label")).toBe(MENSAGEM.centro_fora_do_dominio);
   });
 
-  it("em rad, (−π, π]; os limites da faixa no domínio do modelo (±360°)", () => {
-    expect(angulosForaDoDominio({ tipo: "fixo", valor: 3.14 }, "rad")).toEqual([]);
-    expect(angulosForaDoDominio({ tipo: "fixo", valor: Math.PI }, "rad")).toEqual([]);
-    expect(angulosForaDoDominio({ tipo: "fixo", valor: -Math.PI }, "rad")).toEqual(["valor"]);
-    expect(angulosForaDoDominio({ tipo: "fixo", valor: 3.2 }, "rad")).toEqual(["valor"]);
+  it("em rad, [−2π, 2π] (π com quatro casas vale); os limites da faixa e do corte também, com o nome 'Entrada inválida'", () => {
+    expect(angulosForaDoDominio({ tipo: "fixo", valor: 3.1416 }, "rad")).toEqual([]);
+    expect(angulosForaDoDominio({ tipo: "fixo", valor: -Math.PI }, "rad")).toEqual([]);
+    expect(angulosForaDoDominio({ tipo: "fixo", valor: 2 * Math.PI }, "rad")).toEqual([]);
+    expect(angulosForaDoDominio({ tipo: "fixo", valor: 6.3 }, "rad")).toEqual(["valor"]);
+    expect(angulosForaDoDominio({ tipo: "fixo", valor: 360 }, "rad")).toEqual(["valor"]);
     expect(angulosForaDoDominio({ tipo: "uniforme", min: 175, max: 185 }, "grau")).toEqual([]);
     expect(angulosForaDoDominio({ tipo: "uniforme", min: -361, max: 360 }, "grau")).toEqual(["min"]);
-    expect(angulosForaDoDominio({ tipo: "normal", media: 179, desvio: 3, min: null, max: 182 }, "grau")).toEqual([]);
-    expect(angulosForaDoDominio({ tipo: "normal", media: 181, desvio: 3, min: null, max: 370 }, "grau")).toEqual(["media", "max"]);
-    expect(angulosForaDoDominio({ tipo: "triangular", min: 170, moda: 185, max: 190 }, "grau")).toEqual(["moda"]);
+    expect(angulosForaDoDominio({ tipo: "normal", media: 181, desvio: 3, min: null, max: 360 }, "grau")).toEqual([]);
+    expect(angulosForaDoDominio({ tipo: "normal", media: 361, desvio: 3, min: null, max: 370 }, "grau")).toEqual(["media", "max"]);
+    expect(angulosForaDoDominio({ tipo: "triangular", min: 170, moda: 365, max: 370 }, "grau")).toEqual(["moda", "max"]);
     expect(angulosForaDoDominio({ tipo: "triangular", min: 170, moda: Number.NaN, max: 190 }, "grau")).toEqual([]);
     expect(angulosForaDoDominio({ tipo: "fixo", valor: 500 }, "km_h")).toEqual([]);
   });
@@ -227,8 +232,24 @@ describe("ângulos", () => {
     await escrever(raiz, "170", ENTRA.campo.min);
     await escrever(raiz, "370", ENTRA.campo.max);
     expect([fora(raiz, ENTRA.campo.min) == null, fora(raiz, ENTRA.campo.max) == null]).toEqual([true, false]);
+    expect(fora(raiz, ENTRA.campo.max)!.getAttribute("aria-label")).toBe(MENSAGEM.entrada_invalida);
     await escrever(raiz, "190", ENTRA.campo.max);
     expect(fora(raiz, ENTRA.campo.max)).toBeNull();
+  });
+
+  it("o que se digita e o que se grava: '+90' e '1e2' não são número (o campo volta), espaço esvazia e desliga Aplicar", async () => {
+    const { raiz, definir } = await abrirAngulo();
+    await digitar(entradaDe(editor(raiz), ENTRA.campo.fonte) as HTMLInputElement, "Croqui do local");
+    await escrever(raiz, "90,5");
+    for (const t of ["+90", "1e2"]) {
+      await escrever(raiz, t);
+      expect([t, valor(raiz).value]).toEqual([t, "90,5"]);
+    }
+    await escrever(raiz, " ");
+    expect([valor(raiz).value, aplicar(raiz).disabled]).toEqual(["", true]);
+    await escrever(raiz, "−90");
+    await clicar(aplicar(raiz));
+    expect(definir.mock.calls.map((c) => c[0].distribuicao)).toEqual([{ tipo: "fixo", valor: -90 }]);
   });
 
   it("entrada que não é ângulo não ganha ícone nem trava (massa 200 000 kg: quem recusa é o Rust)", async () => {
@@ -285,6 +306,24 @@ describe("velocidade de saída de outro cálculo", () => {
       expect(itens.map((li) => li.textContent)).toEqual(esperado.map((r) => expect.stringContaining(r)));
       tela.desmontar();
     }
+  });
+});
+
+describe("o mesmo cálculo de origem nos dois veículos", () => {
+  it("o motor recusa (semente_repetida) e o problema aparece na Velocidade de saída do Veículo 2, só nela", async () => {
+    const a = fixtures.abertoMomentum();
+    const proc = fixtures.calculo().entradas.find((e) => e.chave === "v_f")!.procedencia;
+    a.doc.entradas = a.doc.entradas.map((e) => (e.chave === "v_s" ? { ...e, distribuicao: { tipo: "encadeada" }, procedencia: proc } : e));
+    const problema: Aviso = { nivel: "erro", codigo: "semente_repetida", mensagem: MENSAGEM.semente_repetida!, chave: "v_s", item: 1, n: null, origem: null };
+    a.doc = { ...a.doc, estado: "invalido", resultado: null, problemas: [problema] };
+    preparar(a);
+    const modelo = modeloDe(fixtures.modelos(), a.doc)!;
+    const { raiz } = await montar(
+      <Avisos avisos={avisosDe(a.doc, a.avisos)} ciencias={[]} onCiente={() => {}} modelo={modelo} entradas={a.doc.entradas} modelos={fixtures.modelos()} ocupado={false} />,
+    );
+    const itens = [...raiz.querySelectorAll('[data-codigo="semente_repetida"]')].map((li) => li.textContent ?? "");
+    expect(itens).toEqual([expect.stringContaining("Velocidade de saída · Veículo 2")]);
+    expect(itens[0]).toContain(MENSAGEM.semente_repetida);
   });
 });
 
