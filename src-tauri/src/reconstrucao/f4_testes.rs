@@ -223,3 +223,28 @@ fn catalogo_da_f4() {
     assert_eq!(avisos::texto_da_falha(falha::ADERENCIA_NAO_POSITIVA), "sem limite de aderência lateral");
     assert_eq!(avisos::texto_da_falha(falha::FLECHA_ALEM_DA_MEIA_CORDA), "flecha maior que meia corda");
 }
+
+/// Fecho da F4 (L6): a fixture é o documento de forma (GG2 nas duas primeiras estações, com incerteza) com o resultado
+/// que o motor dá para ele (números de verdade, memória com os passos de entrada e os cinco do modelo). Para regravar
+/// depois de uma mudança aprovada: `SICRO_RECONSTRUCAO_GRAVAR=1`.
+#[test]
+fn fixture_da_guinada_com_o_resultado_do_motor() {
+    let mut d = doc();
+    let calcular = |d: &CalculoDoc| {
+        let p = PedidoCalculo { modelo_id: &d.modelo_id, modelo_versao: d.modelo_versao, entradas: &d.entradas, cenarios: &d.cenarios, config: &d.config };
+        calculo::calcular(&p, &ctx()).unwrap()
+    };
+    if std::env::var("SICRO_RECONSTRUCAO_GRAVAR").is_ok() {
+        d.resultado = calcular(&d).resultado;
+        std::fs::write(raiz().join("f4-guinada-forma.json"), serde_json::to_string_pretty(&d).unwrap() + "\n").unwrap();
+        d = doc();
+    }
+    let c = calcular(&d);
+    assert_eq!(c.estado, EstadoCalculo::Calculado, "{:?}", c.problemas);
+    assert_eq!(d.resultado.as_ref(), c.resultado.as_ref());
+    let base = &d.resultado.as_ref().unwrap().cenarios[0];
+    // os passos de entrada (μ uniforme: o centro; e em rampa: a conversão) e os cinco do modelo (R e v por estação, km/h)
+    let simbolos: Vec<&str> = base.memoria.iter().map(|p| p.simbolo.as_str()).collect();
+    assert_eq!(simbolos, ["μ", "e", "R₁", "v₁", "R₂", "v₂", "v"]);
+    assert_eq!(calculo::destaque(d.resultado.as_ref().unwrap(), &guinada::GuinadaV1.descricao()).as_deref(), Some("98,8 km/h · 95,3–102,4"));
+}
