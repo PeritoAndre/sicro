@@ -1928,3 +1928,576 @@ fn evit_margem_zero_sem_incerteza_inconclusivo() {
         assert_eq!(dados_e(&b)["resposta"]["lado"], lado);
     }
 }
+
+// ---------- F3: momentum (contrato-f3 (k) R4) e pendência P-1 da F2 ----------
+
+/// G1 da F0 com todas as entradas fixas (d 63 m, μ 0,8, padrões), pelo motor: a principal sai com desvio 0.
+fn f0_g1_fixo() -> CalculoAberto {
+    use crate::models::reconstrucao::{Biblioteca, ProcInformado};
+    let mut a = aberto();
+    let informado = |fonte: &str| Procedencia::Informado(ProcInformado { fonte: fonte.into() });
+    let padroes: Vec<EntradaVinculada> = modelo()
+        .entradas
+        .iter()
+        .filter_map(|d| d.padrao.as_ref().map(|p| EntradaVinculada { chave: d.chave.clone(), item: 0, unidade: p.unidade, distribuicao: p.distribuicao.clone(), procedencia: Procedencia::Padrao }))
+        .collect();
+    a.doc.entradas = vec![
+        EntradaVinculada { chave: "d".into(), item: 0, unidade: Unidade::M, distribuicao: Distribuicao::Fixo { valor: 63.0 }, procedencia: informado("Pedrosa & Mirad") },
+        EntradaVinculada { chave: "mu".into(), item: 0, unidade: Unidade::Adim, distribuicao: Distribuicao::Fixo { valor: 0.8 }, procedencia: informado("Pedrosa & Mirad") },
+    ];
+    a.doc.entradas.extend(padroes);
+    let bib = Biblioteca { versao: "teste".into(), entradas: vec![] };
+    let ctx = calculo::Contexto { biblioteca: &bib, versao_sicro: "6.4.0" };
+    let pedido = calculo::PedidoCalculo { modelo_id: &a.doc.modelo_id, modelo_versao: a.doc.modelo_versao, entradas: &a.doc.entradas, cenarios: &[], config: &a.doc.config };
+    let c = calculo::calcular(&pedido, &ctx).unwrap();
+    assert_eq!(c.estado, EstadoCalculo::Calculado);
+    a.doc.resultado = c.resultado;
+    a.doc.ciencias.clear();
+    a.origens.clear();
+    a.avisos.clear();
+    a
+}
+
+/// E1 da evitabilidade fixo (DR 38 m, 60 km/h, t 1 s, μ 0,85, padrões), pelo motor.
+fn evit_e1_fixo() -> CalculoAberto {
+    use crate::models::reconstrucao::{Biblioteca, ProcInformado};
+    let mut a = aberto_evit();
+    for e in a.doc.entradas.iter_mut() {
+        if matches!(e.procedencia, Procedencia::Biblioteca(_)) {
+            e.procedencia = Procedencia::Informado(ProcInformado { fonte: "Silva e Fernandes (2026), Tabela 1".into() });
+        }
+        let fixo = match e.chave.as_str() {
+            "dr" => Some(38.0),
+            "t_pr" => Some(1.0),
+            "mu" => Some(0.85),
+            _ => None,
+        };
+        if let Some(valor) = fixo {
+            e.distribuicao = Distribuicao::Fixo { valor };
+        }
+    }
+    let bib = Biblioteca { versao: "teste".into(), entradas: vec![] };
+    let ctx = calculo::Contexto { biblioteca: &bib, versao_sicro: "6.4.0" };
+    let pedido = calculo::PedidoCalculo { modelo_id: &a.doc.modelo_id, modelo_versao: 1, entradas: &a.doc.entradas, cenarios: &[], config: &a.doc.config };
+    let c = calculo::calcular(&pedido, &ctx).unwrap();
+    assert_eq!(c.estado, EstadoCalculo::Calculado);
+    a.doc.resultado = c.resultado;
+    a
+}
+
+/// Os documentos da F0 à F2 que a prova dos bytes compara (nome, documento, modelo).
+fn documentos_antigos() -> Vec<(&'static str, CalculoAberto, DescricaoModelo)> {
+    let sem = |doc: CalculoDoc| CalculoAberto { doc, origens: vec![], avisos: vec![] };
+    let gravado: CalculoDoc = fixture("f0-gravado-frenagem.json");
+    let mut v = vec![
+        ("f0-forma", aberto(), modelo()),
+        ("f0-gravado", sem(gravado.clone()), modelo()),
+        ("f0-forma-sem-bib", sem(sem_biblioteca(&fixture("calculo-forma.json"))), modelo()),
+        ("f0-gravado-sem-bib", sem(sem_biblioteca(&gravado)), modelo()),
+        ("f1-trechos", aberto_trechos(), modelo_trechos()),
+        ("f1-seis", seis_trechos(), modelo_trechos()),
+        ("f1-unico-de-trechos", trecho_unico_com_origem_trechos(), modelo()),
+        ("f1-trechos-de-unico", trechos_com_origem_trecho_unico(), modelo_trechos()),
+        ("f1-gravado-trechos", sem(fixture("f1-gravado-trechos.json")), modelo_trechos()),
+        ("f2-fixture", aberto_evit(), modelo_evit()),
+        ("f2-39de40", com_contagem(39, 40), modelo_evit()),
+        ("f2-1de40", com_contagem(1, 40), modelo_evit()),
+        ("f0-g1-fixo", f0_g1_fixo(), modelo()),
+        ("f2-e1-fixo", evit_e1_fixo(), modelo_evit()),
+        ("f2-margem-zero-sem-incerteza", margem_zero_sem_incerteza(), modelo_evit()),
+    ];
+    let mut b = aberto();
+    b.doc.config.condicoes[0].operador = Operador::MenorIgual;
+    v.push(("f0-menor-igual", b, modelo()));
+    let mut c = aberto();
+    c.doc.config.condicoes.clear();
+    v.push(("f0-sem-condicao", c, modelo()));
+    v
+}
+
+/// Grava PDF, `dados.json`, texto e hashes dos documentos antigos numa pasta (só com `SICRO_R4_COMPARAR=<pasta>`),
+/// para comparar com `cmp` o antes e o depois de uma mudança do relatório.
+#[test]
+fn r4_gravar_para_comparar() {
+    let Ok(pasta) = std::env::var("SICRO_R4_COMPARAR") else { return };
+    let pasta = Path::new(&pasta);
+    std::fs::create_dir_all(pasta).unwrap();
+    for (nome, a, m) in documentos_antigos() {
+        let s = gerar(&a, &m, &ident(), momento()).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.pdf")), &s.pdf).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.avisos")), format!("{:?}", s.avisos)).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.sha")), format!("{} {}\n", sha256(&s.pdf), sha256_sem_versao(&s.pdf))).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.json")), serde_json::to_string_pretty(&dados(&a, &m, &ident(), momento()).unwrap()).unwrap()).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.txt")), relatorio_pdf::texto(&entrada(&a, &m, &ident(), momento(), false).unwrap()).unwrap()).unwrap();
+    }
+}
+
+/// O PDF da fixture F2 (com incerteza) com os bytes de `63aebc0`, gerado antes de qualquer mudança do R4 (exato e
+/// `_SEM_VERSAO`, como em `pdf_sem_grupo_igual_ao_da_f0`).
+const PDF_F2_VERSAO: &str = "6.4.0";
+const PDF_F2: (&str, &str) = ("840b00224e751d474ef6ce5caa109b3b56442bf9f6ad8213fb1beed38f2d0f5f", "4f00715a25bcf7abf2f329f1b38edf7d3dd83e318f10c004e25880820b0b0b42");
+
+#[test]
+fn pdf_da_f2_igual() {
+    let s = gerar(&aberto_evit(), &modelo_evit(), &ident(), momento()).unwrap();
+    assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+    assert_eq!(sha256_sem_versao(&s.pdf), PDF_F2.1);
+    if env!("CARGO_PKG_VERSION") == PDF_F2_VERSAO {
+        assert_eq!(sha256(&s.pdf), PDF_F2.0);
+    }
+}
+
+/// `dados.json` (como `serde_json::to_string_pretty`) da F0, da F1 e da F2 com os bytes de `63aebc0`, antes do R4.
+const DADOS_ANTIGOS: [(&str, &str); 4] = [
+    ("f0-forma", "338778acd8d1873ab59edecf5ad4c83c40cf001932c911d4b8d6d40e6a8b2b35"),
+    ("f0-gravado", "3b9f16060c41e3e1abbb9634b88e285739844fdc0bf9af60b190aba803f2d8ab"),
+    ("f1-trechos", "7c6e7af0f9e94b409142cb241dd40e5ea9a502a00aa5bf8295e2131985b7446d"),
+    ("f2-fixture", "143480b39bdbdc9e5bffe63a843a055d4004525ef9938fd2dd9780a5ca9024ad"),
+];
+
+/// F3 (k): as chaves do momentum só no momentum; o `dados.json` dos outros modelos, o mesmo de antes, byte a byte.
+#[test]
+fn mom_chaves_novas_so_no_momentum() {
+    let antigos = documentos_antigos();
+    for (nome, hash) in DADOS_ANTIGOS {
+        let (_, a, m) = antigos.iter().find(|(n, _, _)| *n == nome).unwrap();
+        let d = dados(a, m, &ident(), momento()).unwrap();
+        assert!(d.get("direcoes").is_none() && d["incerteza"].get("principais").is_none() && d["incerteza"].get("por_veiculo").is_none(), "{nome}");
+        assert_eq!(sha256(serde_json::to_string_pretty(&d).unwrap().as_bytes()), hash, "{nome}");
+    }
+    let d = dados_m(&aberto_mom());
+    assert!(d["direcoes"].is_object() && d["incerteza"]["principais"].is_array() && d["incerteza"]["por_veiculo"].is_object());
+}
+
+/// Texto do PDF de `f0_g1_fixo` e de `evit_e1_fixo` gerado em `63aebc0`, antes de qualquer mudança do R4 (P-1).
+const TEXTO_F0_G1_FIXO_ANTES: &str = r#"SICRO Suíte Pericial · gerado pelo SICRO 6.4.0 Relatório de cálculo Velocidade — Veículo 1 BO 123/2026 · Colisão na rodovia Órgão Polícia Científica Requisitante 1ª Delegacia Perito Fulano de Tal, Perito Criminal, matrícula 12345 Emitido em 25/11/2026 12:00 1 Pergunta e conclusão Qual era a velocidade? 113,2 km/h Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e admitida velocidade nula no fim da marca, calcula-se a velocidade do veículo no início da marca de frenagem em 113,2 km/h. 2 Entradas Entrada Distância de frenagem ( 𝑑 ) Valor central (esperança) 63 m Incerteza-padrão — Faixa fixo Distribuição fixo Procedência informado pelo perito Fonte Pedrosa & Mirad Entrada Atrito pneu–pavimento ( 𝜇 ) Valor central (esperança) 0,8 Incerteza-padrão — Faixa fixo Distribuição fixo Procedência informado pelo perito Fonte Pedrosa & Mirad Entrada Eficiência de frenagem ( 𝜂 ) Valor central (esperança) 100 % Incerteza-padrão — Faixa fixo Distribuição fixo Procedência padrão do modelo Cálculo Velocidade — Veículo 1 · revisão 7 Gerado pelo SICRO 6.4.0 Página 1 de 5 SICRO Relatório de cálculo BO 123/2026 · Colisão na rodovia Entrada Inclinação da via ( 𝜃 ) Valor central (esperança) 0 % Incerteza-padrão — Faixa fixo Distribuição fixo Procedência padrão do modelo Entrada Velocidade no fim da marca ( 𝑣 𝑓 ) Valor central (esperança) 0 km/h Incerteza-padrão — Faixa fixo Distribuição fixo Procedência padrão do modelo (admitida velocidade nula no fim da marca) Entrada Gravidade ( 𝑔 ) Valor central (esperança) 9,81 m/s² Incerteza-padrão — Faixa fixo Distribuição fixo Procedência padrão do modelo 3 Método Modelo Frenagem · trecho único, versão 1 𝑣 = √ 𝑣 2 𝑓 + 2 𝑔 𝑑 ( 𝜇 𝜂 cos 𝜃 + sen 𝜃 ) Propagação de distribuições pelo método de Monte Carlo (JCGM 101:2008); conferência pela lei de propagação de incertezas (JCGM 100:2008). Referências do modelo • Gurgel, W. P.; Gomes, L. M.; Ferreira, F. C. L.; Gester, R. M. (2015). Cálculo de velocidades em acidentes de trânsito: um software para investigação em física forense. Revista Brasileira de Ensino de Física, v. 37, n. 4, 4305. Eqs. (4), (8), (11), (12) e (15); a fonte não traz o fator η. DOI 10.1590/S1806-11173741966. Disponível em https://repositorio.ufpa.br/bitstream/2011/7209/1/Artigo_CalculoVelocidadesAcidentes.pdf. Acesso em 25/11/2026. • Hight, P. V. (2004). Changes in Scientific Concepts in Accident Reconstruction Since the 1960s. Proceedings of the American Academy of Forensic Sciences, Engineering Sciences Section. C16. Disponível em https:// www.aafs.org/sites/default/files/media/documents/AAFS-2004-C16.pdf. Acesso em 25/11/2026. 4 Memória de cálculo Fator de arrasto efetivo f = μ·η· cos θ + sen θ 𝑓 = 𝜇 𝜂 cos 𝜃 + sen 𝜃 = 0,8 × 1 × cos ( 0° ) + sen ( 0° ) = 0,8 Velocidade no início da marca v = √(v_f² + 2·g·d·f) 𝑣 = √ 𝑣 2 𝑓 + 2 𝑔 𝑑 𝑓 = √ 0 2 + 2 × 9,81 × 6 3 × 0,8 = 31,446 m/s Velocidade no início da marca v [km/h] = 3,6·v [m/s] 𝑣 = 3,6 × 31,446 = 113,2 km/h Cálculo Velocidade — Veículo 1 · revisão 7 Gerado pelo SICRO 6.4.0 Página 2 de 5 SICRO Relatório de cálculo BO 123/2026 · Colisão na rodovia Os valores aparecem com seis algarismos significativos; a conta foi feita com a precisão inteira. 5 Incerteza Iterações 200.000 Válidas 200.000 Semente 4242424242424242 Gerador ChaCha20 (RFC 8439), um subfluxo por entrada Motor de incerteza versão 1 5.1 Monte Carlo · Velocidade no início da marca (km/h) Caso central: 113,2 km/h Média 113,2 P2,5 113,2 Incerteza-padrão 0,0 P5 113,2 Mediana 113,2 P25 113,2 Mínimo 113,2 P75 113,2 Máximo 113,2 P95 113,2 P97,5 113,2 Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): de 113,2 km/h a 113,2 km/h 2,5 % 50 % 97,5 % 113,2 km/h 113,2 km/h 2,5 %: 113,2 km/h · 50 %: 113,2 km/h · 97,5 %: 113,2 km/h 5.2 Balanço de incerteza Entrada Incerteza-padrão Coeficiente de sensibilidade Contribuição Fração Distância de frenagem ( 𝑑 ) 0 m — 0,0 km/h 0 % Atrito pneu–pavimento ( 𝜇 ) 0 — 0,0 km/h 0 % Eficiência de frenagem ( 𝜂 ) 0 % — 0,0 km/h 0 % Inclinação da via ( 𝜃 ) 0 % — 0,0 km/h 0 % Velocidade no fim da marca ( 𝑣 𝑓 ) 0 km/h — 0,0 km/h 0 % Gravidade ( 𝑔 ) 0 m/s² — 0,0 km/h 0 % 5.3 Propagação analítica (GUM) Incerteza-padrão combinada u c = 0,0 km/h; incerteza expandida U = k·u c com fator de abrangência k = 1,96 (distribuição normal admitida): de 113,2 km/h a 113,2 km/h. 5.4 Probabilidade Probabilidade de a velocidade do veículo no início da marca de frenagem ser superior a 90 km/h: > 99 % (200.000 de 200.000 iterações) Cálculo Velocidade — Veículo 1 · revisão 7 Gerado pelo SICRO 6.4.0 Página 3 de 5 SICRO Relatório de cálculo BO 123/2026 · Colisão na rodovia 5.5 Ponto de virada Velocidade no início da marca superior a 90 km/h Entrada Faixa Vira em Distância de frenagem ( 𝑑 ) fixo 39,82 m (fora da faixa) Atrito pneu–pavimento ( 𝜇 ) fixo 0,5056 (fora da faixa) Eficiência de frenagem ( 𝜂 ) fixo 63,20 % (fora da faixa) Inclinação da via ( 𝜃 ) fixo −27,55 % (fora da faixa) Velocidade no fim da marca ( 𝑣 𝑓 ) fixo não vira Gravidade ( 𝑔 ) fixo não vira 5.6 Monte Carlo · Fator de arrasto efetivo Caso central: 0,8000 Média 0,8000 P2,5 0,8000 Incerteza-padrão 0,0000 P5 0,8000 Mediana 0,8000 P25 0,8000 Mínimo 0,8000 P75 0,8000 Máximo 0,8000 P95 0,8000 P97,5 0,8000 6 Avisos e ressalvas Nível Aviso Aviso pericial Entrada sem incerteza informada: o valor entrou na conta como exato. Entrada: Distância de frenagem Aviso pericial Entrada sem incerteza informada: o valor entrou na conta como exato. Entrada: Atrito pneu–pavimento Ressalva A conta considera só a marca visível. Parte da energia de frenagem é dissipada antes dela (Hight, 2004: de 15 a 20 %); a velocidade no início da frenagem tende a ser maior que a calculada. Ressalva A conta admite o veículo parado no fim da marca. Se a marca termina numa colisão ou o veículo seguiu em movimento, a velocidade calculada é um valor mínimo. 7 Identificação Perito Fulano de Tal Cargo Perito Criminal Matrícula 12345 Órgão Polícia Científica Caso BO 123/2026 · Colisão na rodovia Requisitante 1ª Delegacia SICRO 6.4.0 (commit 3910b52) Calculado com SICRO 6.4.0, motor de incerteza versão 1 Biblioteca fixture Cálculo 0b6a4a52-7d0e-4f61-8c1b-3a5d9e2f1c01 Revisão 7 Cálculo Velocidade — Veículo 1 · revisão 7 Gerado pelo SICRO 6.4.0 Página 4 de 5 SICRO Relatório de cálculo BO 123/2026 · Colisão na rodovia Criado em 25/11/2026 11:00 Atualizado em 25/11/2026 11:30 Emitido em 25/11/2026 12:00 Fulano de Tal Perito Criminal matrícula 12345 Cálculo Velocidade — Veículo 1 · revisão 7 Gerado pelo SICRO 6.4.0 Página 5 de 5"#;
+const TEXTO_E1_FIXO_ANTES: &str = r#"SICRO Suíte Pericial · gerado pelo SICRO 6.4.0 Relatório de cálculo Atropelamento: evitável a 60? BO 123/2026 · Colisão na rodovia Órgão Polícia Científica Requisitante 1ª Delegacia Perito Fulano de Tal, Perito Criminal, matrícula 12345 Emitido em 25/11/2026 12:00 1 Pergunta e conclusão Seria evitável no limite da via? Pararia antes do impacto Margem (DR − DNE): 4,677 m Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e admitido que, na velocidade regulamentar de 60 km/h, o condutor perceberia o perigo no mesmo ponto, reagiria no mesmo tempo e frearia no mesmo pavimento (distância retroagida 38 m, tempo de percepção-reação 1 s, atrito pneu– pavimento 0,85), calcula-se a margem de parada, distância retroagida menos distância de não escapada, em 4,677 m: na velocidade regulamentar, o veículo pararia antes de alcançar o ponto de impacto. 2 Entradas Entrada Distância retroagida ( 𝐷 𝑅 ) Valor central (esperança) 38 m Incerteza-padrão — Faixa fixo Distribuição fixo Procedência informado pelo perito Fonte Fonte de teste, 2026, p. 1 Entrada Velocidade regulamentar ( 𝑣 reg ) Valor central (esperança) 60 km/h Incerteza-padrão — Faixa fixo Distribuição fixo Procedência informado pelo perito Fonte Placa no local (fonte de teste) Cálculo Atropelamento: evitável a 60? · revisão 2 Gerado pelo SICRO 6.4.0 Página 1 de 6 SICRO Relatório de cálculo BO 123/2026 · Colisão na rodovia Entrada Tempo de percepção-reação ( 𝑡 PR ) Valor central (esperança) 1 s Incerteza-padrão — Faixa fixo Distribuição fixo Procedência informado pelo perito Fonte Fonte de teste, 2026, p. 1 Entrada Atrito pneu–pavimento ( 𝜇 ) Valor central (esperança) 0,85 Incerteza-padrão — Faixa fixo Distribuição fixo Procedência informado pelo perito Fonte Silva e Fernandes (2026), Tabela 1 Entrada Eficiência de frenagem ( 𝜂 ) Valor central (esperança) 100 % Incerteza-padrão — Faixa fixo Distribuição fixo Procedência padrão do modelo Entrada Inclinação da via ( 𝜃 ) Valor central (esperança) 0 % Incerteza-padrão — Faixa fixo Distribuição fixo Procedência padrão do modelo Entrada Gravidade ( 𝑔 ) Valor central (esperança) 9,81 m/s² Incerteza-padrão — Faixa fixo Distribuição fixo Procedência padrão do modelo 3 Método Modelo Evitabilidade · DR × DNE, versão 1 Δ = 𝐷 𝑅 − 𝐷 NE 𝐷 NE = 𝑣 reg 𝑡 PR + 𝑣 2 reg 2 𝑎 𝑎 = 𝑔 ( 𝜇 𝜂 cos 𝜃 + sen 𝜃 ) Propagação de distribuições pelo método de Monte Carlo (JCGM 101:2008); conferência pela lei de propagação de incertezas (JCGM 100:2008). Referências do modelo • Silva, I. N. L.; Fernandes, É. (2026). Estudo da causa determinante em acidentes de trânsito envolvendo atropelamentos: excesso de velocidade. SciELO Preprints, versão 1 (preprint, sem revisão por pares). Cálculo Atropelamento: evitável a 60? · revisão 2 Gerado pelo SICRO 6.4.0 Página 2 de 6 SICRO Relatório de cálculo BO 123/2026 · Colisão na rodovia Seção 2.2: eq. (2) e a definição da distância retroagida no texto; seções 4.2 e 4.3 (resultados). DOI 10.1590/SciELOPreprints.16638. Disponível em https://preprints.scielo.org/index.php/scielo/preprint/view/ 16638. Acesso em 27/11/2026. • Fambro, D. B.; Fitzpatrick, K.; Koppa, R. J. (1997). Determination of Stopping Sight Distances. NCHRP Report 400, Transportation Research Board, National Research Council. p. 2 (equação da distância de parada) e p. 9 (distância de reação e de frenagem); Tabela 57, p. 74. Disponível em https://onlinepubs.trb.org/onlinepubs/ nchrp/nchrp_rpt_400.pdf. Acesso em 27/11/2026. • Gurgel, W. P.; Gomes, L. M.; Ferreira, F. C. L.; Gester, R. M. (2015). Cálculo de velocidades em acidentes de trânsito: um software para investigação em física forense. Revista Brasileira de Ensino de Física, v. 37, n. 4, 4305. Eq. (10) (desaceleração em rampa); a fonte não traz o fator η. DOI 10.1590/S1806-11173741966. Disponível em https://repositorio.ufpa.br/bitstream/2011/7209/1/Artigo_CalculoVelocidadesAcidentes.pdf. Acesso em 25/11/2026. 4 Memória de cálculo Velocidade regulamentar v_reg [m/s] = v_reg [km/h] ÷ 3,6 𝑣 reg = 6 0 ÷ 3,6 = 16,6667 m/s Desaceleração a = g·( μ·η· cos θ + sen θ) 𝑎 = 𝑔 ( 𝜇 𝜂 cos 𝜃 + sen 𝜃 ) = 9,81 × ( 0,85 × 1 × cos ( 0° ) + sen ( 0° ) ) = 8,3385 m/s² Distância percorrida no tempo de percepção-reação d_PR = v_reg·t_PR 𝑑 PR = 𝑣 reg 𝑡 PR = 16,6667 × 1 = 16,6667 m Distância de frenagem até parar d_f = v_reg²/(2·a) 𝑑 𝑓 = 𝑣 2 reg 2 𝑎 = 16,6667 2 2 × 8,3385 = 16,656 m Distância de não escapada D_NE = d_PR + d_f 𝐷 NE = 𝑑 PR + 𝑑 𝑓 = 16,6667 + 16,656 = 33,323 m Margem (DR − DNE) Δ = D_R − D_NE Δ = 𝐷 𝑅 − 𝐷 NE = 3 8 − 33,323 = 4,677 m Os valores aparecem com seis algarismos significativos; a conta foi feita com a precisão inteira. 5 Incerteza Iterações 200.000 Válidas 200.000 Semente 20261127 Gerador ChaCha20 (RFC 8439), um subfluxo por entrada Motor de incerteza versão 1 Cálculo Atropelamento: evitável a 60? · revisão 2 Gerado pelo SICRO 6.4.0 Página 3 de 6 SICRO Relatório de cálculo BO 123/2026 · Colisão na rodovia 5.1 Monte Carlo · Margem (DR − DNE), em m Caso central: 4,677 m Média 4,677 P2,5 4,677 Incerteza-padrão 0,000 P5 4,677 Mediana 4,677 P25 4,677 Mínimo 4,677 P75 4,677 Máximo 4,677 P95 4,677 P97,5 4,677 Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): de 4,677 m a 4,677 m 2,5 % 50 % 97,5 % 4,677 m 4,677 m 2,5 %: 4,677 m · 50 %: 4,677 m · 97,5 %: 4,677 m 5.2 Monte Carlo · Distâncias (m) Caso central Média Incerteza-padrão Mediana Mínimo Máximo Distância retroagida ( 𝐷 𝑅 ) 38,00 m 38,00 0,00 38,00 38,00 38,00 Distância de não escapada ( 𝐷 NE ) 33,32 m 33,32 0,00 33,32 33,32 33,32 P2,5 P5 P25 P75 P95 P97,5 Distância retroagida ( 𝐷 𝑅 ) 38,00 38,00 38,00 38,00 38,00 38,00 Distância de não escapada ( 𝐷 NE ) 33,32 33,32 33,32 33,32 33,32 33,32 5.3 Balanço de incerteza Entrada Incerteza-padrão Coeficiente de sensibilidade Contribuição Fração Distância retroagida ( 𝐷 𝑅 ) 0 m — 0,000 m 0 % Velocidade regulamentar ( 𝑣 reg ) 0 km/h — 0,000 m 0 % Tempo de percepção-reação ( 𝑡 PR ) 0 s — 0,000 m 0 % Atrito pneu–pavimento ( 𝜇 ) 0 — 0,000 m 0 % Eficiência de frenagem ( 𝜂 ) 0 % — 0,000 m 0 % Inclinação da via ( 𝜃 ) 0 % — 0,000 m 0 % Gravidade ( 𝑔 ) 0 m/s² — 0,000 m 0 % 5.4 Propagação analítica (GUM) Incerteza-padrão combinada u c = 0,000 m; incerteza expandida U = k·u c com fator de abrangência k = 1,96 (distribuição normal admitida): de 4,677 m a 4,677 m. 5.5 Probabilidade Probabilidade de parar antes do ponto de impacto (margem igual ou superior a 0 m): > 99 % (200.000 de 200.000 iterações) Cálculo Atropelamento: evitável a 60? · revisão 2 Gerado pelo SICRO 6.4.0 Página 4 de 6 SICRO Relatório de cálculo BO 123/2026 · Colisão na rodovia 5.6 Ponto de virada Margem (DR − DNE) igual ou superior a 0 m Entrada Faixa Vira Distância retroagida ( 𝐷 𝑅 ) fixo abaixo de 33,32 m (fora da faixa) Velocidade regulamentar ( 𝑣 reg ) fixo acima de 65,45 km/h (fora da faixa) Tempo de percepção-reação ( 𝑡 PR ) fixo acima de 1,281 s (fora da faixa) Atrito pneu–pavimento ( 𝜇 ) fixo abaixo de 0,6637 (fora da faixa) Eficiência de frenagem ( 𝜂 ) fixo abaixo de 78,08 % (fora da faixa) Inclinação da via ( 𝜃 ) fixo abaixo de −17,61 % (fora da faixa) Gravidade ( 𝑔 ) fixo não vira 6 Avisos e ressalvas Nível Aviso Aviso pericial Entrada sem incerteza informada: o valor entrou na conta como exato. Entrada: Distância retroagida Aviso pericial Entrada sem incerteza informada: o valor entrou na conta como exato. Entrada: Tempo de percepção-reação Aviso pericial Entrada sem incerteza informada: o valor entrou na conta como exato. Entrada: Atrito pneu–pavimento Ressalva A conta admite que, na velocidade regulamentar, o condutor perceberia o perigo no mesmo ponto, à distância retroagida do ponto de impacto, reagiria no mesmo tempo de percepção-reação e frearia no mesmo pavimento até parar. A distância retroagida entra como medida independente das demais entradas: se foi deduzida da velocidade do veículo com o mesmo atrito ou o mesmo tempo de percepção-reação , a incerteza da margem não leva em conta essa dependência. Ressalva A conta examina só se o veículo, na velocidade regulamentar, pararia antes de alcançar o ponto de impacto. Não examina o desvio da trajetória nem se, chegando mais tarde ao ponto de impacto, o veículo deixaria de encontrar a outra parte. 7 Identificação Perito Fulano de Tal Cargo Perito Criminal Matrícula 12345 Órgão Polícia Científica Caso BO 123/2026 · Colisão na rodovia Requisitante 1ª Delegacia SICRO 6.4.0 (commit 3910b52) Calculado com SICRO 6.4.0, motor de incerteza versão 1 Biblioteca 2026.12 Cálculo 7a2e9c41-3b5d-4f60-8e1a-9c0d2b4f6a21 Revisão 2 Criado em 27/11/2026 11:00 Atualizado em 27/11/2026 11:30 Cálculo Atropelamento: evitável a 60? · revisão 2 Gerado pelo SICRO 6.4.0 Página 5 de 6 SICRO Relatório de cálculo BO 123/2026 · Colisão na rodovia Emitido em 25/11/2026 12:00 Fulano de Tal Perito Criminal matrícula 12345 Cálculo Atropelamento: evitável a 60? · revisão 2 Gerado pelo SICRO 6.4.0 Página 6 de 6"#;
+
+/// O trecho do histograma no texto extraído: os rótulos das marcas, as pontas do eixo e a legenda das marcas.
+fn texto_do_histograma(s: &ResultadoSaida) -> String {
+    let c = |t: &str| formato::com_unidade(t, s.unidade);
+    let p = &s.percentis;
+    format!(" 2,5 % 50 % 97,5 % {} {} 2,5 %: {} · 50 %: {} · 97,5 %: {}", c(&s.minimo.t), c(&s.maximo.t), c(&p.p2_5.t), c(&p.p50.t), c(&p.p97_5.t))
+}
+
+/// O texto sem a moldura da página (rodapé e cabeçalho) e sem o cabeçalho de tabela repetido no alto da página: o que
+/// sobra é o conteúdo, que não depende de onde a página quebra.
+fn sem_moldura(texto: &str, a: &CalculoAberto) -> String {
+    let rodape = format!("Cálculo {} · revisão {} Gerado pelo SICRO {} ", a.doc.titulo, a.doc.revisao, ident().sicro_versao);
+    let cabecalho = format!("SICRO Relatório de cálculo {} · {} ", ident().caso.numero, ident().caso.referencia);
+    const REPETIDOS: [&str; 2] = ["Entrada Faixa Vira em ", "Entrada Incerteza-padrão Coeficiente de sensibilidade Contribuição Fração "];
+    let mut feito = String::new();
+    for (i, p) in paginas(texto).iter().enumerate() {
+        let p = p.trim_start();
+        let p = if i > 0 { p.strip_prefix(&cabecalho).unwrap_or_else(|| panic!("cabeçalho: {p}")) } else { p };
+        let mut p = p.strip_suffix(&rodape).unwrap_or_else(|| panic!("rodapé: {p}"));
+        if let Some(r) = REPETIDOS.iter().find(|r| p.starts_with(**r) && feito.contains(**r)) {
+            p = &p[r.len()..];
+        }
+        feito.push_str(p);
+        feito.push(' ');
+    }
+    feito.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// P-1 da F2 (contrato-f3 (m)): sem incerteza na principal, a seção 5 não desenha o histograma nem as marcas; o texto
+/// é o de `63aebc0` menos exatamente esse trecho, e nenhuma barra é desenhada. Com incerteza, o histograma fica. A
+/// página pode quebrar noutro ponto (o histograma tinha 4,5 cm): a comparação é sem a moldura da página.
+#[test]
+fn pdf_sem_incerteza_sem_histograma() {
+    let barra = 2.6 * 72.0 / 25.4;
+    for (nome, antes, a, m) in [("F0 G1", TEXTO_F0_G1_FIXO_ANTES, f0_g1_fixo(), modelo()), ("E1", TEXTO_E1_FIXO_ANTES, evit_e1_fixo(), modelo_evit())] {
+        let principal = calculo::saida_principal(&a.doc.resultado.as_ref().unwrap().cenarios[0], &m).unwrap().clone();
+        assert_eq!(principal.desvio.v, 0.0, "{nome}");
+        let e = entrada(&a, &m, &ident(), momento(), false).unwrap();
+        let depois = relatorio_pdf::texto(&e).unwrap();
+        let trecho = texto_do_histograma(&principal);
+        assert_eq!(antes.matches(&trecho).count(), 1, "{nome}: {trecho}");
+        assert_eq!(sem_moldura(&depois, &a), sem_moldura(&antes.replacen(&trecho, "", 1), &a), "{nome}");
+        assert!(dados(&a, &m, &ident(), momento()).unwrap()["incerteza"]["histograma"].is_null(), "{nome}");
+        assert_eq!(formas(&e).iter().filter(|(_, l, _)| (l - barra).abs() < 0.01).count(), 0, "{nome}");
+    }
+    // com incerteza, as 50 barras e as marcas
+    let f = formas(&entrada(&aberto(), &modelo(), &ident(), momento(), false).unwrap());
+    assert_eq!(f.iter().filter(|(_, l, _)| (l - barra).abs() < 0.01).count(), CLASSES_HISTOGRAMA);
+}
+
+// ---------- F3: momentum; fixture `f3-momentum-forma.json` (forma: números ilustrativos, sem memória; L6 regrava) ----------
+
+fn modelo_mom() -> DescricaoModelo {
+    fixture::<Vec<DescricaoModelo>>("modelos.json").into_iter().find(|d| d.id == "momentum_plano").unwrap()
+}
+
+fn aberto_mom() -> CalculoAberto {
+    CalculoAberto { doc: fixture("f3-momentum-forma.json"), origens: vec![], avisos: vec![] }
+}
+
+fn entrada_m(a: &CalculoAberto, pdf_a: bool) -> Entrada {
+    entrada(a, &modelo_mom(), &ident(), momento(), pdf_a).unwrap()
+}
+
+fn texto_m(a: &CalculoAberto) -> String {
+    relatorio_pdf::texto(&entrada_m(a, false)).unwrap()
+}
+
+fn dados_m(a: &CalculoAberto) -> Value {
+    dados(a, &modelo_mom(), &ident(), momento()).unwrap()
+}
+
+fn saida_m<'a>(a: &'a CalculoAberto, chave: &str, item: u32) -> &'a ResultadoSaida {
+    a.doc.resultado.as_ref().unwrap().cenarios[0].saidas.iter().find(|s| s.chave == chave && s.item == item).unwrap()
+}
+
+/// O central de uma entrada do cenário base trocado (a figura lê `central.v`).
+fn com_central(a: &mut CalculoAberto, chave: &str, item: u32, v: f64) {
+    let r = a.doc.resultado.as_mut().unwrap().cenarios[0].entradas.iter_mut().find(|e| e.chave == chave && e.item == item).unwrap();
+    r.central.v = v;
+}
+
+/// Sem incerteza nas duas principais (desvio 0).
+fn mom_sem_incerteza() -> CalculoAberto {
+    let mut a = aberto_mom();
+    for s in a.doc.resultado.as_mut().unwrap().cenarios[0].saidas.iter_mut() {
+        s.desvio.v = 0.0;
+    }
+    a
+}
+
+/// PDF/A-2b + PDF/UA-1 sem aviso, sete seções, nada fora da margem nem da folha; as ressalvas do momentum na seção 6
+/// (com `intervalos_dependentes`); nenhuma palavra de culpa.
+#[test]
+fn mom_pdf_a_secoes_e_ressalvas() {
+    let a = aberto_mom();
+    let s = gerar(&a, &modelo_mom(), &ident(), momento()).unwrap();
+    assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+    assert!(contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>") && contem(&s.pdf, b"<pdfaid:conformance>B</pdfaid:conformance>") && contem(&s.pdf, b"<pdfuaid:part>1</pdfuaid:part>"));
+    let e = entrada_m(&a, false);
+    assert_eq!(transbordos(&e), vec![]);
+    so_o_rodape(&e);
+    let texto = texto_m(&a);
+    secoes_em_ordem(&texto);
+    let seis = sem_espacos_nem_hifen(secao(&texto, " 6 Avisos e ressalvas ", " 7 Identificação "));
+    for c in [codigo::MOMENTUM_SEM_FORCAS_EXTERNAS, codigo::VELOCIDADE_NO_IMPACTO, codigo::PDOF_PELA_APROXIMACAO, codigo::INTERVALOS_DEPENDENTES] {
+        assert!(seis.contains(&sem_espacos_nem_hifen(avisos::texto_pdf(c))), "{c}");
+    }
+    assert!(seis.contains(&sem_espacos_nem_hifen("As duas velocidades no impacto saem das mesmas entradas, iteração a iteração")));
+    for p in PROIBIDAS.iter().chain(&["culpado", "comprovado", "causou"]) {
+        assert!(!tem_palavra(&texto, p), "{p}");
+    }
+}
+
+/// Seção 1: a pergunta, as duas velocidades (uma linha cada, na ordem dos veículos, nenhuma como destaque) e a frase;
+/// sem incerteza, só "…: c".
+#[test]
+fn mom_secao_1_duas_velocidades() {
+    let a = aberto_mom();
+    let texto = texto_m(&a);
+    let um = secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ");
+    let r = a.doc.resultado.as_ref().unwrap();
+    assert_eq!(
+        um,
+        format!(
+            " 1 Pergunta e conclusão Qual era a velocidade? Velocidade no impacto · Veículo 1: 108,6 km/h, intervalo de abrangência de 95 % de 102,7 km/h a 114,6 km/h Velocidade no impacto · Veículo 2: 65,7 km/h, intervalo de abrangência de 95 % de 61,4 km/h a 70,1 km/h {}",
+            r.conclusao
+        )
+    );
+    assert_eq!(dados_m(&a)["destaque"], "108,6 km/h · 65,7 km/h");
+    assert!(!texto.contains("108,6 km/h · 65,7 km/h"));
+    let texto = texto_m(&mom_sem_incerteza());
+    assert!(secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ").starts_with(" 1 Pergunta e conclusão Qual era a velocidade? Velocidade no impacto · Veículo 1: 108,6 km/h Velocidade no impacto · Veículo 2: 65,7 km/h Admitidas"), "{texto}");
+}
+
+/// Seção 5: por principal (Veículo 1, depois Veículo 2) a tabela, o intervalo, o histograma, o balanço e o GUM, com o
+/// título da saída; depois "Por veículo" (ΔV e PDOF) e a energia; as outras saídas com as tabelas de sempre.
+#[test]
+fn mom_secao_5_por_principal() {
+    let a = aberto_mom();
+    let texto = texto_m(&a);
+    let cinco = secao(&texto, " 5 Incerteza ", " 6 Avisos e ressalvas ");
+    let titulos = [
+        "Monte Carlo · Velocidade no impacto · Veículo 1 (km/h) Caso central: 108,6 km/h",
+        "probabilisticamente simétrico (JCGM 101:2008, 7.7.2): de 102,7 km/h a 114,6 km/h 2,5 % 50 % 97,5 % 95,9 km/h 121,5 km/h",
+        "Balanço de incerteza · Velocidade no impacto · Veículo 1 Entrada",
+        "Propagação analítica (GUM) · Velocidade no impacto · Veículo 1 Incerteza-padrão combinada",
+        "Monte Carlo · Velocidade no impacto · Veículo 2 (km/h) Caso central: 65,7 km/h",
+        "Balanço de incerteza · Velocidade no impacto · Veículo 2 Entrada",
+        "Propagação analítica (GUM) · Velocidade no impacto · Veículo 2 Incerteza-padrão combinada",
+        "Por veículo Veículo ΔV PDOF Veículo 1",
+        "Monte Carlo · Energia cinética depois / antes (%)",
+        "Monte Carlo · Variação de velocidade (ΔV) (km/h)",
+        "Monte Carlo · Direção principal da força (PDOF) (°)",
+    ];
+    let mut antes = 0;
+    // sem espaços: o Δ sai num pedaço de texto à parte ("Δ V")
+    let cinco = sem_espacos(cinco);
+    for t in titulos {
+        let t = sem_espacos(t);
+        assert_eq!(cinco.matches(&t).count(), 1, "{t}: {cinco}");
+        let p = cinco.find(&t).unwrap();
+        assert!(p > antes, "{t} fora de ordem: {cinco}");
+        antes = p;
+    }
+    // as duas principais, com 50 barras cada
+    let barra = 2.6 * 72.0 / 25.4;
+    assert_eq!(formas(&entrada_m(&a, false)).iter().filter(|(_, l, _)| (l - barra).abs() < 0.01).count(), 2 * CLASSES_HISTOGRAMA);
+    // "Por veículo": "c, intervalo de lo a hi", os textos do Rust; e a energia
+    let celula = |chave: &str, k: u32| {
+        let s = saida_m(&a, chave, k);
+        let c = |t: &str| formato::com_unidade(t, s.unidade);
+        format!("{}, intervalo de {} a {}", c(&s.central.t), c(&s.percentis.p2_5.t), c(&s.percentis.p97_5.t))
+    };
+    let por = format!("Por veículo Veículo ΔV PDOF Veículo 1 {} {} Veículo 2 {} {} Energia cinética depois / antes: 50,82 %, intervalo de abrangência de 95 % de 49,29 % a 52,44 %", celula("dv", 0), celula("pdof", 0), celula("dv", 1), celula("pdof", 1));
+    assert!(cinco.contains(&sem_espacos(&por)), "{por}\n{cinco}");
+    assert!(por.contains("Veículo 2 68,0 km/h, intervalo de") && por.contains("−58,1°, intervalo de −"), "{por}");
+    // a principal não se repete nas tabelas de grupo
+    assert!(!cinco.contains(&sem_espacos("Monte Carlo · Velocidade no impacto (km/h)")));
+    // sem incerteza: nenhum histograma (P-1, por principal)
+    assert_eq!(formas(&entrada_m(&mom_sem_incerteza(), false)).iter().filter(|(_, l, _)| (l - barra).abs() < 0.01).count(), 0);
+    let d = dados_m(&mom_sem_incerteza());
+    assert!(d["incerteza"]["principais"].as_array().unwrap().iter().all(|b| b["histograma"].is_null()));
+}
+
+/// Iterações fora do domínio com as três falhas novas, pelo texto de `FALHAS`.
+#[test]
+fn mom_falhas_com_o_texto_do_catalogo() {
+    use crate::models::reconstrucao::ContagemFalha;
+    let mut a = aberto_mom();
+    a.doc.resultado.as_mut().unwrap().cenarios[0].falhas = [(avisos::falha::QUASE_COLINEAR, 1234), (avisos::falha::VELOCIDADE_NEGATIVA, 56), (avisos::falha::SEM_APROXIMACAO, 7)]
+        .map(|(c, n)| ContagemFalha { codigo: c.into(), n })
+        .to_vec();
+    let texto = texto_m(&a);
+    let cinco = secao(&texto, " 5 Incerteza ", " 6 Avisos e ressalvas ");
+    assert!(cinco.contains("Iterações fora do domínio Motivo Iterações direções de aproximação quase alinhadas 1.234 velocidade de impacto negativa 56 veículo 1 sem velocidade para alcançar o veículo 2 7"), "{cinco}");
+}
+
+/// Os avisos novos na seção 6, com o texto do PDF do catálogo e a entrada: o da singularidade com os números da
+/// sensibilidade e o da mesma grandeza com os dois sentidos.
+#[test]
+fn mom_avisos_novos_no_pdf() {
+    let mut a = aberto_mom();
+    let r = a.doc.resultado.as_mut().unwrap();
+    let pericial = |c: &str, chave: Option<&str>, item: Option<u32>| Aviso { nivel: Nivel::Pericial, codigo: c.into(), mensagem: avisos::mensagem(c).into(), chave: chave.map(Into::into), item, n: None, origem: None };
+    r.avisos.push(pericial(codigo::APROXIMACAO_QUASE_COLINEAR, None, None));
+    r.avisos.push(pericial(codigo::ENERGIA_CRESCE, None, None));
+    r.avisos.push(pericial(codigo::MESMA_GRANDEZA_NAS_ORIGENS, Some("v_s"), Some(0)));
+    r.avisos.push(pericial(codigo::MESMA_GRANDEZA_NAS_ORIGENS, Some("v_s"), Some(1)));
+    let texto = texto_m(&a);
+    let seis = sem_espacos_nem_hifen(secao(&texto, " 6 Avisos e ressalvas ", " 7 Identificação "));
+    for c in [codigo::APROXIMACAO_QUASE_COLINEAR, codigo::ENERGIA_CRESCE, codigo::MESMA_GRANDEZA_NAS_ORIGENS] {
+        assert!(seis.contains(&sem_espacos_nem_hifen(avisos::texto_pdf(c))), "{c}");
+    }
+    let quase = avisos::texto_pdf(codigo::APROXIMACAO_QUASE_COLINEAR);
+    assert!(quase.contains("10 %") && quase.contains("50 %"), "{quase}");
+    let mesma = avisos::texto_pdf(codigo::MESMA_GRANDEZA_NAS_ORIGENS);
+    assert!(mesma.contains("estreito") && mesma.contains("largo"), "{mesma}");
+    for k in ["Entrada:VelocidadedesaídaVeículo1", "Entrada:VelocidadedesaídaVeículo2"] {
+        assert!(seis.replace('·', "").contains(k), "{k}: {seis}");
+    }
+}
+
+/// Cada texto de número do resultado aparece; trocado por marcador, aparece o marcador.
+#[test]
+fn mom_cada_texto_de_numero_aparece() {
+    let a = aberto_mom();
+    let texto = texto_m(&a);
+    let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+    assert!(todos.len() > 150, "{}", todos.len());
+    for (c, t) in &todos {
+        assert!(nao_sai_t(c, &a.doc) || aparece(&texto, t), "{c} = {t:?} não aparece");
+    }
+    let mut b = aberto_mom();
+    let mut r = serde_json::to_value(b.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut n = 0;
+    let mut trocados = Vec::new();
+    let doc = b.doc.clone();
+    textos_de_numero(&mut r, "", &mut trocados, &mut |c: &str, _: &str| {
+        n += 1;
+        (!nao_sai_t(c, &doc)).then(|| format!("Q{n}Z"))
+    });
+    b.doc.resultado = Some(serde_json::from_value(r).unwrap());
+    let texto = texto_m(&b);
+    for (c, t) in trocados.iter().filter(|(_, t)| t.starts_with('Q')) {
+        assert!(aparece(&texto, t), "{c} = {t:?} não aparece");
+    }
+}
+
+/// Seção 3: as duas linhas da fórmula com o modelo, e o texto fixo da convenção (PDOF positiva para a direita).
+#[test]
+fn mom_metodo_formula_e_convencao() {
+    let texto = texto_m(&aberto_mom());
+    let tres = secao(&texto, " 3 Método ", " 4 Memória de cálculo ");
+    assert!(tres.starts_with(" 3 Método Modelo Momentum · colisão em ângulo, versão 1 𝑣 1 ="), "{tres}");
+    assert_eq!(tres.matches(" = ").count(), 2, "{tres}");
+    let convencao = "Direções medidas a partir da direção de aproximação do veículo 1, positivas no sentido anti-horário (vista de cima). PDOF: direção de onde vem a força sobre o veículo, a partir da direção de aproximação dele, positiva para a direita, como no relógio (0° de frente, 90° pela direita, −90° pela esquerda; 30° por hora).";
+    assert!(tres.contains(convencao), "{tres}");
+    assert!(tres.contains("Referências do modelo") && tres.contains("Acesso em"), "{tres}");
+}
+
+/// Altura (pt, linha de base) de cada texto da figura de direções, na ordem do desenho: aproximação 1, aproximação 2,
+/// saída 1, saída 2. Pela diferença entre duas figuras que só mudam num ângulo (o resto da página é igual).
+fn alturas_do_texto(a: &CalculoAberto) -> Vec<(usize, i64)> {
+    abaixo_da_margem(&entrada_m(a, false), typst::layout::Abs::cm(29.0))
+}
+
+/// Seção 2: a figura de direções com a legenda de (h), dos centrais informados (`dados.json.direcoes`, em graus; rad
+/// convertido), só "1" e "2" como texto; o y do desenho não inverte o sentido anti-horário: θ₂ = +90° põe o
+/// começo da aproximação do veículo 2 abaixo do ponto de impacto (ele vai para cima, à esquerda de quem vinha no 1)
+/// e −90° acima; φ₂ = +27,3° põe a ponta da saída do 2 acima, −27,3° abaixo.
+#[test]
+fn mom_figura_de_direcoes() {
+    let a = aberto_mom();
+    let d = dados_m(&a);
+    assert_eq!(d["direcoes"], serde_json::json!({"theta_2": 90.0, "phi_1": 31.9, "phi_2": 27.3}));
+    let texto = texto_m(&a);
+    let dois = secao(&texto, " 2 Entradas ", " 3 Método ");
+    let legenda = "Direções informadas, vista de cima, a partir da aproximação do veículo 1 (setas sem escala; tracejado: aproximação; cheio: saída)";
+    assert!(sem_moldura(&texto, &a).contains(&format!("Fonte de teste, 2026, p. 1 1 2 1 2 {legenda} 3 Método ")), "{dois}");
+    // rad: o Rust converte
+    let mut b = aberto_mom();
+    let e = b.doc.resultado.as_mut().unwrap().cenarios[0].entradas.iter_mut().find(|e| e.chave == "theta_2").unwrap();
+    (e.unidade, e.central.v) = (Unidade::Rad, -std::f64::consts::FRAC_PI_2);
+    assert!((dados_m(&b)["direcoes"]["theta_2"].as_f64().unwrap() + 90.0).abs() < 1e-12);
+    // sentido: a altura do texto que muda entre duas figuras
+    let diferenca = |x: &CalculoAberto, y: &CalculoAberto| {
+        let (ax, ay) = (alturas_do_texto(x), alturas_do_texto(y));
+        let so = |p: &Vec<(usize, i64)>, q: &Vec<(usize, i64)>| p.iter().filter(|v| !q.contains(v)).copied().collect::<Vec<_>>();
+        (so(&ax, &ay), so(&ay, &ax))
+    };
+    let mut menos = aberto_mom();
+    com_central(&mut menos, "theta_2", 0, -90.0);
+    let (mais90, menos90) = diferenca(&a, &menos);
+    assert!(mais90.len() == 1 && menos90.len() == 1 && mais90[0].0 == menos90[0].0, "{mais90:?} {menos90:?}");
+    // 2 × 0,8 × 2,5 cm de uma ponta à outra, mais o afastamento do número (8 pt de cada lado)
+    let vertical = (2.0_f64 * (0.8 * 2.5 / 2.54 * 72.0) + 16.0).round() as i64;
+    assert!((mais90[0].1 - menos90[0].1 - vertical).abs() <= 1, "{mais90:?} {menos90:?} {vertical}");
+    // φ₁ longe (120°): os números das saídas não se afastam um do outro, só o do 2 muda de lugar
+    let mut base = aberto_mom();
+    com_central(&mut base, "phi", 0, 120.0);
+    let mut phi = base.clone();
+    com_central(&mut phi, "phi", 1, -27.3);
+    let (mais, menos) = diferenca(&base, &phi);
+    assert!(mais.len() == 1 && menos.len() == 1, "{mais:?} {menos:?}");
+    assert!(mais[0].1 < menos[0].1, "φ₂ +27,3° deveria ficar acima: {mais:?} {menos:?}");
+    // saídas quase juntas (31,9° e 27,3°): os números "1" e "2" das pontas se afastam (sem isso, 4,5 pt de altura
+    // entre eles, um sobre o outro); referência: as duas saídas levadas para longe (−150° e −120°)
+    let mut longe = aberto_mom();
+    com_central(&mut longe, "phi", 0, -150.0);
+    com_central(&mut longe, "phi", 1, -120.0);
+    let (pontas, _) = diferenca(&a, &longe);
+    assert!(pontas.len() == 2 && (pontas[0].1 - pontas[1].1).abs() >= 15, "{pontas:?}");
+    // só no momentum
+    for t in [texto_de(&aberto()), texto_e(&aberto_evit())] {
+        assert!(!t.contains("Direções informadas"));
+    }
+}
+
+/// Página: cada principal com o balanço e o GUM inteiros; "Por veículo" com a energia; a figura com a legenda; a
+/// seção 1 com a pergunta; em toda altura (a conclusão mais longa empurra tudo).
+#[test]
+fn mom_nada_partido_em_toda_altura() {
+    let a = aberto_mom();
+    let juntos: Vec<Vec<&str>> = vec![
+        vec!["Qual era a velocidade?", "Velocidade no impacto · Veículo 1: 108,6 km/h", "Velocidade no impacto · Veículo 2: 65,7 km/h"],
+        vec!["1 2 1 2 Direções informadas", "cheio: saída)"],
+        vec!["Balanço de incerteza · Velocidade no impacto · Veículo 1", "Velocidade de saída · Veículo 2"],
+        vec!["Balanço de incerteza · Velocidade no impacto · Veículo 2", "Velocidade de saída · Veículo 2 ( 𝑣 𝑠,2 )"],
+        vec!["Propagação analítica (GUM) · Velocidade no impacto · Veículo 1", "distribuição normal admitida"],
+        vec!["Por veículo Veículo ΔV PDOF", "Energia cinética depois / antes: 50,82 %"],
+        vec!["Monte Carlo · Velocidade no impacto · Veículo 2 (km/h)", "P97,5 70,1"],
+    ];
+    let mut partidos = Vec::new();
+    for i in 0..=18 {
+        let mut b = a.clone();
+        let r = b.doc.resultado.as_mut().unwrap();
+        r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(30 * i));
+        let e = entrada_m(&b, false);
+        let pags: Vec<String> = paginas(&relatorio_pdf::texto(&e).unwrap()).iter().map(|p| sem_espacos(p)).collect();
+        for j in &juntos {
+            if !pags.iter().any(|p| j.iter().all(|x| p.contains(&sem_espacos(x)))) {
+                partidos.push((i, j[0]));
+            }
+        }
+        if i % 6 == 0 {
+            assert_eq!(transbordos(&e), vec![], "{i}");
+            so_o_rodape(&e);
+        }
+    }
+    assert_eq!(partidos, vec![]);
+}
+
+/// Grava os PDFs do momentum (e os sem incerteza da P-1) para olhar (só com `SICRO_R4_PDFS=<pasta>`; sem ela, nada).
+#[test]
+fn mom_gravar_pdfs_para_olhar() {
+    let Ok(pasta) = std::env::var("SICRO_R4_PDFS") else { return };
+    let pasta = Path::new(&pasta);
+    std::fs::create_dir_all(pasta).unwrap();
+    let mut casos: Vec<(&str, CalculoAberto, DescricaoModelo)> = vec![("mom-fixture", aberto_mom(), modelo_mom())];
+    let mut menos = aberto_mom();
+    com_central(&mut menos, "theta_2", 0, -90.0);
+    casos.push(("mom-theta-menos-90", menos, modelo_mom()));
+    let mut g8 = aberto_mom();
+    com_central(&mut g8, "phi", 1, -27.3);
+    casos.push(("mom-phi2-menos-27", g8, modelo_mom()));
+    let mut g9 = aberto_mom();
+    for (k, i, v) in [("theta_2", 0, 135.0), ("phi", 0, -20.0), ("phi", 1, 100.0)] {
+        com_central(&mut g9, k, i, v);
+    }
+    casos.push(("mom-g9-quadrantes", g9, modelo_mom()));
+    casos.push(("mom-sem-incerteza", mom_sem_incerteza(), modelo_mom()));
+    let mut avisos_falhas = aberto_mom();
+    let r = avisos_falhas.doc.resultado.as_mut().unwrap();
+    for (c, chave, item) in [(codigo::APROXIMACAO_QUASE_COLINEAR, None, None), (codigo::MESMA_GRANDEZA_NAS_ORIGENS, Some("v_s"), Some(0)), (codigo::MESMA_GRANDEZA_NAS_ORIGENS, Some("v_s"), Some(1))] {
+        r.avisos.push(Aviso { nivel: Nivel::Pericial, codigo: c.into(), mensagem: avisos::mensagem(c).into(), chave: chave.map(Into::into), item, n: None, origem: None });
+    }
+    r.cenarios[0].falhas = vec![crate::models::reconstrucao::ContagemFalha { codigo: avisos::falha::QUASE_COLINEAR.into(), n: 1234 }];
+    casos.push(("mom-avisos-e-falhas", avisos_falhas, modelo_mom()));
+    let mut longo = aberto_mom();
+    let r = longo.doc.resultado.as_mut().unwrap();
+    r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(300));
+    casos.push(("mom-conclusao-longa", longo, modelo_mom()));
+    casos.push(("p1-f0-g1-fixo", f0_g1_fixo(), modelo()));
+    casos.push(("p1-e1-fixo", evit_e1_fixo(), modelo_evit()));
+    for (nome, a, m) in casos {
+        let s = gerar(&a, &m, &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{nome}: {:?}", s.avisos);
+        std::fs::write(pasta.join(format!("{nome}.pdf")), &s.pdf).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.txt")), relatorio_pdf::texto(&entrada(&a, &m, &ident(), momento(), false).unwrap()).unwrap()).unwrap();
+    }
+}
+
+/// Fecho F3 (L3): a fixture pelo motor de verdade (M3): PDF/A sem aviso, seções, cada texto de número no PDF, os dois
+/// blocos e cada passo da memória.
+#[test]
+#[ignore = "fecho F3: M3"]
+fn fecho_momentum_numeros_de_um_resultado_de_verdade() {
+    use crate::models::reconstrucao::Biblioteca;
+    let mut a = aberto_mom();
+    let bib = Biblioteca { versao: "teste".into(), entradas: vec![] };
+    let ctx = calculo::Contexto { biblioteca: &bib, versao_sicro: "6.4.0" };
+    let pedido = calculo::PedidoCalculo { modelo_id: &a.doc.modelo_id, modelo_versao: 1, entradas: &a.doc.entradas, cenarios: &[], config: &a.doc.config };
+    let c = calculo::calcular(&pedido, &ctx).unwrap();
+    assert_eq!(c.estado, EstadoCalculo::Calculado);
+    a.doc.resultado = c.resultado;
+    let desc = modelos::atual("momentum_plano").unwrap().descricao();
+    let s = gerar(&a, &desc, &ident(), momento()).unwrap();
+    assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+    let texto = relatorio_pdf::texto(&entrada(&a, &desc, &ident(), momento(), false).unwrap()).unwrap();
+    secoes_em_ordem(&texto);
+    let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+    for (caminho, t) in &todos {
+        assert!(nao_sai_t(caminho, &a.doc) || aparece(&texto, t), "{caminho} = {t:?}");
+    }
+    let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+    assert!(base.memoria.len() >= 7);
+    for p in &base.memoria {
+        assert!(sem_espacos(&texto).contains(&sem_espacos(&p.descricao)), "{}", p.descricao);
+    }
+    for k in ["Monte Carlo · Velocidade no impacto · Veículo 1 (km/h)", "Monte Carlo · Velocidade no impacto · Veículo 2 (km/h)", "Por veículo", "Direções informadas"] {
+        assert_eq!(texto.matches(k).count(), 1, "{k}");
+    }
+    assert!(secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ").contains("Velocidade no impacto · Veículo 2: "));
+}

@@ -3,13 +3,16 @@
 // histograma. Texto do perito é dado, nunca código: só as fórmulas do modelo e da memória (escritas pelo Rust)
 // passam por eval, e toda equação leva `alt` (sem ele o PDF/UA-1 recusa o documento). Com trechos (contrato-f1 (j)):
 // cabeçalho por item nas entradas e uma tabela por saída de grupo, uma linha por item. Evitabilidade (contrato-f2
-// (k) R3): o lado, a probabilidade e a margem no lugar do destaque, e DR e DNE juntas. Dono: R1 (F0), R2 (F1), R3 (F2).
+// (k) R3): o lado, a probabilidade e a margem no lugar do destaque, e DR e DNE juntas. Momentum (contrato-f3 (k) R4):
+// as duas velocidades, cada uma com o seu bloco, e a figura de direções. Dono: R1 (F0), R2 (F1), R3 (F2), R4 (F3).
 #let d = json("dados.json")
 #assert(d.esquema == "sicro.relatorio_reconstrucao/1", message: "dados de outro contrato: " + str(d.esquema))
 // Sem "pergunta": só equações e barras soltas (a prova do gerador da abertura, teste casca_do_relatorio_compila).
 #let completo = "pergunta" in d
 // F2: a resposta vem pronta só na evitabilidade; nos outros modelos, o caminho da F0/F1 (os mesmos bytes)
 #let resposta = d.at("resposta", default: none)
+// F3: os blocos das saídas principais só no momentum em 2D; nos outros modelos, o caminho de antes (os mesmos bytes)
+#let principais = if completo { d.incerteza.at("principais", default: none) } else { none }
 
 // Identidade do SICRO, a mesma do relatório do júri: marinho, filetes dourados e o logotipo em vetor.
 #let marinho = rgb("#111f35")
@@ -261,6 +264,53 @@
   })
 }
 
+// F3: figura de direções (contrato-f3 (j), (k)): as quatro direções informadas, setas do mesmo comprimento, sem
+// número nem escala. Anti-horário positivo no desenho: com o y da página para baixo, y = cy − r·sen a.
+#let cor-1 = marinho
+#let cor-2 = rgb("#c36a3f")
+#let figura-direcoes(dir) = {
+  let lado = 5cm
+  let c = lado / 2
+  let r = 0.8 * c
+  let ponto(a, raio) = (c + raio * calc.cos(a * 1deg), c - raio * calc.sin(a * 1deg))
+  // seta de `de` até `ate`, no sentido `a` (graus): haste e ponta triangular
+  let seta(de, ate, a, cor, tracejada) = {
+    let (ux, uy) = (calc.cos(a * 1deg), -calc.sin(a * 1deg))
+    let (cx, cy) = (ate.at(0) - 5pt * ux, ate.at(1) - 5pt * uy)
+    place(top + left, line(start: de, end: (cx, cy), stroke: (paint: cor, thickness: 1.1pt, dash: if tracejada { "dashed" } else { none })))
+    place(top + left, polygon(fill: cor, stroke: none, ate, (cx - 2.6pt * uy, cy + 2.6pt * ux), (cx + 2.6pt * uy, cy - 2.6pt * ux)))
+  }
+  let numero(p, n, cor) = place(top + left, dx: p.at(0) - 5pt, dy: p.at(1) - 5pt, box(width: 10pt, height: 10pt, align(center + horizon, text(font: sans, size: 8pt, weight: "bold", fill: cor, n))))
+  let folga = 4pt
+  let fora = r + 8pt
+  block(breakable: false, above: 1em, below: 1em, {
+    align(center, box(width: lado, height: lado, {
+      seta(ponto(180, r), ponto(180, folga), 0, cor-1, true)
+      seta(ponto(dir.theta_2 + 180, r), ponto(dir.theta_2 + 180, folga), dir.theta_2, cor-2, true)
+      seta(ponto(dir.phi_1, folga), ponto(dir.phi_1, r), dir.phi_1, cor-1, false)
+      seta(ponto(dir.phi_2, folga), ponto(dir.phi_2, r), dir.phi_2, cor-2, false)
+      // números a menos de 20° um do outro (saídas quase juntas) se afastam do meio, 10° para cada lado
+      let nums = ((180, "1", cor-1), (dir.theta_2 + 180, "2", cor-2), (dir.phi_1, "1", cor-1), (dir.phi_2, "2", cor-2))
+      for i in range(4) {
+        for j in range(i + 1, 4) {
+          let dif = calc.rem(nums.at(i).at(0) - nums.at(j).at(0) + 1260, 360) - 180
+          if calc.abs(dif) < 20 {
+            let meio = nums.at(j).at(0) + dif / 2
+            let s = if dif >= 0 { 1 } else { -1 }
+            nums.at(i).at(0) = meio + 10 * s
+            nums.at(j).at(0) = meio - 10 * s
+          }
+        }
+      }
+      for (a, n, cor) in nums { numero(ponto(a, fora), n, cor) }
+    }))
+    par(text(size: 9pt, fill: cinza)[Direções informadas, vista de cima, a partir da aproximação do veículo 1 (setas sem escala; tracejado: aproximação; cheio: saída)])
+  })
+}
+#let tabela-balanco-de(bs) = tabela((1fr, auto, auto, auto, auto), ([Entrada], [Incerteza-padrão], [Coeficiente de sensibilidade], [Contribuição], [Fração]),
+  ..bs.map(b => ([#b.rotulo (#simb(b.simbolo, b.simbolo_texto))], b.incerteza, b.sensibilidade, b.contribuicao, b.fracao)).flatten(),
+)
+
 #if not completo {
   // a prova do gerador: equações com o texto alternativo e as barras
   for e in d.at("equacoes", default: ()) { formula(e) }
@@ -276,7 +326,7 @@
 } else [
   // evitabilidade: palavra com hífen não se parte no hífen (o pt-BR do Typst repete o hífen na linha de baixo,
   // "percepção-" / "-reação", e num laudo isso parece erro); nos outros modelos nada muda (os mesmos bytes)
-  #show: c => if resposta != none { show regex("\\p{L}{1,40}(?:-\\p{L}{1,40}){1,4}"): box; c } else { c }
+  #show: c => if resposta != none or principais != none { show regex("\\p{L}{1,40}(?:-\\p{L}{1,40}){1,4}"): box; c } else { c }
   #let quem =(d.perito.nome, d.perito.cargo, if d.perito.matricula != "" { "matrícula " + d.perito.matricula } else { "" }).filter(x => x != "")
 
   // ---------- Abertura ----------
@@ -310,6 +360,9 @@
   #if resposta != none {
     block(below: 0.5em, text(size: 15pt, weight: "bold", resposta.lado))
     block(below: 0.8em, stack(spacing: 0.5em, ..resposta.linhas.map(cabe)))
+  } else if principais != none {
+    // momentum: as duas velocidades, nenhuma como "o" resultado
+    block(below: 0.8em, stack(spacing: 0.55em, ..principais.map(b => cabe(b.linha)).map(x => text(size: 11pt, weight: "bold", x))))
   } else if d.destaque != "" { block(below: 0.8em, text(size: 15pt, weight: "bold", d.destaque)) }
   #caixa(cabe(d.conclusao))
 
@@ -319,6 +372,7 @@
     if l.cabecalho != none { heading(level: 2, numbering: none, l.cabecalho) }
     entrada(l)
   }
+  #if principais != none and d.at("direcoes", default: none) != none { figura-direcoes(d.direcoes) }
   #for o in d.origens {
     block(width: 100%, above: 1.2em, inset: (left: 8pt), stroke: (left: 1.2pt + ouro), {
       par(justify: false)[#rotulo[Cálculo de origem · nível #o.nivel] \ #cabe-linha(o.titulo) (revisão #o.revisao), saída #o.saida]
@@ -345,6 +399,9 @@
     #ficha((("Modelo", d.metodo.modelo),))
     #formula(d.metodo.formula)
   ]
+  #if principais != none {
+    par[Direções medidas a partir da direção de aproximação do veículo 1, positivas no sentido anti-horário (vista de cima). PDOF: direção de onde vem a força sobre o veículo, a partir da direção de aproximação dele, positiva para a direita, como no relógio (0° de frente, 90° pela direita, −90° pela esquerda; 30° por hora).]
+  }
   #par[Propagação de distribuições pelo método de Monte Carlo (JCGM 101:2008); conferência pela lei de propagação de incertezas (JCGM 100:2008).]
   #if d.metodo.referencias.len() > 0 [
     #par(rotulo[Referências do modelo])
@@ -373,6 +430,34 @@
     tabela-mc(s)
     par[Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): #inc.intervalo]
     if inc.histograma != none { histograma(inc.histograma) }
+  }
+  #if principais != none {
+    // momentum: os blocos da F0 por principal (Veículo 1, depois Veículo 2), com o título da saída
+    for b in principais {
+      tabela-mc(b.saida)
+      par[Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): #b.intervalo]
+      if b.histograma != none { histograma(b.histograma) }
+      if b.balanco.len() > 0 {
+        block(breakable: false, width: 100%, {
+          heading(level: 2, "Balanço de incerteza · " + b.saida.rotulo)
+          tabela-balanco-de(b.balanco)
+        })
+      }
+      if b.gum != none {
+        block(breakable: false, width: 100%, {
+          heading(level: 2, "Propagação analítica (GUM) · " + b.saida.rotulo)
+          par[Incerteza-padrão combinada u#sub[c] = #(b.gum.incerteza + ";") incerteza expandida U = k·u#sub[c] com fator de abrangência k = 1,96 (distribuição normal admitida): de #b.gum.minimo a #b.gum.maximo.]
+        })
+      }
+    }
+    let pv = inc.at("por_veiculo", default: none)
+    if pv != none {
+      block(breakable: false, width: 100%, {
+        heading(level: 2, "Por veículo")
+        tabela((auto, 1fr, 1fr), ([Veículo], [ΔV], [PDOF]), ..pv.linhas.map(l => (l.veiculo, l.dv, l.pdof)).flatten())
+        if pv.energia != none { block(above: 0.9em, cabe(pv.energia)) }
+      })
+    }
   }
   #if inc.at("distancias", default: none) != none { tabela-grupo(inc.distancias, folga: 4pt) }
   #let tabela-balanco() = tabela((1fr, auto, auto, auto, auto), ([Entrada], [Incerteza-padrão], [Coeficiente de sensibilidade], [Contribuição], [Fração]),

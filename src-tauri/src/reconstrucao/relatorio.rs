@@ -1,8 +1,8 @@
 //! Relatório de cálculo em PDF: monta os dados do modelo Typst `relatorio_pdf/reconstrucao.typ` a partir do
 //! documento. Nenhum número é refeito aqui: os textos vêm do `ResultadoCalculo`, e os poucos que não estão nele
 //! (comprimentos do croqui, medida do vídeo) seguem as regras do contrato. O texto do perito entra como dado,
-//! nunca como código Typst. Contrato, (i); com trechos, contrato-f1 (j); evitabilidade, contrato-f2 (k) R3. Dono: R1
-//! (F0), R2 (F1), R3 (F2).
+//! nunca como código Typst. Contrato, (i); com trechos, contrato-f1 (j); evitabilidade, contrato-f2 (k) R3; momentum,
+//! contrato-f3 (k) R4. Dono: R1 (F0), R2 (F1), R3 (F2), R4 (F3).
 
 use std::collections::VecDeque;
 
@@ -14,7 +14,7 @@ use crate::error::Result;
 use crate::models::reconstrucao::{
     AutorCalculo, Aviso, CalculoAberto, CalculoDoc, Ciencia, DescricaoEntrada, DescricaoModelo, Distribuicao, EntradaResumo, EntradaVinculada,
     EstadoCalculo, EstadoVirada, FonteBibliografica, Histograma, MedidaCroqui, Nivel, NivelConferencia, Operador, OrigemIntervalo,
-    PontoDeVirada, ProcCalculo, ProcCroqui, ProcVideo, Procedencia, ResultadoSaida, SituacaoOrigem, TipoConclusao, TipoMedidaVideo, TipoObjetoCroqui,
+    PapelSaida, PontoDeVirada, ProcCalculo, ProcCroqui, ProcVideo, Procedencia, ResultadoSaida, SituacaoOrigem, TipoConclusao, TipoMedidaVideo, TipoObjetoCroqui,
     Unidade, ESQUEMA,
 };
 use crate::relatorio_pdf::{self, Entrada, Saida};
@@ -195,6 +195,52 @@ fn rotulo_do_lado(l: calculo::LadoEvitabilidade) -> &'static str {
 fn lado_da_virada(v: &PontoDeVirada, resumo: Option<&EntradaResumo>) -> Option<&'static str> {
     let (x, c) = (v.valor.as_ref()?.v, resumo?.central.v);
     (x != c).then_some(if x > c { "acima de" } else { "abaixo de" })
+}
+
+/// F3: o bloco de uma saída principal do momentum (seção 1 e seção 5): tabela, intervalo, histograma, balanço e GUM
+/// dela, como os da F0.
+#[derive(Debug, Serialize)]
+struct PrincipalPdf {
+    saida: SaidaPdf,
+    /// seção 1: "Velocidade no impacto · Veículo 1: c, intervalo de abrangência de 95 % de lo a hi" (sem incerteza: "…: c")
+    linha: String,
+    intervalo: String,
+    histograma: Option<HistogramaPdf>,
+    balanco: Vec<BalancoPdf>,
+    gum: Option<GumPdf>,
+}
+
+#[derive(Debug, Serialize)]
+struct LinhaVeiculoPdf {
+    veiculo: String,
+    dv: String,
+    pdof: String,
+}
+
+/// "Por veículo" (ΔV e PDOF) e a energia (contrato-f3 (h)).
+#[derive(Debug, Serialize)]
+struct PorVeiculoPdf {
+    linhas: Vec<LinhaVeiculoPdf>,
+    energia: Option<String>,
+}
+
+/// Direções informadas (centrais do cenário base), em graus, para a figura da seção 2 (contrato-f3 (k)).
+#[derive(Debug, Serialize)]
+struct DirecoesPdf {
+    theta_2: f64,
+    phi_1: f64,
+    phi_2: f64,
+}
+
+/// "c, intervalo de lo a hi" (sem incerteza, só "c").
+fn central_e_intervalo(s: &ResultadoSaida, abrangencia: bool) -> String {
+    let c = formato::com_unidade(&s.central.t, s.unidade);
+    if s.desvio.v > 0.0 {
+        let de = if abrangencia { "intervalo de abrangência de 95 %" } else { "intervalo" };
+        format!("{c}, {de} de {} a {}", formato::com_unidade(&s.percentis.p2_5.t, s.unidade), formato::com_unidade(&s.percentis.p97_5.t, s.unidade))
+    } else {
+        c
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -666,7 +712,11 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
     // uma linha por item
     let em_grupo = |chave: &str| modelo.saidas.iter().any(|d| d.chave == chave && d.grupo.is_some());
     let evitabilidade = modelo.conclusao == TipoConclusao::Evitabilidade;
-    let mut saidas = vec![saida_pdf(principal, modelo, true)];
+    // F3: no momentum em 2D as duas velocidades são principais, cada uma no seu bloco (`principais`); nenhuma é "a".
+    // CONTRATO: R4-1 a R4-4 (contrato-f3 (o)): `principais` e `por_veiculo` em `incerteza`, `direcoes` no topo; títulos do
+    // balanço e do GUM com o rótulo da saída; sem incerteza, só "c"; o colinear segue o caminho da F0/F1
+    let momentum = modelo.conclusao == TipoConclusao::Momentum;
+    let mut saidas = if momentum { Vec::new() } else { vec![saida_pdf(principal, modelo, true)] };
     // evitabilidade: as outras saídas (DR e DNE) vão juntas no bloco das distâncias
     saidas.extend(base.saidas.iter().filter(|s| !evitabilidade && !std::ptr::eq(*s, principal) && !em_grupo(&s.chave)).map(|s| saida_pdf(s, modelo, false)));
     let distancias = evitabilidade.then(|| {
@@ -687,7 +737,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
     let grupos_de_saidas: Vec<GrupoDeSaidasPdf> = modelo
         .saidas
         .iter()
-        .filter(|d| d.grupo.is_some())
+        .filter(|d| d.grupo.is_some() && !(momentum && d.papel == PapelSaida::Principal))
         .filter_map(|d| {
             let linhas: Vec<SaidaPdf> = base.saidas.iter().filter(|s| s.chave == d.chave && !std::ptr::eq(*s, principal)).map(|s| saida_pdf(s, modelo, false)).collect();
             let unidade = base.saidas.iter().find(|s| s.chave == d.chave).map_or("", |s| grandeza::simbolo(s.unidade));
@@ -698,39 +748,49 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
     // F2: as condições do cálculo (o critério do modelo e as do documento), não só as de `config`; sem critério, as
     // mesmas de `config`, na mesma ordem
     let condicoes = calculo::condicoes_do_calculo(modelo, &doc.config);
-    let condicoes_da_principal: Vec<_> = condicoes.iter().filter(|c| c.saida == principal.chave && c.item == principal.item).collect();
-    let histograma = principal.histograma.as_ref().map(|h| {
-        let p = &principal.percentis;
-        let mut marcas: Vec<MarcaPdf> = [("2,5 %", &p.p2_5), ("50 %", &p.p50), ("97,5 %", &p.p97_5)]
-            .into_iter()
-            .filter_map(|(rotulo, n)| posicao(n.v, h).map(|pos| MarcaPdf { rotulo: rotulo.into(), texto: com(&n.t, u), pos, limite: false }))
-            .collect();
-        for c in &condicoes_da_principal {
-            let v = grandeza::de_si(u, grandeza::para_si(c.unidade, c.valor));
-            if let Some(pos) = posicao(v, h) {
-                marcas.push(MarcaPdf { rotulo: "Limite".into(), texto: com(&formato::curto(c.valor), c.unidade), pos, limite: true });
+    // P-1 da F2: sem incerteza (desvio 0) não há histograma: as marcas cairiam todas no mesmo ponto
+    let histograma_de = |s: &ResultadoSaida| {
+        let u = s.unidade;
+        s.histograma.as_ref().filter(|_| s.desvio.v > 0.0).map(|h| {
+            let p = &s.percentis;
+            let mut marcas: Vec<MarcaPdf> = [("2,5 %", &p.p2_5), ("50 %", &p.p50), ("97,5 %", &p.p97_5)]
+                .into_iter()
+                .filter_map(|(rotulo, n)| posicao(n.v, h).map(|pos| MarcaPdf { rotulo: rotulo.into(), texto: com(&n.t, u), pos, limite: false }))
+                .collect();
+            for c in condicoes.iter().filter(|c| c.saida == s.chave && c.item == s.item) {
+                let v = grandeza::de_si(u, grandeza::para_si(c.unidade, c.valor));
+                if let Some(pos) = posicao(v, h) {
+                    marcas.push(MarcaPdf { rotulo: "Limite".into(), texto: com(&formato::curto(c.valor), c.unidade), pos, limite: true });
+                }
             }
-        }
-        HistogramaPdf { contagens: h.contagens.clone(), minimo: com(&principal.minimo.t, u), maximo: com(&principal.maximo.t, u), marcas }
-    });
-    let balanco: Vec<BalancoPdf> = principal
-        .balanco
-        .iter()
-        .map(|b| BalancoPdf {
-            rotulo: rotulo_de(&b.chave, b.item),
-            simbolo: simbolos_de(&b.chave, b.item).1,
-            simbolo_texto: simbolos_de(&b.chave, b.item).0,
-            incerteza: resumo_de(&b.chave, b.item).map_or_else(|| b.incerteza_padrao.t.clone(), |r| com(&b.incerteza_padrao.t, r.unidade)),
-            sensibilidade: b.sensibilidade_texto.clone().unwrap_or_else(|| "—".into()),
-            contribuicao: com(&b.contribuicao.t, u),
-            fracao: b.fracao_texto.clone(),
+            HistogramaPdf { contagens: h.contagens.clone(), minimo: com(&s.minimo.t, u), maximo: com(&s.maximo.t, u), marcas }
         })
-        .collect();
-    let gum = principal.gum.as_ref().map(|g| GumPdf {
-        incerteza: com(&g.incerteza_combinada.t, u),
-        minimo: com(&g.intervalo_min.t, u),
-        maximo: com(&g.intervalo_max.t, u),
-    });
+    };
+    let balanco_de = |s: &ResultadoSaida| -> Vec<BalancoPdf> {
+        s.balanco
+            .iter()
+            .map(|b| BalancoPdf {
+                rotulo: rotulo_de(&b.chave, b.item),
+                simbolo: simbolos_de(&b.chave, b.item).1,
+                simbolo_texto: simbolos_de(&b.chave, b.item).0,
+                incerteza: resumo_de(&b.chave, b.item).map_or_else(|| b.incerteza_padrao.t.clone(), |r| com(&b.incerteza_padrao.t, r.unidade)),
+                sensibilidade: b.sensibilidade_texto.clone().unwrap_or_else(|| "—".into()),
+                contribuicao: com(&b.contribuicao.t, s.unidade),
+                fracao: b.fracao_texto.clone(),
+            })
+            .collect()
+    };
+    let gum_de = |s: &ResultadoSaida| {
+        s.gum.as_ref().map(|g| GumPdf {
+            incerteza: com(&g.incerteza_combinada.t, s.unidade),
+            minimo: com(&g.intervalo_min.t, s.unidade),
+            maximo: com(&g.intervalo_max.t, s.unidade),
+        })
+    };
+    // momentum: cada principal leva os seus (`principais`); os campos da principal única ficam vazios
+    let histograma = if momentum { None } else { histograma_de(principal) };
+    let balanco = if momentum { Vec::new() } else { balanco_de(principal) };
+    let gum = if momentum { None } else { gum_de(principal) };
     let condicao_de = |chave: &str| condicoes.iter().find(|c| c.chave == chave);
     let probabilidades: Vec<String> = base
         .probabilidades
@@ -813,6 +873,50 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         }
         RespostaPdf { lado: rotulo_do_lado(p.map_or(calculo::LadoEvitabilidade::Indefinido, |p| calculo::lado_da_resposta(p, principal))), linhas }
     });
+    let principais: Option<Vec<PrincipalPdf>> = momentum.then(|| {
+        calculo::saidas_principais(base, modelo)
+            .into_iter()
+            .map(|s| {
+                let p = saida_pdf(s, modelo, true);
+                let linha = format!("{}: {}", p.rotulo, central_e_intervalo(s, true));
+                PrincipalPdf {
+                    intervalo: format!("de {} a {}", com(&s.percentis.p2_5.t, s.unidade), com(&s.percentis.p97_5.t, s.unidade)),
+                    histograma: histograma_de(s),
+                    balanco: balanco_de(s),
+                    gum: gum_de(s),
+                    linha,
+                    saida: p,
+                }
+            })
+            .collect()
+    });
+    let por_veiculo = momentum.then(|| {
+        let saida = |chave: &str, item: u32| base.saidas.iter().find(|s| s.chave == chave && s.item == item);
+        let grupo = modelo.saidas.iter().find(|d| d.chave == "dv").and_then(|d| d.grupo.as_deref()).and_then(|g| modelo.grupos.iter().find(|x| x.chave == g));
+        let itens = base.saidas.iter().filter(|s| s.chave == "dv").map(|s| s.item);
+        let linhas = itens
+            .map(|k| LinhaVeiculoPdf {
+                veiculo: format!("{} {}", grupo.map_or("Veículo", |g| g.rotulo.as_str()), k + 1),
+                dv: saida("dv", k).map_or_else(|| "—".into(), |s| central_e_intervalo(s, false)),
+                pdof: saida("pdof", k).map_or_else(|| "—".into(), |s| central_e_intervalo(s, false)),
+            })
+            .collect();
+        let energia = saida("ec", 0).map(|s| format!("{}: {}", rotulo_da_saida(Some(modelo), "ec", 0), central_e_intervalo(s, true)));
+        PorVeiculoPdf { linhas, energia }
+    });
+    // os centrais das direções informadas, em graus (rad convertido aqui: o Typst só desenha)
+    let direcoes = momentum
+        .then(|| {
+            let graus = |chave: &str, item: u32| {
+                resumo_de(chave, item).and_then(|r| match r.unidade {
+                    Unidade::Grau => Some(r.central.v),
+                    Unidade::Rad => Some(grandeza::de_si(Unidade::Grau, grandeza::para_si(Unidade::Rad, r.central.v))),
+                    _ => None,
+                })
+            };
+            Some(DirecoesPdf { theta_2: graus("theta_2", 0)?, phi_1: graus("phi", 0)?, phi_2: graus("phi", 1)? })
+        })
+        .flatten();
     let falhas: Vec<FalhaPdf> =
         base.falhas.iter().map(|f| FalhaPdf { texto: avisos::texto_da_falha(&f.codigo).to_string(), n: formato::inteiro(f.n.into()) }).collect();
 
@@ -889,6 +993,12 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         },
         "identificacao": identificacao,
     });
+    // F3: as chaves do momentum só no momentum (o `dados.json` dos outros modelos fica o mesmo, chave a chave)
+    if momentum {
+        dados["direcoes"] = serde_json::to_value(&direcoes)?;
+        dados["incerteza"]["principais"] = serde_json::to_value(&principais)?;
+        dados["incerteza"]["por_veiculo"] = serde_json::to_value(&por_veiculo)?;
+    }
     // fora da evitabilidade as duas chaves não existem: o `dados.json` da F0/F1 fica o mesmo, byte a byte
     if !evitabilidade {
         if let Some(o) = dados.as_object_mut() {
