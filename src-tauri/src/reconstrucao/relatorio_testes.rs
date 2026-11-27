@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::*;
 use crate::models::reconstrucao::{CalculoAberto, EstadoOrigem, IntervaloVideo, CLASSES_HISTOGRAMA};
-use crate::relatorio_pdf::testes::{abaixo_da_margem, contem, formas, transbordos};
+use crate::relatorio_pdf::testes::{abaixo_da_margem, contem, formas, linhas, transbordos};
 
 fn fixture<T: serde::de::DeserializeOwned>(nome: &str) -> T {
     let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/reconstrucao").join(nome);
@@ -3189,6 +3189,20 @@ fn fecho_f4_pelo_motor(mut a: CalculoAberto, uma_vez: &[&str]) {
         assert!(texto.contains(k), "{k}");
     }
     assert!(texto.contains("(caída para dentro da curva)"));
+}
+
+/// Verificação final F4 (leve 11): na seção 1 da guinada e da curva, "km/h" não fica sozinho numa linha (o número e a
+/// unidade quebram juntos). Na fixture, sem a caixa, a linha do destaque quebrava antes de "km/h".
+#[test]
+fn vf_secao_1_sem_km_h_sozinho_na_linha() {
+    for (a, m) in [(aberto_guin(), modelo_guin()), (aberto_curva(), modelo_curva())] {
+        let e = entrada_g(&a, &m);
+        let ls = linhas(&e);
+        let p1: Vec<String> = ls.iter().filter(|l| l.0 == 1).map(|l| l.2.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+        assert!(!p1.iter().any(|t| t == "km/h" || t.starts_with("km/h ")), "{p1:?}");
+        let fim = a.doc.resultado.as_ref().unwrap().cenarios[0].saidas[0].percentis.p97_5.t.clone();
+        assert!(p1.iter().any(|t| t.ends_with(&format!("{fim} km/h"))), "{fim}: {p1:?}");
+    }
 }
 
 /// Seção 5: o rótulo da linha das tabelas por estação cabe numa linha (com a folga de 6 pt da F1, "Velocidade na
