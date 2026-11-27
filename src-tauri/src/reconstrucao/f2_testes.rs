@@ -171,7 +171,7 @@ fn fixture_da_evitabilidade_com_o_resultado_do_motor() {
     }
     let mu = &d.entradas[evitabilidade::X_MU];
     let Procedencia::Biblioteca(b) = &mu.procedencia else { panic!() };
-    assert_eq!((&b.entrada, b.versao.as_str()), (biblioteca::achar(&b.entrada.id).unwrap(), biblioteca::biblioteca().versao.as_str()));
+    assert_eq!((&b.entrada, b.versao.as_str()), (biblioteca::achar(&b.entrada.id).unwrap(), "2027.01")); // CONTRATO: M-F5-12 (inventário): a versão gravada na fixture, como f1_testes.rs:255
     assert_eq!(mu.distribuicao, b.entrada.distribuicao);
     let p = PedidoCalculo { modelo_id: &d.modelo_id, modelo_versao: d.modelo_versao, entradas: &d.entradas, cenarios: &d.cenarios, config: &d.config };
     let r = calculo::calcular(&p, &ctx()).unwrap().resultado.unwrap();

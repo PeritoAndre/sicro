@@ -351,3 +351,53 @@ fn fora_da_biblioteca_acusa_a_unidade_trocada() {
     let antigas = Biblioteca { versao: "2027.01".into(), entradas: biblioteca().entradas[..ANTIGAS].to_vec() };
     assert!(faixas_de(&antigas).iter().all(|f| f.grandeza != energia::BIB_RIGIDEZ_A && f.grandeza != energia::BIB_RIGIDEZ_B));
 }
+
+/// `fora_da_biblioteca` do modelo da energia com A e B informados (central = valor fixo); devolve as chaves acusadas.
+fn acusadas(a: (Unidade, f64), b: (Unidade, f64)) -> Vec<String> {
+    let modelo = energia::EnergiaV1.descricao();
+    let entradas: Vec<EntradaVinculada> = [("a", a), ("b", b)]
+        .into_iter()
+        .map(|(chave, (unidade, v))| EntradaVinculada { chave: chave.into(), item: 0, unidade, distribuicao: Distribuicao::Fixo { valor: v }, procedencia: Procedencia::Informado(ProcInformado { fonte: "Ensaio".into() }) })
+        .collect();
+    let numero = |v: f64| Numero { v, t: String::new() };
+    let resumos = entradas
+        .iter()
+        .map(|e| {
+            let Distribuicao::Fixo { valor } = e.distribuicao else { unreachable!() };
+            EntradaResumo { chave: e.chave.clone(), item: 0, unidade: e.unidade, central: numero(valor), faixa: "fixo".into(), incerteza: OrigemIncerteza::Nenhuma, incerteza_padrao: numero(0.0) }
+        })
+        .collect();
+    let base = ResultadoCenario { chave: CENARIO_BASE.into(), validas: 1, falhas: vec![], entradas: resumos, saidas: vec![], probabilidades: vec![], viradas: vec![], memoria: vec![], falhas_texto: String::new() };
+    let r = ResultadoCalculo { n: 1, cenarios: vec![base], avisos: vec![], conclusao: String::new() };
+    calculo::fora_da_biblioteca(&entradas, &r, &modelo, &faixas_de(biblioteca())).into_iter().filter(|x| x.codigo == codigo::FORA_DA_BIBLIOTECA).map(|x| x.chave.unwrap_or_default()).collect()
+}
+
+/// Revisão B4: a guarda da unidade trocada em toda a tabela, não só no exemplo. Cada A da biblioteca, digitado em
+/// kN/m com o número de lb/in, é acusado (o menor, 77,2 kN/m, passa do maior A, 71,85 kN/m). Cada B digitado em kN/m²
+/// com o número de lb/in² é acusado, MENOS dois: 125,0 (Tab. 1, frente, van) e 141,7 (Tab. 3, lateral, classe 1)
+/// caem dentro da envoltória de B (88,25 a 976,99 kN/m², o mínimo é a traseira da classe 4 da Tab. 1). A envoltória
+/// não pode pegar esses dois; com o A também trocado, a linha da A acusa.
+#[test]
+fn unidade_trocada_em_toda_a_faixa() {
+    let novas = &biblioteca().entradas[ANTIGAS..];
+    let si = |e: &EntradaBiblioteca| grandeza::para_si(e.unidade, fixo(e));
+    let (mut a_soltas, mut b_soltas) = (Vec::new(), Vec::new());
+    for e in novas {
+        let (a, b) = par(e.conjunto.as_deref().unwrap());
+        let certo_a = (Unidade::NM, si(a));
+        let certo_b = (Unidade::NM2, si(b));
+        // o par certo não acusa
+        assert!(acusadas(certo_a, certo_b).is_empty(), "{}", e.id);
+        if e.grandeza == energia::BIB_RIGIDEZ_A {
+            if acusadas((Unidade::KnM, fixo(a)), certo_b) != ["a"] {
+                a_soltas.push(a.id.clone());
+            }
+        } else if acusadas(certo_a, (Unidade::KnM2, fixo(b))) != ["b"] {
+            b_soltas.push(b.id.clone());
+            // os dois trocados: a linha da A acusa
+            assert_eq!(acusadas((Unidade::KnM, fixo(a)), (Unidade::KnM2, fixo(b))), ["a"], "{}", e.id);
+        }
+    }
+    assert!(a_soltas.is_empty(), "{a_soltas:?}");
+    assert_eq!(b_soltas, ["hicks1993_t1_frente_c7_b", "hicks1993_t3_lateral_c1_b"]);
+}
