@@ -254,8 +254,18 @@ impl Modelo for EvitabilidadeV1 {
             return Err(Falha(falha::NAO_FINITO));
         }
         let m = formato::memoria;
+        // CONTRATO: fecho da F2 (pendência 2, P-F2-7): o d_f com cinco significativos (o v_reg impresso com seis entra
+        // ao quadrado e o refeito passava a até 6 unidades da sexta casa); a D_NE não passa das casas dos operandos
+        // impressos, e a margem herda esse teto (abaixo). a, d_f, D_NE e Δ fecham a ±1 na última casa impressa; o d_PR
+        // segue a D-R da F0 (até 2 unidades da sexta casa).
+        let casas_df = formato::casas_significativas(c.d_f, 5);
+        let casas_dne = formato::casas_significativas(c.dne, 6).min(formato::casas_significativas(c.d_pr, 6)).min(casas_df);
+        let aparado = |x: f64, casas: i32| {
+            let t = formato::arredondar(x, casas);
+            if t.contains(',') { t.trim_end_matches('0').trim_end_matches(',').to_string() } else { t }
+        };
         // o resultado de um passo e a substituição dele no seguinte são o mesmo texto
-        let (a_t, dpr_t, df_t, dne_t) = (m(c.a), m(c.d_pr), m(c.d_f), m(c.dne));
+        let (a_t, dpr_t, df_t, dne_t) = (m(c.a), m(c.d_pr), aparado(c.d_f, casas_df), aparado(c.dne, casas_dne));
         let graus = formato::com_unidade(&m(grandeza::de_si(Unidade::Grau, x[X_THETA])), Unidade::Grau);
         let (g, mu, eta) = (fator(m(x[X_G])), fator(m(x[X_MU])), fator(m(x[X_ETA])));
         let (v, t, dr) = (fator(m(x[X_VR])), fator(m(x[X_TR])), fator(m(x[X_DR])));
@@ -264,7 +274,7 @@ impl Modelo for EvitabilidadeV1 {
         // CONTRATO: o último passo com `casas[Y_MARGEM]` (D-R), mas sem passar das casas de seis significativos da D_R e
         // da D_NE impressas: com a margem perto de zero, as casas do destaque passariam delas e "33,33 − 33,323" daria
         // "0,006994", que a calculadora não refaz. Aí a memória mostra o mesmo número com menos casas ("0,0070").
-        let casas_m = casas[Y_MARGEM].min(formato::casas_significativas(c.dne, 6)).min(formato::casas_significativas(x[X_DR], 6));
+        let casas_m = casas[Y_MARGEM].min(casas_dne).min(formato::casas_significativas(x[X_DR], 6));
         let margem_res = metros(&formato::arredondar(c.margem, casas_m));
         let saidas = self.descricao().saidas;
         let passo = |simbolo: &str, descricao: &str, expressao: &str, substituido: String, resultado: &str, typst: String| PassoMemoria {

@@ -172,7 +172,7 @@ fn l1_l3_evitabilidade_pelos_comandos() {
     assert!(r.conclusao.starts_with("Admitidos os valores do relatório de cálculo anexo, sem incerteza informada"), "{}", r.conclusao);
     assert!(r.conclusao.ends_with("em 4,677 m: na velocidade regulamentar, o veículo pararia antes de alcançar o ponto de impacto."), "{}", r.conclusao);
     let mem: Vec<&str> = base(&a).memoria.iter().map(|p| p.resultado.as_str()).collect();
-    assert_eq!(&mem[mem.len() - 5..], ["8,3385 m/s²", "16,6667 m", "16,6563 m", "33,323 m", "4,677 m"]);
+    assert_eq!(&mem[mem.len() - 5..], ["8,3385 m/s²", "16,6667 m", "16,656 m", "33,323 m", "4,677 m"]);
     let (a, texto) = pdf_conferido(&c, &a, &m, "l1_e1");
     let um = secao_1(&texto);
     assert!(um.contains("Seria evitável no limite da via? Pararia antes do impacto Margem (DR − DNE): 4,677 m"), "{um}");
