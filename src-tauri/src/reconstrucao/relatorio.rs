@@ -798,9 +798,16 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         // sem incerteza, como o destaque: só a margem (k/M é 0 ou 1 e o lado é o do sinal)
         if principal.desvio.v > 0.0 {
             if let Some(p) = p {
-                linhas.push(format!("Parada antes do impacto: {} ({} de {} iterações)", p.texto, formato::inteiro(p.favoraveis.into()), formato::inteiro(p.validas.into())));
+                // a linha diz de que é a probabilidade: logo abaixo de "Seria evitável…?", "Parada antes do impacto: < 1 %"
+                // se lia como a probabilidade de ser evitável (revisão do R3; Q-F2-7)
+                linhas.push(format!(
+                    "Probabilidade de parar antes do impacto, na velocidade regulamentar: {} ({} de {} iterações)",
+                    p.texto,
+                    formato::inteiro(p.favoraveis.into()),
+                    formato::inteiro(p.validas.into())
+                ));
             }
-            linhas.push(format!("{margem}, intervalo de 95 % {intervalo}"));
+            linhas.push(format!("{margem}, intervalo de abrangência de 95 % {intervalo}"));
         } else {
             linhas.push(margem);
         }
@@ -839,7 +846,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         identificacao.insert(3, ("Autor do cálculo", autor.to_string()));
     }
 
-    Ok(serde_json::json!({
+    let mut dados = serde_json::json!({
         "esquema": ESQUEMA_RELATORIO,
         "gerado_em": formato::data_hora(momento),
         "perito": ident.perito,
@@ -881,7 +888,17 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
             "saida_principal": desc_principal.map_or_else(String::new, |s| s.rotulo.clone()),
         },
         "identificacao": identificacao,
-    }))
+    });
+    // fora da evitabilidade as duas chaves não existem: o `dados.json` da F0/F1 fica o mesmo, byte a byte
+    if !evitabilidade {
+        if let Some(o) = dados.as_object_mut() {
+            o.remove("resposta");
+        }
+        if let Some(o) = dados["incerteza"].as_object_mut() {
+            o.remove("distancias");
+        }
+    }
+    Ok(dados)
 }
 
 /// O PDF em memória (`relatorio_pdf::gerar` com `Modelo::Reconstrucao`), em PDF/A-2b + PDF/UA-1; recusado o
