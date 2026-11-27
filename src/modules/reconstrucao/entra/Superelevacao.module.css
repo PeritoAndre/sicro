@@ -1,0 +1,33 @@
+/* F4, T9: o lado da superelevação ao lado do valor da linha (a célula toma o lugar do `.valor` na grade). */
+
+.celula {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sentido {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-size: 11.5px;
+  color: var(--sicro-fg-muted);
+  white-space: nowrap;
+}
+
+.icone {
+  display: inline-flex;
+  flex: none;
+}
+.icone svg {
+  display: block;
+}
+
+.texto {
+  line-height: 1;
+}
