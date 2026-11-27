@@ -374,11 +374,11 @@ describe("superelevação: o lado pelo sinal", () => {
     expect(sinalDaSuperelevacao(null)).toBe(0);
   });
 
-  it("na fixture (± 4 %, com resultado): 'para dentro' ao lado de '4,0 %'; segue à vista com o editor aberto", async () => {
+  it("na fixture (± 4 %, com resultado): 'para dentro' ao lado de '4,00 %'; segue à vista com o editor aberto", async () => {
     preparar(fixtures.guinada());
     const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
     expect(lado(linha(raiz, "e"))!.getAttribute("data-superelevacao")).toBe("dentro");
-    expect(valor(raiz, "e")).toBe("4,0 %");
+    expect(valor(raiz, "e")).toBe("4,00 %");
     await clicar(linha(raiz, "e").querySelector("button")!);
     await esperar();
     expect(linha(raiz, "e").querySelector("button")!.getAttribute("aria-expanded")).toBe("true");

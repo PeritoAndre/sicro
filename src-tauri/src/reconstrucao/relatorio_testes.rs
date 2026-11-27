@@ -2601,8 +2601,8 @@ fn p1_ponto_de_virada_inteiro_sem_histograma() {
     assert_eq!(partidos, vec![]);
 }
 
-// ---------- F4: guinada e velocidade crítica da curva (R5); fixture `f4-guinada-forma.json` (ilustrativa: o fecho a
-// regrava com o motor, L6) ----------
+// ---------- F4: guinada e velocidade crítica da curva (R5); fixture `f4-guinada-forma.json` (regravada pelo motor no
+// fecho, L6: números e memória de verdade) ----------
 
 fn modelo_guin() -> DescricaoModelo {
     fixture::<Vec<DescricaoModelo>>("modelos.json").into_iter().find(|d| d.id == modelos::guinada::ID).unwrap()
@@ -2837,7 +2837,7 @@ fn guin_cabecalho_por_estacao() {
 #[test]
 fn guin_flecha_na_unidade_informada() {
     let texto = sem_espacos(&texto_g(&aberto_guin()));
-    assert!(texto.contains(&sem_espacos("Valor central (esperança) 1,200 m Incerteza-padrão 0,0130 m")), "{texto}");
+    assert!(texto.contains(&sem_espacos("Valor central (esperança) 1,200 m Incerteza-padrão 0,013 m")), "{texto}");
     let mut a = aberto_guin();
     for k in 0..2u32 {
         let r = resumo_mut(&mut a, "m", k);
@@ -2854,7 +2854,7 @@ fn guin_flecha_na_unidade_informada() {
         assert!(texto.contains(&sem_espacos(t)), "{t}: {texto}");
     }
     // a corda continua em m
-    assert!(texto.contains(&sem_espacos("Corda · Estação 2 ( 𝐶 2 ) Valor central (esperança) 20,00 m")), "{texto}");
+    assert!(texto.contains(&sem_espacos("Corda · Estação 2 ( 𝐶 2 ) Valor central (esperança) 20,000 m")), "{texto}");
 }
 
 /// Seção 2: a superelevação com o sentido, pelo sinal do central ("4,0 % (caída para dentro da curva)"; negativa,
@@ -2867,7 +2867,8 @@ fn guin_sentido_da_superelevacao() {
     };
     let (g, c) = (modelo_guin(), modelo_curva());
     for (a, m) in [(aberto_guin(), &g), (aberto_curva(), &c)] {
-        assert_eq!(linha(&a, m), "4,0 % (caída para dentro da curva)");
+        // fecho F4 (L6): o central da fixture regravada pelo motor sai com as casas da incerteza (u 0,50 %)
+        assert_eq!(linha(&a, m), "4,00 % (caída para dentro da curva)");
         let menos = com_superelevacao(a.clone(), Unidade::RampaPct, -4.0, "−4,0");
         assert_eq!(linha(&menos, m), "−4,0 % (caída para fora da curva)");
         assert_eq!(linha(&com_superelevacao(a.clone(), Unidade::RampaPct, 0.0, "0"), m), "0 %");
