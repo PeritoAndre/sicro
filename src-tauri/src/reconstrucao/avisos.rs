@@ -371,7 +371,8 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         codigo::CURVA_SEM_TOMBAMENTO,
         Nivel::Ressalva,
         "Curva pelo atrito, sem tombamento",
-        "A conta trata o veículo como um ponto no limite de aderência lateral com o atrito disponível informado (não o atrito de projeto da via, que é de conforto: NCHRP 774, p. 11) e não examina o tombamento, que em veículo alto pode ocorrer antes da derrapagem.",
+        // fecho F4 (pendência 5): a velocidade é da curva, não do veículo do caso
+        "A velocidade crítica é da curva, não de um veículo do caso: a conta trata um veículo qualquer como ponto material no limite de aderência lateral, com o atrito disponível adotado (não o atrito de projeto da via, que é de conforto: NCHRP 774, p. 11), e não examina o tombamento, que em veículo alto pode ocorrer antes da derrapagem.",
     ),
 ];
 
