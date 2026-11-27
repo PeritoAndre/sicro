@@ -2,7 +2,7 @@
 /**
  * F5, T11 (contrato-f5, (j) e (n) T11): "O que entra" da energia de deformação e do ΔV. O perfil de esmagamento em
  * blocos "Estação k" (sem "início da marca") que abre com as duas estações vazias, acrescenta até 6 e tira até 2
- * ("Tirar" some no mínimo), renumera ao subir, descer e tirar do começo, do meio e do fim, e a vazia do fim não
+ * ("Tirar" desligado no mínimo, como nos trechos e na guinada: revisão T11), renumera ao subir, descer e tirar do começo, do meio e do fim, e a vazia do fim não
  * grava; o esmagamento abre em cm; A e B nas unidades do contrato; o aviso da biblioteca na linha da A; o ensaio na
  * ordem da descrição; o ΔV com os dois veículos, a aba "Outro cálculo" só com as energias e o mesmo cálculo nos
  * dois recusado; só rótulos do contrato.
@@ -93,14 +93,14 @@ afterEach(() => {
 });
 
 describe("perfil de esmagamento: as estações", () => {
-  it("o documento recém-criado abre com 'Estação 1' e 'Estação 2' vazias, sem 'início da marca', sem 'Tirar' e sem gravar", async () => {
+  it("o documento recém-criado abre com 'Estação 1' e 'Estação 2' vazias, sem 'início da marca', 'Tirar' desligado e sem gravar", async () => {
     const { mudancas, definirEntrada } = preparar(energiaCom([]));
     const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
     expect(titulos(raiz)).toEqual(["Estação 1", "Estação 2"]);
     expect(perfil(raiz)).toEqual([ENTRA.escolher, ENTRA.escolher]);
     expect(raiz.textContent).not.toContain(ESTACOES.inicio);
     for (const k of [0, 1]) {
-      expect(acao(raiz, k, ESTACOES_DANO.tirar)).toBeNull();
+      expect(acao(raiz, k, ESTACOES_DANO.tirar)!.disabled).toBe(true);
       expect(acao(raiz, k, ESTACOES_DANO.subir)).not.toBeNull();
       expect(acao(raiz, k, ESTACOES_DANO.descer)).not.toBeNull();
       expect([...itens(raiz)[k]!.querySelectorAll("[data-chave]")].map((l) => l.querySelector("span")!.textContent)).toEqual(["Esmagamento"]);
@@ -113,7 +113,7 @@ describe("perfil de esmagamento: as estações", () => {
     for (const c of ["l", "a", "b", "alfa", "m"]) expect(grupo.contains(linha(raiz, c))).toBe(false);
   });
 
-  it("acrescentar até 6 (o botão desliga), tirar até 2 ('Tirar' some no mínimo); nada grava", async () => {
+  it("acrescentar até 6 (o botão desliga), tirar até 2 ('Tirar' desligado no mínimo); nada grava", async () => {
     const { mudancas } = preparar(energiaCom([]));
     const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
     for (let k = 3; k <= 6; k++) {
@@ -125,12 +125,12 @@ describe("perfil de esmagamento: as estações", () => {
     expect(titulos(raiz)).toEqual([1, 2, 3, 4, 5, 6].map((k) => `Estação ${k}`));
     expect(botao(raiz, ESTACOES_DANO.acrescentar).disabled).toBe(true);
     for (let k = 6; k > 2; k--) {
-      expect(acao(raiz, k - 1, ESTACOES_DANO.tirar)).not.toBeNull();
+      expect(acao(raiz, k - 1, ESTACOES_DANO.tirar)!.disabled).toBe(false);
       await clicar(acao(raiz, k - 1, ESTACOES_DANO.tirar)!);
       await esperar();
       expect(titulos(raiz)).toHaveLength(k - 1);
     }
-    expect(itens(raiz).map((_, k) => acao(raiz, k, ESTACOES_DANO.tirar))).toEqual([null, null]);
+    expect(itens(raiz).map((_, k) => acao(raiz, k, ESTACOES_DANO.tirar)!.disabled)).toEqual([true, true]);
     expect(botao(raiz, ESTACOES_DANO.acrescentar).disabled).toBe(false);
     expect(mudancas).toHaveLength(0);
   });
@@ -140,7 +140,7 @@ describe("perfil de esmagamento: as estações", () => {
     [1, ["10 cm", "30 cm"]],
     [2, ["10 cm", "20 cm"]],
   ] as const) {
-    it(`tirar a estação ${k + 1} de três: confirmação, grava semItem(${k}), renumera; no mínimo "Tirar" some`, async () => {
+    it(`tirar a estação ${k + 1} de três: confirmação, grava semItem(${k}), renumera; no mínimo "Tirar" desligado`, async () => {
       const doc = energiaCom([10, 20, 30]);
       const { mudancas } = preparar(doc);
       const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
@@ -154,7 +154,7 @@ describe("perfil de esmagamento: as estações", () => {
       expect(mudancas[0]!(modeloDo(doc), doc)).toEqual(semItem(modeloDo(doc), doc, G, k));
       expect(perfil(raiz)).toEqual(sobram);
       expect(titulos(raiz)).toEqual(["Estação 1", "Estação 2"]);
-      expect([acao(raiz, 0, ESTACOES_DANO.tirar), acao(raiz, 1, ESTACOES_DANO.tirar)]).toEqual([null, null]);
+      expect([acao(raiz, 0, ESTACOES_DANO.tirar)!.disabled, acao(raiz, 1, ESTACOES_DANO.tirar)!.disabled]).toEqual([true, true]);
       expect(document.activeElement).toBe(itens(raiz)[Math.min(k, 1)]!.querySelector("h4"));
     });
   }
@@ -226,6 +226,21 @@ describe("perfil de esmagamento: as estações", () => {
     expect(definirEntrada).toHaveBeenCalledTimes(1);
     expect(definirEntrada.mock.calls[0]![1]).toMatchObject({ chave: "c", item: 2, unidade: "cm", distribuicao: { tipo: "fixo", valor: 25.5 } });
     expect(perfil(raiz)).toEqual(["10 cm", "20 cm", "25,5 cm"]);
+  });
+
+  it("revisão T11: esmagamento zero numa ponta grava 0 cm (o domínio do Rust começa em 0)", async () => {
+    const { definirEntrada } = preparar(energiaCom([]));
+    const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
+    await clicar(linha(raiz, "c", 0).querySelector("button")!);
+    await esperar();
+    const input = entradaDe(raiz, ENTRA.campo.valor) as HTMLInputElement;
+    await digitar(input, "0");
+    await sair(input);
+    expect(botao(raiz, ENTRA.aplicar).disabled).toBe(false);
+    await clicar(botao(raiz, ENTRA.aplicar));
+    await esperar();
+    expect(definirEntrada.mock.calls[0]![1]).toMatchObject({ chave: "c", item: 0, unidade: "cm", distribuicao: { tipo: "fixo", valor: 0 } });
+    expect(perfil(raiz)).toEqual(["0 cm", ENTRA.escolher]);
   });
 
   it("o esmagamento oferece cm e m, com cm escolhido ao abrir o informado; a largura abre em m", async () => {
@@ -337,6 +352,11 @@ describe("ΔV: os dois veículos e as energias de outro cálculo", () => {
     preparar(fixtures.abertoMomentum().doc);
     const m = await montar(<PainelEntradas workspacePath={WS} />);
     expect(m.raiz.querySelector("[data-referencia]")?.textContent).toBe(MOMENTUM.referencia);
+    desmontarTudo();
+    // revisão T11: o colinear (sem ângulo, velocidade com sinal) também, como na F3
+    preparar({ ...fixtures.momentum(), modelo_id: "momentum_colinear", modelo_versao: 1, estado: "incompleto", resultado: null, problemas: [] });
+    const c = await montar(<PainelEntradas workspacePath={WS} />);
+    expect(c.raiz.querySelector("[data-referencia]")?.textContent).toBe(MOMENTUM.referencia);
   });
 
   it("a energia do veículo 1 lida de outro cálculo: a linha diz de qual; a aba 'Outro cálculo' do veículo 2 lista só as energias e marca a do veículo 1", async () => {
