@@ -135,6 +135,40 @@ describe("O que sai da energia de deformação (A e B dados)", () => {
   });
 });
 
+describe("revisão T12: condição gravada por comando na energia", () => {
+  it("a tela mostra o que o PDF e a conclusão trazem: o campo com o valor, a probabilidade e os pontos de virada", async () => {
+    const doc = energiaCalculada(fixtures.energia());
+    doc.config.condicoes = [{ chave: "limite", saida: "ebs", item: 0, operador: "maior", valor: 30, unidade: "km_h" }];
+    const base = cenarioBase(doc)!;
+    base.probabilidades = [{ chave: "limite", favoraveis: 10, validas: 200000, p: 0.00005, erro_padrao: 0, texto: "<p>", erro_padrao_texto: "" }];
+    base.viradas = [{ condicao: "limite", chave: "m", item: 0, unidade: "kg", estado: "fora_da_faixa", valor: { v: 900, t: "<900>" } }];
+    const raiz = await abrir(doc);
+    const limite = raiz.querySelector('[data-testid="limite"]')!;
+    expect(limite).not.toBeNull();
+    expect(limite.querySelector("input")!.value).toBe("30");
+    expect(texto(limite)).toContain("<p>");
+    expect(texto(raiz.querySelector('[data-testid="pontos-de-virada"]'))).toContain("<900>");
+    expect(blocoDoResultado(raiz).map((e) => e.getAttribute("data-testid"))).toEqual(["destaque", "histograma", "limite", "intermediarias", "o-que-mais-pesa", "pontos-de-virada"]);
+  });
+});
+
+describe("revisão T12: a marca no ΔV pela procedência das energias", () => {
+  const comAvisos = (codigos: [string, string][]) => {
+    const doc = deltaVCalculado(fixtures.deltaV(), false);
+    for (const [codigo, origem] of codigos)
+      doc.resultado!.avisos.push({ nivel: codigo === "rigidez_sem_incerteza" ? "pericial" : "ressalva", codigo, mensagem: codigo === "rigidez_sem_incerteza" ? "Rigidez sem incerteza" : codigo, chave: null, item: null, n: null, origem });
+    return doc;
+  };
+  it("as duas energias pelo ensaio: sem a marca", async () => {
+    const raiz = await abrir(comAvisos([["rigidez_do_ensaio", "Energia do veículo 1"], ["rigidez_do_ensaio", "Energia do veículo 2"]]));
+    expect(raiz.querySelector("[data-aviso-junto]")).toBeNull();
+  });
+  it("uma de tabela e outra do ensaio: a marca nos dois ΔV (os dois dependem da soma das energias)", async () => {
+    const raiz = await abrir(comAvisos([["rigidez_do_ensaio", "Energia do veículo 1"], ["rigidez_sem_incerteza", "Energia do veículo 2"]]));
+    expect(raiz.querySelectorAll('[data-testid="principal"] [data-aviso-junto="rigidez_sem_incerteza"]')).toHaveLength(2);
+  });
+});
+
 describe("O que sai da energia pelo ensaio", () => {
   it("EBS no destaque; energia, Rigidez A e Rigidez B como intermediárias, na ordem do modelo; sem a marca dos A e B dados", async () => {
     const doc = ensaioCalculado(fixtures.energiaEnsaio());

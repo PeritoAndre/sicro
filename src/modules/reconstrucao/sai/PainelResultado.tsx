@@ -127,7 +127,21 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
       <h3 className={styles.titulo}>{SAI.titulo}</h3>
       {principal && doc.resultado && ehEvitabilidade(modelo) && <Evitabilidade modelo={modelo} doc={doc} />}
       {principal && doc.resultado && duas && <Momentum modelo={modelo} doc={doc} marca={semRigidez && <MarcaSemRigidez aviso={semRigidez} />} />}
-      {principal && doc.resultado && energia && <Energia modelo={modelo} doc={doc} principal={principal} semRigidez={semRigidez} />}
+      {principal && doc.resultado && energia && (
+        <Energia
+          modelo={modelo}
+          doc={doc}
+          principal={principal}
+          semRigidez={semRigidez}
+          gravada={
+            condicao && {
+              valor: condicao.valor,
+              limite: <Limite key={doc.id} descricao={principal.descricao} condicao={condicao} resultado={probabilidade} onMudar={mudarLimite} />,
+              viradas: <PontosDeVirada modelo={modelo} viradas={viradas} />,
+            }
+          }
+        />
+      )}
       {principal && doc.resultado && !ehEvitabilidade(modelo) && !duas && !energia && (
         <>
           <Destaque descricao={principal.descricao} saida={principal.saida} />
