@@ -1387,3 +1387,483 @@ fn origem_de_trechos_com_cabecalho_por_trecho() {
     let d = dados(&aberto(), &modelo(), &ident(), momento()).unwrap();
     assert!(d["origens"][0]["entradas"].as_array().unwrap().iter().all(|l| l["cabecalho"].is_null()));
 }
+
+// ---------- F2: evitabilidade (contrato-f2 (k) R3); fixture `f2-evitabilidade-forma.json` (números ilustrativos) ----------
+
+fn modelo_evit() -> DescricaoModelo {
+    fixture::<Vec<DescricaoModelo>>("modelos.json").into_iter().find(|d| d.id == "evitabilidade_parada").unwrap()
+}
+
+fn aberto_evit() -> CalculoAberto {
+    CalculoAberto { doc: fixture("f2-evitabilidade-forma.json"), origens: vec![], avisos: vec![] }
+}
+
+fn entrada_e(a: &CalculoAberto, pdf_a: bool) -> Entrada {
+    entrada(a, &modelo_evit(), &ident(), momento(), pdf_a).unwrap()
+}
+
+fn texto_e(a: &CalculoAberto) -> String {
+    relatorio_pdf::texto(&entrada_e(a, false)).unwrap()
+}
+
+fn dados_e(a: &CalculoAberto) -> Value {
+    dados(a, &modelo_evit(), &ident(), momento()).unwrap()
+}
+
+/// O mesmo documento com `k` favoráveis em `m` válidas no critério (texto e erro-padrão pela regra do motor).
+fn com_contagem(k: u32, m: u32) -> CalculoAberto {
+    let mut a = aberto_evit();
+    let b = &mut a.doc.resultado.as_mut().unwrap().cenarios[0];
+    let p = &mut b.probabilidades[0];
+    (p.favoraveis, p.validas, p.p) = (k, m, f64::from(k) / f64::from(m));
+    p.texto = formato::porcento(p.p);
+    p.erro_padrao_texto = if k == 0 || k == m { "—".into() } else { "0,77 %".into() };
+    a
+}
+
+/// Grava os PDFs da F2 numa pasta para olhar (só com `SICRO_R3_PDFS=<pasta>`; sem ela, nada).
+#[test]
+fn evit_gravar_pdfs_para_olhar() {
+    let Ok(pasta) = std::env::var("SICRO_R3_PDFS") else { return };
+    let pasta = Path::new(&pasta);
+    std::fs::create_dir_all(pasta).unwrap();
+    let mut casos = vec![("evit-fixture", aberto_evit()), ("evit-39de40", com_contagem(39, 40)), ("evit-20de40", com_contagem(20, 40)), ("evit-1de40", com_contagem(1, 40))];
+    let mut zero = com_contagem(20, 40);
+    let h = zero.doc.resultado.as_mut().unwrap().cenarios[0].saidas[2].histograma.as_mut().unwrap();
+    (h.min, h.max) = (-2.0, 8.0);
+    casos.push(("evit-20de40-zero-no-histograma", zero));
+    let mut sem = aberto_evit();
+    sem.doc.resultado.as_mut().unwrap().cenarios[0].saidas[2].desvio.v = 0.0;
+    casos.push(("evit-sem-incerteza", sem));
+    let mut longo = aberto_evit();
+    let r = longo.doc.resultado.as_mut().unwrap();
+    r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(300));
+    casos.push(("evit-conclusao-longa", longo));
+    if let Ok(a) = std::panic::catch_unwind(evit_de_verdade_e6) {
+        casos.push(("evit-e6-verdade", a));
+    }
+    for (nome, a) in casos {
+        let s = gerar(&a, &modelo_evit(), &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{nome}: {:?}", s.avisos);
+        std::fs::write(pasta.join(format!("{nome}.pdf")), &s.pdf).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.txt")), texto_e(&a)).unwrap();
+    }
+}
+
+/// E6 pelo motor de verdade (M2): DR U(37; 39), t U(0,9; 1,1), μ U(0,80; 0,90), 60 km/h, N 200 000.
+fn evit_de_verdade_e6() -> CalculoAberto {
+    evit_de_verdade(60.0)
+}
+
+fn evit_de_verdade(v_reg: f64) -> CalculoAberto {
+    use crate::models::reconstrucao::{Biblioteca, ProcInformado};
+    let mut a = aberto_evit();
+    for e in a.doc.entradas.iter_mut() {
+        if matches!(e.procedencia, Procedencia::Biblioteca(_)) {
+            e.procedencia = Procedencia::Informado(ProcInformado { fonte: "Silva e Fernandes (2026), Tabela 1".into() });
+        }
+        if e.chave == "v_reg" {
+            e.distribuicao = Distribuicao::Fixo { valor: v_reg };
+        }
+    }
+    let bib = Biblioteca { versao: "teste".into(), entradas: vec![] };
+    let ctx = calculo::Contexto { biblioteca: &bib, versao_sicro: "6.4.0" };
+    let pedido = calculo::PedidoCalculo { modelo_id: &a.doc.modelo_id, modelo_versao: 1, entradas: &a.doc.entradas, cenarios: &[], config: &a.doc.config };
+    let c = calculo::calcular(&pedido, &ctx).unwrap();
+    assert_eq!(c.estado, EstadoCalculo::Calculado);
+    a.doc.resultado = c.resultado;
+    a
+}
+
+/// Palavras que nenhum PDF da evitabilidade diz (contrato-f2 (g), crítica C-2): a conta só examina a parada.
+const PROIBIDAS: [&str; 6] = ["inevitável", "Inevitável", "certeza", "confiança", "chance", "culpa"];
+
+/// A palavra aparece inteira (não dentro de outra: "certeza" em "incerteza" não conta).
+fn tem_palavra(texto: &str, p: &str) -> bool {
+    texto.match_indices(p).any(|(i, _)| {
+        let antes = texto[..i].chars().next_back();
+        let depois = texto[i + p.len()..].chars().next();
+        !antes.is_some_and(char::is_alphabetic) && !depois.is_some_and(char::is_alphabetic)
+    })
+}
+
+/// Sem espaços e sem hífen: na quebra de linha o pt-BR repete o hífen ("percepção-" / "-reação").
+fn sem_espacos_nem_hifen(s: &str) -> String {
+    s.chars().filter(|c| !c.is_whitespace() && *c != '-').collect()
+}
+
+/// O trecho do texto entre dois títulos de seção ("<n> <título> ").
+fn secao<'a>(texto: &'a str, de: &str, ate: &str) -> &'a str {
+    &texto[texto.find(de).unwrap_or_else(|| panic!("{de}"))..texto.find(ate).unwrap_or_else(|| panic!("{ate}"))]
+}
+
+/// PDF/A-2b + PDF/UA-1 sem aviso, sete seções, nada fora da margem nem da folha; as duas ressalvas na seção 6.
+#[test]
+fn evit_pdf_a_secoes_e_ressalvas() {
+    let a = aberto_evit();
+    let s = gerar(&a, &modelo_evit(), &ident(), momento()).unwrap();
+    assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+    assert!(contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>") && contem(&s.pdf, b"<pdfaid:conformance>B</pdfaid:conformance>") && contem(&s.pdf, b"<pdfuaid:part>1</pdfuaid:part>"));
+    let e = entrada_e(&a, false);
+    assert_eq!(transbordos(&e), vec![]);
+    so_o_rodape(&e);
+    let texto = texto_e(&a);
+    secoes_em_ordem(&texto);
+    let seis = sem_espacos_nem_hifen(secao(&texto, " 6 Avisos e ressalvas ", " 7 Identificação "));
+    for c in [codigo::PERCEPCAO_NO_MESMO_PONTO, codigo::SO_PARADA_ANTES_DO_IMPACTO] {
+        assert!(seis.contains(&sem_espacos_nem_hifen(avisos::texto_pdf(c))), "{c}");
+    }
+    for p in PROIBIDAS {
+        assert!(!tem_palavra(&texto, p), "{p}");
+    }
+}
+
+/// Seção 1: a pergunta, o lado, "Parada antes do impacto: P (k de M iterações)", "Margem (DR − DNE): c, intervalo de
+/// 95 % de lo a hi" e a frase; o destaque da lista não vai ao PDF.
+#[test]
+fn evit_secao_1_resposta_no_lugar_do_destaque() {
+    let a = aberto_evit();
+    let texto = texto_e(&a);
+    let um = secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ");
+    let r = a.doc.resultado.as_ref().unwrap();
+    let esperado = format!(
+        " 1 Pergunta e conclusão Seria evitável no limite da via? Pararia antes do impacto Parada antes do impacto: > 99 % (200.000 de 200.000 iterações) Margem (DR − DNE): 4,7 m, intervalo de 95 % de 2,3 m a 7,0 m {}",
+        r.conclusao
+    );
+    assert_eq!(um, esperado);
+    let d = dados_e(&a);
+    assert_eq!(d["destaque"], "> 99 % · 4,7 m");
+    assert!(!texto.contains("> 99 % · 4,7 m"));
+    // sem incerteza na margem, como o destaque: só a margem
+    let mut b = aberto_evit();
+    b.doc.resultado.as_mut().unwrap().cenarios[0].saidas[2].desvio.v = 0.0;
+    let texto = texto_e(&b);
+    assert!(secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ").contains("Pararia antes do impacto Margem (DR − DNE): 4,7 m Admitidas"), "{texto}");
+    assert!(!texto.contains("Parada antes do impacto:"));
+    // os outros modelos seguem com o destaque
+    assert!(dados_de(&aberto())["resposta"].is_null());
+}
+
+/// O lado pela regra dos inteiros (`calculo::lado_da_evitabilidade`): 39/40 pararia; 38/40 e 2/40 inconclusivo;
+/// 1/40 e 0/40 não pararia. Nunca "inevitável".
+#[test]
+fn evit_lado_pela_regra_dos_inteiros() {
+    for (k, lado) in [(40, "Pararia antes do impacto"), (39, "Pararia antes do impacto"), (38, "Inconclusivo"), (20, "Inconclusivo"), (2, "Inconclusivo"), (1, "Não pararia antes do impacto"), (0, "Não pararia antes do impacto")] {
+        let a = com_contagem(k, 40);
+        assert_eq!(dados_e(&a)["resposta"]["lado"], lado, "{k}/40");
+        let texto = texto_e(&a);
+        let um = secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ");
+        let p = formato::porcento(f64::from(k) / 40.0);
+        assert!(um.contains(&format!("Seria evitável no limite da via? {lado} Parada antes do impacto: {p} ({k} de 40 iterações)")), "{k}/40: {um}");
+        for x in PROIBIDAS {
+            assert!(!tem_palavra(&texto, x), "{k}/40: {x}");
+        }
+    }
+    // os rótulos do lado e da probabilidade são os da tela (`rotulos.EVITABILIDADE`)
+    let ts = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/modules/reconstrucao/rotulos.ts")).unwrap();
+    for (l, chave) in [(calculo::LadoEvitabilidade::Para, "para"), (calculo::LadoEvitabilidade::NaoPara, "naoPara"), (calculo::LadoEvitabilidade::Indefinido, "inconclusivo")] {
+        assert!(ts.contains(&format!("  {chave}: \"{}\",", rotulo_do_lado(l))), "{chave}");
+    }
+    assert!(ts.contains("  probabilidade: \"Parada antes do impacto\","));
+}
+
+/// Seção 5: a probabilidade do critério (que vem de `calculo::condicoes_do_calculo`, não de `config`), com as pontas
+/// "> 99 %" e "< 1 %" (nunca 100 % nem 0 %) e o erro-padrão quando há.
+#[test]
+fn evit_probabilidade_do_criterio() {
+    let a = aberto_evit();
+    assert!(a.doc.config.condicoes.is_empty());
+    let linha = |a: &CalculoAberto| {
+        let t = texto_e(a);
+        let cinco = secao(&t, " 5.5 Probabilidade ", " 5.6 Ponto de virada ").to_string();
+        cinco
+    };
+    assert_eq!(linha(&a), " 5.5 Probabilidade Probabilidade de parar antes do ponto de impacto (margem igual ou superior a 0 m): > 99 % (200.000 de 200.000 iterações)");
+    assert_eq!(
+        linha(&com_contagem(0, 200_000)),
+        " 5.5 Probabilidade Probabilidade de parar antes do ponto de impacto (margem igual ou superior a 0 m): < 1 % (0 de 200.000 iterações)"
+    );
+    assert_eq!(
+        linha(&com_contagem(104_000, 200_000)),
+        " 5.5 Probabilidade Probabilidade de parar antes do ponto de impacto (margem igual ou superior a 0 m): 52 % (104.000 de 200.000 iterações); erro-padrão da simulação 0,77 %"
+    );
+    for (k, m) in [(0, 200_000), (200_000, 200_000)] {
+        let t = texto_e(&com_contagem(k, m));
+        let partes = [secao(&t, " 1 Pergunta e conclusão ", " 2 Entradas "), secao(&t, " 5.5 Probabilidade ", " 5.6 Ponto de virada ")];
+        assert!(partes.iter().all(|x| !aparece(x, "100 %") && !aparece(x, "0 %")), "{k}/{m}: {partes:?}");
+    }
+}
+
+/// Ponto de virada: a condição do critério e, por entrada, "acima de X"/"abaixo de X" pelo central da entrada (a regra
+/// de `documento.ladoDaVirada`), com o estado; a coluna é "Vira".
+#[test]
+fn evit_ponto_de_virada_com_lado() {
+    let a = aberto_evit();
+    let d = dados_e(&a);
+    let v = &d["incerteza"]["viradas"];
+    assert_eq!(v.as_array().unwrap().len(), 1);
+    assert_eq!(v[0]["condicao"], "Margem (DR − DNE) igual ou superior a 0 m");
+    let linhas: Vec<(&str, &str, &str)> =
+        v[0]["linhas"].as_array().unwrap().iter().map(|l| (l["simbolo_texto"].as_str().unwrap(), l["faixa"].as_str().unwrap(), l["vira"].as_str().unwrap())).collect();
+    assert_eq!(
+        linhas,
+        [
+            ("D_R", "37 – 39 m", "abaixo de 33,32 m (fora da faixa)"),
+            ("v_reg", "fixo", "acima de 65,4497 km/h (fora da faixa)"),
+            ("t_PR", "0,9 – 1,1 s", "acima de 1,28 s (fora da faixa)"),
+            ("μ", "0,8 – 0,9", "abaixo de 0,664 (fora da faixa)"),
+            ("η", "fixo", "abaixo de 78,0766 % (fora da faixa)"),
+            ("θ", "fixo", "abaixo de −19,300 % (fora da faixa)"),
+            ("g", "fixo", "não vira"),
+        ]
+    );
+    let texto = texto_e(&a);
+    let vira = secao(&texto, " 5.6 Ponto de virada ", " 6 Avisos e ressalvas ");
+    assert!(vira.contains("Margem (DR − DNE) igual ou superior a 0 m Entrada Faixa Vira Distância retroagida"), "{vira}");
+    assert!(!vira.contains("Vira em"));
+    // dentro da faixa e sem lado (o valor no central): o estado e o valor como na F0
+    let mut b = aberto_evit();
+    let base = &mut b.doc.resultado.as_mut().unwrap().cenarios[0];
+    base.viradas[2].estado = EstadoVirada::NaFaixa;
+    base.viradas[2].valor.as_mut().unwrap().v = 1.05;
+    base.viradas[3].valor.as_mut().unwrap().v = 0.85;
+    let d = dados_e(&b);
+    assert_eq!(d["incerteza"]["viradas"][0]["linhas"][2]["vira"], "acima de 1,28 s (dentro da faixa)");
+    assert_eq!(d["incerteza"]["viradas"][0]["linhas"][3]["vira"], "0,664 (fora da faixa)");
+    // F0: a coluna continua "Vira em", sem lado
+    let t0 = texto_de(&aberto());
+    assert!(t0.contains("Entrada Faixa Vira em") && t0.contains("26,53 m (dentro da faixa)") && !t0.contains("acima de 26,53"));
+}
+
+/// Monte Carlo: a tabela da margem (a da F0) e o bloco "Monte Carlo · Distâncias (m)" com DR e DNE (as duas tabelas do
+/// R2, símbolos da memória), logo depois do histograma; DR e DNE não ganham tabela própria.
+#[test]
+fn evit_distancias_juntas_num_bloco() {
+    let a = aberto_evit();
+    let d = dados_e(&a);
+    let inc = &d["incerteza"];
+    let saidas: Vec<&str> = inc["saidas"].as_array().unwrap().iter().map(|s| s["rotulo"].as_str().unwrap()).collect();
+    assert_eq!(saidas, ["Margem (DR − DNE)"]);
+    assert_eq!(inc["grupos_de_saidas"].as_array().unwrap().len(), 0);
+    let g = &inc["distancias"];
+    assert_eq!((g["rotulo"].as_str(), g["unidade"].as_str()), (Some("Distâncias"), Some("m")));
+    let linhas: Vec<(&str, &str, &str)> =
+        g["linhas"].as_array().unwrap().iter().map(|s| (s["rotulo"].as_str().unwrap(), s["simbolo"].as_str().unwrap(), s["simbolo_texto"].as_str().unwrap())).collect();
+    assert_eq!(linhas, [("Distância retroagida", "D_R", "D_R"), ("Distância de não escapada", "D_\"NE\"", "D_NE")]);
+    // o símbolo é o da memória
+    let mem = &a.doc.resultado.as_ref().unwrap().cenarios[0].memoria;
+    for s in ["D_R", "D_NE"] {
+        assert!(mem.iter().any(|p| p.simbolo == s), "{s}");
+    }
+
+    let texto = texto_e(&a);
+    assert_eq!(texto.matches("Monte Carlo · ").count(), 2);
+    assert!(!texto.contains("Monte Carlo · Distância retroagida") && !texto.contains("Monte Carlo · Distância de não escapada"));
+    let bloco = secao(&texto, " 5.2 Monte Carlo · Distâncias (m) ", " 5.3 Balanço de incerteza ");
+    let corrido = sem_espacos(bloco);
+    let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+    for (s, simb) in base.saidas.iter().filter(|s| s.chave != "margem").zip(["𝐷𝑅", "𝐷NE"]) {
+        let r = m::rotulo_da_saida(&modelo_evit(), &s.chave, 0);
+        let p = &s.percentis;
+        let a1 = format!("{r}({simb}){}{}{}{}{}{}", formato::com_unidade(&s.central.t, s.unidade), s.media.t, s.desvio.t, p.p50.t, s.minimo.t, s.maximo.t);
+        let a2 = format!("{r}({simb}){}{}{}{}{}{}", p.p2_5.t, p.p5.t, p.p25.t, p.p75.t, p.p95.t, p.p97_5.t);
+        assert!(corrido.contains(&sem_espacos(&a1)) && corrido.contains(&sem_espacos(&a2)), "{a1} / {a2}: {bloco}");
+    }
+    // a ordem: a tabela da margem, o intervalo, o histograma e então as distâncias
+    let i = |t: &str| texto.find(t).unwrap_or_else(|| panic!("{t}"));
+    assert!(i("5.1 Monte Carlo · Margem (DR − DNE) (m)") < i("Intervalo de abrangência de 95 %") && i("Intervalo de abrangência de 95 %") < i("5.2 Monte Carlo · Distâncias (m)"));
+}
+
+/// Símbolos da fonte (D_R, D_NE, v_reg, t_PR) iguais nas entradas, no balanço e nas viradas, com o índice de várias
+/// letras entre aspas no Typst; a fórmula em três linhas; as três referências, a de Silva & Fernandes como preprint.
+#[test]
+fn evit_simbolos_formula_e_referencias() {
+    let a = aberto_evit();
+    let m = modelo_evit();
+    let d = dados_e(&a);
+    let simb = |l: &Value| (l["simbolo_texto"].as_str().unwrap().to_string(), l["simbolo"].as_str().unwrap().to_string());
+    let esperado: Vec<(String, String)> =
+        [("D_R", "D_R"), ("v_reg", "v_\"reg\""), ("t_PR", "t_\"PR\""), ("μ", "μ"), ("η", "η"), ("θ", "θ"), ("g", "g")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+    assert_eq!(d["entradas"].as_array().unwrap().iter().map(simb).collect::<Vec<_>>(), esperado);
+    assert_eq!(d["incerteza"]["balanco"].as_array().unwrap().iter().map(simb).collect::<Vec<_>>(), esperado);
+    assert_eq!(d["incerteza"]["viradas"][0]["linhas"].as_array().unwrap().iter().map(simb).collect::<Vec<_>>(), esperado);
+    // fórmula
+    assert_eq!(d["metodo"]["formula"]["typst"], m.formula_typst);
+    assert_eq!(d["metodo"]["formula"]["alt"], m.formula);
+    assert_eq!(m.formula_typst.matches(" \\ ").count(), 2, "três linhas");
+    let texto = texto_e(&a);
+    let metodo = secao(&texto, " 3 Método ", " 4 Memória de cálculo ");
+    assert!(metodo.contains("Modelo Evitabilidade · DR × DNE, versão 1 Δ = 𝐷 𝑅 − 𝐷 NE 𝐷 NE = 𝑣 reg 𝑡 PR"), "{metodo}");
+    let refs: Vec<String> = m.referencias.iter().map(referencia).collect();
+    assert_eq!(refs.len(), 3);
+    assert!(refs[0].contains("SciELO Preprints, versão 1 (preprint, sem revisão por pares)."), "{}", refs[0]);
+    for r in &refs {
+        assert!(r.contains("Acesso em") && sem_espacos(metodo).contains(&sem_espacos(r)), "{r}");
+    }
+    // memória: os passos na ordem, descrição e expressão juntas
+    let corrido = sem_espacos(secao(&texto, " 4 Memória de cálculo ", " 5 Incerteza "));
+    let mut antes = 0;
+    for p in &a.doc.resultado.as_ref().unwrap().cenarios[0].memoria {
+        let alvo = sem_espacos(&format!("{} {}", p.descricao, p.expressao));
+        antes += corrido[antes..].find(&alvo).unwrap_or_else(|| panic!("{alvo}"));
+    }
+}
+
+/// Todo texto de número do resultado aparece; trocado por marcador, aparece o marcador (menos a incerteza das quatro
+/// entradas fixas, que sai "—").
+#[test]
+fn evit_cada_texto_de_numero_aparece() {
+    let a = aberto_evit();
+    let texto = texto_e(&a);
+    let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+    assert!(todos.len() > 60, "{}", todos.len());
+    for (c, t) in &todos {
+        assert!(aparece(&texto, t), "{c} = {t:?} não aparece");
+    }
+    let mut b = aberto_evit();
+    let mut r = serde_json::to_value(b.doc.resultado.as_ref().unwrap()).unwrap();
+    let doc = b.doc.clone();
+    let mut n = 0;
+    let mut trocados = Vec::new();
+    textos_de_numero(&mut r, "", &mut trocados, &mut |c: &str, _: &str| {
+        n += 1;
+        (!nao_sai_t(c, &doc)).then(|| format!("Q{n}Z"))
+    });
+    b.doc.resultado = Some(serde_json::from_value(r).unwrap());
+    let texto = texto_e(&b);
+    let marcados: Vec<_> = trocados.iter().filter(|(_, t)| t.starts_with('Q')).collect();
+    assert_eq!(marcados.len() + 4, trocados.len(), "v_reg, η, θ e g: as entradas fixas da fixture");
+    for (c, t) in marcados {
+        assert!(aparece(&texto, t), "{c} = {t:?} não aparece");
+    }
+}
+
+/// O critério também marca o histograma da margem: 0 m dentro do histograma vira a marca do limite (a mesma da F0).
+#[test]
+fn evit_marca_do_zero_no_histograma() {
+    let mut a = com_contagem(20, 40);
+    let h = a.doc.resultado.as_mut().unwrap().cenarios[0].saidas[2].histograma.as_mut().unwrap();
+    (h.min, h.max) = (-2.0, 8.0);
+    let d = dados_e(&a);
+    let m = d["incerteza"]["histograma"]["marcas"].as_array().unwrap();
+    let marcas: Vec<(&str, &str)> = m.iter().map(|x| (x["rotulo"].as_str().unwrap(), x["texto"].as_str().unwrap())).collect();
+    assert_eq!(marcas.last(), Some(&("Limite", "0 m")));
+    assert_eq!(m.last().unwrap()["pos"], 0.2);
+    // fora do histograma (a fixture: de 1,0 a 8,2), nenhuma
+    assert!(dados_e(&aberto_evit())["incerteza"]["histograma"]["marcas"].as_array().unwrap().iter().all(|x| x["rotulo"] != "Limite"));
+}
+
+/// Página: o modelo do método com a fórmula de três linhas, o bloco das distâncias inteiro, cada passo da memória
+/// inteiro e a resposta da seção 1 com a pergunta, em toda altura da página (a conclusão mais longa empurra tudo).
+#[test]
+fn evit_nada_partido_em_toda_altura() {
+    let a = aberto_evit();
+    let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+    let mut juntos: Vec<Vec<String>> = vec![
+        vec![" 3 Método ".into(), "Evitabilidade · DR × DNE, versão 1".into(), "Δ = 𝐷 𝑅 − 𝐷 NE".into(), "𝑎 = 𝑔 ( 𝜇 𝜂 cos 𝜃 + sen 𝜃 )".into()],
+        vec!["Monte Carlo · Distâncias (m)".into(), "Caso central Média".into(), "P2,5 P5 P25 P75 P95 P97,5".into(), "Distância de não escapada ( 𝐷 NE ) 31,3".into()],
+        vec!["Seria evitável no limite da via?".into(), "Pararia antes do impacto Parada antes do impacto".into(), "intervalo de 95 % de 2,3 m a 7,0 m".into()],
+    ];
+    for p in &base.memoria {
+        juntos.push(vec![p.descricao.clone(), p.expressao.clone()]);
+    }
+    let mut partidos = Vec::new();
+    for i in 0..=18 {
+        let mut b = a.clone();
+        let r = b.doc.resultado.as_mut().unwrap();
+        r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(30 * i));
+        let e = entrada_e(&b, false);
+        let pags: Vec<String> = paginas(&relatorio_pdf::texto(&e).unwrap()).iter().map(|p| sem_espacos(p)).collect();
+        for j in &juntos {
+            if !pags.iter().any(|p| j.iter().all(|x| p.contains(&sem_espacos(x)))) {
+                partidos.push((i, j[0].clone()));
+            }
+        }
+        if i % 6 == 0 {
+            assert_eq!(transbordos(&e), vec![], "{i}");
+            so_o_rodape(&e);
+        }
+    }
+    assert_eq!(partidos, vec![]);
+}
+
+/// Texto hostil do perito (título e fontes) sai como texto; só o emoji vira □, com um aviso.
+#[test]
+fn evit_texto_hostil_sai_como_texto() {
+    let hostil = "#import \"x.typ\": * #eval(\"1+1\") \" \\ $x^2$ *negrito* _ital_ <rotulo> @ref 😀\n\n= Pararia antes do impacto\n";
+    let mut a = aberto_evit();
+    a.doc.titulo = hostil.into();
+    for e in a.doc.entradas.iter_mut() {
+        if let Procedencia::Informado(p) = &mut e.procedencia {
+            p.fonte = hostil.into();
+        }
+    }
+    let s = gerar(&a, &modelo_evit(), &ident(), momento()).unwrap();
+    assert!(s.avisos.len() == 1 && s.avisos[0].contains('😀'), "{:?}", s.avisos);
+    let texto = texto_e(&a);
+    secoes_em_ordem(&texto);
+    // abertura e as três fontes informadas (dr, v_reg, t_pr)
+    assert_eq!(texto.matches("#import \"x.typ\": * #eval(\"1+1\") \" \\ $x^2$ *negrito* _ital_ <rotulo> @ref □").count(), 4, "{texto}");
+    assert_eq!(dados_e(&a)["resposta"]["lado"], "Pararia antes do impacto");
+}
+
+/// Os PDFs da F1 (trechos; trechos com origem de trecho único e o inverso; seis trechos) com os bytes de `f3f8547`,
+/// gerados antes de qualquer mudança do R3; `_SEM_VERSAO` como em `pdf_sem_grupo_igual_ao_da_f0`.
+const PDF_F1_VERSAO: &str = "6.4.0";
+const PDF_F1: [(&str, &str, &str); 4] = [
+    ("trechos", "e705bb69cb14db2f3adf3a1aa827068ca14a07f79954e90a89028ff4cbda7bdf", "7dac881079404b2f153cd8a6d893f84c929f48bae691bb429f237e8b978d339d"),
+    ("seis", "85dd37a713db5ea10807d76278b84934f08dc14e72d7763d976713d12ff04848", "49a264850eba06dc0b1fec14ac7f91ee6d1d8920a7eeee8c04a778fdf62c3f11"),
+    ("unico_de_trechos", "4be83c3a2b5a7a9069fe260569aadba2f7ed189f303f378a5ffe9f569319404f", "b1f70e9e605a350de633b9f4a55f416492adeb1f592a96c305f1d969656942ba"),
+    ("trechos_de_unico", "2fc4a5148adc00c925df7af98f320cc68db2deb8e33cbe2a7934dac4af38324f", "e20ba69ba40600f495a06998bc3b9e32d8f6b4820a072afbf19e32b6acda38be"),
+];
+
+#[test]
+fn pdf_da_f1_igual() {
+    let pdf = |a: &CalculoAberto, m: &DescricaoModelo| {
+        let s = gerar(a, m, &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+        s.pdf
+    };
+    let pdfs = [
+        pdf(&aberto_trechos(), &modelo_trechos()),
+        pdf(&seis_trechos(), &modelo_trechos()),
+        pdf(&trecho_unico_com_origem_trechos(), &modelo()),
+        pdf(&trechos_com_origem_trecho_unico(), &modelo_trechos()),
+    ];
+    for ((nome, exato, sem_versao), p) in PDF_F1.iter().zip(&pdfs) {
+        assert_eq!(sha256_sem_versao(p), *sem_versao, "{nome}");
+        if env!("CARGO_PKG_VERSION") == PDF_F1_VERSAO {
+            assert_eq!(sha256(p), *exato, "{nome}");
+        }
+    }
+}
+
+/// Fecho: E6 e E2 pelo modelo de verdade (M2); cada texto de número no PDF, o lado e a frase com as orações do lado.
+#[test]
+#[ignore = "fecho F2: M2"]
+fn fecho_evitabilidade_numeros_de_um_resultado_de_verdade() {
+    for (v_reg, lado, oracao) in [(60.0, "Pararia antes do impacto", false), (70.0, "Não pararia antes do impacto", true)] {
+        let a = evit_de_verdade(v_reg);
+        let s = gerar(&a, &modelo_evit(), &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+        let texto = texto_e(&a);
+        secoes_em_ordem(&texto);
+        let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+        let mut todos = Vec::new();
+        textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+        for (caminho, t) in &todos {
+            assert!(nao_sai_t(caminho, &a.doc) || aparece(&texto, t), "{caminho} = {t:?}");
+        }
+        let um = secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ");
+        assert!(um.contains(&format!("Seria evitável no limite da via? {lado} Parada antes do impacto: ")), "{um}");
+        assert_eq!(um.contains("A conta não examina o desvio da trajetória"), oracao, "{um}");
+        for p in PROIBIDAS {
+            assert!(!tem_palavra(&texto, p), "{p}");
+        }
+        // E6 a 60 km/h: margem central 4,7 m, P "> 99 %"; a 70, "< 1 %"
+        let p = if v_reg == 60.0 { "> 99 %" } else { "< 1 %" };
+        assert!(texto.contains(&format!("Probabilidade de parar antes do ponto de impacto (margem igual ou superior a 0 m): {p} (")), "{texto}");
+    }
+}

@@ -1,7 +1,8 @@
 //! Relatório de cálculo em PDF: monta os dados do modelo Typst `relatorio_pdf/reconstrucao.typ` a partir do
 //! documento. Nenhum número é refeito aqui: os textos vêm do `ResultadoCalculo`, e os poucos que não estão nele
 //! (comprimentos do croqui, medida do vídeo) seguem as regras do contrato. O texto do perito entra como dado,
-//! nunca como código Typst. Contrato, (i); com trechos, contrato-f1 (j). Dono: R1 (F0), R2 (F1).
+//! nunca como código Typst. Contrato, (i); com trechos, contrato-f1 (j); evitabilidade, contrato-f2 (k) R3. Dono: R1
+//! (F0), R2 (F1), R3 (F2).
 
 use std::collections::VecDeque;
 
@@ -13,7 +14,8 @@ use crate::error::Result;
 use crate::models::reconstrucao::{
     AutorCalculo, Aviso, CalculoAberto, CalculoDoc, Ciencia, DescricaoEntrada, DescricaoModelo, Distribuicao, EntradaResumo, EntradaVinculada,
     EstadoCalculo, EstadoVirada, FonteBibliografica, Histograma, MedidaCroqui, Nivel, NivelConferencia, Operador, OrigemIntervalo,
-    ProcCalculo, ProcCroqui, ProcVideo, Procedencia, ResultadoSaida, SituacaoOrigem, TipoMedidaVideo, TipoObjetoCroqui, Unidade, ESQUEMA,
+    PontoDeVirada, ProcCalculo, ProcCroqui, ProcVideo, Procedencia, ResultadoSaida, SituacaoOrigem, TipoConclusao, TipoMedidaVideo, TipoObjetoCroqui,
+    Unidade, ESQUEMA,
 };
 use crate::relatorio_pdf::{self, Entrada, Saida};
 
@@ -89,6 +91,11 @@ struct AvisoPdf {
 #[derive(Debug, Serialize)]
 struct SaidaPdf {
     rotulo: String,
+    /// só nas distâncias da evitabilidade (D_R, D_NE, os da memória); nas outras não vai ao `dados.json`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    simbolo: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    simbolo_texto: Option<String>,
     unidade: &'static str,
     principal: bool,
     central: String,
@@ -160,7 +167,34 @@ struct LinhaVirada {
 #[derive(Debug, Serialize)]
 struct ViradaPdf {
     condicao: String,
+    /// cabeçalho da coluna do valor: só na evitabilidade ("Vira", com "acima de X"); nas outras, "Vira em"
+    #[serde(skip_serializing_if = "Option::is_none")]
+    coluna: Option<&'static str>,
     linhas: Vec<LinhaVirada>,
+}
+
+/// Seção 1 da evitabilidade, no lugar do destaque (contrato-f2 (k) R3): o lado (`calculo::lado_da_evitabilidade`),
+/// a probabilidade do critério e a margem.
+#[derive(Debug, Serialize)]
+struct RespostaPdf {
+    lado: &'static str,
+    linhas: Vec<String>,
+}
+
+/// Rótulos do lado, os de `rotulos.EVITABILIDADE` (tela e PDF dizem o mesmo; nunca "inevitável").
+fn rotulo_do_lado(l: calculo::LadoEvitabilidade) -> &'static str {
+    match l {
+        calculo::LadoEvitabilidade::Para => "Pararia antes do impacto",
+        calculo::LadoEvitabilidade::NaoPara => "Não pararia antes do impacto",
+        calculo::LadoEvitabilidade::Indefinido => "Inconclusivo",
+    }
+}
+
+/// Lado da virada pelo central da entrada (a regra de `documento.ladoDaVirada`): "acima"/"abaixo"; igual ou sem
+/// valor, nenhum.
+fn lado_da_virada(v: &PontoDeVirada, resumo: Option<&EntradaResumo>) -> Option<&'static str> {
+    let (x, c) = (v.valor.as_ref()?.v, resumo?.central.v);
+    (x != c).then_some(if x > c { "acima de" } else { "abaixo de" })
 }
 
 #[derive(Debug, Serialize)]
@@ -540,6 +574,8 @@ fn saida_pdf(s: &ResultadoSaida, modelo: &DescricaoModelo, principal: bool) -> S
     let p = &s.percentis;
     SaidaPdf {
         rotulo: rotulo_da_saida(Some(modelo), &s.chave, s.item),
+        simbolo: None,
+        simbolo_texto: None,
         unidade: grandeza::simbolo(s.unidade),
         principal,
         central: formato::com_unidade(&s.central.t, s.unidade),
@@ -629,8 +665,25 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
     // saídas fora de grupo, cada uma com a sua tabela (como na F0); as de grupo, uma tabela por saída do modelo com
     // uma linha por item
     let em_grupo = |chave: &str| modelo.saidas.iter().any(|d| d.chave == chave && d.grupo.is_some());
+    let evitabilidade = modelo.conclusao == TipoConclusao::Evitabilidade;
     let mut saidas = vec![saida_pdf(principal, modelo, true)];
-    saidas.extend(base.saidas.iter().filter(|s| !std::ptr::eq(*s, principal) && !em_grupo(&s.chave)).map(|s| saida_pdf(s, modelo, false)));
+    // evitabilidade: as outras saídas (DR e DNE) vão juntas no bloco das distâncias
+    saidas.extend(base.saidas.iter().filter(|s| !evitabilidade && !std::ptr::eq(*s, principal) && !em_grupo(&s.chave)).map(|s| saida_pdf(s, modelo, false)));
+    let distancias = evitabilidade.then(|| {
+        let linhas: Vec<SaidaPdf> = base
+            .saidas
+            .iter()
+            .filter(|s| !std::ptr::eq(*s, principal) && !em_grupo(&s.chave))
+            .map(|s| {
+                let simbolo = modelo.saidas.iter().find(|d| d.chave == s.chave).map(|d| m::simbolo_no_item(&d.simbolo, None));
+                let mut p = saida_pdf(s, modelo, false);
+                (p.simbolo_texto, p.simbolo) = simbolo.map_or((None, None), |(t, y)| (Some(t), Some(y)));
+                p
+            })
+            .collect();
+        let unidade = linhas.first().map_or("", |p| p.unidade);
+        GrupoDeSaidasPdf { rotulo: "Distâncias".into(), unidade, linhas }
+    });
     let grupos_de_saidas: Vec<GrupoDeSaidasPdf> = modelo
         .saidas
         .iter()
@@ -642,7 +695,10 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         })
         .collect();
     let desc_principal = modelo.saidas.iter().find(|s| s.chave == principal.chave);
-    let condicoes_da_principal: Vec<_> = doc.config.condicoes.iter().filter(|c| c.saida == principal.chave && c.item == principal.item).collect();
+    // F2: as condições do cálculo (o critério do modelo e as do documento), não só as de `config`; sem critério, as
+    // mesmas de `config`, na mesma ordem
+    let condicoes = calculo::condicoes_do_calculo(modelo, &doc.config);
+    let condicoes_da_principal: Vec<_> = condicoes.iter().filter(|c| c.saida == principal.chave && c.item == principal.item).collect();
     let histograma = principal.histograma.as_ref().map(|h| {
         let p = &principal.percentis;
         let mut marcas: Vec<MarcaPdf> = [("2,5 %", &p.p2_5), ("50 %", &p.p50), ("97,5 %", &p.p97_5)]
@@ -675,7 +731,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         minimo: com(&g.intervalo_min.t, u),
         maximo: com(&g.intervalo_max.t, u),
     });
-    let condicao_de = |chave: &str| doc.config.condicoes.iter().find(|c| c.chave == chave);
+    let condicao_de = |chave: &str| condicoes.iter().find(|c| c.chave == chave);
     let probabilidades: Vec<String> = base
         .probabilidades
         .iter()
@@ -683,8 +739,12 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
             let alvo = condicao_de(&p.chave).map_or_else(
                 || p.chave.clone(),
                 |c| {
+                    let limite = format!("{} {}", operador(c.operador), com(&formato::curto(c.valor), c.unidade));
+                    if evitabilidade && c.chave == calculo::CONDICAO_EVITAVEL {
+                        return format!("parar antes do ponto de impacto (margem {limite})");
+                    }
                     let frase = modelo.saidas.iter().find(|s| s.chave == c.saida).map_or(c.saida.as_str(), |s| s.frase.as_str());
-                    format!("{frase} ser {} {}", operador(c.operador), com(&formato::curto(c.valor), c.unidade))
+                    format!("{frase} ser {limite}")
                 },
             );
             let mut s = format!("Probabilidade de {alvo}: {} ({} de {} iterações)", p.texto, formato::inteiro(p.favoraveis.into()), formato::inteiro(p.validas.into()));
@@ -695,14 +755,20 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         })
         .collect();
     let mut viradas: Vec<ViradaPdf> = Vec::new();
-    for c in &doc.config.condicoes {
+    for c in &condicoes {
         let linhas: Vec<LinhaVirada> = base
             .viradas
             .iter()
             .filter(|v| v.condicao == c.chave)
             .map(|v| {
                 let faixa = resumo_de(&v.chave, v.item).map_or_else(String::new, |r| if r.faixa == "fixo" { r.faixa.clone() } else { com(&r.faixa, r.unidade) });
-                let valor = v.valor.as_ref().map_or_else(|| "—".to_string(), |n| com(&n.t, v.unidade));
+                let mut valor = v.valor.as_ref().map_or_else(|| "—".to_string(), |n| com(&n.t, v.unidade));
+                if evitabilidade {
+                    // "acima de X": a conclusão vira se a entrada passar de X (lado pelo central da entrada)
+                    if let Some(lado) = lado_da_virada(v, resumo_de(&v.chave, v.item)) {
+                        valor = format!("{lado} {valor}");
+                    }
+                }
                 LinhaVirada {
                     rotulo: rotulo_de(&v.chave, v.item),
                     simbolo: simbolos_de(&v.chave, v.item).1,
@@ -718,9 +784,28 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
             .collect();
         if !linhas.is_empty() {
             let saida = rotulo_da_saida(Some(modelo), &c.saida, c.item);
-            viradas.push(ViradaPdf { condicao: format!("{saida} {} {}", operador(c.operador), com(&formato::curto(c.valor), c.unidade)), linhas });
+            // CONTRATO: (k) R3 dá a linha "acima de X (fora da faixa)" e não diz o cabeçalho; "Vira em acima de" não se
+            // lê: na evitabilidade a coluna é "Vira"
+            let coluna = evitabilidade.then_some("Vira");
+            viradas.push(ViradaPdf { condicao: format!("{saida} {} {}", operador(c.operador), com(&formato::curto(c.valor), c.unidade)), coluna, linhas });
         }
     }
+    let intervalo = format!("de {} a {}", com(&principal.percentis.p2_5.t, u), com(&principal.percentis.p97_5.t, u));
+    let resposta = evitabilidade.then(|| {
+        let p = base.probabilidades.iter().find(|p| p.chave == calculo::CONDICAO_EVITAVEL);
+        let mut linhas = Vec::new();
+        let margem = format!("{}: {}", desc_principal.map_or(principal.chave.as_str(), |s| s.rotulo.as_str()), com(&principal.central.t, u));
+        // sem incerteza, como o destaque: só a margem (k/M é 0 ou 1 e o lado é o do sinal)
+        if principal.desvio.v > 0.0 {
+            if let Some(p) = p {
+                linhas.push(format!("Parada antes do impacto: {} ({} de {} iterações)", p.texto, formato::inteiro(p.favoraveis.into()), formato::inteiro(p.validas.into())));
+            }
+            linhas.push(format!("{margem}, intervalo de 95 % {intervalo}"));
+        } else {
+            linhas.push(margem);
+        }
+        RespostaPdf { lado: rotulo_do_lado(p.map_or(calculo::LadoEvitabilidade::Indefinido, calculo::lado_da_evitabilidade)), linhas }
+    });
     let falhas: Vec<FalhaPdf> =
         base.falhas.iter().map(|f| FalhaPdf { texto: avisos::texto_da_falha(&f.codigo).to_string(), n: formato::inteiro(f.n.into()) }).collect();
 
@@ -770,6 +855,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         "titulo": doc.titulo,
         "conclusao": r.conclusao,
         "destaque": calculo::destaque(r, modelo).unwrap_or_default(),
+        "resposta": resposta,
         "metodo": {
             "modelo": format!("{}, versão {}", modelo.titulo, modelo.versao),
             "formula": EquacaoPdf { typst: modelo.formula_typst.clone(), alt: modelo.formula.clone() },
@@ -784,7 +870,8 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
             "motor": doc.versoes.motor.to_string(),
             "saidas": saidas,
             "grupos_de_saidas": grupos_de_saidas,
-            "intervalo": format!("de {} a {}", com(&principal.percentis.p2_5.t, u), com(&principal.percentis.p97_5.t, u)),
+            "distancias": distancias,
+            "intervalo": intervalo,
             "histograma": histograma,
             "balanco": balanco,
             "gum": gum,
