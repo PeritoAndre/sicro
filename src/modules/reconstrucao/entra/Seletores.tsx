@@ -14,7 +14,7 @@ import { ENTRE_EIXOS_PADRAO_M, type Biblioteca, type Grandeza, type LeituraCroqu
 import { ENTRA, UNIDADE } from "../rotulos";
 import { CampoValor } from "./CampoValor";
 import { bibliotecaPara, calculosPara, videosPara } from "./entrada";
-import { croquisComMedidas, type CroquiLido } from "./leitorCroqui";
+import { croquisComMedidas, type CroquiLido, type MedidaPedida } from "./leitorCroqui";
 import styles from "./Entra.module.css";
 // folha do P3 (contrato-f2, (o) P3-1): rolagem e rodapé fixo do seletor da biblioteca
 import sel from "./Seletores.module.css";
@@ -38,14 +38,19 @@ export interface SeletorCroquiProps extends SeletorProps {
   croquis?: readonly CroquiLido[] | null;
   /** A escolha da entrada gravada (objeto e medida da cópia): o seletor reabre com ela realçada, sem ler de novo. */
   atual?: Pick<LeituraCroqui, "croqui_id" | "objeto_id" | "medida"> | null;
+  // CONTRATO: F4 (T10), opcional a mais.
+  /** A medida que a entrada pede (`documento.medidaPedida`): só a derrapagem, lida com ela. */
+  pedida?: MedidaPedida | null;
 }
 
 const chaveDe = (l: Pick<LeituraCroqui, "croqui_id" | "objeto_id">) => `${l.croqui_id}/${l.objeto_id}`;
 
-export function SeletorCroqui({ workspacePath, onEscolher, onLimpar, croquis: dados, atual }: SeletorCroquiProps) {
+export function SeletorCroqui({ workspacePath, onEscolher, onLimpar, croquis: dados, atual, pedida = null }: SeletorCroquiProps) {
   const [lidos, setLidos] = useState<readonly CroquiLido[] | null>(dados ?? null);
   const [escolhido, setEscolhido] = useState<string | null>(atual ? chaveDe(atual) : null);
   const [medida, setMedida] = useState<MedidaCroqui | null>(atual?.medida ?? null);
+  // o tipo, não o objeto: `medidaPedida` devolve um objeto novo a cada desenho
+  const tipoPedido = pedida?.tipo ?? null;
 
   useEffect(() => {
     if (dados !== undefined) {
@@ -53,14 +58,14 @@ export function SeletorCroqui({ workspacePath, onEscolher, onLimpar, croquis: da
       return;
     }
     let vivo = true;
-    croquisComMedidas(workspacePath).then(
+    croquisComMedidas(workspacePath, tipoPedido ? { tipo: tipoPedido } : null).then(
       (l) => vivo && setLidos(l),
       () => vivo && setLidos([]),
     );
     return () => {
       vivo = false;
     };
-  }, [workspacePath, dados]);
+  }, [workspacePath, dados, tipoPedido]);
 
   const pedir = (l: LeituraCroqui, m: MedidaCroqui) => {
     setMedida(m);
@@ -71,7 +76,7 @@ export function SeletorCroqui({ workspacePath, onEscolher, onLimpar, croquis: da
     setEscolhido(chaveDe(l));
     setMedida(null);
     // só a marca de 4 rodas tem as duas medidas: o perito escolhe antes de ler, e a leitura de outro objeto sai da tela
-    if (l.marcas !== 4) pedir(l, { tipo: "tracado" });
+    if (l.marcas !== 4) pedir(l, pedida ?? { tipo: "tracado" });
     else onLimpar?.();
   };
 

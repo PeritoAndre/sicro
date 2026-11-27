@@ -11,13 +11,15 @@
  * `pontos` é sempre o traçado inteiro: o leitor nunca encurta a geometria (o desconto do entre-eixos é feito no
  * Rust, uma vez). `marcas` = o parâmetro `rodas` do vestígio de frenagem (1, 2 ou 4); `null` em todo outro objeto.
  * `medidasDoCroqui` devolve cada leitura com `medida: { tipo: "tracado" }`; quem troca para "descontado" é o seletor.
+ * F4 (contrato-f4, (e); T10): com a medida pedida da guinada (`documento.medidaPedida`: corda ou flecha), só o
+ * vestígio de derrapagem com curva, com essa medida e o texto "D1 · Corda" / "D1 · Flecha".
  */
 
 import { commands } from "@core/commands";
 import type { Croqui } from "@domain/croqui";
 import { PONTOS_CROQUI_MAX, type LeituraCroqui, type MedidaCroqui, type PontoPx, type TipoObjetoCroqui } from "@domain/reconstrucao";
-import { coerceCroquiDoc, formatMeasurement, TRACE_SPECS, traceGeom, tn, type SicroCroquiDoc, type SicroObject, type TraceSubtype } from "@modules/croqui/engine";
-import { OBJETO_CROQUI } from "../rotulos";
+import { coerceCroquiDoc, formatMeasurement, TRACE_SPECS, traceGeom, tn, type SicroCroquiDoc, type SicroObject, type SicroTraceObject, type TraceSubtype } from "@modules/croqui/engine";
+import { ENTRA, OBJETO_CROQUI } from "../rotulos";
 
 /** Medida oferecida: a leitura para o Rust e o texto da lista (rótulo do objeto e o comprimento como o croqui mostra). */
 export interface MedidaDoCroqui {
@@ -25,6 +27,9 @@ export interface MedidaDoCroqui {
   /** "F1 · 27,5 m": rótulo e `formatMeasurement` do croqui (o comprimento do traçado). */
   resumo: string;
 }
+
+/** F4: a medida que a corda e a flecha da guinada pedem (`documento.medidaPedida`). */
+export type MedidaPedida = Extract<MedidaCroqui, { tipo: "corda" | "flecha" }>;
 
 /** Croqui viário do caso com as medidas que oferece. */
 export interface CroquiLido {
@@ -49,10 +54,27 @@ function somaPx(pontos: readonly PontoPx[]): number {
   return s;
 }
 
-function geometria(o: SicroObject): Geometria | null {
+/**
+ * Pontos da corda e da flecha: os de `traceGeom` em px. CONTRATO: com n ímpar (corda abaixo de 99,75 px) o meio da
+ * curva (`mid`, a `bend` da corda, na mediatriz) entra entre os dois pontos do meio; sem ele a flecha do Rust fica
+ * bend/n² abaixo da "Flecha (M)" do Croqui. Com n par (toda corda de 100 px ou mais) os pontos são os de `traceGeom`.
+ */
+function pontosDaCurva(o: SicroTraceObject): PontoPx[] {
+  const g = traceGeom(o.p0, o.p1, o.bend ?? 0);
+  const pontos = g.pts.map(ponto);
+  if (pontos.length % 2 === 0) pontos.splice(pontos.length / 2, 0, ponto(g.mid));
+  return pontos;
+}
+
+function geometria(o: SicroObject, pedida: MedidaPedida | null): Geometria | null {
   let tipo: TipoObjetoCroqui;
   let pontos: PontoPx[];
-  if (o.kind === "measurement") {
+  if (pedida) {
+    // F4: corda e flecha só do vestígio de derrapagem com curva (reta não tem flecha)
+    if (o.kind !== "trace" || o.subtype !== "derrapagem" || !(Math.abs(o.bend ?? 0) > 0)) return null;
+    tipo = "vestigio";
+    pontos = pontosDaCurva(o);
+  } else if (o.kind === "measurement") {
     tipo = "cota";
     pontos = [ponto(o.p1), ponto(o.p2)];
   } else if (o.kind === "trace" && VESTIGIOS.has(o.subtype)) {
@@ -90,8 +112,11 @@ function escalaDe(doc: SicroCroquiDoc): number | null {
   return s != null && Number.isFinite(s) && s > 0 ? s : null;
 }
 
+const ehPedida = (m: MedidaCroqui): m is MedidaPedida => m.tipo === "corda" || m.tipo === "flecha";
+
 function medidaDe(croquiId: string, doc: SicroCroquiDoc, o: SicroObject, pxPorM: number, medida: MedidaCroqui): MedidaDoCroqui | null {
-  const g = geometria(o);
+  const pedida = ehPedida(medida) ? medida : null;
+  const g = geometria(o, pedida);
   if (!g) return null;
   const rotulo = rotuloDe(o, doc, g.tipo);
   return {
@@ -105,17 +130,18 @@ function medidaDe(croquiId: string, doc: SicroCroquiDoc, o: SicroObject, pxPorM:
       marcas: marcasDe(o),
       medida,
     },
-    resumo: `${rotulo} · ${formatMeasurement(g.px, pxPorM).replace(".", ",")}`,
+    resumo: pedida ? `${rotulo} · ${ENTRA.medidaCroqui[pedida.tipo]}` : `${rotulo} · ${formatMeasurement(g.px, pxPorM).replace(".", ",")}`,
   };
 }
 
-export function medidasDoCroqui(croquiId: string, doc: SicroCroquiDoc): MedidaDoCroqui[] {
+/** As medidas do croqui; com `pedida` (F4), só as de derrapagem, com a corda ou a flecha. */
+export function medidasDoCroqui(croquiId: string, doc: SicroCroquiDoc, pedida: MedidaPedida | null = null): MedidaDoCroqui[] {
   const s = escalaDe(doc);
   if (s == null) return [];
   // objeto malformado (sem ponta, por exemplo) fica fora sem tirar o croqui inteiro da lista
   return doc.objects.flatMap((o) => {
     try {
-      return medidaDe(croquiId, doc, o, s, { tipo: "tracado" }) ?? [];
+      return medidaDe(croquiId, doc, o, s, pedida ?? { tipo: "tracado" }) ?? [];
     } catch {
       return [];
     }
@@ -152,14 +178,14 @@ export async function lerCroqui(workspacePath: string, croquiId: string): Promis
 }
 
 /** Croquis viários do caso com escala e alguma medida (corporal e planta ficam fora; croqui ilegível é pulado). */
-export async function croquisComMedidas(workspacePath: string): Promise<CroquiLido[]> {
+export async function croquisComMedidas(workspacePath: string, pedida: MedidaPedida | null = null): Promise<CroquiLido[]> {
   const lista = (await commands.listCroquis(workspacePath)) ?? [];
   const lidos = await Promise.all(
     lista
       .filter((c) => (c.kind ?? "viario") === "viario")
       .map(async (croqui): Promise<CroquiLido | null> => {
         try {
-          const medidas = medidasDoCroqui(croqui.id, await lerCroqui(workspacePath, croqui.id));
+          const medidas = medidasDoCroqui(croqui.id, await lerCroqui(workspacePath, croqui.id), pedida);
           return medidas.length ? { croqui, medidas } : null;
         } catch {
           return null;
