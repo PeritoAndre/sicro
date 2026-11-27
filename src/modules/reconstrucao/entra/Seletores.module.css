@@ -31,3 +31,16 @@
 .rolaObservacao:focus-visible {
   outline: 2px solid var(--sicro-accent);
 }
+
+/* contrato-f2 (i), revisão do P3: "Cancelar"/"Aplicar" num rodapé fixo. O rodapé é o último filho do editor
+   (EditorEntrada), depois deste bloco; gruda no fim da coluna que rola. Margem e recuo anulam os 15 px do editor
+   (parado, fica onde estava) e a sombra cobre o vão de 12 px quando a lista passa por trás. */
+.blocoBiblioteca ~ :last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 -15px -15px;
+  padding: 0 15px 15px;
+  background: var(--sicro-surface-1);
+  box-shadow: 0 -12px 0 var(--sicro-surface-1);
+}

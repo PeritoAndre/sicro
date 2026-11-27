@@ -63,3 +63,14 @@ fn item_muito_alto_nao_aloca_e_marca_so_ele() {
     v.push(inf("d", u32::MAX, 5.0));
     assert_eq!(problemas(&v), [(codigo::ENTRADA_INVALIDA.to_string(), "d".to_string(), Some(u32::MAX))]);
 }
+
+#[test]
+fn item_alem_do_teto_com_poucos_trechos_marca_so_ele() {
+    // revisão do P3: dois trechos e uma entrada no item 99; a forma não ganha trechos vazios (nenhuma falta nos itens 2 a 5)
+    let mut v = frenagens(2);
+    v.push(inf("d", 99, 5.0));
+    assert_eq!(problemas(&v), [(codigo::ENTRADA_INVALIDA.to_string(), "d".to_string(), Some(99))]);
+    let mut v = frenagens(2);
+    v.push(inf("d", u32::MAX, 5.0));
+    assert_eq!(problemas(&v), [(codigo::ENTRADA_INVALIDA.to_string(), "d".to_string(), Some(u32::MAX))]);
+}

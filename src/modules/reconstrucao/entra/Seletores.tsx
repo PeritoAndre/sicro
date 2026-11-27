@@ -16,7 +16,7 @@ import { CampoValor } from "./CampoValor";
 import { bibliotecaPara, calculosPara, videosPara } from "./entrada";
 import { croquisComMedidas, type CroquiLido } from "./leitorCroqui";
 import styles from "./Entra.module.css";
-// CONTRATO: folha nova do P3 (o Entra.module.css não tem dono na F2; ver P3-construcao.md)
+// folha do P3 (contrato-f2, (o) P3-1): rolagem e rodapé fixo do seletor da biblioteca
 import sel from "./Seletores.module.css";
 
 export interface SeletorProps {
