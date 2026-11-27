@@ -223,7 +223,12 @@ pub fn montar_com(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, ou
         .filter(|a| a.codigo == codigo::MESMA_GRANDEZA_NAS_ORIGENS && a.origem.is_none())
         .filter_map(|a| Some((a.chave.clone()?, a.item.unwrap_or(0))))
         .collect();
-    let conclusao = conclusao::frase_com_marcadas(&desc, pedido.entradas, &cenario, &condicoes, bruto.n, grandezas_incertas(problema, &linhas), &marcadas);
+    // fecho F3 (pendência 1): os sinais do topo dão o sentido só se toda origem das marcadas cresce com a grandeza
+    let indeterminado = marcadas.iter().any(|(c, i)| {
+        pedido.entradas.iter().any(|e| &e.chave == c && e.item == *i && matches!(&e.procedencia, Procedencia::Calculo(o) if passa_por_modelo_que_nao_cresce(o)))
+    });
+    let conclusao =
+        conclusao::frase_com_sentido(&desc, pedido.entradas, &cenario, &condicoes, bruto.n, grandezas_incertas(problema, &linhas), &marcadas, indeterminado);
     Ok(ResultadoCalculo { n: bruto.n, cenarios: vec![cenario], avisos, conclusao })
 }
 
@@ -1138,6 +1143,13 @@ fn mesma_grandeza_nas_origens(_problema: &Problema, linhas: &[Linha]) -> Vec<Avi
         }
     }
     lista
+}
+
+/// Fecho F3 (pendência 1): a árvore de origem passa por modelo que não seja frenagem ou trechos (os dois em que a
+/// saída cresce com a grandeza comum, provado nas fases anteriores).
+fn passa_por_modelo_que_nao_cresce(c: &ProcCalculo) -> bool {
+    (c.modelo_id != modelos::frenagem::ID && c.modelo_id != modelos::trechos::ID)
+        || c.entradas.iter().any(|e| matches!(&e.procedencia, Procedencia::Calculo(o) if passa_por_modelo_que_nao_cresce(o)))
 }
 
 /// Pericial, aviso, ressalva; no nível, a ordem do catálogo; no código, a ordem canônica (sem entrada primeiro).
