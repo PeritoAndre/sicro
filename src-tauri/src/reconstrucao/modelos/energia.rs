@@ -143,7 +143,7 @@ fn saidas_comuns() -> Vec<DescricaoSaida> {
             Grandeza::Velocidade,
             Unidade::KmH,
             PapelSaida::Principal,
-            "a velocidade equivalente de barreira do veículo (a de um choque de frente contra barreira rígida e fixa com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto)",
+            "a velocidade equivalente de barreira do veículo (a de um choque contra barreira rígida e fixa, na face danificada, com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto)",
         ),
         saida(SAIDA_E, "E", "Energia de deformação", Grandeza::Energia, Unidade::Kj, PapelSaida::Intermediaria, "a energia de deformação absorvida pelo veículo"),
     ]

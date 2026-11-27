@@ -303,3 +303,24 @@ fn p5_sem_condicao_nos_modelos_da_f5() {
         assert!(!problemas(&d).contains(&codigo::CONFIG_INVALIDA.to_string()), "{nome}: {:?}", problemas(&d));
     }
 }
+
+// ------------------------------------------------------------------ pendência 7b
+
+/// Pendência 7b: a EBS é a de um choque contra barreira rígida e fixa na face danificada (não "de frente": o dano pode
+/// ser lateral ou traseiro), na frase da saída, na conclusão gravada e na ressalva `ebs_nao_e_velocidade`.
+#[test]
+fn p7b_ebs_na_face_danificada() {
+    let c = caso();
+    let m = verdade();
+    let frase = "a velocidade equivalente de barreira do veículo (a de um choque contra barreira rígida e fixa, na face danificada, com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto)";
+    for id in [energia::ID, energia::ID_ENSAIO] {
+        assert_eq!(modelos::atual(id).unwrap().descricao().saidas[0].frase, frase, "{id}");
+    }
+    let a = energia_de(&c, "f5-energia-forma.json", "Energia", 20_261_371, vec![], &m);
+    assert!(conclusao_de(&a).contains(frase), "{}", conclusao_de(&a));
+    let t = avisos::texto_pdf(codigo::EBS_NAO_E_VELOCIDADE);
+    assert!(t.contains("num choque contra uma barreira rígida e fixa, na face danificada,"), "{t}");
+    for x in [conclusao_de(&a), t] {
+        assert!(!x.contains("de frente"), "{x}");
+    }
+}
