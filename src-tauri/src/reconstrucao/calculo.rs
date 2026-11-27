@@ -1097,8 +1097,47 @@ fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], pri
 /// F3 (contrato-f3, (g); dono: M4): o aviso pericial `mesma_grandeza_nas_origens`, um por entrada de topo de
 /// procedência `calculo` com incerteza cuja árvore de origem tem entrada com incerteza de grandeza de biblioteca em
 /// comum com a árvore de origem de OUTRA entrada de topo de procedência `calculo` com incerteza.
-fn mesma_grandeza_nas_origens(_problema: &Problema, _linhas: &[Linha]) -> Vec<Aviso> {
-    Vec::new()
+/// Grandeza informada sem biblioteca não conta (o programa não sabe que é a mesma). Ordem: a das linhas.
+fn mesma_grandeza_nas_origens(_problema: &Problema, linhas: &[Linha]) -> Vec<Aviso> {
+    /// As grandezas de biblioteca das entradas com incerteza de toda a árvore de origens de `c` (todos os níveis; a
+    /// descrição de cada nível vem do modelo do problema daquele nível, como em `origem_com_grandeza`).
+    fn grandezas_da_origem(c: &ProcCalculo, origem: &Problema, saida: &mut Vec<String>) {
+        let od = origem.modelo.descricao();
+        for e in &c.entradas {
+            if incerteza_da_entrada(e) != OrigemIncerteza::Nenhuma {
+                if let Some(d) = od.entradas.iter().find(|d| d.chave == e.chave) {
+                    saida.extend(d.biblioteca.iter().filter(|g| !saida.contains(g)).cloned().collect::<Vec<_>>());
+                }
+            }
+            if let (Procedencia::Calculo(o), Some(Fonte::Encadeada { origem: oo, .. })) =
+                (&e.procedencia, origem.entradas.iter().find(|m| m.chave == e.chave && m.item == e.item).map(|m| &m.fonte))
+            {
+                grandezas_da_origem(o, oo, saida);
+            }
+        }
+    }
+
+    // por linha de topo vinda de outro cálculo, com incerteza: as grandezas de biblioteca com incerteza da árvore
+    let arvores: Vec<Option<Vec<String>>> = linhas
+        .iter()
+        .map(|l| match (&l.e.procedencia, &l.m.fonte) {
+            (Procedencia::Calculo(c), Fonte::Encadeada { origem, .. }) if incerteza_da_entrada(l.e) != OrigemIncerteza::Nenhuma => {
+                let mut g = Vec::new();
+                grandezas_da_origem(c, origem, &mut g);
+                Some(g)
+            }
+            _ => None,
+        })
+        .collect();
+    let mut lista = Vec::new();
+    for (i, l) in linhas.iter().enumerate() {
+        let Some(gi) = &arvores[i] else { continue };
+        let em_comum = arvores.iter().enumerate().any(|(j, gj)| j != i && gj.as_ref().is_some_and(|gj| gj.iter().any(|g| gi.contains(g))));
+        if em_comum {
+            lista.push(avisos::aviso_da_entrada(codigo::MESMA_GRANDEZA_NAS_ORIGENS, &l.e.chave, l.e.item));
+        }
+    }
+    lista
 }
 
 /// Pericial, aviso, ressalva; no nível, a ordem do catálogo; no código, a ordem canônica (sem entrada primeiro).
