@@ -1,13 +1,16 @@
 //! Registro estático dos modelos. Modelo publicado não muda: comportamento novo entra como versão nova, e o
 //! cálculo gravado com a v1 refaz com a v1 para sempre. Dono: N2 (a lista da F0 já está aqui).
 
+pub mod curva;
 pub mod evitabilidade;
 pub mod frenagem;
+pub mod guinada;
 pub mod momentum_colinear;
 pub mod momentum_plano;
 pub mod trechos;
 
 use super::modelo::Modelo;
+use crate::models::reconstrucao::MedidaCroqui;
 
 // F3: os dois de momentum no fim (a tela agrupa por pergunta: ficam sob "Qual era a velocidade?", depois dos trechos)
 static REGISTRO: &[&dyn Modelo] = &[
@@ -16,7 +19,24 @@ static REGISTRO: &[&dyn Modelo] = &[
     &evitabilidade::EvitabilidadeV1,
     &momentum_plano::MomentumPlanoV1,
     &momentum_colinear::MomentumColinearV1,
+    // F4: guinada e velocidade crítica da curva no fim, sob "Qual era a velocidade?"
+    &guinada::GuinadaV1,
+    &curva::CurvaV1,
 ];
+
+/// F4 (contrato-f4, (e)): a medida do croqui que a entrada `chave` do modelo `modelo_id` aceita. Corda e flecha só nas
+/// entradas `c` e `m` da guinada, e essas só aceitam a sua; toda outra entrada de croqui, o traçado ou o descontado.
+pub fn medida_aceita(modelo_id: &str, chave: &str, medida: &MedidaCroqui) -> bool {
+    let pedida = match (modelo_id, chave) {
+        (guinada::ID, "c") => Some(MedidaCroqui::Corda),
+        (guinada::ID, "m") => Some(MedidaCroqui::Flecha),
+        _ => None,
+    };
+    match pedida {
+        Some(p) => *medida == p,
+        None => !matches!(medida, MedidaCroqui::Corda | MedidaCroqui::Flecha),
+    }
+}
 
 /// Todos os modelos, em ordem fixa (a da tela "Novo cálculo").
 pub fn registro() -> &'static [&'static dyn Modelo] {

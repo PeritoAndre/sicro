@@ -18,6 +18,7 @@ import type {
   EntradaVinculada,
   EstadoOrigem,
   LinhaBalanco,
+  MedidaCroqui,
   PedidoSalvar,
   PontoDeVirada,
   ResultadoCondicao,
@@ -102,6 +103,16 @@ export function resultadosPrincipais(modelo: DescricaoModelo, doc: CalculoDoc): 
     if (descricao) lista.push({ descricao, saida });
   }
   return lista;
+}
+
+/** F4: id do modelo da guinada (`reconstrucao::modelos::guinada::ID`). */
+export const MODELO_GUINADA = "velocidade_guinada";
+
+/** F4 (contrato-f4, (e)): a medida do croqui que a entrada pede, espelho de `modelos::medida_aceita`: "corda" e
+ *  "flecha" nas entradas `c` e `m` da guinada; `null` = comprimento (traçado, ou descontado na marca de 4 rodas). */
+export function medidaPedida(modeloId: string, chave: string): Extract<MedidaCroqui, { tipo: "corda" | "flecha" }> | null {
+  if (modeloId !== MODELO_GUINADA) return null;
+  return chave === "c" ? { tipo: "corda" } : chave === "m" ? { tipo: "flecha" } : null;
 }
 
 /** F2: o modelo responde "Seria evitável na velocidade regulamentar?" (conclusão `evitabilidade`). */

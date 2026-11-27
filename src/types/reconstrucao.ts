@@ -4,8 +4,8 @@
  * o front não refaz conta. Compatibilidade: só acrescentar campo (`campo?` aqui, `serde(default)` lá).
  */
 
-/** Maior `esquema` que este programa lê. */
-export const ESQUEMA = 1;
+/** Maior `esquema` que este programa lê. F4: 2 = documento com medida de croqui `corda` ou `flecha`. */
+export const ESQUEMA = 2;
 export const N_PADRAO = 200_000;
 export const N_MIN = 1_000;
 export const N_MAX = 1_000_000;
@@ -71,8 +71,9 @@ export interface PontoPx {
   y: number;
 }
 
-/** Traçado inteiro, ou traçado menos o entre-eixos (marca de 4 rodas). `padrao` = entre-eixos padrão do programa. */
-export type MedidaCroqui = { tipo: "tracado" } | { tipo: "descontado"; entre_eixos_m: number; padrao: boolean };
+/** Traçado inteiro, ou traçado menos o entre-eixos (marca de 4 rodas). `padrao` = entre-eixos padrão do programa.
+ *  F4: `corda` (reta entre as pontas) e `flecha` (ordenada média) de um vestígio sem marcas. */
+export type MedidaCroqui = { tipo: "tracado" } | { tipo: "descontado"; entre_eixos_m: number; padrao: boolean } | { tipo: "corda" } | { tipo: "flecha" };
 
 /**
  * Medida lida do croqui. `tracado_m` e a distância que vale são calculados no Rust a partir de `pontos`,

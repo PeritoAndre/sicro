@@ -48,6 +48,10 @@ pub mod codigo {
     /// Fecho F3 (pendência 2): colisão alinhada, caso central com o veículo 1 saindo mais rápido que o 2.
     // CONTRATO: a decisão dizia `saida_do_1_maior`; código de catálogo só tem minúsculas e `_` (teste da F0).
     pub const SAIDA_DO_VEICULO_UM_MAIOR: &str = "saida_do_veiculo_um_maior";
+    /// F4: guinada, estação cuja flecha central é tão pequena que 1 cm de erro muda o raio em 10 % ou mais.
+    pub const FLECHA_PEQUENA: &str = "flecha_pequena";
+    /// F4: guinada, raio de uma estação maior que o da anterior além da incerteza das duas.
+    pub const RAIOS_NAO_DECRESCEM: &str = "raios_nao_decrescem";
     // periciais de estado (não entram no resultado gravado: `CalculoAberto.avisos`)
     pub const ORIGEM_DESATUALIZADA: &str = "origem_desatualizada";
     pub const ORIGEM_AUSENTE: &str = "origem_ausente";
@@ -58,6 +62,8 @@ pub mod codigo {
     pub const POUCAS_ITERACOES: &str = "poucas_iteracoes";
     /// F1: trecho de fator de arrasto abaixo de `trechos::ARRASTO_CURTO_M`.
     pub const ARRASTO_CURTO: &str = "arrasto_curto";
+    /// F4: guinada, estação com corda central abaixo de `guinada::CORDA_CURTA_M`.
+    pub const CORDA_CURTA: &str = "corda_curta";
     // ressalvas (acompanham o resultado)
     pub const ENTRADAS_INDEPENDENTES: &str = "entradas_independentes";
     pub const ENERGIA_ANTES_DA_MARCA: &str = "energia_antes_da_marca";
@@ -84,6 +90,16 @@ pub mod codigo {
     pub const INTERVALOS_DEPENDENTES: &str = "intervalos_dependentes";
     /// F3: momentum alinhado, sempre: os dois seguem no sentido de marcha do veículo 1.
     pub const SAIDA_NO_SENTIDO_DO_VEICULO_UM: &str = "saida_no_sentido_do_veiculo_um";
+    /// F4: guinada, sempre: as premissas do método (limite de aderência, sem frenagem, guinada por esterçamento).
+    pub const PREMISSAS_DA_GUINADA: &str = "premissas_da_guinada";
+    /// F4: guinada, sempre: o raio da marca entra como o da trajetória do centro de massa.
+    pub const RAIO_DA_MARCA: &str = "raio_da_marca";
+    /// F4: guinada e curva, sempre: o coeficiente é o atrito disponível pneu–pavimento, na direção transversal.
+    pub const ATRITO_TRANSVERSAL: &str = "atrito_transversal";
+    /// F4: guinada com uma estação só (sem a conferência dos raios).
+    pub const UMA_ESTACAO: &str = "uma_estacao";
+    /// F4: velocidade crítica da curva, sempre: veículo como ponto, sem tombamento.
+    pub const CURVA_SEM_TOMBAMENTO: &str = "curva_sem_tombamento";
 }
 
 /// Falhas de uma iteração (o `codigo` de `ContagemFalha`).
@@ -98,6 +114,10 @@ pub mod falha {
     pub const VELOCIDADE_NEGATIVA: &str = "velocidade_negativa";
     /// F3: momentum alinhado, veículo 1 sem velocidade para alcançar o veículo 2 (v₁ ≤ v₂).
     pub const SEM_APROXIMACAO: &str = "sem_aproximacao";
+    /// F4: μ + e ≤ 0 ou 1 − μ·e ≤ 0 (sem limite de aderência lateral a modelar).
+    pub const ADERENCIA_NAO_POSITIVA: &str = "aderencia_nao_positiva";
+    /// F4: flecha maior que meia corda (o arco passaria do semicírculo).
+    pub const FLECHA_ALEM_DA_MEIA_CORDA: &str = "flecha_alem_da_meia_corda";
 }
 
 /// (código, nível, texto de tela, texto do PDF). Tela: curto, sem ponto final, sem explicar a tela. PDF: frase
@@ -178,6 +198,18 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         "Com os valores centrais, a velocidade de saída do veículo 1 é maior que a do veículo 2. Numa colisão alinhada, o veículo que alcança não ultrapassa o outro: as velocidades de saída podem estar trocadas entre os veículos.",
     ),
     (
+        codigo::FLECHA_PEQUENA,
+        Nivel::Pericial,
+        "Flecha pequena para a medida",
+        "Numa estação, a flecha é tão pequena que 1 cm de erro na medida dela muda o raio em 10 % ou mais e a velocidade em cerca de 5 % (conta de sensibilidade do programa; abaixo de cerca de 10 cm de flecha). Com corda mais longa a flecha medida é maior e esse efeito diminui.",
+    ),
+    (
+        codigo::RAIOS_NAO_DECRESCEM,
+        Nivel::Pericial,
+        "Raios não decrescem ao longo da marca",
+        "O raio de uma estação é maior que o da estação anterior além da incerteza das duas (diferença acima de 1,96 vez a incerteza-padrão combinada). Na marca de guinada de um veículo no limite de aderência o raio diminui ao longo da marca; raio que cresce indica marca que pode não ser de guinada, estações fora de ordem ou erro de medida.",
+    ),
+    (
         codigo::ORIGEM_DESATUALIZADA,
         Nivel::Pericial,
         "Origem alterada depois da leitura",
@@ -208,6 +240,12 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Aviso,
         "Trecho de arrasto curto",
         "Trecho de arrasto inferior a 5 m (limiar do programa). Em arrasto curto, o erro na posição do primeiro contato com o solo e na da parada pesa mais no fator de arrasto (Peck, Focha e Gloekler, 2014).",
+    ),
+    (
+        codigo::CORDA_CURTA,
+        Nivel::Aviso,
+        "Corda curta",
+        "Corda inferior a 15 m numa estação. Nos ensaios publicados, a corda de cerca de 10 m não deu resultado confiável e as de 15 a 20 m deram (Lambourn et al., 2007, p. 38); com corda de 10 m a velocidade calculada saiu 13 % acima da medida, e com cerca de 15 m, dentro de ±10 % (Zębala et al., 2018).",
     ),
     (
         codigo::ENTRADAS_INDEPENDENTES,
@@ -305,6 +343,36 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         "Saídas no sentido de marcha do veículo 1",
         "A conta admite os dois veículos, logo depois do impacto, movendo-se no sentido de marcha do veículo 1 antes dele, ou parados. A velocidade do veículo 2 no impacto entra com sinal: negativa quando ele vinha no sentido oposto.",
     ),
+    (
+        codigo::PREMISSAS_DA_GUINADA,
+        Nivel::Ressalva,
+        "Premissas do método da guinada",
+        "A conta admite o veículo no limite de aderência lateral ao longo da marca medida, sem frenagem nem aceleração relevantes, em guinada provocada pelo esterçamento (não por colisão anterior, buraco ou mudança de pavimento), com a marca de guinada verdadeira (estrias diagonais) e o atrito constante no trecho. Fora dessas condições o método erra num sentido que a conta não diz.",
+    ),
+    (
+        codigo::RAIO_DA_MARCA,
+        Nivel::Ressalva,
+        "Raio da marca tomado como o do centro de massa",
+        "O raio calculado é o da marca medida (a do pneu dianteiro externo), tomado como o da trajetória do veículo, sem correção pela bitola: \"The radius of curvature of the offside front tyre mark of a car at critical speed has been found to reflect the radius of the path of the vehicle as a whole with sufficient accuracy\" (Royal Society, 2022, p. 17), desde que as marcas dianteira e traseira não se afastem mais que cerca de meia bitola no trecho medido.",
+    ),
+    (
+        codigo::ATRITO_TRANSVERSAL,
+        Nivel::Ressalva,
+        "Atrito na direção transversal",
+        "A conta usa o coeficiente de atrito pneu–pavimento informado como o da direção transversal. O usual é o de deslizamento, medido em frenagem com as rodas travadas (Royal Society, 2022, p. 18). Nos ensaios do TRL ele subestimou a velocidade, muitas vezes em mais de 10 %, e o de pico a superestimou, por menos (Lambourn et al., 2007, p. 20 e 38). A faixa de erro citada para o método vai de −13,5 % a +10 % (Royal Society, 2022, p. 17, citando a SAE J2969).",
+    ),
+    (
+        codigo::UMA_ESTACAO,
+        Nivel::Ressalva,
+        "Uma estação só",
+        "O raio foi medido numa estação só: sem uma segunda estação, a conta não confere se os raios diminuem ao longo da marca.",
+    ),
+    (
+        codigo::CURVA_SEM_TOMBAMENTO,
+        Nivel::Ressalva,
+        "Curva pelo atrito, sem tombamento",
+        "A conta trata o veículo como um ponto no limite de aderência lateral com o atrito disponível informado (não o atrito de projeto da via, que é de conforto: NCHRP 774, p. 11) e não examina o tombamento, que em veículo alto pode ocorrer antes da derrapagem.",
+    ),
 ];
 
 /// Texto de cada falha de iteração (PDF e detalhe do aviso `simulacoes_fora_do_dominio`).
@@ -316,6 +384,8 @@ pub const FALHAS: &[(&str, &str)] = &[
     (falha::QUASE_COLINEAR, "direções de aproximação quase alinhadas"),
     (falha::VELOCIDADE_NEGATIVA, "velocidade de impacto negativa"),
     (falha::SEM_APROXIMACAO, "veículo 1 sem velocidade para alcançar o veículo 2"),
+    (falha::ADERENCIA_NAO_POSITIVA, "sem limite de aderência lateral"),
+    (falha::FLECHA_ALEM_DA_MEIA_CORDA, "flecha maior que meia corda"),
 ];
 
 fn achar(codigo: &str) -> Option<&'static (&'static str, Nivel, &'static str, &'static str)> {

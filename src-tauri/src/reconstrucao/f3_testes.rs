@@ -53,7 +53,8 @@ fn fixture_do_momentum_ida_e_volta() {
 #[test]
 fn modelos_registrados_e_posicoes() {
     let ids: Vec<String> = modelos::registro().iter().map(|m| m.descricao().id).collect();
-    assert_eq!(ids, [frenagem::ID, trechos::ID, evitabilidade::ID, pl::ID, col::ID]);
+    // CONTRATO: M-F4-6: a F4 acrescenta dois modelos depois destes (os cinco primeiros não mudam)
+    assert_eq!(ids[..5], [frenagem::ID, trechos::ID, evitabilidade::ID, pl::ID, col::ID]);
     for id in [frenagem::ID, trechos::ID, evitabilidade::ID, pl::ID, col::ID] {
         assert_eq!(modelos::atual(id).unwrap().descricao().versao, 1, "{id}");
     }

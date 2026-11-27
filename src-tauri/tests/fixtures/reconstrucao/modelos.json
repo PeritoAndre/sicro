@@ -1200,5 +1200,417 @@
     ],
     "titulo": "Momentum · colisão alinhada",
     "versao": 1
+  },
+  {
+    "conclusao": "valor_com_intervalo",
+    "entradas": [
+      {
+        "biblioteca": [],
+        "chave": "c",
+        "dominio": {
+          "max": 100.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "comprimento",
+        "grupo": "estacao",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "croqui",
+          "informado"
+        ],
+        "rotulo": "Corda",
+        "simbolo": "C",
+        "unidades": [
+          "m"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "m",
+        "dominio": {
+          "max": 10.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "comprimento",
+        "grupo": "estacao",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "croqui",
+          "informado"
+        ],
+        "rotulo": "Flecha",
+        "simbolo": "M",
+        "unidades": [
+          "m"
+        ]
+      },
+      {
+        "biblioteca": [
+          "atrito_pneu_pavimento"
+        ],
+        "chave": "mu",
+        "dominio": {
+          "max": 2.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "coeficiente",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Atrito pneu–pavimento",
+        "simbolo": "μ",
+        "unidades": [
+          "adim"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "e",
+        "dominio": {
+          "max": 0.2617993877991494,
+          "max_aberto": false,
+          "min": -0.2617993877991494,
+          "min_aberto": false
+        },
+        "grandeza": "inclinacao",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 0.0
+          },
+          "unidade": "rampa_pct"
+        },
+        "premissa": "admitida a pista sem superelevação",
+        "procedencias": [
+          "padrao",
+          "informado"
+        ],
+        "rotulo": "Superelevação",
+        "simbolo": "e",
+        "unidades": [
+          "rampa_pct",
+          "grau"
+        ]
+      },
+      {
+        "biblioteca": [
+          "gravidade"
+        ],
+        "chave": "g",
+        "dominio": {
+          "max": 9.9,
+          "max_aberto": false,
+          "min": 9.7,
+          "min_aberto": false
+        },
+        "grandeza": "aceleracao",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 9.81
+          },
+          "unidade": "m_s2"
+        },
+        "premissa": null,
+        "procedencias": [
+          "padrao",
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Gravidade",
+        "simbolo": "g",
+        "unidades": [
+          "m_s2"
+        ]
+      }
+    ],
+    "formula": "Rₖ = Cₖ²/(8·Mₖ) + Mₖ/2; vₖ = √(g·Rₖ·(μ + e)/(1 − μ·e)); v = v₁",
+    "formula_typst": "R_k = C_k^2 / (8 M_k) + M_k / 2 \\ v_k = sqrt(g R_k (mu + e) / (1 - mu e)) quad v = v_1",
+    "grupos": [
+      {
+        "chave": "estacao",
+        "max": 6,
+        "min": 1,
+        "rotulo": "Estação",
+        "tipos": []
+      }
+    ],
+    "id": "velocidade_guinada",
+    "pergunta": "velocidade",
+    "referencias": [
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2002,
+        "autores": "McNally, B. F.; Bartlett, W.",
+        "doi": null,
+        "local": "p. 15–16 (18 medidas de corda e flecha do mesmo arco) e p. 19 (corda de 50 ft, flecha de 20 in: raio de 188,3 ft)",
+        "titulo": "Motorcycle Speed Estimates Using Conservation of Linear and Rotational Momentum",
+        "url": "https://mcnallyassociates.com/wp-content/uploads/TechnicalPapers/MCMomentum.pdf",
+        "veiculo": "20th Annual Special Problems in Traffic Crash Reconstruction, Institute of Police Technology and Management, University of North Florida"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2022,
+        "autores": "Royal Society; Royal Society of Edinburgh",
+        "doi": null,
+        "local": "p. 17–18 (raio da marca do pneu dianteiro externo, coeficiente de deslizamento, faixa de erro)",
+        "titulo": "Forensic collision investigation: a primer for courts",
+        "url": "https://royalsociety.org/-/media/about-us/programmes/science-and-law/des7309science-and-the-law-primercollision63101.pdf",
+        "veiculo": "The Royal Society, Londres (CC BY)"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2007,
+        "autores": "Lambourn, R. F.; Jennings, P. W.; Knight, I.; Brightman, T.",
+        "doi": null,
+        "local": "p. 13 (atrito de pico e de deslizamento), p. 19–20 e 38 (raios, corda, viés do coeficiente), Tabela 1",
+        "titulo": "New and improved accident reconstruction techniques for modern vehicles equipped with ESC systems",
+        "url": "https://www.trl.co.uk/uploads/trl/documents/PPR223.pdf",
+        "veiculo": "TRL Published Project Report PPR223, Transport Research Laboratory"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2018,
+        "autores": "Zębala, J.; Wach, W.; Ciępka, P.; Janczur, R.",
+        "doi": "10.13164/SI.2018.3.13",
+        "local": "eqs. (1) e (2); Tab. 3 e 4 (cordas de 10 a 17 m, μ 0,69)",
+        "titulo": "Critical Speed Calculations Based on the Yaw Marks Deposited by the Wheel with Zero Tyre Pressure",
+        "url": "https://dspace.vut.cz/server/api/core/bitstreams/8bfac273-adb9-40cb-a114-2d014714731a/content",
+        "veiculo": "Soudní inženýrství, v. 29, n. 3, p. 13–20"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2014,
+        "autores": "Torbic, D. J.; O'Laughlin, M. K.; Harwood, D. W.; Bauer, K. M.; Bokenkroger, C. D.; Lucas, L. M.; Ronchetto, J. R.; Brennan, S.; Donnell, E.; Brown, A.; Varunjikar, T.",
+        "doi": null,
+        "local": "seção 2.1, p. 10–11, eqs. 5 a 7 (ponto material na curva com superelevação)",
+        "titulo": "Superelevation Criteria for Sharp Horizontal Curves on Steep Grades",
+        "url": "https://www.me.psu.edu/toboldlygo/Publications/Reports/nchrp_rpt_774.pdf",
+        "veiculo": "NCHRP Report 774, Transportation Research Board, Washington"
+      }
+    ],
+    "saidas": [
+      {
+        "chave": "v",
+        "frase": "a velocidade do veículo no início da marca de guinada",
+        "grandeza": "velocidade",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "principal",
+        "rotulo": "Velocidade no início da marca",
+        "simbolo": "v",
+        "unidade": "km_h"
+      },
+      {
+        "chave": "r",
+        "frase": "o raio da trajetória na estação",
+        "grandeza": "comprimento",
+        "grupo": "estacao",
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Raio da trajetória",
+        "simbolo": "R",
+        "unidade": "m"
+      },
+      {
+        "chave": "v_e",
+        "frase": "a velocidade do veículo na estação",
+        "grandeza": "velocidade",
+        "grupo": "estacao",
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Velocidade na estação",
+        "simbolo": "v_e",
+        "unidade": "km_h"
+      }
+    ],
+    "titulo": "Guinada · marca de pneu",
+    "versao": 1
+  },
+  {
+    "conclusao": "valor_com_intervalo",
+    "entradas": [
+      {
+        "biblioteca": [],
+        "chave": "r",
+        "dominio": {
+          "max": 10000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "comprimento",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Raio da curva",
+        "simbolo": "R",
+        "unidades": [
+          "m"
+        ]
+      },
+      {
+        "biblioteca": [
+          "atrito_pneu_pavimento"
+        ],
+        "chave": "mu",
+        "dominio": {
+          "max": 2.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "coeficiente",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Atrito pneu–pavimento",
+        "simbolo": "μ",
+        "unidades": [
+          "adim"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "e",
+        "dominio": {
+          "max": 0.2617993877991494,
+          "max_aberto": false,
+          "min": -0.2617993877991494,
+          "min_aberto": false
+        },
+        "grandeza": "inclinacao",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 0.0
+          },
+          "unidade": "rampa_pct"
+        },
+        "premissa": "admitida a pista sem superelevação",
+        "procedencias": [
+          "padrao",
+          "informado"
+        ],
+        "rotulo": "Superelevação",
+        "simbolo": "e",
+        "unidades": [
+          "rampa_pct",
+          "grau"
+        ]
+      },
+      {
+        "biblioteca": [
+          "gravidade"
+        ],
+        "chave": "g",
+        "dominio": {
+          "max": 9.9,
+          "max_aberto": false,
+          "min": 9.7,
+          "min_aberto": false
+        },
+        "grandeza": "aceleracao",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 9.81
+          },
+          "unidade": "m_s2"
+        },
+        "premissa": null,
+        "procedencias": [
+          "padrao",
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Gravidade",
+        "simbolo": "g",
+        "unidades": [
+          "m_s2"
+        ]
+      }
+    ],
+    "formula": "v_c = √(g·R·(μ + e)/(1 − μ·e))",
+    "formula_typst": "v_c = sqrt(g R (mu + e) / (1 - mu e))",
+    "grupos": [],
+    "id": "velocidade_critica_curva",
+    "pergunta": "velocidade",
+    "referencias": [
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2014,
+        "autores": "Torbic, D. J.; O'Laughlin, M. K.; Harwood, D. W.; Bauer, K. M.; Bokenkroger, C. D.; Lucas, L. M.; Ronchetto, J. R.; Brennan, S.; Donnell, E.; Brown, A.; Varunjikar, T.",
+        "doi": null,
+        "local": "seção 2.1, p. 10–11, eqs. 5 a 7 (ponto material na curva com superelevação)",
+        "titulo": "Superelevation Criteria for Sharp Horizontal Curves on Steep Grades",
+        "url": "https://www.me.psu.edu/toboldlygo/Publications/Reports/nchrp_rpt_774.pdf",
+        "veiculo": "NCHRP Report 774, Transportation Research Board, Washington"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2025,
+        "autores": "Duston, C.",
+        "doi": null,
+        "local": "Example 1 (raio 20 m, μ 0,7: 11,7 m/s na pista plana e 14 m/s com 10°)",
+        "titulo": "2.7.1 Banking",
+        "url": "https://phys.libretexts.org/Courses/Gettysburg_College/Phys_111%3A_Physics_symmetry_and_conservation/02%3A_Forces_and_Kinematics/2.07%3A_N7)_Circular_Motion/2.7.01%3A_Banking",
+        "veiculo": "Phys 111: Physics, symmetry and conservation, Gettysburg College, LibreTexts Physics (CC BY-SA 4.0)"
+      }
+    ],
+    "saidas": [
+      {
+        "chave": "v_c",
+        "frase": "a velocidade crítica da curva, acima da qual o veículo não a percorre sem derrapar",
+        "grandeza": "velocidade",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "principal",
+        "rotulo": "Velocidade crítica da curva",
+        "simbolo": "v_c",
+        "unidade": "km_h"
+      }
+    ],
+    "titulo": "Velocidade crítica da curva",
+    "versao": 1
   }
 ]

@@ -61,6 +61,16 @@ pub fn distancia_do_croqui(pontos: &[PontoPx], px_por_m: f64, tipo: TipoObjetoCr
     }
     let distancia_m = match *medida {
         MedidaCroqui::Tracado => tracado_m,
+        MedidaCroqui::Corda | MedidaCroqui::Flecha => {
+            if tipo != TipoObjetoCroqui::Vestigio || marcas.is_some() {
+                return Err(avisos::erro(codigo::ORIGEM_INVALIDA, "corda e flecha só em vestígio sem marcas"));
+            }
+            if *medida == MedidaCroqui::Corda {
+                corda_px(pontos)? / px_por_m
+            } else {
+                corda_e_flecha_px(pontos)?.1 / px_por_m
+            }
+        }
         MedidaCroqui::Descontado { entre_eixos_m: e, padrao } => {
             if marcas != Some(4) {
                 return Err(avisos::erro(codigo::ORIGEM_INVALIDA, "desconto sem marca de 4 rodas"));
@@ -75,6 +85,54 @@ pub fn distancia_do_croqui(pontos: &[PontoPx], px_por_m: f64, tipo: TipoObjetoCr
         }
     };
     Ok(DistanciaCroqui { tracado_m, distancia_m })
+}
+
+/// F4: a corda do traçado, em px (|p_último − p_0|); erro `origem_invalida: corda` sem pontas distintas.
+pub fn corda_px(pontos: &[PontoPx]) -> Result<f64> {
+    let (Some(a), Some(b)) = (pontos.first(), pontos.last()) else { return Err(avisos::erro(codigo::ORIGEM_INVALIDA, "corda")) };
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    let corda = mat::raiz(dx * dx + dy * dy);
+    if !(corda.is_finite() && corda > 0.0) || pontos.len() > PONTOS_CROQUI_MAX {
+        return Err(avisos::erro(codigo::ORIGEM_INVALIDA, "corda"));
+    }
+    Ok(corda)
+}
+
+/// F4 (contrato-f4, (e)): corda e flecha de um traçado, em px. Corda = |p_último − p_0|. Flecha = distância, na
+/// perpendicular à corda, do meio da corda ao ponto em que o traçado cruza a mediatriz da corda (interpolado no
+/// segmento que a cruza). Só soma, produto e `raiz`. Erro `origem_invalida` (detalhe "corda" ou "flecha"): pontas
+/// iguais, menos de 3 pontos, traçado que não cruza a mediatriz ou a cruza mais de uma vez, flecha nula.
+pub fn corda_e_flecha_px(pontos: &[PontoPx]) -> Result<(f64, f64)> {
+    let corda = corda_px(pontos)?;
+    let (a, b) = (pontos[0], pontos[pontos.len() - 1]);
+    let (dx, dy) = (b.x - a.x, b.y - a.y);
+    if pontos.len() < 3 {
+        return Err(avisos::erro(codigo::ORIGEM_INVALIDA, "flecha"));
+    }
+    let (ux, uy) = (dx / corda, dy / corda);
+    let (mx, my) = ((a.x + b.x) / 2.0, (a.y + b.y) / 2.0);
+    // posição ao longo da corda, a partir do meio (a mediatriz é o zero)
+    let ao_longo = |p: &PontoPx| (p.x - mx) * ux + (p.y - my) * uy;
+    let mut achada: Option<f64> = None;
+    for par in pontos.windows(2) {
+        let (s0, s1) = (ao_longo(&par[0]), ao_longo(&par[1]));
+        // cruza no segmento [s0, s1) — o ponto exatamente no zero conta uma vez, no segmento que começa nele
+        let cruza = (s0 <= 0.0 && s1 > 0.0) || (s0 >= 0.0 && s1 < 0.0);
+        if !cruza {
+            continue;
+        }
+        if achada.is_some() {
+            return Err(avisos::erro(codigo::ORIGEM_INVALIDA, "flecha"));
+        }
+        let t = s0 / (s0 - s1);
+        let (x, y) = (par[0].x + t * (par[1].x - par[0].x), par[0].y + t * (par[1].y - par[0].y));
+        let lado = (x - mx) * uy - (y - my) * ux;
+        achada = Some(if lado < 0.0 { -lado } else { lado });
+    }
+    match achada {
+        Some(f) if f.is_finite() && f > 0.0 => Ok((corda, f)),
+        _ => Err(avisos::erro(codigo::ORIGEM_INVALIDA, "flecha")),
+    }
 }
 
 /// A distância do que o leitor do croqui mandou.
@@ -212,6 +270,71 @@ mod testes {
         recusa(TipoObjetoCroqui::Linha, Some(4), MedidaCroqui::Tracado, "marcas");
         // cota e linha pelo traçado passam
         assert_eq!(distancia_do_croqui(&pts, 20.0, TipoObjetoCroqui::Cota, None, &MedidaCroqui::Tracado).unwrap().distancia_m, 5.0);
+    }
+
+    /// F4: corda e flecha de um arco de círculo amostrado (R = 100 m, corda 20 m: flecha = 100 − √(100² − 10²))
+    /// e da Bézier do Croqui (a flecha é o `bend`: o ponto do meio da curva fica a `bend` da corda).
+    #[test]
+    fn corda_e_flecha_do_tracado() {
+        let r = 100.0_f64;
+        let meia = 10.0_f64;
+        let flecha = r - (r * r - meia * meia).sqrt();
+        // 41 pontos de -10 a 10 m em x, sobre o arco de centro (0, -(r - flecha)), a 20 px/m
+        let pts: Vec<PontoPx> = (0..=40)
+            .map(|i| {
+                let x = -meia + f64::from(i) * 0.5;
+                p(x * 20.0, ((r * r - x * x).sqrt() - (r - flecha)) * 20.0)
+            })
+            .collect();
+        let c = distancia_do_croqui(&pts, 20.0, V, None, &MedidaCroqui::Corda).unwrap();
+        assert!((c.distancia_m - 20.0).abs() < 1e-12, "{c:?}");
+        let f = distancia_do_croqui(&pts, 20.0, V, None, &MedidaCroqui::Flecha).unwrap();
+        // o ponto do meio (x = 0) está na lista: a flecha é a do arco
+        assert!((f.distancia_m - flecha).abs() < 1e-12, "{f:?} {flecha}");
+        assert_eq!(f.tracado_m, c.tracado_m);
+        // a Bézier quadrática do Croqui (traceGeom): controle a 2·bend do meio da corda; com n par, o ponto do meio
+        // é t = 1/2, a `bend` da corda; a corda inclinada não muda nada
+        let bend = 1.5_f64;
+        let (p0, p1) = ((0.0_f64, 0.0_f64), (300.0_f64, 400.0_f64)); // corda 500 px
+        let (nx, ny) = (-0.8_f64, 0.6_f64);
+        let ctl = (150.0 + nx * 2.0 * bend * 20.0, 200.0 + ny * 2.0 * bend * 20.0);
+        let bez: Vec<PontoPx> = (0..=400)
+            .map(|i| {
+                let t = f64::from(i) / 400.0;
+                let u = 1.0 - t;
+                p(u * u * p0.0 + 2.0 * u * t * ctl.0 + t * t * p1.0, u * u * p0.1 + 2.0 * u * t * ctl.1 + t * t * p1.1)
+            })
+            .collect();
+        let c = distancia_do_croqui(&bez, 20.0, V, None, &MedidaCroqui::Corda).unwrap();
+        let f = distancia_do_croqui(&bez, 20.0, V, None, &MedidaCroqui::Flecha).unwrap();
+        assert!((c.distancia_m - 25.0).abs() < 1e-12 && (f.distancia_m - bend).abs() < 1e-9, "{c:?} {f:?}");
+        // com n ímpar o meio cai entre dois pontos: a interpolação fica a menos de 0,1 mm
+        let impar: Vec<PontoPx> = bez.iter().step_by(1).take(400).copied().chain(std::iter::once(p(300.0, 400.0))).collect();
+        let f2 = distancia_do_croqui(&impar, 20.0, V, None, &MedidaCroqui::Flecha).unwrap();
+        assert!((f2.distancia_m - bend).abs() < 1e-4, "{f2:?}");
+    }
+
+    #[test]
+    fn corda_e_flecha_recusadas() {
+        let arco = [p(0.0, 0.0), p(100.0, 20.0), p(200.0, 0.0)];
+        let recusa = |pts: &[PontoPx], tipo, marcas, medida: MedidaCroqui, detalhe: &str| {
+            let e = distancia_do_croqui(pts, 20.0, tipo, marcas, &medida).unwrap_err().to_string();
+            assert_eq!(e, format!("validation error: origem_invalida: {detalhe}"));
+        };
+        let so = "corda e flecha só em vestígio sem marcas";
+        recusa(&arco, TipoObjetoCroqui::Cota, None, MedidaCroqui::Corda, so);
+        recusa(&arco, TipoObjetoCroqui::Linha, None, MedidaCroqui::Flecha, so);
+        recusa(&arco, V, Some(2), MedidaCroqui::Flecha, so);
+        // reta: flecha nula; dois pontos: sem flecha; pontas iguais: sem corda
+        recusa(&[p(0.0, 0.0), p(100.0, 0.0), p(200.0, 0.0)], V, None, MedidaCroqui::Flecha, "flecha");
+        recusa(&[p(0.0, 0.0), p(200.0, 0.0)], V, None, MedidaCroqui::Flecha, "flecha");
+        recusa(&[p(0.0, 0.0), p(100.0, 50.0), p(0.0, 0.0)], V, None, MedidaCroqui::Corda, "corda");
+        // em S: cruza a mediatriz três vezes
+        recusa(&[p(0.0, 0.0), p(120.0, 10.0), p(80.0, -10.0), p(130.0, 0.0), p(200.0, 0.0)], V, None, MedidaCroqui::Flecha, "flecha");
+        // corda de dois pontos passa
+        assert_eq!(distancia_do_croqui(&[p(0.0, 0.0), p(200.0, 0.0)], 20.0, V, None, &MedidaCroqui::Corda).unwrap().distancia_m, 10.0);
+        // flecha do arco de três pontos: 20 px a 20 px/m
+        assert_eq!(distancia_do_croqui(&arco, 20.0, V, None, &MedidaCroqui::Flecha).unwrap().distancia_m, 1.0);
     }
 
     fn video(valor: f64, intervalo: Option<(f64, f64)>) -> ProcVideo {

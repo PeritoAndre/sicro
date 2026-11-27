@@ -34,7 +34,9 @@ fn ida_e_volta<T: DeserializeOwned + Serialize>(nome: &str) -> T {
 #[test]
 fn fixtures_de_forma_vao_e_voltam() {
     let doc: CalculoDoc = ida_e_volta("calculo-forma.json");
-    assert_eq!((doc.esquema, doc.estado), (ESQUEMA, EstadoCalculo::Calculado));
+    // CONTRATO: M-F4-6: a fixture da F0 é esquema 1; o programa da F4 lê até 2
+    assert_eq!((doc.esquema, doc.estado), (1, EstadoCalculo::Calculado));
+    assert!(doc.esquema <= ESQUEMA);
     let novo: CalculoDoc = ida_e_volta("calculo-incompleto.json");
     assert_eq!((novo.estado, novo.resultado.is_none(), novo.problemas.len()), (EstadoCalculo::Incompleto, true, 2));
     let resumos: Vec<ResumoCalculo> = ida_e_volta("resumos-forma.json");

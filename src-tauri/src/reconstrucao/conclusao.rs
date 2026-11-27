@@ -7,7 +7,7 @@ use crate::models::reconstrucao::{
 
 use super::calculo;
 use super::formato;
-use super::modelos::momentum_colinear;
+use super::modelos::{curva, guinada, momentum_colinear};
 
 /// Frase da conclusão do cenário `r` (que traz as válidas). `entradas` = as do documento: a de procedência
 /// `padrao` com `premissa` na descrição põe a premissa na frase. `n` = iterações pedidas.
@@ -73,6 +73,13 @@ pub fn frase_com_sentido(
     if modelo.id == momentum_colinear::ID {
         premissas.push_str(&format!(", {CONSERVACAO}"));
     }
+    // F4 (contrato-f4, (i)): a premissa do método, depois das das entradas
+    if modelo.id == guinada::ID {
+        premissas.push_str(&format!(", {PREMISSA_GUINADA}"));
+    }
+    if modelo.id == curva::ID {
+        premissas.push_str(&format!(", {PREMISSA_CURVA}"));
+    }
     if s.desvio.v <= 0.0 {
         // forma 4
         return format!(
@@ -122,6 +129,10 @@ pub fn frase_com_sentido(
     }
     f
 }
+
+/// F4: as premissas do método da guinada e da curva na frase (contrato-f4, (i)).
+pub const PREMISSA_GUINADA: &str = "e admitido o veículo no limite de aderência lateral ao longo da marca, sem frenagem nem aceleração relevantes";
+pub const PREMISSA_CURVA: &str = "e admitido o veículo no limite de aderência lateral com o atrito disponível informado";
 
 /// A premissa do método do momentum, nas frases dos dois modelos (contrato-f3, (i); fecho F3, pendência 3).
 const CONSERVACAO: &str = "e admitida a conservação da quantidade de movimento no impacto";
