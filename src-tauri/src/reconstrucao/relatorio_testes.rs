@@ -2991,8 +2991,14 @@ fn guin_pdf_a_secoes_e_numeros() {
         // fecho F4 (pendência 6): cada modelo com o seu texto de `atrito_transversal`
         let (deste, do_outro) = if m.id == modelos::curva::ID { (avisos::ATRITO_TRANSVERSAL_NA_CURVA, avisos::texto_pdf(codigo::ATRITO_TRANSVERSAL)) } else { (avisos::texto_pdf(codigo::ATRITO_TRANSVERSAL), avisos::ATRITO_TRANSVERSAL_NA_CURVA) };
         assert!(seis.contains(&sem_espacos_nem_hifen(deste)) && !seis.contains(&sem_espacos_nem_hifen(do_outro)), "{nome}");
+        // fecho F4 (leve 10): o "v_c" da curva com o índice composto (no texto do PDF, "vc")
         for p in &a.doc.resultado.as_ref().unwrap().cenarios[0].memoria {
-            assert!(sem_espacos(&texto).contains(&sem_espacos(&format!("{} {}", p.descricao, p.expressao))), "{nome}: {}", p.descricao);
+            assert!(sem_espacos(&texto).contains(&sem_espacos(&format!("{} {}", p.descricao, p.expressao.replace("v_c", "vc")))), "{nome}: {}", p.descricao);
+        }
+        let quatro = secao(&texto, " 4 Memória de cálculo ", " 5 Incerteza ");
+        assert!(!quatro.contains("v_c"), "{nome}: {quatro}");
+        if m.id == modelos::curva::ID {
+            assert!(sem_espacos(quatro).contains(&sem_espacos("vc [km/h] = 3,6·vc [m/s]")), "{quatro}");
         }
         assert!(texto.contains(&a.doc.resultado.as_ref().unwrap().conclusao));
         for p in PROIBIDAS.iter().chain(&["culpado", "comprovado", "causou"]) {

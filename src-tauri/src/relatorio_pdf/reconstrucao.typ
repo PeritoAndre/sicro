@@ -416,7 +416,8 @@
   = Memória de cálculo
   #for p in d.memoria {
     block(breakable: false, width: 100%, above: 0.9em, {
-      par(justify: false)[*#p.descricao* #h(0.4em) #text(fill: cinza, p.expressao)]
+      // fecho F4 (leve 10): na F4 o "v_c" da curva sai com o índice composto, como os símbolos com item ("v₁")
+      par(justify: false)[*#p.descricao* #h(0.4em) #if f4 { show "v_c": [v#sub[c]]; text(fill: cinza, p.expressao) } else { text(fill: cinza, p.expressao) }]
       formula(p)
     })
   }
