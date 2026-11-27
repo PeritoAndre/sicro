@@ -113,6 +113,8 @@
   top: 3px;
   bottom: 3px;
   min-width: 2px;
+  /* F3 (P-3): recuo da faixa no máximo da régua (`DrDne.estiloDaFaixa`) */
+  margin-left: var(--recuo, 0);
   border-radius: 3px;
   opacity: 0.45;
   background: var(--cor);

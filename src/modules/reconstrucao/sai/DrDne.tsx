@@ -4,6 +4,7 @@
  * cor do lado da resposta. Dono: T6.
  */
 
+import type { CSSProperties } from "react";
 import type { DescricaoModelo, ResultadoSaida } from "@domain/reconstrucao";
 import { ladoDaResposta, rotuloDaSaida } from "../documento";
 import { EVITABILIDADE, UNIDADE } from "../rotulos";
@@ -51,6 +52,24 @@ export function reguaDrDne(dr: ResultadoSaida, dne: ResultadoSaida): Regua {
 
 const pct = (x: number) => `${x * 100}%`;
 
+/** Largura mínima da faixa (px), a mesma do `min-width` de `.faixa`: um valor fixo vira uma faixa de 2 px. */
+export const FAIXA_MINIMA_PX = 2;
+
+/**
+ * Posição e largura da faixa no trilho. F3 (pendência P-3 da F2): o `left` efetivo fica preso em `100% − largura
+ * mínima`, senão a faixa de um valor fixo no máximo da régua começa em 100% e o trilho (`overflow: hidden`) a corta.
+ * O recuo vai na margem (`--recuo`, percentual da mesma largura do `left`): `left` fica com a posição da régua.
+ */
+// CONTRATO: (m) P-3 diz "`left` preso em 100% − largura mínima"; o `left` fica com a posição (o teste da F2 o lê) e o
+// recuo vai em `--recuo` (margem): a posição efetiva é a pedida.
+export function estiloDaFaixa(f: FaixaNaRegua): { left: string; width: string; "--recuo": string } {
+  return {
+    left: pct(f.ini),
+    width: pct(Math.max(0, f.fim - f.ini)),
+    "--recuo": `min(0px, calc(${pct(1 - f.ini)} - ${FAIXA_MINIMA_PX}px))`,
+  };
+}
+
 function Linha({ rotulo, saida, faixa, classe, chave }: { rotulo: string; saida: ResultadoSaida; faixa: FaixaNaRegua; classe: string; chave: string }) {
   const { p2_5, p97_5 } = saida.percentis;
   const comIncerteza = saida.desvio.v > 0;
@@ -70,7 +89,7 @@ function Linha({ rotulo, saida, faixa, classe, chave }: { rotulo: string; saida:
         <span className={styles.reguaUnidade}>{UNIDADE[saida.unidade]}</span>
       </span>
       <span className={styles.trilho} aria-hidden="true">
-        <span className={`${styles.faixa} ${classe}`} data-faixa={chave} style={{ left: pct(faixa.ini), width: pct(Math.max(0, faixa.fim - faixa.ini)) }} />
+        <span className={`${styles.faixa} ${classe}`} data-faixa={chave} style={estiloDaFaixa(faixa) as CSSProperties} />
         <span className={`${styles.centralMarca} ${classe}`} data-central={chave} style={{ left: pct(faixa.central) }} />
       </span>
     </li>
