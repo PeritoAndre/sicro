@@ -12,8 +12,9 @@ use crate::models::reconstrucao::{
     IncertezaEsperada, NaturezaSaida, PapelSaida, PassoMemoria, TipoConclusao, TipoProcedencia, Unidade, ValorPadrao,
 };
 
-use crate::reconstrucao::avisos::codigo;
-use crate::reconstrucao::modelo::{ContextoAvisos, Falha, Forma, Modelo};
+use crate::reconstrucao::avisos::{self, codigo, falha};
+use crate::reconstrucao::modelo::{rotulo_da_saida, simbolo_no_item, ContextoAvisos, Falha, Forma, Modelo};
+use crate::reconstrucao::{formato, grandeza, mat};
 
 use super::guinada::entrada;
 
@@ -233,17 +234,31 @@ impl Modelo for EnergiaV1 {
         }
     }
 
-    /// `y[Y_EBS]`, `y[Y_E]` (M7).
-    fn avaliar(&self, _forma: &Forma, _x: &[f64], _y: &mut [f64]) -> Result<(), Falha> {
-        Err(Falha(codigo::NAO_IMPLEMENTADO))
+    /// `y[Y_EBS]`, `y[Y_E]`.
+    fn avaliar(&self, forma: &Forma, x: &[f64], y: &mut [f64]) -> Result<(), Falha> {
+        let c = conta(forma, x)?;
+        if y.len() != 2 {
+            return Err(Falha(codigo::ENTRADA_INVALIDA));
+        }
+        (y[Y_EBS], y[Y_E]) = (c.ebs, c.e);
+        Ok(())
     }
 
-    fn memoria(&self, _forma: &Forma, _x: &[f64], _casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
-        Err(Falha(codigo::NAO_IMPLEMENTADO))
+    fn memoria(&self, forma: &Forma, x: &[f64], casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
+        let c = conta(forma, x)?;
+        let ler = |i: usize| x[forma.comum(i)];
+        let d = self.descricao();
+        let (a, b) = (formato::memoria(c.a), formato::memoria(c.b));
+        passos_da_energia(&d, &c, &formato::memoria(ler(X_L)), &formato::memoria(ler(X_M)), a, b, casas, Vec::new())
     }
 
-    fn avisos(&self, _forma: &Forma, _ctx: &ContextoAvisos) -> Vec<Aviso> {
-        Vec::new()
+    /// Caso central: `rigidez_sem_incerteza` (em `a`), `perfil_fora_do_protocolo`, `forca_obliqua` e as ressalvas de
+    /// sempre. `rigidez_da_frota` depende da procedência: `calculo::avisos_do_resultado`.
+    fn avisos(&self, forma: &Forma, ctx: &ContextoAvisos) -> Vec<Aviso> {
+        let mut lista = vec![avisos::aviso_da_entrada(codigo::RIGIDEZ_SEM_INCERTEZA, "a", 0)];
+        lista.extend(avisos_comuns(forma, ctx, X_ALFA));
+        lista.sort_by_key(|a| avisos::ordem(&a.codigo));
+        lista
     }
 
     fn entradas_sem_incerteza(&self) -> &'static [&'static str] {
@@ -286,18 +301,355 @@ impl Modelo for EnergiaEnsaioV1 {
         }
     }
 
-    /// `y[Y_EBS]`, `y[Y_E]`, `y[Y_A]`, `y[Y_B]`; `b₀ ≥ v_t` → `Falha(limiar_acima_do_ensaio)` (M7).
-    fn avaliar(&self, _forma: &Forma, _x: &[f64], _y: &mut [f64]) -> Result<(), Falha> {
-        Err(Falha(codigo::NAO_IMPLEMENTADO))
+    /// `y[Y_EBS]`, `y[Y_E]`, `y[Y_A]`, `y[Y_B]`; `b₀ ≥ v_t` → `Falha(limiar_acima_do_ensaio)`. A e B saem do b₀ desta
+    /// iteração (a correlação do par é exata).
+    fn avaliar(&self, forma: &Forma, x: &[f64], y: &mut [f64]) -> Result<(), Falha> {
+        let c = conta_ensaio(forma, x)?;
+        if y.len() != 4 {
+            return Err(Falha(codigo::ENTRADA_INVALIDA));
+        }
+        (y[Y_EBS], y[Y_E], y[Y_A], y[Y_B]) = (c.ebs, c.e, c.a, c.b);
+        Ok(())
     }
 
-    fn memoria(&self, _forma: &Forma, _x: &[f64], _casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
-        Err(Falha(codigo::NAO_IMPLEMENTADO))
+    /// b₁, A e B do ensaio (1/s, N/m, N/m²), depois os passos da energia com o A e o B impressos.
+    fn memoria(&self, forma: &Forma, x: &[f64], casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
+        let c = conta_ensaio(forma, x)?;
+        let ler = |i: usize| formato::memoria(x[forma.comum(i)]);
+        let d = self.descricao();
+        let (vt, b0, ct, mt, lt) = (ler(XE_VT), ler(XE_B0), ler(XE_CT), ler(XE_MT), ler(XE_LT));
+        let b1 = sig6(c.b1, (le(&vt) - le(&b0)) / le(&ct));
+        let a = sig6(c.a, le(&mt) * le(&b0) * le(&b1) / le(&lt));
+        let b = sig6(c.b, le(&mt) * le(&b1) * le(&b1) / le(&lt));
+        let q = aspas;
+        let prefixo = vec![
+            passo(
+                ("b₁".into(), "b_1".into()),
+                "Coeficiente b₁ do ensaio".into(),
+                "b₁ = (v_t − b₀)/C_t",
+                format!("b₁ = ({vt} − {b0})/{ct}"),
+                format!("{b1} 1/s"),
+                format!("(v_t - b_0) / C_t \\ &= ({} - {}) / {}", q(&vt), q(&b0), q(&ct)),
+            ),
+            passo(
+                simbolo_no_item("A", None),
+                rotulo_da_saida(&d, "a", 0),
+                "A = m_t·b₀·b₁/L_t",
+                format!("A = {mt} × {b0} × {b1}/{lt}"),
+                formato::com_unidade(&a, Unidade::NM),
+                format!("m_t b_0 b_1 / L_t \\ &= {} times {} times {} / {}", q(&mt), q(&b0), q(&b1), q(&lt)),
+            ),
+            passo(
+                simbolo_no_item("B", None),
+                rotulo_da_saida(&d, "b", 0),
+                "B = m_t·b₁²/L_t",
+                format!("B = {mt} × {b1}²/{lt}"),
+                formato::com_unidade(&b, Unidade::NM2),
+                format!("m_t b_1^2 / L_t \\ &= {} times {}^2 / {}", q(&mt), q(&b1), q(&lt)),
+            ),
+        ];
+        passos_da_energia(&d, &c, &ler(XE_L), &ler(XE_M), a, b, casas, prefixo)
     }
 
-    fn avisos(&self, _forma: &Forma, _ctx: &ContextoAvisos) -> Vec<Aviso> {
-        Vec::new()
+    /// Caso central: `perfil_fora_do_protocolo`, `forca_obliqua`, `rigidez_do_ensaio` e as ressalvas de sempre.
+    fn avisos(&self, forma: &Forma, ctx: &ContextoAvisos) -> Vec<Aviso> {
+        let mut lista = avisos_comuns(forma, ctx, XE_ALFA);
+        lista.push(avisos::aviso(codigo::RIGIDEZ_DO_ENSAIO));
+        lista.sort_by_key(|a| avisos::ordem(&a.codigo));
+        lista
     }
+}
+
+const MAX: usize = ESTACOES_MAX as usize;
+
+/// O caso em SI: A e B (no ensaio, os do b₀ desta avaliação; b₁ só no ensaio, NaN no outro), Δw, G, a energia de
+/// cada trecho entre estações, tan α, E e a EBS.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Conta {
+    pub n: usize,
+    pub b1: f64,
+    pub a: f64,
+    pub b: f64,
+    pub alfa: f64,
+    pub cs: [f64; MAX],
+    pub dw: f64,
+    pub g: f64,
+    pub trechos: [f64; MAX - 1],
+    pub tan_alfa: f64,
+    pub e: f64,
+    pub ebs: f64,
+}
+
+/// Estações da forma (2..=6) com o tamanho de `x` conferido (`fixas` entradas antes das estações).
+fn estacoes(forma: &Forma, nx: usize, fixas: usize) -> Result<usize, Falha> {
+    let n = forma.itens(GRUPO) as usize;
+    if !(ESTACOES_MIN as usize..=MAX).contains(&n) || nx != fixas + n {
+        return Err(Falha(codigo::ENTRADA_INVALIDA));
+    }
+    Ok(n)
+}
+
+/// A energia do perfil e a EBS (contrato-f5, (d)), na ordem das operações do contrato: `cs` são os esmagamentos
+/// (m) na ordem das estações; o resto em SI. Compartilhada pelos dois modelos.
+pub fn energia_do_perfil(l: f64, a: f64, b: f64, alfa: f64, m: f64, cs: &[f64]) -> Result<Conta, Falha> {
+    let n = cs.len();
+    if !(ESTACOES_MIN as usize..=MAX).contains(&n) {
+        return Err(Falha(codigo::ENTRADA_INVALIDA));
+    }
+    let mut guardados = [0.0; MAX];
+    guardados[..n].copy_from_slice(cs);
+    let dw = l / (n - 1) as f64;
+    let g = a * a / (2.0 * b);
+    let mut trechos = [0.0; MAX - 1];
+    let mut s = 0.0;
+    for k in 0..n - 1 {
+        let (c0, c1) = (cs[k], cs[k + 1]);
+        trechos[k] = dw * (a * (c0 + c1) / 2.0 + b * (c0 * c0 + c0 * c1 + c1 * c1) / 6.0 + g);
+        s += trechos[k];
+    }
+    let t = mat::tan(alfa);
+    let e = (1.0 + t * t) * s;
+    let ebs = mat::raiz(2.0 * e / m);
+    if !(e.is_finite() && ebs.is_finite()) {
+        return Err(Falha(falha::NAO_FINITO));
+    }
+    Ok(Conta { n, b1: f64::NAN, a, b, alfa, cs: guardados, dw, g, trechos, tan_alfa: t, e, ebs })
+}
+
+/// `energia_deformacao`: A e B dados.
+pub fn conta(forma: &Forma, x: &[f64]) -> Result<Conta, Falha> {
+    let n = estacoes(forma, x.len(), X_ESTACOES)?;
+    let ler = |i: usize| x[forma.comum(i)];
+    let mut cs = [0.0; MAX];
+    for (k, c) in cs.iter_mut().enumerate().take(n) {
+        *c = ler(X_ESTACOES + k);
+    }
+    energia_do_perfil(ler(X_L), ler(X_A), ler(X_B), ler(X_ALFA), ler(X_M), &cs[..n])
+}
+
+/// `energia_deformacao_ensaio`: A e B do ensaio contra barreira fixa, do b₀ desta avaliação (Hicks 1993, p. 52–56).
+pub fn conta_ensaio(forma: &Forma, x: &[f64]) -> Result<Conta, Falha> {
+    let n = estacoes(forma, x.len(), XE_ESTACOES)?;
+    let ler = |i: usize| x[forma.comum(i)];
+    let (mt, b0, lt) = (ler(XE_MT), ler(XE_B0), ler(XE_LT));
+    let b1 = (ler(XE_VT) - b0) / ler(XE_CT);
+    if b1 <= 0.0 {
+        return Err(Falha(falha::LIMIAR_ACIMA_DO_ENSAIO));
+    }
+    let a = mt * b0 * b1 / lt;
+    let b = mt * b1 * b1 / lt;
+    let mut cs = [0.0; MAX];
+    for (k, c) in cs.iter_mut().enumerate().take(n) {
+        *c = ler(XE_ESTACOES + k);
+    }
+    let c = energia_do_perfil(ler(XE_L), a, b, ler(XE_ALFA), ler(XE_M), &cs[..n])?;
+    Ok(Conta { b1, ..c })
+}
+
+/// Os avisos do caso central comuns aos dois modelos (sem ordenar).
+fn avisos_comuns(forma: &Forma, ctx: &ContextoAvisos, i_alfa: usize) -> Vec<Aviso> {
+    let mut lista = Vec::with_capacity(7);
+    let n = forma.itens(GRUPO);
+    if n == 3 || n == 5 {
+        lista.push(avisos::aviso(codigo::PERFIL_FORA_DO_PROTOCOLO));
+    }
+    if ctx.centrais.get(forma.comum(i_alfa)).is_some_and(|a| *a != 0.0) {
+        lista.push(avisos::aviso(codigo::FORCA_OBLIQUA));
+    }
+    for r in [codigo::PREMISSAS_DA_ENERGIA, codigo::EBS_NAO_E_VELOCIDADE, codigo::RESTITUICAO_IGNORADA, codigo::EXATIDAO_DO_METODO] {
+        lista.push(avisos::aviso(r));
+    }
+    lista
+}
+
+fn passo(simbolo: (String, String), descricao: String, expressao: &str, substituido: String, resultado: String, typst: String) -> PassoMemoria {
+    // fórmula, substituição e resultado em linhas alinhadas no "=" (fecho F3: numa linha só passavam da margem)
+    let typst = format!("{} &= {typst} \\ &= \"{resultado}\"", simbolo.1);
+    PassoMemoria { simbolo: simbolo.0, descricao, expressao: expressao.to_string(), substituido, resultado, typst }
+}
+
+/// Os passos da energia e da EBS (contrato-f5, (d), Memória), depois de `prefixo`. `a` e `b` são os impressos (N/m e
+/// N/m²); cada resultado com as casas que a conta refeita com os operandos impressos sustenta (D-R).
+#[allow(clippy::too_many_arguments)]
+fn passos_da_energia(d: &DescricaoModelo, c: &Conta, l: &str, m: &str, a: String, b: String, casas: &[i32], prefixo: Vec<PassoMemoria>) -> Result<Vec<PassoMemoria>, Falha> {
+    let (Some(&casas_ebs), Some(&casas_e)) = (casas.get(Y_EBS), casas.get(Y_E)) else { return Err(Falha(codigo::ENTRADA_INVALIDA)) };
+    let n = c.n;
+    let q = aspas;
+    let mut passos = prefixo;
+    passos.reserve(n + 5);
+    // Δw
+    let dw = sig6(c.dw, le(l) / (n - 1) as f64);
+    passos.push(passo(
+        ("Δw".into(), "Delta w".into()),
+        "Espaçamento entre estações".into(),
+        "Δw = L/(n − 1)",
+        format!("Δw = {l}/({n} − 1)"),
+        formato::com_unidade(&dw, Unidade::M),
+        format!("L / (n - 1) \\ &= {} / ({n} - 1)", q(l)),
+    ));
+    // G
+    let g = sig6(c.g, le(&a) * le(&a) / (2.0 * le(&b)));
+    passos.push(passo(
+        ("G".into(), "G".into()),
+        "Energia sem deformação permanente por largura".into(),
+        "G = A²/(2B)",
+        format!("G = {a}²/(2 × {b})"),
+        format!("{g} J/m"),
+        format!("A^2 / (2 B) \\ &= {}^2 / (2 times {})", q(&a), q(&b)),
+    ));
+    // um passo por trecho entre estações
+    let cs: Vec<String> = c.cs[..n].iter().map(|x| formato::memoria(*x)).collect();
+    let mut parcelas = Vec::with_capacity(n - 1);
+    for k in 0..n - 1 {
+        let (i, j) = (k + 1, k + 2);
+        let (c0, c1) = (&cs[k], &cs[k + 1]);
+        let (n0, n1) = (le(c0), le(c1));
+        let refeita = le(&dw) * (le(&a) * (n0 + n1) / 2.0 + le(&b) * (n0 * n0 + n0 * n1 + n1 * n1) / 6.0 + le(&g));
+        let ek = sig6(c.trechos[k], refeita);
+        let (s0, s1) = (simbolo_no_item("C", Some(k as u32)), simbolo_no_item("C", Some(k as u32 + 1)));
+        let sub = |t: usize| char::from_u32(0x2080 + t as u32).unwrap_or('?');
+        passos.push(passo(
+            (format!("E{}{}", sub(i), sub(j)), format!("E_({i}{j})")),
+            format!("{} · Estação {i} a {j}", rotulo_da_saida(d, SAIDA_E, 0)),
+            &format!("E{0}{1} = Δw·[A·({2} + {3})/2 + B·({2}² + {2}·{3} + {3}²)/6 + G]", sub(i), sub(j), s0.0, s1.0),
+            format!("E{}{} = {dw} × [{a} × ({c0} + {c1})/2 + {b} × ({c0}² + {c0} × {c1} + {c1}²)/6 + {g}]", sub(i), sub(j)),
+            formato::com_unidade(&ek, Unidade::J),
+            format!(
+                "Delta w [A ({0} + {1}) / 2 + B ({0}^2 + {0} {1} + {1}^2) / 6 + G] \\ &= {2} times [{3} times ({4} + {5}) / 2 + {6} times ({4}^2 + {4} times {5} + {5}^2) / 6 + {7}]",
+                s0.1,
+                s1.1,
+                q(&dw),
+                q(&a),
+                q(c0),
+                q(c1),
+                q(&b),
+                q(&g)
+            ),
+        ));
+        parcelas.push(ek);
+    }
+    // E: a soma, com o fator da força oblíqua fora do padrão
+    let simbolos: Vec<(String, String)> = (0..n - 1)
+        .map(|k| {
+            let sub = |t: usize| char::from_u32(0x2080 + t as u32).unwrap_or('?');
+            (format!("E{}{}", sub(k + 1), sub(k + 2)), format!("E_({}{})", k + 1, k + 2))
+        })
+        .collect();
+    let soma_txt = simbolos.iter().map(|s| s.0.as_str()).collect::<Vec<_>>().join(" + ");
+    let soma_ty = simbolos.iter().map(|s| s.1.as_str()).collect::<Vec<_>>().join(" + ");
+    let soma_num = parcelas.join(" + ");
+    let soma_num_ty = parcelas.iter().map(|p| q(p)).collect::<Vec<_>>().join(" + ");
+    let soma_refeita: f64 = parcelas.iter().map(|p| le(p)).sum();
+    let s_e = simbolo_no_item(&d.saidas[Y_E].simbolo, None);
+    let rotulo_e = d.saidas[Y_E].rotulo.clone();
+    let e = if c.alfa == 0.0 {
+        let e = sig6(c.e, soma_refeita);
+        passos.push(passo(
+            s_e.clone(),
+            rotulo_e.clone(),
+            &format!("E = {soma_txt}"),
+            format!("E = {soma_num}"),
+            formato::com_unidade(&e, Unidade::J),
+            format!("{soma_ty} \\ &= {soma_num_ty}"),
+        ));
+        e
+    } else {
+        let graus = formato::memoria(grandeza::de_si(Unidade::Grau, c.alfa));
+        let t = mat::tan(grandeza::para_si(Unidade::Grau, le(&graus)));
+        let e = sig6(c.e, (1.0 + t * t) * soma_refeita);
+        let alfa_txt = format!("{graus}°");
+        passos.push(passo(
+            s_e.clone(),
+            rotulo_e.clone(),
+            &format!("E = (1 + tan²α)·({soma_txt})"),
+            format!("E = (1 + tan²({alfa_txt})) × ({soma_num})"),
+            formato::com_unidade(&e, Unidade::J),
+            format!("(1 + tan^2 alpha) ({soma_ty}) \\ &= (1 + tan^2 ({})) times ({soma_num_ty})", q(&alfa_txt)),
+        ));
+        e
+    };
+    // E em kJ, com as casas da saída
+    let e_kj = ate(grandeza::de_si(Unidade::Kj, c.e), le(&e) / 1000.0, casas_e);
+    passos.push(passo(
+        s_e.clone(),
+        rotulo_e,
+        "E [kJ] = E [J] ÷ 1000",
+        format!("E = {e} ÷ 1000"),
+        formato::com_unidade(&e_kj, Unidade::Kj),
+        format!("{} div 1000", q(&e)),
+    ));
+    // EBS em m/s e em km/h
+    let principal = &d.saidas[Y_EBS];
+    let s_v = simbolo_no_item(&principal.simbolo, None);
+    let v = sig6(c.ebs, mat::raiz(2.0 * le(&e) / le(m)));
+    passos.push(passo(
+        s_v.clone(),
+        principal.rotulo.clone(),
+        "v_EBS = √(2E/m)",
+        format!("v_EBS = √(2 × {e}/{m})"),
+        formato::com_unidade(&v, Unidade::MS),
+        format!("sqrt(2 E / m) \\ &= sqrt(2 times {} / {})", q(&e), q(m)),
+    ));
+    let v_kmh = ate(grandeza::de_si(Unidade::KmH, c.ebs), 3.6 * le(&v), casas_ebs);
+    passos.push(passo(
+        s_v,
+        principal.rotulo.clone(),
+        "v_EBS [km/h] = 3,6·v_EBS [m/s]",
+        format!("v_EBS = 3,6 × {v}"),
+        formato::com_unidade(&v_kmh, Unidade::KmH),
+        format!("\"3,6\" times {}", q(&v)),
+    ));
+    Ok(passos)
+}
+
+/// Teto de casas abaixo do qual não se procura a que fecha.
+const CASAS_MIN: i32 = -2;
+
+/// `exato` com seis significativos, ou menos: os que a conta `refeita` com os operandos impressos sustenta.
+fn sig6(exato: f64, refeita: f64) -> String {
+    sem_zeros(ate(exato, refeita, formato::casas_significativas(exato, 6)))
+}
+
+/// O valor `exato` com `casas` decimais, ou menos: as que a conta `refeita` com os operandos impressos sustenta
+/// (|refeita − exato| < 10^−k: os dois arredondados a k casas diferem em no máximo uma unidade da última).
+fn ate(exato: f64, refeita: f64, casas: i32) -> String {
+    let erro = (refeita - exato).abs();
+    let mut k = casas;
+    while k > CASAS_MIN && !(erro < unidade_da_casa(k)) {
+        k -= 1;
+    }
+    formato::arredondar(exato, k)
+}
+
+/// 10^−k sem potência de ponto flutuante.
+fn unidade_da_casa(k: i32) -> f64 {
+    let mut p = 1.0_f64;
+    for _ in 0..k.unsigned_abs() {
+        p *= 10.0;
+    }
+    if k > 0 {
+        1.0 / p
+    } else {
+        p
+    }
+}
+
+fn sem_zeros(s: String) -> String {
+    if s.contains(',') {
+        s.trim_end_matches('0').trim_end_matches(',').to_string()
+    } else {
+        s
+    }
+}
+
+/// O número impresso de volta a f64 ("−30" → −30.0).
+fn le(texto: &str) -> f64 {
+    texto.replace(formato::MENOS, "-").replace(',', ".").parse().unwrap_or(f64::NAN)
+}
+
+/// O número em matemática Typst: entre aspas.
+fn aspas(texto: &str) -> String {
+    format!("\"{texto}\"")
 }
 
 #[cfg(test)]

@@ -234,7 +234,6 @@ fn catalogo_da_f5() {
 /// A e B do ensaio saem do mesmo sorteio de b₀ (contrato-f5, (f)): com o perfil, a largura e a massa do próprio
 /// ensaio, a EBS é a velocidade do ensaio em toda iteração (EE1: 56 km/h); sorteados em separado, não seria.
 #[test]
-#[ignore = "fecho F5: M7"]
 fn a_e_b_juntos_iteracao_a_iteracao() {
     let mut d = doc("f5-energia-ensaio-forma.json");
     let fixo = |chave: &str, item: u32, unidade: Unidade, valor: f64| EntradaVinculada {

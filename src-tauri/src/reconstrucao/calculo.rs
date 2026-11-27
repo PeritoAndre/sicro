@@ -991,6 +991,27 @@ impl<'a> Linha<'a> {
                 let typst = format!("{st} = {} div 100 = {}", aspas(&xt), aspas(&r));
                 passos.push(passo(format!("{s} [m] = {s} [cm] ÷ 100"), format!("{s} = {xt} ÷ 100"), &r, typst));
             }
+            // F5 (M7): rigidez e energia para o SI (lb/in e lb/in²: 1 lbf = 4,44822 N, 1 in = 0,0254 m)
+            Unidade::KnM | Unidade::KnM2 | Unidade::Kj => {
+                let (de, para) = match un {
+                    Unidade::KnM => ("kN/m", Unidade::NM),
+                    Unidade::KnM2 => ("kN/m²", Unidade::NM2),
+                    _ => ("kJ", Unidade::J),
+                };
+                let r = formato::com_unidade(&formato::memoria(self.x_si), para);
+                let typst = format!("{st} = {} times 1000 = {}", aspas(&xt), aspas(&r));
+                passos.push(passo(format!("{s} [{}] = {s} [{de}] × 1000", grandeza::simbolo(para)), format!("{s} = {xt} × 1000"), &r, typst));
+            }
+            Unidade::LbIn => {
+                let r = formato::com_unidade(&formato::memoria(self.x_si), Unidade::NM);
+                let typst = format!("{st} = {} times \"4,44822\" div \"0,0254\" = {}", aspas(&xt), aspas(&r));
+                passos.push(passo(format!("{s} [N/m] = {s} [lb/in] × 4,44822 ÷ 0,0254"), format!("{s} = {xt} × 4,44822 ÷ 0,0254"), &r, typst));
+            }
+            Unidade::LbIn2 => {
+                let r = formato::com_unidade(&formato::memoria(self.x_si), Unidade::NM2);
+                let typst = format!("{st} = {} times \"4,44822\" div \"0,0254\"^2 = {}", aspas(&xt), aspas(&r));
+                passos.push(passo(format!("{s} [N/m²] = {s} [lb/in²] × 4,44822 ÷ 0,0254²"), format!("{s} = {xt} × 4,44822 ÷ 0,0254²"), &r, typst));
+            }
             _ => {}
         }
         passos
@@ -1178,6 +1199,11 @@ fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], pri
     let no_padrao: Vec<bool> = linhas.iter().map(|l| matches!(l.e.procedencia, Procedencia::Padrao)).collect();
     let ctx = ContextoAvisos { centrais: &bruto.centrais_si, sem_incerteza: &sem_incerteza, no_padrao: &no_padrao };
     lista.extend(problema.modelo.avisos(&problema.forma, &ctx));
+    // F5 (M7): A ou B da biblioteca → a ressalva da frota (o modelo não vê a procedência)
+    let rigidez = [modelos::energia::BIB_RIGIDEZ_A, modelos::energia::BIB_RIGIDEZ_B];
+    if linhas.iter().any(|l| matches!(l.e.procedencia, Procedencia::Biblioteca(_)) && l.d.biblioteca.iter().any(|g| rigidez.contains(&g.as_str()))) {
+        lista.push(avisos::aviso(codigo::RIGIDEZ_DA_FROTA));
+    }
     // F4 (contrato-f4, (d)): regras que olham a incerteza das saídas (raios por estação); vazio nos modelos antigos
     let centrais_saidas: Vec<f64> = bruto.saidas.iter().map(|s| s.central).collect();
     let desvios_saidas: Vec<f64> = bruto.saidas.iter().map(|s| s.resumo.desvio).collect();
