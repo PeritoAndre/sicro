@@ -324,3 +324,14 @@ fn p7b_ebs_na_face_danificada() {
         assert!(!x.contains("de frente"), "{x}");
     }
 }
+
+// ------------------------------------------------------------------ pendência 7c
+
+/// Pendência 7c: `rigidez_sem_incerteza` diz só o fato (A e B exatos, a incerteza deles fora do intervalo), sem "costuma
+/// ser a que mais pesa" (sem fonte; a sensibilidade do contrato põe o esmagamento acima de A e B).
+#[test]
+fn p7c_rigidez_sem_incerteza_so_o_fato() {
+    let t = avisos::texto_pdf(codigo::RIGIDEZ_SEM_INCERTEZA);
+    assert!(t.starts_with("Os coeficientes de rigidez A e B entraram como exatos: o intervalo não inclui a incerteza deles. A e B dependem"), "{t}");
+    assert!(!t.contains("costuma") && !t.contains("mais pesa"), "{t}");
+}
