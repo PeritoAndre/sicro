@@ -171,7 +171,8 @@ fn l1_l3_momentum_pelos_comandos() {
     assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
     assert!(perto(saida(&a, "v", 0).central.v, 3.6 * 30.196_468_535_2, 1e-11), "{}", saida(&a, "v", 0).central.v);
     assert!(perto(saida(&a, "v", 1).central.v, 3.6 * 18.233_635_030_3, 1e-11), "{}", saida(&a, "v", 1).central.v);
-    assert_eq!(destaque(&c, &a).as_deref(), Some("108,7 km/h · 65,64 km/h"));
+    // CONTRATO: ordem do dono de 27/11 (Veículo 1 e Veículo 2 na lista)
+    assert_eq!(destaque(&c, &a).as_deref(), Some("Veículo 1 108,7 km/h · Veículo 2 65,64 km/h"));
     assert_eq!(
         conclusao(&a),
         "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e admitida a conservação da quantidade de movimento no impacto, calcula-se a velocidade do veículo 1 no impacto em 108,7 km/h e a do veículo 2 em 65,64 km/h."
@@ -188,7 +189,8 @@ fn l1_l3_momentum_pelos_comandos() {
     assert_eq!(base(&a).saidas, f.cenarios[0].saidas);
     assert_eq!(conclusao(&a), f.conclusao);
     assert!(conclusao(&a).ends_with(INTERVALOS_DEPENDENTES), "{}", conclusao(&a));
-    assert_eq!(destaque(&c, &a).as_deref(), Some("108,6 km/h · 65,7 km/h"));
+    // CONTRATO: ordem do dono de 27/11 (Veículo 1 e Veículo 2 na lista)
+    assert_eq!(destaque(&c, &a).as_deref(), Some("Veículo 1 108,6 km/h · Veículo 2 65,7 km/h"));
     let (a, texto) = pdf_conferido(&c, &a, &m, "l1_fixture");
     let um = secao_1(&texto);
     for k in [0, 1] {

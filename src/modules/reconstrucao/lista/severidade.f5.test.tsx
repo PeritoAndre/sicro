@@ -29,7 +29,7 @@ function f5(id: string, modelo_id: string, titulo: string, destaque: string | nu
 const LINHAS_F5 = [
   f5("f5000000-0000-4000-8000-000000000001", MODELO_ENERGIA, "Energia do veículo 2", "EBS 27,1 km/h · 26,2–28,0"),
   f5("f5000000-0000-4000-8000-000000000002", MODELO_ENERGIA_ENSAIO, "Energia do veículo 1", "EBS 42,8 km/h · 41,0–44,6"),
-  f5("f5000000-0000-4000-8000-000000000003", MODELO_DELTA_V, "ΔV", "ΔV 36,2 km/h · 34,9 km/h"),
+  f5("f5000000-0000-4000-8000-000000000003", MODELO_DELTA_V, "ΔV", "ΔV Veículo 1 36,2 km/h · Veículo 2 34,9 km/h"), // fecho F5 (pendência 1): o texto de `listar`
 ];
 /** As fases anteriores (a fixture da lista) com as da F5 no meio: a ordem do Rust é a de atualização. */
 const comF5 = () => {

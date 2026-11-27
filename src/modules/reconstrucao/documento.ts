@@ -119,6 +119,10 @@ export function medidaPedida(modeloId: string, chave: string): Extract<MedidaCro
 export const MODELO_ENERGIA = "energia_deformacao";
 export const MODELO_ENERGIA_ENSAIO = "energia_deformacao_ensaio";
 export const MODELO_DELTA_V = "delta_v_energia";
+/** Fecho F5 (pendência 1): os modelos de duas principais cujo destaque na lista vem do Rust como "Veículo 1 … ·
+ *  Veículo 2 …" (`calculo::destaque_na_lista`): o momentum em ângulo (`modelos::momentum_plano::ID`) e o ΔV. */
+export const MODELO_MOMENTUM_PLANO = "momentum_plano";
+export const DESTAQUE_POR_VEICULO: readonly string[] = [MODELO_MOMENTUM_PLANO, MODELO_DELTA_V];
 /** F5: grupo das estações do perfil de esmagamento (`energia::GRUPO`; não é o `estacao` da guinada). */
 export const GRUPO_ESTACAO_DANO = "estacao_dano";
 

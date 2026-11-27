@@ -426,6 +426,29 @@ pub fn destaque(r: &ResultadoCalculo, modelo: &DescricaoModelo) -> Option<String
     })
 }
 
+/// Fecho F5 (pendência 1, ordem do dono de 27/11): na lista, o destaque das duas principais diz o veículo por extenso
+/// ("Veículo 1 108,7 km/h · Veículo 2 65,64 km/h"; no ΔV, "ΔV Veículo 1 … · Veículo 2 …"). Só na leitura da lista: a
+/// coluna gravada no banco e o PDF seguem com `destaque`, e assim vale também para as linhas gravadas pela F3.
+pub fn destaque_na_lista(modelo_id: &str, gravado: Option<String>) -> Option<String> {
+    let g = gravado?;
+    let prefixo = format!("{DESTAQUE_DELTA_V} ");
+    let (prefixo, resto) = match modelo_id {
+        modelos::momentum_plano::ID => ("", g.as_str()),
+        modelos::delta_v::ID => match g.strip_prefix(&prefixo) {
+            Some(r) => (prefixo.as_str(), r),
+            None => return Some(g),
+        },
+        _ => return Some(g),
+    };
+    match resto.split(" · ").collect::<Vec<_>>()[..] {
+        [v1, v2] => Some(format!("{prefixo}{VEICULO_NA_LISTA} 1 {v1} · {VEICULO_NA_LISTA} 2 {v2}")),
+        _ => Some(g),
+    }
+}
+
+/// Fecho F5 (pendência 1): o nome do item na lista, por extenso (nunca "V1").
+pub const VEICULO_NA_LISTA: &str = "Veículo";
+
 /// F5 (contrato-f5, (j)): os prefixos do destaque da velocidade equivalente de barreira e do ΔV na lista.
 pub const DESTAQUE_EBS: &str = "EBS";
 pub const DESTAQUE_DELTA_V: &str = "ΔV";

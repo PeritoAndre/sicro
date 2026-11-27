@@ -638,7 +638,8 @@ mod pelos_comandos {
         let r = d.doc.resultado.as_ref().unwrap();
         assert!(r.conclusao.ends_with(&format!("{DELTA_V_NAO_E_VELOCIDADE}{INTERVALOS_DEPENDENTES}{RESULTADOS_SEM_METODO}")), "{}", r.conclusao);
         let destaque = listar_impl(&c.conn, &c.occ).unwrap().into_iter().find(|l| l.id == d.doc.id).unwrap().destaque;
-        assert_eq!(destaque, Some(format!("ΔV {} km/h · {} km/h", saida(&d, "dv", 0).central.t, saida(&d, "dv", 1).central.t)));
+        // fecho F5 (pendência 1): a lista diz o veículo por extenso
+        assert_eq!(destaque, Some(format!("ΔV Veículo 1 {} km/h · Veículo 2 {} km/h", saida(&d, "dv", 0).central.t, saida(&d, "dv", 1).central.t)));
         assert_eq!(refazer_impl(&c.conn, &c.occ, &d.doc.id.to_string(), &m).unwrap(), Comparacao::Igual);
         // a energia do veículo 1 muda (o esmagamento da estação 2)
         let mut novas = e1.doc.entradas.clone();

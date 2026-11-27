@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { CircleCheck, CircleDashed, CircleX, Lock, Plus, TriangleAlert } from "lucide-react";
 import type { ResumoCalculo } from "@domain/reconstrucao";
+import { DESTAQUE_POR_VEICULO } from "../documento";
 import { LISTA, ORDEM_DAS_PERGUNTAS, PERGUNTA } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { NovoCalculo } from "./NovoCalculo";
@@ -38,6 +39,18 @@ export function grupos(lista: readonly ResumoCalculo[]): { pergunta: string | nu
   const r = conhecidas.map((p) => ({ pergunta: p as string | null, linhas: lista.filter((l) => l.pergunta === p) }));
   r.push({ pergunta: null, linhas: lista.filter((l) => !conhecidas.includes(l.pergunta)) });
   return r.filter((g) => g.linhas.length > 0);
+}
+
+/** Fecho F5 (pendência 1): com dois veículos, cada um inteiro numa caixa sem quebra; a linha só parte entre os dois
+ *  (texto do Rust, sem conta; o texto da linha fica o mesmo). Nos outros modelos, o destaque como veio. */
+function destaqueDaLinha(modeloId: string, destaque: string): ReactNode {
+  const partes = destaque.split(" · ");
+  if (!DESTAQUE_POR_VEICULO.includes(modeloId) || partes.length !== 2) return destaque;
+  return (
+    <>
+      <span className={styles.veiculo}>{partes[0]}</span> · <span className={styles.veiculo}>{partes[1]}</span>
+    </>
+  );
 }
 
 export function ListaCalculos({ workspacePath }: ListaCalculosProps) {
@@ -81,7 +94,7 @@ export function ListaCalculos({ workspacePath }: ListaCalculosProps) {
                     </span>
                     <span className={styles.texto}>
                       <span className={styles.nome}>{r.titulo}</span>
-                      {r.destaque && <span className={styles.destaque}>{r.destaque}</span>}
+                      {r.destaque && <span className={styles.destaque}>{destaqueDaLinha(r.modelo_id, r.destaque)}</span>}
                     </span>
                   </button>
                 </li>
