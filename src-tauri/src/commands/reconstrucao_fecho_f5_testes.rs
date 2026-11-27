@@ -174,3 +174,67 @@ fn p2_a_oracao_final_do_delta_v_pela_origem() {
     );
     assert_eq!(conclusao::RESULTADOS_SO_METODO, " Os resultados não incluem o erro do próprio método.");
 }
+
+// ------------------------------------------------------------------ pendência 3
+
+fn avisos_de(a: &CalculoAberto, cod: &str) -> Vec<(Option<String>, Option<u32>)> {
+    a.doc.resultado.as_ref().unwrap().avisos.iter().filter(|x| x.codigo == cod).map(|x| (x.chave.clone(), x.item)).collect()
+}
+
+/// Pendência 3: aviso pericial `massa_difere_da_origem` (caso central, mais de 0,1 %) em cada veículo cuja energia vem
+/// de um cálculo de energia e cuja massa no ΔV difere da massa daquele cálculo. Massas iguais: nada; 1330 contra 1250
+/// kg: só nesse veículo; linhas trocadas: nos dois; energia informada: nada. O texto fechado vai ao PDF.
+#[test]
+fn p3_massa_diferente_da_do_calculo_de_energia() {
+    let c = caso();
+    let m = verdade();
+    // veículo 1 pelo ensaio (1250 kg na fixture); veículo 2 com A e B dados (1300 kg)
+    let e1 = energia_de(&c, "f5-energia-ensaio-forma.json", "Energia do veículo 1", 20_261_321, vec![], &m);
+    let e2 = energia_de(&c, "f5-energia-forma.json", "Energia do veículo 2", 20_261_322, vec![], &m);
+    let cod = codigo::MASSA_DIFERE_DA_ORIGEM;
+    let iguais = delta_v(&c, "iguais", |d| vec![energia_lida(&c, &e1, d, 0, &m), massa(0, 1250.0), energia_lida(&c, &e2, d, 1, &m), massa(1, 1300.0)], 20_261_331, &m);
+    assert_eq!(avisos_de(&iguais, cod), []);
+    // 0,1 % não acusa (1251,25 kg); um pouco acima acusa
+    let limite = delta_v(&c, "no limite", |d| vec![energia_lida(&c, &e1, d, 0, &m), massa(0, 1251.25), energia_lida(&c, &e2, d, 1, &m), massa(1, 1300.0)], 20_261_332, &m);
+    assert_eq!(avisos_de(&limite, cod), []);
+    let um = delta_v(&c, "1330 × 1250", |d| vec![energia_lida(&c, &e1, d, 0, &m), massa(0, 1330.0), energia_lida(&c, &e2, d, 1, &m), massa(1, 1300.0)], 20_261_333, &m);
+    assert_eq!(avisos_de(&um, cod), [(Some("m".to_string()), Some(0))]);
+    let trocadas = delta_v(&c, "trocadas", |d| vec![energia_lida(&c, &e2, d, 0, &m), massa(0, 1250.0), energia_lida(&c, &e1, d, 1, &m), massa(1, 1300.0)], 20_261_334, &m);
+    assert_eq!(avisos_de(&trocadas, cod), [(Some("m".to_string()), Some(0)), (Some("m".to_string()), Some(1))]);
+    let informadas = delta_v(&c, "informadas", |_| vec![energia_informada(0, 87.6), massa(0, 1330.0), energia_informada(1, 36.7), massa(1, 900.0)], 20_261_335, &m);
+    assert_eq!(avisos_de(&informadas, cod), []);
+    assert_eq!(avisos::nivel(cod), Nivel::Pericial);
+    assert_eq!(avisos::mensagem(cod), "Massa diferente da do cálculo de energia");
+    assert_eq!(
+        avisos::texto_pdf(cod),
+        "A massa do veículo neste cálculo difere da massa usada no cálculo de energia de origem; a variação de velocidade de cada veículo depende da massa atribuída a ele."
+    );
+    // no PDF (com ciência), o texto fechado
+    let um = ciente(&c, &um, &m);
+    let (_, t) = pdf(&c, &um, &m);
+    assert!(sem_espacos(&t).contains(&sem_espacos(avisos::texto_pdf(cod))), "{t}");
+}
+
+thread_local! {
+    static TEXTO_DO_PDF: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+fn gerar_e_ler(a: &CalculoAberto, m: &DescricaoModelo, i: &Identificacao, momento: DateTime<Utc>) -> Result<Saida> {
+    let t = relatorio::texto_do_pdf(a, m, i, momento)?;
+    TEXTO_DO_PDF.with(|x| *x.borrow_mut() = t);
+    relatorio::gerar(a, m, i, momento)
+}
+
+/// O PDF de verdade pelo comando (PDF/A-2b + PDF/UA-1 sem aviso; com ciência nos periciais): os bytes e o texto.
+fn pdf(c: &Caso, a: &CalculoAberto, m: &Meio) -> (Vec<u8>, String) {
+    let a = ciente(c, a, m);
+    let r = relatorio_impl(&c.conn, &c.occ, &c.ws, &a.doc.id.to_string(), m, gerar_e_ler).unwrap();
+    assert!(r.avisos.is_empty(), "PDF/A ou PDF/UA recusado: {:?}", r.avisos);
+    let bytes = std::fs::read(r.relativo.split('/').fold(c.ws.clone(), |p, x| p.join(x))).unwrap();
+    assert!(bytes.starts_with(b"%PDF") && r.sha256 == sha256_bytes(&bytes));
+    (bytes, TEXTO_DO_PDF.with(|x| x.borrow().clone()))
+}
+
+fn sem_espacos(x: &str) -> String {
+    x.split_whitespace().collect()
+}

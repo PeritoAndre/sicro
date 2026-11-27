@@ -446,6 +446,9 @@ pub fn destaque_na_lista(modelo_id: &str, gravado: Option<String>) -> Option<Str
     }
 }
 
+/// Fecho F5 (pendência 3): diferença relativa de massa que o ΔV aceita contra a do cálculo de energia de origem.
+pub const MASSA_TOLERANCIA: f64 = 1e-3;
+
 /// Fecho F5 (pendência 1): o nome do item na lista, por extenso (nunca "V1").
 pub const VEICULO_NA_LISTA: &str = "Veículo";
 
@@ -1226,6 +1229,20 @@ fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], pri
     let rigidez = [modelos::energia::BIB_RIGIDEZ_A, modelos::energia::BIB_RIGIDEZ_B];
     if linhas.iter().any(|l| matches!(l.e.procedencia, Procedencia::Biblioteca(_)) && l.d.biblioteca.iter().any(|g| rigidez.contains(&g.as_str()))) {
         lista.push(avisos::aviso(codigo::RIGIDEZ_DA_FROTA));
+    }
+    // fecho F5 (pendência 3): no ΔV, a massa de cada veículo contra a do cálculo de energia de origem da mesma linha
+    // (pelo caso central; mais de 0,1 %): pega massa diferente e linhas trocadas
+    if problema.modelo.descricao().id == modelos::delta_v::ID {
+        for l in linhas.iter().filter(|l| l.e.chave == "e") {
+            let Procedencia::Calculo(c) = &l.e.procedencia else { continue };
+            let Some(mo) = c.resumo.iter().find(|r| r.chave == "m" && r.item == 0).filter(|_| modelos::energia::da_energia(&c.modelo_id)) else { continue };
+            let mo = grandeza::para_si(mo.unidade, mo.central.v);
+            if let Some(ml) = linhas.iter().find(|x| x.e.chave == "m" && x.e.item == l.e.item) {
+                if (ml.x_si - mo).abs() > MASSA_TOLERANCIA * mo.abs() {
+                    lista.push(avisos::aviso_da_entrada(codigo::MASSA_DIFERE_DA_ORIGEM, "m", l.e.item));
+                }
+            }
+        }
     }
     // F4 (contrato-f4, (d)): regras que olham a incerteza das saídas (raios por estação); vazio nos modelos antigos
     let centrais_saidas: Vec<f64> = bruto.saidas.iter().map(|s| s.central).collect();

@@ -39,6 +39,7 @@ describe("F5: energia de deformação e ΔV (abertura)", () => {
     expect("inicio" in ESTACOES_DANO).toBe(false);
     for (const c of [
       "rigidez_sem_incerteza",
+      "massa_difere_da_origem", // fecho F5 (pendência 3)
       "perfil_fora_do_protocolo",
       "premissas_da_energia",
       "ebs_nao_e_velocidade",

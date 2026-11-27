@@ -54,6 +54,8 @@ pub mod codigo {
     pub const RAIOS_NAO_DECRESCEM: &str = "raios_nao_decrescem";
     /// F5: energia com A e B dados (biblioteca ou informados), que entram sem incerteza.
     pub const RIGIDEZ_SEM_INCERTEZA: &str = "rigidez_sem_incerteza";
+    /// Fecho F5 (pendência 3): ΔV, massa do veículo diferente (mais de 0,1 %) da do cálculo de energia de origem.
+    pub const MASSA_DIFERE_DA_ORIGEM: &str = "massa_difere_da_origem";
     // periciais de estado (não entram no resultado gravado: `CalculoAberto.avisos`)
     pub const ORIGEM_DESATUALIZADA: &str = "origem_desatualizada";
     pub const ORIGEM_AUSENTE: &str = "origem_ausente";
@@ -233,6 +235,12 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Pericial,
         "Rigidez sem incerteza",
         "Os coeficientes de rigidez A e B entraram como exatos: o intervalo não inclui a incerteza deles, que costuma ser a que mais pesa. A e B dependem da velocidade sem deformação permanente (b₀) admitida para os ensaios de origem, e, quando o esmagamento do caso se afasta muito do dos ensaios, o resultado pode depender muito dessa escolha (Hicks, 1993, p. 55). O cálculo pelo ensaio de barreira sorteia b₀ e deriva A e B juntos.",
+    ),
+    (
+        codigo::MASSA_DIFERE_DA_ORIGEM,
+        Nivel::Pericial,
+        "Massa diferente da do cálculo de energia",
+        "A massa do veículo neste cálculo difere da massa usada no cálculo de energia de origem; a variação de velocidade de cada veículo depende da massa atribuída a ele.",
     ),
     (
         codigo::ORIGEM_DESATUALIZADA,
