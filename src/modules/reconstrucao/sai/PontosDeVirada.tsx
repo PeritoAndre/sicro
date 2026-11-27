@@ -1,19 +1,26 @@
 /**
  * "Ponto de virada" da condição do limite: por entrada, "vira em <valor>" (com ícone de alerta quando o valor está
  * dentro da faixa da entrada) ou "não vira". Só aparece com limite. Entrada de trecho leva o trecho
- * (`rotuloDaEntrada`). Dono: T3; F1: T5.
+ * (`rotuloDaEntrada`). F2 (T6): com as entradas, o lado da virada. Dono: T3; F1: T5.
  */
 
 import { ArrowRightLeft, CircleSlash, TriangleAlert } from "lucide-react";
-import type { DescricaoModelo, PontoDeVirada } from "@domain/reconstrucao";
-import { rotuloDaEntrada } from "../documento";
-import { SAI, VIRADA } from "../rotulos";
+import type { DescricaoModelo, EntradaResumo, PontoDeVirada } from "@domain/reconstrucao";
+import { ladoDaVirada, rotuloDaEntrada } from "../documento";
+import { EVITABILIDADE, SAI, VIRADA } from "../rotulos";
 import { ComUnidade } from "./Destaque";
 import styles from "./Sai.module.css";
 
 export interface PontosDeViradaProps {
   modelo: DescricaoModelo;
   viradas: readonly PontoDeVirada[];
+  /** F2: com as entradas do cenário, "vira acima de" / "vira abaixo de" pelo central (`ladoDaVirada`). */
+  entradas?: readonly EntradaResumo[];
+}
+
+function viraTexto(v: PontoDeVirada, entradas?: readonly EntradaResumo[]): string {
+  const lado = entradas ? ladoDaVirada(v, entradas) : null;
+  return lado === "acima" ? EVITABILIDADE.viraAcima : lado === "abaixo" ? EVITABILIDADE.viraAbaixo : SAI.viraEm;
 }
 
 function Icone({ v }: { v: PontoDeVirada }) {
@@ -23,7 +30,7 @@ function Icone({ v }: { v: PontoDeVirada }) {
   return <CircleSlash {...p} className={styles.itemDado} />;
 }
 
-export function PontosDeVirada({ modelo, viradas }: PontosDeViradaProps) {
+export function PontosDeVirada({ modelo, viradas, entradas }: PontosDeViradaProps) {
   if (viradas.length === 0) return null;
   return (
     <section className={styles.cartao} data-testid="pontos-de-virada">
@@ -36,7 +43,7 @@ export function PontosDeVirada({ modelo, viradas }: PontosDeViradaProps) {
               <span>{rotuloDaEntrada(modelo, v.chave, v.item ?? 0)}</span>{" "}
               {v.estado !== "nao_vira" && v.valor ? (
                 <>
-                  <span className={styles.itemDado}>{SAI.viraEm}</span>{" "}
+                  <span className={styles.itemDado}>{viraTexto(v, entradas)}</span>{" "}
                   <ComUnidade texto={v.valor.t} unidade={v.unidade} classe={styles.numero} />
                 </>
               ) : (

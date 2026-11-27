@@ -1,0 +1,130 @@
+/* F2 (T6): "O que sai" da evitabilidade (maquete: .verdict, .scen, .track). A coluna tem cerca de 400 px em
+   1366×768 e ~370 px no painel estreito: nada de largura fixa; texto longo quebra. */
+
+/* resposta: ícone pelo lado, rótulo e a probabilidade */
+.resposta {
+  --lado: var(--sicro-fg-muted);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--lado) 10%, var(--sicro-surface-2));
+  border: 1px solid color-mix(in srgb, var(--lado) 40%, var(--sicro-border));
+  border-radius: 11px;
+}
+
+.resposta[data-lado="para"] {
+  --lado: var(--sicro-success);
+}
+
+.resposta[data-lado="nao_para"] {
+  --lado: var(--sicro-danger);
+}
+
+.resposta > svg {
+  color: var(--lado);
+}
+
+.respostaRotulo {
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--sicro-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.respostaValor {
+  font: 700 30px var(--font-mono);
+  line-height: 1.1;
+  color: var(--lado);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.resposta[data-lado="indefinido"] .respostaValor {
+  color: var(--sicro-fg);
+}
+
+/* DR × DNE: duas linhas numa régua comum */
+.regua {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reguaLinha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.reguaRotulo {
+  min-width: 0;
+  color: var(--sicro-fg);
+  overflow-wrap: anywhere;
+}
+
+.reguaTexto {
+  font: 600 11.5px var(--font-mono);
+  color: var(--sicro-fg);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.reguaPonto,
+.reguaUnidade {
+  font-weight: 400;
+  color: var(--sicro-fg-dim);
+}
+
+.trilho {
+  grid-column: 1 / -1;
+  position: relative;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--sicro-surface-1);
+  border: 1px solid var(--sicro-border);
+  overflow: hidden;
+}
+
+.faixa {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  min-width: 2px;
+  border-radius: 3px;
+  opacity: 0.45;
+  background: var(--cor);
+}
+
+.centralMarca {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--cor);
+}
+
+.dr {
+  --cor: var(--sicro-accent);
+}
+
+.dne {
+  --cor: var(--sicro-fg-muted);
+}
+
+[data-lado="para"] .dne {
+  --cor: var(--sicro-success);
+}
+
+[data-lado="nao_para"] .dne {
+  --cor: var(--sicro-danger);
+}
