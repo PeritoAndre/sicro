@@ -23,6 +23,20 @@
   --lado: var(--sicro-danger);
 }
 
+/* tema claro: o verde e o vermelho funcionais dão 1,9:1 e 2,7:1 no cartão tingido; escurecidos pela cor do texto,
+   4,5:1 e 5,8:1 */
+:global(:root[data-theme="light"]) .resposta[data-lado="para"],
+:global(:root[data-theme="light"]) [data-lado="para"] .dne {
+  --lado: color-mix(in srgb, var(--sicro-success) 55%, var(--sicro-fg));
+  --cor: var(--lado);
+}
+
+:global(:root[data-theme="light"]) .resposta[data-lado="nao_para"],
+:global(:root[data-theme="light"]) [data-lado="nao_para"] .dne {
+  --lado: color-mix(in srgb, var(--sicro-danger) 55%, var(--sicro-fg));
+  --cor: var(--lado);
+}
+
 .resposta > svg {
   color: var(--lado);
 }
