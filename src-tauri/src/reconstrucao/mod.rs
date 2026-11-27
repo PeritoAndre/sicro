@@ -69,3 +69,5 @@ mod f5_testes;
 mod b4_testes;
 #[cfg(test)]
 mod m7_testes;
+#[cfg(test)]
+mod m8_testes;

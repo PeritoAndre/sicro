@@ -169,8 +169,52 @@ pub const RESULTADOS_SEM_METODO: &str =
     " Os resultados não incluem a incerteza dos coeficientes de rigidez tomados como exatos nos cálculos de energia nem o erro do próprio método.";
 
 /// F5 (contrato-f5, (i)): a frase do ΔV de dois veículos (formas 3 e 4 com as duas principais). Pacote M8.
-pub fn frase_delta_v(_modelo: &DescricaoModelo, _entradas: &[EntradaVinculada], _r: &ResultadoCenario, _n: u32, _incertas: usize) -> String {
-    String::new()
+pub fn frase_delta_v(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &ResultadoCenario, n: u32, incertas: usize) -> String {
+    let ps = calculo::saidas_principais(r, modelo);
+    let (Some(s1), Some(s2)) = (ps.iter().find(|s| s.item == 0), ps.iter().find(|s| s.item == 1)) else {
+        return String::new();
+    };
+    let com = |s: &ResultadoSaida, t: &str| formato::com_unidade(t, s.unidade);
+    // ", e <premissa>" de cada entrada que ficou no padrão, na ordem canônica (a regra da F0; o ΔV não tem padrão hoje)
+    let mut premissas = String::new();
+    for x in &r.entradas {
+        let no_padrao = entradas.iter().any(|e| e.chave == x.chave && e.item == x.item && matches!(e.procedencia, Procedencia::Padrao));
+        if let Some(p) = modelo.entradas.iter().find(|d| d.chave == x.chave).and_then(|d| d.premissa.as_deref()).filter(|_| no_padrao) {
+            premissas.push_str(&format!(", e {p}"));
+        }
+    }
+    let com_incerteza = |s: &ResultadoSaida| s.desvio.v > 0.0;
+    if !com_incerteza(s1) && !com_incerteza(s2) {
+        // forma 4
+        return format!(
+            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada{premissas}, {PREMISSA_DELTA_V}, calcula-se a variação de velocidade do veículo 1 na colisão em {}, e a do veículo 2 em {}.{DELTA_V_NAO_E_VELOCIDADE}{RESULTADOS_SEM_METODO}",
+            com(s1, &s1.central.t),
+            com(s2, &s2.central.t)
+        );
+    }
+    // forma 3; o intervalo do veículo 2 com as palavras de (i) ("com intervalo de … a …"); desvio 0 sai sem intervalo
+    let intervalo = |s: &ResultadoSaida, inteiro: bool| match (com_incerteza(s), inteiro) {
+        (false, _) => String::new(),
+        (true, true) => format!(", com intervalo de abrangência de 95 % de {} a {}", com(s, &s.percentis.p2_5.t), com(s, &s.percentis.p97_5.t)),
+        (true, false) => format!(", com intervalo de {} a {}", com(s, &s.percentis.p2_5.t), com(s, &s.percentis.p97_5.t)),
+    };
+    let independentes = if incertas >= 2 { ", tratadas como independentes" } else { "" };
+    let validas = if r.falhas.is_empty() { String::new() } else { format!(", {} válidas", formato::inteiro(u64::from(r.validas))) };
+    let mut f = format!(
+        "Admitidas as entradas e as distribuições do relatório de cálculo anexo{independentes}{premissas}, {PREMISSA_DELTA_V}, estima-se a variação de velocidade do veículo 1 na colisão em {}{}, e a do veículo 2 em {}{} (simulação de Monte Carlo, {} iterações{validas}).",
+        com(s1, &s1.central.t),
+        intervalo(s1, true),
+        com(s2, &s2.central.t),
+        intervalo(s2, !com_incerteza(s1)),
+        formato::inteiro(u64::from(n))
+    );
+    f.push_str(DELTA_V_NAO_E_VELOCIDADE);
+    // CONTRATO: (i) põe a oração da F3 "depois da frase" e `RESULTADOS_SEM_METODO` por último: fica entre as duas
+    if com_incerteza(s1) && com_incerteza(s2) {
+        f.push_str(INTERVALOS_DEPENDENTES);
+    }
+    f.push_str(RESULTADOS_SEM_METODO);
+    f
 }
 
 /// A premissa do método do momentum, nas frases dos dois modelos (contrato-f3, (i); fecho F3, pendência 3).
