@@ -1,0 +1,33 @@
+/* F2 (O1, P3): seletor da biblioteca. A lista e a observação rolam dentro de alturas fixas, para "Cancelar" e
+   "Aplicar" não descerem quando a observação é longa. */
+.blocoBiblioteca {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* o recuo de 3 px (com a margem negativa) deixa o contorno do foco dentro da área que rola */
+.rolaLista {
+  max-height: min(272px, 36vh);
+  margin: -3px;
+  padding: 3px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.itensBiblioteca {
+  gap: 8px;
+}
+
+/* 10 px da lista: a observação não parece do último item visível */
+.rolaObservacao {
+  max-height: min(112px, 15vh);
+  margin-top: 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rolaObservacao:focus-visible {
+  outline: 2px solid var(--sicro-accent);
+}

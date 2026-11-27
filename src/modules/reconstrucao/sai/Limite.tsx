@@ -2,13 +2,15 @@
  * Campo "Limite" (na unidade de exibição da saída principal) e a probabilidade de estar acima dele. Vazio = sem
  * condição. Grava a condição de chave `CONDICAO_LIMITE` (`saida` = a principal, `operador` "maior") no Enter e ao
  * sair do campo, nunca a cada tecla. Texto que não é número volta ao gravado. Dono: T3.
+ * F2 (O2, P3): condição gravada com outro operador (só por comando) mostra o valor e o rótulo do operador
+ * (`LIMITE_OPERADOR`); editar o valor mantém operador, unidade, saída e item gravados.
  */
 
 import { useEffect, useRef, useState } from "react";
 import type { Condicao, DescricaoSaida, ResultadoCondicao } from "@domain/reconstrucao";
 import { CONDICAO_LIMITE } from "../documento";
 import { textoDoValor, valorDoTexto } from "../entra/CampoValor";
-import { SAI, UNIDADE } from "../rotulos";
+import { LIMITE_OPERADOR, SAI, UNIDADE } from "../rotulos";
 import styles from "./Sai.module.css";
 
 export interface LimiteProps {
@@ -24,9 +26,7 @@ export interface LimiteProps {
  * principal, item 0); outra fica fora do campo (o PDF a mostra). `PainelResultado` chama esta função.
  */
 export function limiteDaPrincipal(condicoes: readonly Condicao[] | undefined, principal: DescricaoSaida): Condicao | null {
-  // CONTRATO: corpo da F1 (só a chave); o P3 acrescenta a saída e o item.
-  void principal;
-  return condicoes?.find((c) => c.chave === CONDICAO_LIMITE) ?? null;
+  return condicoes?.find((c) => c.chave === CONDICAO_LIMITE && c.saida === principal.chave && (c.item ?? 0) === 0) ?? null;
 }
 
 /** A condição do campo "Limite" sobre a saída. */
@@ -61,7 +61,7 @@ export function Limite({ descricao, condicao, resultado, onMudar }: LimiteProps)
       return;
     }
     confirmado.current = texto;
-    const r = onMudar(v == null ? null : condicaoDoLimite(descricao, v));
+    const r = onMudar(v == null ? null : condicao ? { ...condicao, valor: v } : condicaoDoLimite(descricao, v));
     if (r instanceof Promise)
       r.catch(() => {
         confirmado.current = gravado;
@@ -69,7 +69,9 @@ export function Limite({ descricao, condicao, resultado, onMudar }: LimiteProps)
       });
   };
 
-  const u = UNIDADE[descricao.unidade];
+  // a unidade da condição gravada (o valor do campo é o dela); sem condição, a da saída
+  const u = UNIDADE[condicao?.unidade ?? descricao.unidade];
+  const rotulo = condicao ? LIMITE_OPERADOR[condicao.operador] : SAI.acimaDoLimite;
   return (
     <section className={`${styles.cartao} ${styles.limite}`} data-testid="limite">
       <label className={styles.campo}>
@@ -88,8 +90,8 @@ export function Limite({ descricao, condicao, resultado, onMudar }: LimiteProps)
         {u !== "" && <span>{u}</span>}
       </label>
       {condicao && resultado && (
-        <span className={styles.probabilidade} data-campo={SAI.acimaDoLimite}>
-          <span>{SAI.acimaDoLimite}</span>{" "}
+        <span className={styles.probabilidade} data-campo={rotulo}>
+          <span>{rotulo}</span>{" "}
           <span className={styles.probabilidadeValor}>{resultado.texto}</span>
         </span>
       )}
