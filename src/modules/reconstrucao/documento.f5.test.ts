@@ -48,6 +48,7 @@ describe("F5: energia de deformação e ΔV (abertura)", () => {
       "restituicao_ignorada",
       "colisao_central",
       "dv_nao_e_velocidade",
+      "exatidao_do_metodo",
     ])
       expect(mensagemDe(c)).not.toBe(c);
   });

@@ -467,8 +467,14 @@ fn casca_do_relatorio_compila() {
     let (doc, descricoes) = (ler("calculo-forma.json"), ler("modelos.json"));
     let base = &doc["resultado"]["cenarios"][0];
     // cada equação com o texto alternativo que o PDF/UA-1 exige: a forma em texto que o Rust já escreve
-    let mut equacoes: Vec<Value> =
-        descricoes.as_array().unwrap().iter().map(|m| serde_json::json!({ "typst": m["formula_typst"], "alt": m["formula"] })).collect();
+    // CONTRATO: M-F5-12 (crítica): a casca é a da F0 à F4; as fórmulas da F5 passam pelo gerador em `f5_testes::casca_com_as_formulas_da_f5`
+    let mut equacoes: Vec<Value> = descricoes
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|m| !modelos::da_f5(m["id"].as_str().unwrap()))
+        .map(|m| serde_json::json!({ "typst": m["formula_typst"], "alt": m["formula"] }))
+        .collect();
     equacoes.extend(base["memoria"].as_array().unwrap().iter().map(|p| {
         serde_json::json!({ "typst": p["typst"], "alt": format!("{} = {}", p["substituido"].as_str().unwrap(), p["resultado"].as_str().unwrap()) })
     }));
@@ -488,8 +494,7 @@ fn casca_do_relatorio_compila() {
     };
     for pdf_a in [false, true] {
         let saida = relatorio_pdf::gerar(&entrada(pdf_a)).expect("casca do relatório");
-        // CONTRATO: M-F5-12 (inventário: as fórmulas dos três modelos da F5 passam a casca para a segunda página)
-        assert!(saida.pdf.starts_with(b"%PDF-") && (1..=2).contains(&saida.paginas), "{} páginas", saida.paginas);
+        assert!(saida.pdf.starts_with(b"%PDF-") && saida.paginas == 1, "{} páginas", saida.paginas);
         assert!(saida.avisos.is_empty(), "pdf_a = {pdf_a}: {:?}", saida.avisos);
         // sem anexos, o arquivável é o PDF/A-2b com PDF/UA-1; a fonte de matemática vai embutida
         assert_eq!(contem(&saida.pdf, b"<pdfaid:part>2</pdfaid:part>"), pdf_a);
@@ -506,8 +511,7 @@ fn casca_do_relatorio_compila() {
     let barra = 2.6 * 72.0 / 25.4;
     let barras: Vec<_> = formas.iter().filter(|(_, largura, _)| (largura - barra).abs() < 0.01).collect();
     assert_eq!(barras.len(), CLASSES_HISTOGRAMA, "{formas:?}");
-    // CONTRATO: M-F5-12 (com as fórmulas da F5 o histograma da casca desce para a página 2: as barras numa página só)
-    assert!(barras.iter().all(|(pagina, _, altura)| *pagina == barras[0].0 && *altura > 0.0));
+    assert!(barras.iter().all(|(pagina, _, altura)| *pagina == 1 && *altura > 0.0));
     assert!(formas.len() > barras.len() && formas.iter().filter(|f| (f.1 - barra).abs() >= 0.01).all(|f| f.2 == 0.0), "{formas:?}");
     // equação sem texto alternativo: o PDF/UA-1 recusa e o relatório cai para o PDF comum, com aviso
     let mut sem_alt = entrada(true);

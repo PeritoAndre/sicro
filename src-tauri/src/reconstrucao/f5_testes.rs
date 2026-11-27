@@ -52,7 +52,8 @@ fn fixtures_da_f5_ida_e_volta() {
 #[test]
 fn modelos_registrados() {
     let ids: Vec<String> = modelos::registro().iter().map(|m| m.descricao().id).collect();
-    assert_eq!(ids[ids.len() - 3..], [energia::ID, energia::ID_ENSAIO, delta_v::ID]);
+    // crítica: posições fixas (o fim do registro muda na F6)
+    assert_eq!(ids[7..10], [energia::ID, energia::ID_ENSAIO, delta_v::ID]);
     for m in [&energia::EnergiaV1 as &dyn Modelo, &energia::EnergiaEnsaioV1, &delta_v::DeltaVV1] {
         let d = m.descricao();
         assert_eq!((d.versao, d.pergunta.as_str()), (1, "severidade"), "{}", d.id);
@@ -205,6 +206,7 @@ fn catalogo_da_f5() {
         (codigo::RESTITUICAO_IGNORADA, Nivel::Ressalva),
         (codigo::COLISAO_CENTRAL, Nivel::Ressalva),
         (codigo::DV_NAO_E_VELOCIDADE, Nivel::Ressalva),
+        (codigo::EXATIDAO_DO_METODO, Nivel::Ressalva),
     ] {
         assert_eq!(avisos::nivel(c), n, "{c}");
     }
@@ -212,6 +214,16 @@ fn catalogo_da_f5() {
     assert!(avisos::texto_pdf(codigo::DV_NAO_E_VELOCIDADE).contains("Não é a velocidade do veículo no tráfego nem a de impacto"));
     assert!(avisos::texto_pdf(codigo::RIGIDEZ_DA_FROTA).contains("there is no particular technical basis for averaging them independently"));
     assert!(avisos::texto_pdf(codigo::RESTITUICAO_IGNORADA).contains("NHTSA, 1986, p. 2.31"));
+    // crítica: os coeficientes incorporam a restituição de modo empírico (não "desconsiderada"); o erro do método fora do intervalo
+    assert!(avisos::texto_pdf(codigo::RESTITUICAO_IGNORADA).contains("p. 2.15 e 2.16") && avisos::mensagem(codigo::RESTITUICAO_IGNORADA) == "Restituição não modelada");
+    assert!(avisos::texto_pdf(codigo::EXATIDAO_DO_METODO).contains("até 40 % a 45 %") && avisos::texto_pdf(codigo::EXATIDAO_DO_METODO).contains("não inclui esse erro do método"));
+    {
+        use crate::reconstrucao::conclusao::{RESULTADOS_SEM_METODO, RESULTADO_SEM_ENSAIO, RESULTADO_SEM_RIGIDEZ};
+        for t in [RESULTADO_SEM_RIGIDEZ, RESULTADO_SEM_ENSAIO, RESULTADOS_SEM_METODO] {
+            assert!(t.starts_with(' ') && t.ends_with('.') && t.contains("erro do próprio método"), "{t}");
+        }
+        assert!(!PREMISSA_DELTA_V.contains("restituição"));
+    }
     assert!(avisos::texto_pdf(codigo::FORCA_OBLIQUA).contains("45°") && energia::ALFA_MAX_RAD == std::f64::consts::PI / 4.0);
     assert_eq!(avisos::texto_da_falha(falha::LIMIAR_ACIMA_DO_ENSAIO), "velocidade sem deformação permanente não menor que a do ensaio");
     assert_eq!(avisos::texto_da_falha(falha::ENERGIA_NAO_POSITIVA), "energia total não positiva");
@@ -246,4 +258,41 @@ fn a_e_b_juntos_iteracao_a_iteracao() {
         assert!((v - 56.0).abs() < 1e-9, "{v}");
     }
     assert!(ebs.desvio.v < 1e-9);
+}
+
+/// Crítica (M-F5-12): as fórmulas dos três modelos da F5 e os textos do catálogo passam pelo gerador de PDF em
+/// PDF comum e em PDF/A-2b sem aviso (nenhum caractere fora das fontes, cada equação com texto alternativo). A casca
+/// da F0 à F4 (`contrato_testes::casca_do_relatorio_compila`) segue com uma página e as barras na página 1.
+#[test]
+fn casca_com_as_formulas_da_f5() {
+    use crate::relatorio_pdf::{self, testes::contem, Entrada, Modelo as ModeloPdf};
+    use chrono::TimeZone;
+    let descricoes = ler("modelos.json");
+    let equacoes: Vec<serde_json::Value> = descricoes
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|m| modelos::da_f5(m["id"].as_str().unwrap()))
+        .map(|m| serde_json::json!({ "typst": m["formula_typst"], "alt": m["formula"] }))
+        .collect();
+    assert_eq!(equacoes.len(), 3);
+    let catalogo: Vec<&str> = avisos::CATALOGO.iter().flat_map(|(_, _, tela, pdf)| [*tela, *pdf]).chain(avisos::FALHAS.iter().map(|(_, t)| *t)).collect();
+    let entrada = |pdf_a: bool| Entrada {
+        modelo: ModeloPdf::Reconstrucao,
+        dados: serde_json::json!({
+            "esquema": super::relatorio::ESQUEMA_RELATORIO, "equacoes": equacoes, "calculo": ler("f5-energia-forma.json"),
+            "modelos": descricoes, "catalogo": catalogo,
+        }),
+        arquivos: vec![],
+        momento: chrono::Utc.with_ymd_and_hms(2026, 11, 27, 14, 0, 0).unwrap(),
+        ident: "teste".into(),
+        pdf_a,
+    };
+    for pdf_a in [false, true] {
+        let saida = relatorio_pdf::gerar(&entrada(pdf_a)).expect("casca da F5");
+        assert!(saida.pdf.starts_with(b"%PDF-") && saida.paginas >= 1);
+        assert!(saida.avisos.is_empty(), "pdf_a = {pdf_a}: {:?}", saida.avisos);
+        assert_eq!(contem(&saida.pdf, b"<pdfaid:part>2</pdfaid:part>"), pdf_a);
+        assert_eq!(contem(&saida.pdf, b"<pdfuaid:part>1</pdfuaid:part>"), pdf_a);
+    }
 }
