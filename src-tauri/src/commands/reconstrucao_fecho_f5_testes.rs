@@ -460,3 +460,289 @@ fn leve8_aderencia_nao_positiva_aponta_o_mu() {
         assert_eq!((x.chave.as_deref(), x.item), (Some("mu"), Some(0)), "{modelo}");
     }
 }
+
+// ------------------------------------------------------------------ ligações L1, L3, L5
+
+use crate::reconstrucao::relatorio::testes::{aparece, nao_sai_t, textos_de_numero};
+
+const PAR_T3_FRENTE_C2: &str = "hicks1993_t3_frente_c2";
+
+fn da_biblioteca(c: &Caso, id: &str, m: &Meio) -> EntradaLida {
+    ler_origem_impl(&c.conn, &c.occ, &c.ws, &PedidoLeitura::Biblioteca(LeituraBiblioteca { id: id.into() }), m).unwrap()
+}
+
+fn lida(chave: &str, l: EntradaLida) -> EntradaVinculada {
+    EntradaVinculada { chave: chave.into(), item: 0, unidade: l.unidade, distribuicao: l.distribuicao, procedencia: l.procedencia }
+}
+
+fn saida_de<'a>(a: &'a CalculoAberto, chave: &str, item: u32) -> &'a crate::models::reconstrucao::ResultadoSaida {
+    a.doc.resultado.as_ref().unwrap().cenarios[0].saidas.iter().find(|s| s.chave == chave && s.item == item).unwrap()
+}
+
+/// O PDF de verdade conferido: cada texto de número do resultado, a conclusão e cada passo da memória no texto do PDF;
+/// despejo para a conferência por fora (`FECHO_DESPEJO=<pasta>`: JSON, texto e PDF).
+fn pdf_conferido(c: &Caso, a: &CalculoAberto, m: &Meio, nome: &str) -> String {
+    let a = ciente(c, a, m);
+    let (bytes, texto) = pdf(c, &a, m);
+    let mut v = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut v, "", &mut todos, &mut |_: &str, _: &str| None);
+    assert!(todos.len() > 10, "{}", todos.len());
+    for (caminho, t) in &todos {
+        assert!(nao_sai_t(caminho, &a.doc) || aparece(&texto, t), "{nome}: {caminho} = {t:?}");
+    }
+    assert!(sem_espacos(&texto).contains(&sem_espacos(conclusao_de(&a))), "{nome}: conclusão");
+    for p in &a.doc.resultado.as_ref().unwrap().cenarios[0].memoria {
+        assert!(sem_espacos(&texto).contains(&sem_espacos(&p.descricao)) && sem_espacos(&texto).contains(&sem_espacos(&p.resultado)), "{nome}: {}", p.descricao);
+    }
+    if let Some(p) = std::env::var_os("FECHO_DESPEJO") {
+        let p = PathBuf::from(p);
+        std::fs::write(p.join(format!("{nome}.json")), serde_json::to_string_pretty(&a.doc).unwrap()).unwrap();
+        std::fs::write(p.join(format!("{nome}.txt")), &texto).unwrap();
+        std::fs::write(p.join(format!("{nome}.pdf")), &bytes).unwrap();
+    }
+    texto
+}
+
+fn refaz_igual(c: &Caso, a: &CalculoAberto, m: &Meio) {
+    assert_eq!(refazer_impl(&c.conn, &c.occ, &a.doc.id.to_string(), m).unwrap(), Comparacao::Igual, "{}", a.doc.titulo);
+}
+
+/// L1 + L3: energia do veículo 1 com o par da biblioteca de verdade (Hicks 1993, Tab. 3, frente, classe 2: 257,8 lb/in e
+/// 72,1 lb/in², uma leitura de cada, o mesmo conjunto) e do veículo 2 pelo ensaio (b₀ em faixa) → ΔV que lê as duas
+/// (`Procedencia::Calculo`, saída `e`) → central = a conta com as energias centrais → PDF de verdade de cada um → Refazer =
+/// Igual → muda o esmagamento da energia do veículo 2 → o ΔV acusa `origem_desatualizada` só nela; os avisos das
+/// origens chegam ao ΔV (a marca "Rigidez sem incerteza" da tela).
+#[test]
+fn l1_l3_energias_e_delta_v_pelos_comandos() {
+    let c = caso();
+    let m = verdade();
+    let (la, lb) = (da_biblioteca(&c, &format!("{PAR_T3_FRENTE_C2}_a"), &m), da_biblioteca(&c, &format!("{PAR_T3_FRENTE_C2}_b"), &m));
+    let par = |l: &EntradaLida| match &l.procedencia {
+        Procedencia::Biblioteca(b) => (b.entrada.conjunto.clone(), b.entrada.unidade, b.versao.clone()),
+        _ => unreachable!(),
+    };
+    assert_eq!((par(&la).0, par(&lb).0), (Some(PAR_T3_FRENTE_C2.to_string()), Some(PAR_T3_FRENTE_C2.to_string())));
+    assert_eq!((par(&la).1, par(&lb).1, par(&la).2), (Unidade::LbIn, Unidade::LbIn2, "2027.02".to_string()));
+    assert_eq!((&la.distribuicao, &lb.distribuicao), (&Distribuicao::Fixo { valor: 257.8 }, &Distribuicao::Fixo { valor: 72.1 }));
+    let v1 = energia_de(&c, "f5-energia-forma.json", "Energia do veículo 1", 20_261_501, vec![lida("a", la), lida("b", lb)], &m);
+    let v2 = energia_de(&c, "f5-energia-ensaio-forma.json", "Energia do veículo 2", 20_261_502, vec![], &m);
+    // a conta do perfil com A e B convertidos de lb/in e lb/in²
+    let a_si = 257.8 * crate::reconstrucao::grandeza::LBF_N / crate::reconstrucao::grandeza::IN_M;
+    let b_si = 72.1 * crate::reconstrucao::grandeza::LBF_N / crate::reconstrucao::grandeza::IN_M / crate::reconstrucao::grandeza::IN_M;
+    let cs = [0.10, 0.20, 0.30, 0.25, 0.15, 0.05];
+    let (dw, g) = (1.6 / 5.0, a_si * a_si / (2.0 * b_si));
+    let e = cs.windows(2).map(|w| dw * (a_si * (w[0] + w[1]) / 2.0 + b_si * (w[0] * w[0] + w[0] * w[1] + w[1] * w[1]) / 6.0 + g)).sum::<f64>();
+    assert!((saida_de(&v1, "e", 0).central.v - e / 1000.0).abs() <= 1e-12 * e, "{} × {}", saida_de(&v1, "e", 0).central.v, e / 1000.0);
+    assert!((saida_de(&v1, "ebs", 0).central.v - 3.6 * (2.0 * e / 1300.0).sqrt()).abs() <= 1e-9, "{}", saida_de(&v1, "ebs", 0).central.v);
+    let cod = |a: &CalculoAberto| a.doc.resultado.as_ref().unwrap().avisos.iter().map(|x| x.codigo.clone()).collect::<Vec<_>>();
+    assert!(cod(&v1).contains(&codigo::RIGIDEZ_DA_FROTA.to_string()) && cod(&v1).contains(&codigo::RIGIDEZ_SEM_INCERTEZA.to_string()));
+    assert!(cod(&v2).contains(&codigo::RIGIDEZ_DO_ENSAIO.to_string()) && !cod(&v2).contains(&codigo::RIGIDEZ_SEM_INCERTEZA.to_string()));
+    // PDF de cada energia: o par com a classe e a tabela, A e B com a unidade de tela, a ressalva da frota nova
+    let t1 = pdf_conferido(&c, &v1, &m, "l1_energia_v1");
+    for x in ["257,8 lb/in (45,15 kN/m)", "72,1 lb/in² (497,1 kN/m²)", "Estação 1", "Estação 6", avisos::texto_pdf(codigo::RIGIDEZ_DA_FROTA), "Hicks 1993, Tabela 3", conclusao::RESULTADO_SEM_RIGIDEZ.trim()] {
+        assert!(sem_espacos(&t1).contains(&sem_espacos(x)), "{x}\n{t1}");
+    }
+    let t2 = pdf_conferido(&c, &v2, &m, "l1_energia_v2");
+    assert!(sem_espacos(&t2).contains(&sem_espacos(conclusao::RESULTADO_SEM_ENSAIO.trim())));
+    refaz_igual(&c, &v1, &m);
+    refaz_igual(&c, &v2, &m);
+    let v1 = ciente(&c, &v1, &m);
+    let v2 = ciente(&c, &v2, &m);
+    // o ΔV que soma as duas
+    let d = delta_v(&c, "ΔV", |d| vec![energia_lida(&c, &v1, d, 0, &m), massa(0, 1300.0), energia_lida(&c, &v2, d, 1, &m), massa(1, 1250.0)], 20_261_503, &m);
+    let (e1, e2) = (saida_de(&v1, "e", 0).central.v * 1000.0, saida_de(&v2, "e", 0).central.v * 1000.0);
+    let (et, s) = (e1 + e2, 1300.0 + 1250.0);
+    let dv1 = (2.0 * et * 1250.0 / (1300.0 * s)).sqrt() * 3.6;
+    let dv2 = (2.0 * et * 1300.0 / (1250.0 * s)).sqrt() * 3.6;
+    assert!((saida_de(&d, "dv", 0).central.v - dv1).abs() <= 1e-12 * dv1 && (saida_de(&d, "dv", 1).central.v - dv2).abs() <= 1e-12 * dv2);
+    assert!((1300.0 * saida_de(&d, "dv", 0).central.v - 1250.0 * saida_de(&d, "dv", 1).central.v).abs() <= 1e-9);
+    assert!(conclusao_de(&d).ends_with(conclusao::RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO), "{}", conclusao_de(&d));
+    // os avisos das origens chegam ao ΔV (com a origem): a marca da tela
+    let r = d.doc.resultado.as_ref().unwrap();
+    assert!(r.avisos.iter().any(|x| x.codigo == codigo::RIGIDEZ_SEM_INCERTEZA && x.origem.as_deref() == Some("Energia do veículo 1")), "{:?}", r.avisos);
+    assert!(!r.avisos.iter().any(|x| x.codigo == codigo::MASSA_DIFERE_DA_ORIGEM));
+    let l = listar_impl(&c.conn, &c.occ).unwrap();
+    assert_eq!(linha(&l, &d.doc.id).destaque, Some(format!("ΔV Veículo 1 {} km/h · Veículo 2 {} km/h", saida_de(&d, "dv", 0).central.t, saida_de(&d, "dv", 1).central.t)));
+    let t = pdf_conferido(&c, &d, &m, "l1_delta_v");
+    for k in [0, 1] {
+        let s = saida_de(&d, "dv", k);
+        let linha = format!("Variação de velocidade (ΔV) · Veículo {}: {} km/h, intervalo de abrangência de 95 % de {} km/h a {} km/h", k + 1, s.central.t, s.percentis.p2_5.t, s.percentis.p97_5.t);
+        assert!(sem_espacos(&t).contains(&sem_espacos(&linha)), "{linha}\n{t}");
+    }
+    refaz_igual(&c, &d, &m);
+    // muda o esmagamento da estação 2 da energia do veículo 2 → o ΔV acusa só nessa linha
+    let mut novas = v2.doc.entradas.clone();
+    let k = novas.iter().position(|e| e.chave == "c" && e.item == 1).unwrap();
+    novas[k].distribuicao = Distribuicao::Normal { media: 38.0, desvio: 1.0, min: None, max: None };
+    let v2b = salvar_com(&c, &v2, novas, v2.doc.config.semente, v2.doc.ciencias.clone(), &m);
+    assert_eq!(v2b.doc.estado, EstadoCalculo::Calculado);
+    let reaberto = abrir_impl(&c.conn, &c.occ, &c.ws, &d.doc.id.to_string(), &m).unwrap();
+    let estados: Vec<(&str, u32, SituacaoOrigem)> = reaberto.origens.iter().map(|o| (o.chave.as_str(), o.item, o.situacao)).collect();
+    assert_eq!(estados, [("e", 0, SituacaoOrigem::Atual), ("e", 1, SituacaoOrigem::Desatualizada)]);
+    let acusa: Vec<(&str, Option<&str>, Option<u32>)> = reaberto.avisos.iter().map(|a| (a.codigo.as_str(), a.chave.as_deref(), a.item)).collect();
+    assert_eq!(acusa, [(codigo::ORIGEM_DESATUALIZADA, Some("e"), Some(1))]);
+    // sem ciência, o PDF é recusado
+    assert!(relatorio_impl(&c.conn, &c.occ, &c.ws, &d.doc.id.to_string(), &m, gerar_e_ler).is_err());
+}
+
+/// L5: só a energia é oferecida como origem (a EBS, A e B do ensaio não); a leitura da EBS e a do A são recusadas; o
+/// ΔV não é origem de nada; a energia não entra numa frenagem (grandeza diferente).
+#[test]
+fn l5_encadeamento() {
+    let c = caso();
+    let m = verdade();
+    let ensaio = energia_de(&c, "f5-energia-ensaio-forma.json", "Energia", 20_261_511, vec![], &m);
+    let d = delta_v(&c, "ΔV", |_| vec![energia_informada(0, 87.6), massa(0, 1250.0), energia_informada(1, 36.7), massa(1, 1300.0)], 20_261_512, &m);
+    let f = criar_impl(&c.conn, &c.occ, &c.ws, &PedidoCriar { modelo_id: "frenagem_trecho_unico".into(), titulo: "Frenagem".into() }, &m).unwrap();
+    let ofertas = medidas_impl(&c.conn, &c.occ, &c.ws, &f.doc.id.to_string()).unwrap();
+    let saidas: Vec<(String, String)> = ofertas.calculos.iter().filter(|o| o.calculo_id == ensaio.doc.id || o.calculo_id == d.doc.id).map(|o| (o.calculo_id.to_string(), o.saida.clone())).collect();
+    assert_eq!(saidas, [(ensaio.doc.id.to_string(), energia::SAIDA_E.to_string())], "{saidas:?}");
+    let ler = |id: Uuid, saida: &str, leitor: Uuid, chave: &str| {
+        let pede = PedidoLeitura::Calculo(LeituraCalculo { id, saida: saida.into(), item: 0, leitor: Some(leitor), para: Some(RefEntrada { chave: chave.into(), item: 0 }) });
+        ler_origem_impl(&c.conn, &c.occ, &c.ws, &pede, &m)
+    };
+    for s in ["ebs", "a", "b"] {
+        assert!(ler(ensaio.doc.id, s, d.doc.id, "e").is_err(), "{s}");
+    }
+    assert!(ler(d.doc.id, "dv", f.doc.id, "v_f").is_err());
+    // a energia lida para a velocidade de uma frenagem: a leitura não sabe o destino; o cálculo a recusa pela grandeza
+    let fr: CalculoDoc = fixture("calculo-forma.json");
+    let mut entradas = fr.entradas.clone();
+    match ler(ensaio.doc.id, energia::SAIDA_E, f.doc.id, "v_f") {
+        Err(_) => {}
+        Ok(l) => {
+            entradas.retain(|e| e.chave != "v_f");
+            entradas.push(EntradaVinculada { chave: "v_f".into(), item: 0, unidade: l.unidade, distribuicao: l.distribuicao, procedencia: l.procedencia });
+            let f = salvar_com(&c, &f, entradas, 20_261_513, vec![], &m);
+            assert_ne!(f.doc.estado, EstadoCalculo::Calculado);
+            assert!(f.doc.problemas.iter().any(|x| x.chave.as_deref() == Some("v_f")), "{:?}", f.doc.problemas);
+        }
+    }
+}
+
+// ------------------------------------------------------------------ L2
+
+/// L2: os documentos gravados pela F0 à F4 num caso → `abrir` igual (JSON) → esquema igual → Refazer = Igual; o destaque
+/// da lista é o gravado (com "Veículo 1 … · Veículo 2 …" só no momentum em ângulo, pendência 1). Os PDFs com os
+/// mesmos bytes: os testes de hash de `relatorio::testes` (`pdf_sem_grupo_igual_ao_da_f0`, `pdf_da_f1_igual`,
+/// `pdf_da_f2_igual`, os da F3 e da F4), verdes sem mudar constante. Um documento da F5 grava esquema 3.
+#[test]
+fn l2_documentos_da_f0_a_f4_pelos_comandos() {
+    for nome in ["f0-gravado-frenagem.json", "f1-gravado-trechos.json", "f2-evitabilidade-forma.json", "f3-momentum-forma.json", "f4-guinada-forma.json"] {
+        let c = caso();
+        let m = verdade();
+        let doc = gravar(&c, fixture(nome));
+        let id = doc.id.to_string();
+        let a = abrir_impl(&c.conn, &c.occ, &c.ws, &id, &m).unwrap();
+        assert_eq!(serde_json::to_value(&a.doc).unwrap(), serde_json::to_value(&doc).unwrap(), "{nome}");
+        assert_eq!(a.doc.esquema, doc.esquema, "{nome}");
+        assert_eq!(calculo::esquema_do(&doc.modelo_id, &doc.entradas), doc.esquema, "{nome}");
+        assert_eq!(refazer_impl(&c.conn, &c.occ, &id, &m).unwrap(), Comparacao::Igual, "{nome}");
+        let gravado = calculo::destaque(doc.resultado.as_ref().unwrap(), &modelo_do(&doc).unwrap());
+        assert_eq!(coluna_gravada(&c, &doc.id), gravado, "{nome}");
+        assert_eq!(listar_impl(&c.conn, &c.occ).unwrap()[0].destaque, calculo::destaque_na_lista(&doc.modelo_id, gravado), "{nome}");
+    }
+    let c = caso();
+    let m = verdade();
+    let e = energia_de(&c, "f5-energia-forma.json", "Energia", 20_261_521, vec![], &m);
+    assert_eq!(e.doc.esquema, 3);
+}
+
+// ------------------------------------------------------------------ números e avisos
+
+/// Os casos da conferência por fora (o script da integração lê o despejo): EN1 (fixo), AM (amostra 1 do manual, veículo
+/// 2, em lb/in e α 40°), EHf (Hicks p. 64 em lb/in), EU (uniforme, 2 e 6 estações), EH (o ensaio de Hicks), EE1, DV2
+/// (dois iguais), DV-OS (OpenStax) e um caso com incerteza (o ensaio da fixture). Cada um pelo comando, com o PDF de
+/// verdade e Refazer = Igual.
+#[test]
+fn numeros_pelos_comandos() {
+    let c = caso();
+    let m = verdade();
+    let fx = |chave: &str, item: u32, unidade: Unidade, valor: f64| inf(chave, item, unidade, Distribuicao::Fixo { valor });
+    let perfil = |l: f64, a: (Unidade, f64), b: (Unidade, f64), alfa: f64, massa: f64, cs: &[f64], un: Unidade| {
+        let mut v = vec![fx("l", 0, Unidade::M, l), fx("a", 0, a.0, a.1), fx("b", 0, b.0, b.1), fx("alfa", 0, Unidade::Grau, alfa), fx("m", 0, Unidade::Kg, massa)];
+        v.extend(cs.iter().enumerate().map(|(k, x)| fx("c", k as u32, un, *x)));
+        v
+    };
+    let ensaio = |vt: f64, mt: f64, ct: f64, lt: f64, b0: f64, l: f64, massa: f64, cs: &[f64]| {
+        let mut v = vec![fx("l", 0, Unidade::M, l), fx("alfa", 0, Unidade::Grau, 0.0), fx("m", 0, Unidade::Kg, massa), fx("v_t", 0, Unidade::KmH, vt), fx("m_t", 0, Unidade::Kg, mt), fx("c_t", 0, Unidade::Cm, ct), fx("l_t", 0, Unidade::M, lt), fx("b0", 0, Unidade::KmH, b0)];
+        v.extend(cs.iter().enumerate().map(|(k, x)| fx("c", k as u32, Unidade::Cm, *x)));
+        v
+    };
+    let pol = |x: f64| x * 2.54;
+    let casos: Vec<(&str, &str, Vec<EntradaVinculada>)> = vec![
+        ("en1", energia::ID, perfil(1.6, (Unidade::KnM, 50.0), (Unidade::KnM2, 500.0), 0.0, 1300.0, &[10.0, 20.0, 30.0, 25.0, 15.0, 5.0], Unidade::Cm)),
+        ("am_v2", energia::ID, perfil(95.0 * 0.0254, (Unidade::LbIn, 140.4), (Unidade::LbIn2, 66.7), 40.0, 1500.0, &[0.0, pol(5.0), pol(10.0), pol(7.0), pol(5.0), pol(3.0)], Unidade::Cm)),
+        ("ehf", energia::ID, perfil(1.9685, (Unidade::LbIn, 288.2), (Unidade::LbIn2, 66.3), 0.0, 2194.93347843, &[66.675, 66.675], Unidade::Cm)),
+        ("eu2", energia::ID, perfil(1.6, (Unidade::KnM, 40.0), (Unidade::KnM2, 600.0), 0.0, 1300.0, &[30.0, 30.0], Unidade::Cm)),
+        ("eu6", energia::ID, perfil(1.6, (Unidade::KnM, 40.0), (Unidade::KnM2, 600.0), 0.0, 1300.0, &[30.0; 6], Unidade::Cm)),
+        ("eh", energia::ID_ENSAIO, ensaio(56.6489088, 2194.93347843, 66.675, 1.9685, 8.04672, 1.9685, 2194.93347843, &[66.675; 6])),
+        ("ee1", energia::ID_ENSAIO, ensaio(56.0, 1400.0, 50.0, 1.5, 8.0, 1.4, 1250.0, &[30.0, 35.0, 40.0, 30.0])),
+        ("dv2", dv::ID, vec![fx("e", 0, Unidade::J, 65_000.0), fx("m", 0, Unidade::Kg, 1300.0), fx("e", 1, Unidade::J, 65_000.0), fx("m", 1, Unidade::Kg, 1300.0)]),
+        ("dv_os", dv::ID, vec![fx("e", 0, Unidade::J, 91.7), fx("m", 0, Unidade::Kg, 0.150), fx("e", 1, Unidade::J, 0.0), fx("m", 1, Unidade::Kg, 70.0)]),
+    ];
+    for (k, (nome, modelo, entradas)) in casos.into_iter().enumerate() {
+        let a = criar_impl(&c.conn, &c.occ, &c.ws, &PedidoCriar { modelo_id: modelo.into(), titulo: nome.into() }, &m).unwrap();
+        let a = salvar_com(&c, &a, entradas, 20_261_530 + k as u64, vec![], &m);
+        assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{nome}: {:?}", a.doc.problemas);
+        pdf_conferido(&c, &a, &m, nome);
+        refaz_igual(&c, &a, &m);
+    }
+    // com incerteza: o ensaio da fixture (b₀ em faixa, esmagamento, largura e massa sorteados)
+    let a = energia_de(&c, "f5-energia-ensaio-forma.json", "incerteza", 20_261_202, vec![], &m);
+    pdf_conferido(&c, &a, &m, "incerteza");
+    refaz_igual(&c, &a, &m);
+}
+
+/// Os avisos pelos comandos: 3 estações → `perfil_fora_do_protocolo`; α 30° → `forca_obliqua` (fator 4/3); hostis
+/// recusados (esmagamento negativo, largura zero, B zero, uma estação, sete, massa zero, b₀ ≥ v_t); os textos no PDF.
+#[test]
+fn avisos_e_hostis_pelos_comandos() {
+    let c = caso();
+    let m = verdade();
+    let base: CalculoDoc = fixture("f5-energia-forma.json");
+    let com = |f: &dyn Fn(&mut Vec<EntradaVinculada>)| {
+        let mut e = base.entradas.clone();
+        f(&mut e);
+        e
+    };
+    let fx = |chave: &str, item: u32, unidade: Unidade, valor: f64| inf(chave, item, unidade, Distribuicao::Fixo { valor });
+    let troca = |e: &mut Vec<EntradaVinculada>, x: EntradaVinculada| {
+        e.retain(|y| (y.chave.as_str(), y.item) != (x.chave.as_str(), x.item));
+        e.push(x);
+    };
+    let novo = |nome: &str, modelo: &str, entradas: Vec<EntradaVinculada>, semente: u64| {
+        let a = criar_impl(&c.conn, &c.occ, &c.ws, &PedidoCriar { modelo_id: modelo.into(), titulo: nome.into() }, &m).unwrap();
+        salvar_com(&c, &a, entradas, semente, vec![], &m)
+    };
+    let tres = novo("três estações", energia::ID, com(&|e| e.retain(|x| !(x.chave == "c" && x.item >= 3))), 20_261_541);
+    assert!(tres.doc.resultado.as_ref().unwrap().avisos.iter().any(|x| x.codigo == codigo::PERFIL_FORA_DO_PROTOCOLO));
+    let t = pdf_conferido(&c, &tres, &m, "tres_estacoes");
+    assert!(sem_espacos(&t).contains(&sem_espacos(avisos::texto_pdf(codigo::PERFIL_FORA_DO_PROTOCOLO))));
+    let a30 = novo("α 30°", energia::ID, com(&|e| troca(e, fx("alfa", 0, Unidade::Grau, 30.0))), 20_261_542);
+    let a0 = novo("α 0°", energia::ID, base.entradas.clone(), 20_261_542);
+    assert!(a30.doc.resultado.as_ref().unwrap().avisos.iter().any(|x| x.codigo == codigo::FORCA_OBLIQUA));
+    let (e30, e0) = (saida_de(&a30, "e", 0).central.v, saida_de(&a0, "e", 0).central.v);
+    assert!((e30 / e0 - 4.0 / 3.0).abs() < 1e-12, "{e30} / {e0}");
+    let t = pdf_conferido(&c, &a30, &m, "alfa_30");
+    assert!(sem_espacos(&t).contains(&sem_espacos(avisos::texto_pdf(codigo::FORCA_OBLIQUA))));
+    // hostis: o cálculo sai inválido, com o erro apontado
+    let hostis: Vec<(&str, &str, Vec<EntradaVinculada>)> = vec![
+        ("esmagamento negativo", energia::ID, com(&|e| troca(e, fx("c", 0, Unidade::Cm, -1.0)))),
+        ("largura zero", energia::ID, com(&|e| troca(e, fx("l", 0, Unidade::M, 0.0)))),
+        ("B zero", energia::ID, com(&|e| troca(e, fx("b", 0, Unidade::KnM2, 0.0)))),
+        ("uma estação", energia::ID, com(&|e| e.retain(|x| !(x.chave == "c" && x.item >= 1)))),
+        ("sete estações", energia::ID, com(&|e| e.push(fx("c", 6, Unidade::Cm, 5.0)))),
+        ("massa zero", energia::ID, com(&|e| troca(e, fx("m", 0, Unidade::Kg, 0.0)))),
+    ];
+    for (k, (nome, modelo, entradas)) in hostis.into_iter().enumerate() {
+        let a = novo(nome, modelo, entradas, 20_261_550 + k as u64);
+        assert_ne!(a.doc.estado, EstadoCalculo::Calculado, "{nome}");
+        assert!(!a.doc.problemas.is_empty(), "{nome}");
+    }
+    let mut ens: CalculoDoc = fixture("f5-energia-ensaio-forma.json");
+    troca(&mut ens.entradas, fx("b0", 0, Unidade::KmH, 56.0));
+    let a = novo("b₀ = v_t", energia::ID_ENSAIO, ens.entradas, 20_261_560);
+    assert_ne!(a.doc.estado, EstadoCalculo::Calculado);
+}
