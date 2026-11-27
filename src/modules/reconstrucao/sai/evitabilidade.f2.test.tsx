@@ -381,5 +381,5 @@ describe("evitabilidade: layout", () => {
   });
 });
 
-// Fecho F2 (L5): o app real a 1366×768, criar → sete entradas → resultado → ícone, régua, viradas → PDF → Refazer.
-it.skip("fecho F2: fumaça", () => {});
+// Fecho F2 (L5): o app real a 1366×768, criar → sete entradas → resultado → ícone, régua, viradas → PDF → Refazer:
+// feita na verificação final da F2 (broadwayd), com capturas e medidas no relato.
