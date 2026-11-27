@@ -169,13 +169,14 @@ export const VIRADA: Record<EstadoVirada, string> = {
   nao_vira: "Não vira",
 };
 
-/** F2: "O que sai" da evitabilidade (a pergunta, as saídas e as entradas vêm do modelo). `pende*` = nome acessível
- *  do ícone da resposta, pela probabilidade (contrato-f2, (h)). `acima`/`abaixo` = lado do ponto de virada. */
+/** F2: "O que sai" da evitabilidade (a pergunta, as saídas e as entradas vêm do modelo). `para`/`naoPara`/
+ *  `inconclusivo` = nome acessível do ícone da resposta (`ladoDaResposta`, contrato-f2, (h)): nunca "inevitável", a
+ *  conta só examina a parada. `acima`/`abaixo` = lado do ponto de virada. */
 export const EVITABILIDADE = {
   probabilidade: "Parada antes do impacto",
-  pendeEvitavel: "Pende para evitável",
-  pendeInevitavel: "Pende para inevitável",
-  meioAMeio: "Meio a meio",
+  para: "Pararia antes do impacto",
+  naoPara: "Não pararia antes do impacto",
+  inconclusivo: "Inconclusivo",
   distancias: "DR × DNE",
   viraAcima: "vira acima de",
   viraAbaixo: "vira abaixo de",

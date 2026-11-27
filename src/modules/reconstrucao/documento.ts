@@ -111,9 +111,14 @@ export function ladoDaVirada(v: PontoDeVirada, entradas: readonly EntradaResumo[
   return v.valor.v > e.central.v ? "acima" : "abaixo";
 }
 
-/** F2: para que lado a resposta pende, pela probabilidade do critério (a mesma da frase da conclusão). */
-export function ladoDaResposta(p: ResultadoCondicao): "evitavel" | "inevitavel" | "meio" {
-  return p.p > 0.5 ? "evitavel" : p.p < 0.5 ? "inevitavel" : "meio";
+/**
+ * F2 (crítica): o lado da resposta, a mesma regra de `calculo::lado_da_evitabilidade` (inteiros vindos do Rust):
+ * "para" com k/M ≥ 97,5 %, "nao_para" com k/M ≤ 2,5 %, "indefinido" entre os dois ou sem iteração válida.
+ */
+export function ladoDaResposta(p: ResultadoCondicao): "para" | "nao_para" | "indefinido" {
+  const { favoraveis: k, validas: m } = p;
+  if (m === 0) return "indefinido";
+  return 40 * k >= 39 * m ? "para" : 40 * k <= m ? "nao_para" : "indefinido";
 }
 
 /** Balanço de incerteza da saída (a principal) em ordem do que mais pesa (empate: a ordem do modelo). */

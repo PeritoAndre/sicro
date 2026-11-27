@@ -125,3 +125,28 @@ fn f1_gravado_le_e_regrava_igual() {
     let d: CalculoDoc = serde_json::from_value(v.clone()).unwrap();
     assert_eq!(serde_json::to_value(&d).unwrap(), v);
 }
+
+/// Crítica da F2: índice de várias letras vai entre aspas no Typst (o 0.15 recusa `v_reg`); os de uma letra, como
+/// na F0 e na F1 (bytes dos PDFs antigos iguais).
+#[test]
+fn simbolo_com_indice_de_varias_letras_no_typst() {
+    use crate::reconstrucao::modelo::simbolo_no_item;
+    assert_eq!(simbolo_no_item("v_reg", None), ("v_reg".to_string(), "v_\"reg\"".to_string()));
+    assert_eq!(simbolo_no_item("D_NE", Some(1)), ("D_NE₂".to_string(), "D_(\"NE\",2)".to_string()));
+    assert_eq!(simbolo_no_item("v_f", None), ("v_f".to_string(), "v_f".to_string()));
+    assert_eq!(simbolo_no_item("f_a", Some(1)), ("f_a₂".to_string(), "f_(a,2)".to_string()));
+    assert_eq!(simbolo_no_item("μ", Some(0)), ("μ₁".to_string(), "μ_1".to_string()));
+}
+
+/// Crítica da F2: o lado da resposta pela regra dos inteiros (97,5 % e 2,5 %), igual à de `documento.ladoDaResposta`.
+#[test]
+fn lado_da_evitabilidade_pela_regra_dos_inteiros() {
+    use calculo::{lado_da_evitabilidade as lado, LadoEvitabilidade::*};
+    let p = |favoraveis, validas| ResultadoCondicao { chave: CONDICAO_EVITAVEL.into(), favoraveis, validas, p: 0.0, erro_padrao: 0.0, texto: String::new(), erro_padrao_texto: String::new() };
+    let casos = [(39, 40, Para), (38, 40, Indefinido), (20, 40, Indefinido), (2, 40, Indefinido), (1, 40, NaoPara), (0, 40, NaoPara), (0, 0, Indefinido)];
+    for (k, m, esperado) in casos {
+        assert_eq!(lado(&p(k, m)), esperado, "{k} de {m}");
+    }
+    assert_eq!(lado(&p(u32::MAX, u32::MAX)), Para);
+    assert_eq!(lado(&doc().resultado.unwrap().cenarios[0].probabilidades[0]), Para);
+}
