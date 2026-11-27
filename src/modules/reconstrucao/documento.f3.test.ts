@@ -34,7 +34,7 @@ describe("F3: momentum", () => {
 
   it("rótulos novos: curtos e no catálogo", () => {
     for (const t of Object.values(MOMENTUM)) expect(t.length).toBeLessThanOrEqual(34);
-    for (const c of ["aproximacao_quase_colinear", "energia_cresce", "mesma_grandeza_nas_origens", "momentum_sem_forcas_externas", "velocidade_no_impacto", "pdof_pela_aproximacao", "saida_no_sentido_do_veiculo_um"]) {
+    for (const c of ["aproximacao_quase_colinear", "energia_cresce", "mesma_grandeza_nas_origens", "momentum_sem_forcas_externas", "velocidade_no_impacto", "pdof_pela_aproximacao", "intervalos_dependentes", "saida_no_sentido_do_veiculo_um"]) {
       expect(MENSAGEM[c]).toBeTruthy();
     }
   });

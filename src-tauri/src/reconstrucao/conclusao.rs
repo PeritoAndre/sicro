@@ -2,7 +2,7 @@
 //! sustenta. A mesma frase vai para "Copiar conclusão" e para o PDF. Dono: C1.
 
 use crate::models::reconstrucao::{
-    Condicao, DescricaoModelo, EntradaVinculada, Operador, OrigemIncerteza, PapelSaida, Procedencia, ResultadoCenario, TipoConclusao,
+    Condicao, DescricaoModelo, EntradaVinculada, Operador, OrigemIncerteza, PapelSaida, Procedencia, ResultadoCenario, ResultadoSaida, TipoConclusao,
 };
 
 use super::calculo;
@@ -18,11 +18,26 @@ pub fn frase(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &Result
 /// A frase com a contagem de grandezas incertas dada por quem chama (F1: a entrada que usa o sorteio de outra, o
 /// coeficiente comum, não conta; é a mesma contagem da ressalva `entradas_independentes`).
 pub fn frase_com(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &ResultadoCenario, condicoes: &[Condicao], n: u32, incertas: usize) -> String {
+    frase_com_marcadas(modelo, entradas, r, condicoes, n, incertas, &[])
+}
+
+/// F3 (crítica, contrato-f3 (g)): `frase_com` com as entradas de topo (`chave`, `item`) que levaram o aviso
+/// `mesma_grandeza_nas_origens`; com a lista vazia é `frase_com`, texto igual. Com a lista, a frase com intervalo
+/// ganha a oração do sentido (`sentido_mesma_grandeza`).
+pub fn frase_com_marcadas(
+    modelo: &DescricaoModelo,
+    entradas: &[EntradaVinculada],
+    r: &ResultadoCenario,
+    condicoes: &[Condicao],
+    n: u32,
+    incertas: usize,
+    marcadas: &[(String, u32)],
+) -> String {
     if modelo.conclusao == TipoConclusao::Evitabilidade {
         return frase_evitabilidade(modelo, entradas, r, n, incertas);
     }
     if modelo.conclusao == TipoConclusao::Momentum {
-        return frase_momentum(modelo, entradas, r, n, incertas);
+        return frase_momentum(modelo, entradas, r, n, incertas, marcadas);
     }
     let (Some(s), Some(d)) = (calculo::saida_principal(r, modelo), modelo.saidas.iter().find(|s| s.papel == PapelSaida::Principal)) else {
         return String::new();
@@ -55,6 +70,9 @@ pub fn frase_com(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &Re
         com(&s.percentis.p97_5.t),
         formato::inteiro(u64::from(n))
     );
+    if let Some(t) = sentido_mesma_grandeza(s, marcadas) {
+        f.push_str(&format!("{PREFIXO_MESMA_GRANDEZA}o intervalo {}.", texto_do_sentido(t)));
+    }
     // forma 5
     for c in condicoes {
         // CONTRATO: só as condições da saída principal: "esse valor" é o da frase (a F0 só cria o limite da principal).
@@ -165,7 +183,54 @@ pub fn frase_evitabilidade(modelo: &DescricaoModelo, entradas: &[EntradaVinculad
 }
 
 /// F3 (contrato-f3, (i)): a frase do momentum em duas dimensões, com as duas velocidades no impacto (formas M-A,
-/// com incerteza, e M-B, sem); `incertas` e as premissas pela regra da F0. Dono: M3.
-pub fn frase_momentum(_modelo: &DescricaoModelo, _entradas: &[EntradaVinculada], _r: &ResultadoCenario, _n: u32, _incertas: usize) -> String {
+/// com incerteza, e M-B, sem); `incertas` e as premissas pela regra da F0; `marcadas` como em `frase_com_marcadas`
+/// (a oração do sentido, contrato-f3 (i)). Dono: M3.
+pub fn frase_momentum(_modelo: &DescricaoModelo, _entradas: &[EntradaVinculada], _r: &ResultadoCenario, _n: u32, _incertas: usize, _marcadas: &[(String, u32)]) -> String {
     String::new()
+}
+
+/// F3: para onde o sorteio separado da mesma grandeza nas origens leva o intervalo de uma saída.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sentido {
+    /// as entradas marcadas pesam no mesmo sentido: a covariância ignorada é positiva
+    Estreito,
+    /// duas entradas marcadas, em sentidos opostos
+    Largo,
+    /// três ou mais, com sinais misturados
+    Indeterminado,
+}
+
+/// Abre a oração do sentido (contrato-f3, (i)); segue "o intervalo …" ou, no momentum, a forma por veículo.
+pub const PREFIXO_MESMA_GRANDEZA: &str = " A grandeza comum aos cálculos de origem foi sorteada em separado em cada um; se for a mesma grandeza física, ";
+
+/// O sentido pelo sinal dos coeficientes de sensibilidade do balanço de `s` nas entradas `marcadas` (no caso
+/// central). `None` com menos de duas marcadas de coeficiente não nulo (ou sem balanço).
+pub fn sentido_mesma_grandeza(s: &ResultadoSaida, marcadas: &[(String, u32)]) -> Option<Sentido> {
+    let sinais: Vec<bool> = s
+        .balanco
+        .iter()
+        .filter(|l| marcadas.iter().any(|(c, i)| *c == l.chave && *i == l.item))
+        .filter_map(|l| l.sensibilidade.filter(|c| *c != 0.0 && c.is_finite()))
+        .map(|c| c > 0.0)
+        .collect();
+    if sinais.len() < 2 {
+        return None;
+    }
+    let positivos = sinais.iter().filter(|p| **p).count();
+    Some(if positivos == 0 || positivos == sinais.len() {
+        Sentido::Estreito
+    } else if sinais.len() == 2 {
+        Sentido::Largo
+    } else {
+        Sentido::Indeterminado
+    })
+}
+
+/// Fim da oração para um intervalo (singular): "fica mais estreito que o correto (incerteza subestimada)" etc.
+pub fn texto_do_sentido(s: Sentido) -> &'static str {
+    match s {
+        Sentido::Estreito => "fica mais estreito que o correto (incerteza subestimada)",
+        Sentido::Largo => "fica mais largo que o correto",
+        Sentido::Indeterminado => "pode ficar mais estreito ou mais largo que o correto",
+    }
 }

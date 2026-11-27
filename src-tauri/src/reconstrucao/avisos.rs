@@ -77,6 +77,8 @@ pub mod codigo {
     pub const VELOCIDADE_NO_IMPACTO: &str = "velocidade_no_impacto";
     /// F3: momentum em 2D, sempre: a PDOF medida a partir da direção de aproximação.
     pub const PDOF_PELA_APROXIMACAO: &str = "pdof_pela_aproximacao";
+    /// F3: momentum em 2D, sempre: as duas velocidades saem das mesmas entradas (intervalos não independentes).
+    pub const INTERVALOS_DEPENDENTES: &str = "intervalos_dependentes";
     /// F3: momentum alinhado, sempre: os dois seguem no sentido de marcha do veículo 1.
     pub const SAIDA_NO_SENTIDO_DO_VEICULO_UM: &str = "saida_no_sentido_do_veiculo_um";
 }
@@ -152,7 +154,7 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         codigo::APROXIMACAO_QUASE_COLINEAR,
         Nivel::Pericial,
         "Direções de aproximação quase alinhadas",
-        "No caso central, as direções de aproximação dos dois veículos ficam a menos de 20° do alinhamento. Perto dele a conta do momentum em duas dimensões perde condição: 1° de erro na direção de saída muda as velocidades calculadas em 10 % ou mais (conta de sensibilidade do programa), e as iterações a menos de 10° do alinhamento são descartadas.",
+        "No caso central, as direções de aproximação dos dois veículos ficam a menos de 20° do alinhamento. Perto dele a conta do momentum em duas dimensões perde condição: 1° de erro na direção de saída muda as velocidades calculadas em 10 % ou mais, e 5°, em 50 % ou mais (conta de sensibilidade do programa); as iterações a menos de 10° do alinhamento são descartadas. A conta da colisão alinhada serve quando a velocidade de um dos veículos é conhecida.",
     ),
     (
         codigo::ENERGIA_CRESCE,
@@ -164,7 +166,7 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         codigo::MESMA_GRANDEZA_NAS_ORIGENS,
         Nivel::Pericial,
         "Mesma grandeza com incerteza em duas origens",
-        "Duas entradas vêm de cálculos de origem que têm, com incerteza, a mesma grandeza (o atrito do mesmo pavimento, por exemplo), sorteada em separado em cada um. Se for a mesma grandeza física, o intervalo calculado fica mais estreito que o correto.",
+        "Duas entradas vêm de cálculos de origem que têm, com incerteza, a mesma grandeza (o atrito do mesmo pavimento, por exemplo), sorteada em separado em cada um. Se for a mesma grandeza física, o intervalo de um resultado em que as duas entradas pesam no mesmo sentido fica mais estreito que o correto (incerteza subestimada) e, em sentidos opostos, mais largo; a conclusão diz o sentido de cada resultado.",
     ),
     (
         codigo::ORIGEM_DESATUALIZADA,
@@ -280,7 +282,13 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         codigo::PDOF_PELA_APROXIMACAO,
         Nivel::Ressalva,
         "PDOF medida pela direção de aproximação",
-        "A direção principal da força (PDOF) de cada veículo é a direção oposta à da variação de velocidade dele (de onde vem a força), medida a partir da direção de aproximação do próprio veículo: admite o veículo alinhado com a trajetória no impacto.",
+        "A direção principal da força (PDOF) de cada veículo é a direção oposta à da variação de velocidade dele (de onde vem a força), medida a partir da direção de aproximação do próprio veículo, positiva para a direita, como no relógio (0° de frente, 90° pela direita, −90° pela esquerda; 30° por hora): admite o veículo alinhado com a trajetória no impacto.",
+    ),
+    (
+        codigo::INTERVALOS_DEPENDENTES,
+        Nivel::Ressalva,
+        "Intervalos dependentes entre si",
+        "As duas velocidades no impacto saem das mesmas entradas, iteração a iteração: os dois intervalos não são independentes entre si e não se combinam como se fossem (na velocidade relativa, por exemplo).",
     ),
     (
         codigo::SAIDA_NO_SENTIDO_DO_VEICULO_UM,

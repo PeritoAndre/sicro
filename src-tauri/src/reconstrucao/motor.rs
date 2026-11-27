@@ -207,7 +207,12 @@ pub fn resolver(pedido: &Pedido) -> Result<Bruto> {
     if pedido.principal >= saidas {
         return Err(avisos::erro(codigo::CONFIG_INVALIDA, "saída principal"));
     }
-    if pedido.condicoes.iter().any(|c| c.saida >= saidas || !c.valor.is_finite()) {
+    // F3: posições das saídas de ângulo (grandeza `angulo`); nos modelos da F0 à F2, nenhuma
+    let desc = p.modelo.descricao();
+    let angulos: Vec<usize> =
+        p.forma.saidas().iter().enumerate().filter(|(_, (chave, _))| desc.saidas.iter().any(|s| &s.chave == chave && s.grandeza == Grandeza::Angulo)).map(|(j, _)| j).collect();
+    // condição sobre ângulo recusada (crítica F3, P-F3-6): o ponto de virada olharia o valor não desenrolado
+    if pedido.condicoes.iter().any(|c| c.saida >= saidas || !c.valor.is_finite() || angulos.contains(&c.saida)) {
         return Err(avisos::erro(codigo::CONFIG_INVALIDA, "condição"));
     }
     conferir(p)?;
@@ -215,12 +220,9 @@ pub fn resolver(pedido: &Pedido) -> Result<Bruto> {
     let centro = gum::centro(p)?;
     let gum = gum::propagar_no_centro(p, &centro, pedido.principal);
     let mut amostras = montecarlo::simular_em_blocos(p, pedido.n, montecarlo::BLOCO)?;
-    // F3: saída de ângulo (grandeza `angulo`) desenrolada em torno do caso central antes do resumo (contrato-f3, (d))
-    let desc = p.modelo.descricao();
-    for (j, (chave, _)) in p.forma.saidas().iter().enumerate() {
-        if desc.saidas.iter().any(|s| &s.chave == chave && s.grandeza == Grandeza::Angulo) {
-            desenrolar(&mut amostras.saidas[j], centro.y[j]);
-        }
+    // F3: saída de ângulo desenrolada em torno do caso central antes do resumo (contrato-f3, (d))
+    for j in angulos {
+        desenrolar(&mut amostras.saidas[j], centro.y[j]);
     }
 
     // probabilidades: só sobre as válidas (a ordem das amostras não importa na contagem)
