@@ -389,6 +389,43 @@ pub(crate) mod testes {
         v
     }
 
+    /// Linhas de texto do documento paginado: (página, altura da linha de base em pt, os textos da linha juntos na
+    /// ordem horizontal). Para saber onde uma linha quebrou (o texto extraído do PDF não diz).
+    pub(crate) fn linhas(e: &Entrada) -> Vec<(usize, i64, String)> {
+        use typst::layout::{Frame, FrameItem, Point, Transform};
+        fn andar(f: &Frame, ts: Transform, pagina: usize, saida: &mut Vec<(usize, i64, f64, String)>) {
+            for (pos, item) in f.items() {
+                let ts = ts.pre_concat(Transform::translate(pos.x, pos.y));
+                match item {
+                    FrameItem::Group(g) => andar(&g.frame, ts.pre_concat(g.transform), pagina, saida),
+                    FrameItem::Text(t) => {
+                        let p = Point::zero().transform(ts);
+                        saida.push((pagina, p.y.to_pt().round() as i64, p.x.to_pt(), t.text.to_string()));
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let (doc, _) = compilar(e).unwrap();
+        let mut v = Vec::new();
+        for (i, p) in doc.pages().iter().enumerate() {
+            andar(&p.frame, Transform::identity(), i + 1, &mut v);
+        }
+        typst::comemo::evict(0);
+        v.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then(a.2.total_cmp(&b.2)));
+        let mut out: Vec<(usize, i64, String)> = Vec::new();
+        for (pg, y, _, t) in v {
+            match out.last_mut() {
+                Some(l) if l.0 == pg && l.1 == y => {
+                    l.2.push(' ');
+                    l.2.push_str(&t);
+                }
+                _ => out.push((pg, y, t)),
+            }
+        }
+        out
+    }
+
     /// Formas desenhadas no documento (retângulos, linhas, curvas): (página, largura, altura) da caixa de cada
     /// uma, em pt, na ordem do desenho. Para contar o que não é texto (as barras de um histograma).
     /// Linhas de texto abaixo da área útil (margem inferior `margem`), por página: (página, altura da linha de base

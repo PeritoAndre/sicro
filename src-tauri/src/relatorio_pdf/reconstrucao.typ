@@ -367,7 +367,8 @@
     block(below: 0.8em, stack(spacing: 0.55em, ..principais.map(b => cabe(b.linha)).map(x => text(size: 11pt, weight: "bold", x))))
   } else if f4 {
     // guinada e curva: o nome da saída e o intervalo por extenso (no tamanho das linhas do momentum)
-    block(below: 0.8em, text(size: 11pt, weight: "bold", cabe(d.destaque)))
+    // o último número e "km/h" quebram juntos (sem "km/h" sozinho na linha; só no fim, para o texto extraído não mudar)
+    block(below: 0.8em, text(size: 11pt, weight: "bold", { show regex("[^ ]+ km/h$"): box; cabe(d.destaque) }))
   } else if d.destaque != "" { block(below: 0.8em, text(size: 15pt, weight: "bold", d.destaque)) }
   #caixa(cabe(d.conclusao))
 
