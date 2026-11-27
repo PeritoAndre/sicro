@@ -140,6 +140,16 @@ describe("leitor: só a derrapagem, com a medida pedida", () => {
     expect(medidasDoCroqui(CROQUI_ID, croqui([derrapagem(0)]), FLECHA)).toEqual([]);
     expect(medidasDoCroqui(CROQUI_ID, croqui([derrapagem(0)]), CORDA)).toEqual([]);
   });
+
+  it("revisão: pontas iguais com flecha (laço sem corda) não se oferecem e o \"Ler de novo\" dá invalida", () => {
+    const laco = croqui([vestigio("derrapagem", D1, { x: 300, y: 300 }, { x: 300, y: 300 }, 24)]);
+    for (const m of [CORDA, FLECHA]) {
+      expect(medidasDoCroqui(CROQUI_ID, laco, m)).toEqual([]);
+      expect(releituraOuMotivo(CROQUI_ID, laco, D1, m)).toBe("invalida");
+    }
+    // a lista de hoje (frenagem) segue como era: o laço tem traçado
+    expect(medidasDoCroqui(CROQUI_ID, laco)).toHaveLength(1);
+  });
 });
 
 describe("a corda e a flecha lidas são as do Croqui (\"Mostrar corda e flecha\")", () => {
