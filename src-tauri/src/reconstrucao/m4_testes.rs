@@ -966,6 +966,33 @@ fn plano_com(vs0: EntradaVinculada, vs1: EntradaVinculada) -> Vec<EntradaVincula
     ]
 }
 
+/// Verificação final (decisão 4): a recursão da pendência 1. O momentum é NETO (a origem de `v_s`·0 é uma frenagem
+/// cujo `v_f` vem de uma colisão alinhada anterior): o sentido também é indeterminado. Sem o neto (o `v_f` no
+/// padrão), as duas origens são frenagens e o sentido sai pelos sinais.
+#[test]
+fn vf_sentido_indeterminado_com_momentum_no_neto() {
+    use crate::reconstrucao::conclusao::PREFIXO_MESMA_GRANDEZA;
+    use crate::reconstrucao::modelos::momentum_plano as pl;
+    let cl = vec![
+        parado(),
+        ev("m", 0, Unidade::Kg, normal(1500.0, 15.0), informado("Documento do veículo")),
+        ev("v_s", 0, Unidade::KmH, normal(40.0, 1.0), informado("Vídeo")),
+        ev("m", 1, Unidade::Kg, normal(1000.0, 10.0), informado("Documento do veículo")),
+        ev("v_s", 1, Unidade::KmH, normal(60.0, 1.0), informado("Vídeo")),
+    ];
+    let mut neto = copia("Colisão alinhada anterior", col::ID, cl, 701);
+    neto.saida = "v_1".into();
+    let filho = copia("Frenagem do 1 depois da colisão anterior", frenagem::ID, frenagem(20.0, 0.2, mu_da_biblioteca(), Some(neto)), 702);
+    let r = calcular(pl::ID, &plano_com(de_calculo("v_s", 0, filho), de_calculo("v_s", 1, origem("Frenagem do 2", 17.0, 703))), 20_000, 20_261_127);
+    assert_eq!(marcadas(&r), pares(&[("v_s", 0), ("v_s", 1)]));
+    let oracao = format!("{PREFIXO_MESMA_GRANDEZA}os dois intervalos podem ficar mais estreitos ou mais largos que o correto.");
+    assert!(r.conclusao.contains(&oracao), "{}", r.conclusao);
+    let filho = copia("Frenagem do 1", frenagem::ID, frenagem(20.0, 0.2, mu_da_biblioteca(), None), 704);
+    let r = calcular(pl::ID, &plano_com(de_calculo("v_s", 0, filho), de_calculo("v_s", 1, origem("Frenagem do 2", 17.0, 703))), 20_000, 20_261_127);
+    let oracao = format!("{PREFIXO_MESMA_GRANDEZA}os dois intervalos ficam mais estreitos que o correto (incerteza subestimada).");
+    assert!(r.conclusao.contains(&oracao), "{}", r.conclusao);
+}
+
 /// Verificação final (defeito VF3-1): as duas velocidades no impacto de um momentum como origem dizem de qual veículo
 /// são: no seletor "Outro cálculo" (`ponte::saidas_de`, o rótulo de `modelo::rotulo_da_saida`) e na memória do
 /// cálculo que as usa ("v₂ do cálculo de origem"). Saída fora de grupo, como na F0 ("v do cálculo de origem").
