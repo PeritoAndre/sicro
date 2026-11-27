@@ -12,10 +12,9 @@ import { ArrowDown, ArrowRight, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@components/Dialog/ConfirmDialog";
 import type { CalculoDoc, DescricaoEntrada, DescricaoGrupo, DescricaoModelo } from "@domain/reconstrucao";
 import { comItemNovo, comTipoDoItem, contagemDeItens, entradasDoTipo, perdidasNaTroca, semItem, tipoDoItem, trocarItens, type MudancaDeItens } from "../documento";
-import { TRECHOS } from "../rotulos";
+import { MOMENTUM, TRECHOS } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import styles from "./Entra.module.css";
-import { SENTIDO } from "./entrada";
 import fixos from "./Veiculos.module.css";
 
 export interface BlocoGrupoProps {
@@ -153,7 +152,7 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
                 {item === 0 ? (
                   <span className={fixos.referencia} data-referencia="">
                     <ArrowRight size={14} aria-hidden />
-                    {SENTIDO.referencia}
+                    {MOMENTUM.referencia}
                   </span>
                 ) : null}
               </div>

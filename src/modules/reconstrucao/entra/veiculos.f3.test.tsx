@@ -23,7 +23,7 @@ import { Avisos } from "../sai/Avisos";
 import { ESTADO_INICIAL, useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { fixtures } from "../testeFixtures";
 import { SEM_UNIDADE } from "./CampoDistribuicao";
-import { angulosForaDoDominio, SENTIDO } from "./entrada";
+import { angulosForaDoDominio } from "./entrada";
 import { PainelEntradas } from "./PainelEntradas";
 
 const WS = "/caso";
@@ -95,7 +95,7 @@ describe("dois veículos em blocos fixos", () => {
     expect(blocos.map((b) => b.querySelector("[data-marca]")?.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
     // a cor de cada bloco é outra classe (o CSS: Veiculos.module.css, .v0 e .v1)
     expect(blocos[0]!.className).not.toBe(blocos[1]!.className);
-    expect(blocos.map((b) => b.querySelector("[data-referencia]")?.textContent ?? null)).toEqual([SENTIDO.referencia, null]);
+    expect(blocos.map((b) => b.querySelector("[data-referencia]")?.textContent ?? null)).toEqual([ROTULOS.MOMENTUM.referencia, null]);
   });
 
   it("sem acrescentar, tirar, subir, descer nem tipo (por ausência), no plano e no colinear", async () => {
@@ -141,7 +141,6 @@ describe("dois veículos em blocos fixos", () => {
       else if (v && typeof v === "object") Object.values(v).forEach(juntar);
     };
     juntar(ROTULOS);
-    juntar(SENTIDO);
     for (const m of fixtures.modelos()) for (const e of m.entradas) permitidos.add(e.rotulo);
     for (const m of fixtures.modelos()) for (const g of m.grupos) for (const k of [1, 2]) permitidos.add(`${g.rotulo} ${k}`);
     expect(textosVisiveis(raiz).filter((t) => !permitidos.has(t))).toEqual([]);
@@ -170,7 +169,7 @@ describe("ângulos", () => {
     const campoValor = valor(raiz).parentElement!;
     expect(campoValor.textContent).toContain(ROTULOS.UNIDADE.grau);
     const sentido = campoValor.querySelector("[data-sentido]")!;
-    expect([sentido.getAttribute("role"), sentido.getAttribute("aria-label"), sentido.getAttribute("title")]).toEqual(["img", SENTIDO.antiHorario, SENTIDO.antiHorario]);
+    expect([sentido.getAttribute("role"), sentido.getAttribute("aria-label"), sentido.getAttribute("title")]).toEqual(["img", ROTULOS.MOMENTUM.antiHorario, ROTULOS.MOMENTUM.antiHorario]);
     const unidade = entradaDe(editor(raiz), ENTRA.campo.unidade) as HTMLSelectElement;
     expect([...unidade.options].map((o) => o.value)).toEqual(["grau", "rad"]);
     await abrirLinha(raiz, "m", 0);
