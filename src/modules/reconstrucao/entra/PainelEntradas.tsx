@@ -18,7 +18,7 @@ import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { EditorEntrada } from "./EditorEntrada";
 import { BlocoGrupo } from "./BlocoGrupo";
-import { aplicarReleitura, codigoDe, comLeitor, pedidoDeReleitura } from "./entrada";
+import { aplicarReleitura, codigoDe, comLeitor, pedidoDeReleitura, saidaDaOrigem } from "./entrada";
 import { lerCroqui, releituraOuMotivo } from "./leitorCroqui";
 import { LinhaEntrada } from "./LinhaEntrada";
 import styles from "./Entra.module.css";
@@ -160,6 +160,7 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
           descricao={d}
           entrada={entrada}
           item={d.grupo ? item : undefined}
+          saidaDaOrigem={saidaDaOrigem(modelos, entrada)}
           resumo={resumoDaEntrada(doc, d.chave, item)}
           origem={ausentes.has(k) ? "ausente" : situacaoDaOrigem(aberto.origens, d.chave, item)}
           textoLido={textoLido}

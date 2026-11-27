@@ -949,3 +949,50 @@ fn fecho_sentido_indeterminado_no_modelo_em_angulo() {
     let oracao = format!("{PREFIXO_MESMA_GRANDEZA}os dois intervalos ficam mais estreitos que o correto (incerteza subestimada).");
     assert!(r.conclusao.contains(&oracao), "{}", r.conclusao);
 }
+
+// ---------------------------------------------------------------------------
+// Verificação final da F3
+
+/// O momentum em ângulo da fixture (G1 com incerteza), com `v_s`·0 e `v_s`·1 dados.
+fn plano_com(vs0: EntradaVinculada, vs1: EntradaVinculada) -> Vec<EntradaVinculada> {
+    vec![
+        ev("theta_2", 0, Unidade::Grau, normal(90.0, 1.0), informado("Croqui")),
+        ev("m", 0, Unidade::Kg, Distribuicao::Uniforme { min: 1650.0, max: 1750.0 }, informado("Documento do veículo")),
+        ev("phi", 0, Unidade::Grau, normal(31.9, 1.0), informado("Croqui")),
+        vs0,
+        ev("m", 1, Unidade::Kg, Distribuicao::Uniforme { min: 1550.0, max: 1650.0 }, informado("Documento do veículo")),
+        ev("phi", 1, Unidade::Grau, normal(27.3, 1.0), informado("Croqui")),
+        vs1,
+    ]
+}
+
+/// Verificação final (defeito VF3-1): as duas velocidades no impacto de um momentum como origem dizem de qual veículo
+/// são: no seletor "Outro cálculo" (`ponte::saidas_de`, o rótulo de `modelo::rotulo_da_saida`) e na memória do
+/// cálculo que as usa ("v₂ do cálculo de origem"). Saída fora de grupo, como na F0 ("v do cálculo de origem").
+#[test]
+fn vf_velocidade_de_um_momentum_como_origem_diz_o_veiculo() {
+    use crate::reconstrucao::modelos::momentum_plano as pl;
+    use crate::reconstrucao::ponte;
+    let vs = |item: u32, km_h: f64| ev("v_s", item, Unidade::KmH, normal(km_h, 2.0), informado("Arrasto"));
+    let anterior = plano_com(vs(0, 64.0), vs(1, 64.9));
+    let r = calcular(pl::ID, &anterior, 2000, 801);
+    // o documento da fixture do momentum, com estas entradas e este resultado
+    let mut doc: CalculoDoc = serde_json::from_value(ler("f3-momentum-forma.json")).unwrap();
+    (doc.entradas, doc.resultado, doc.estado) = (anterior.clone(), Some(r), EstadoCalculo::Calculado);
+    let rotulos: Vec<(String, u32, String)> = ponte::saidas_de(&doc).into_iter().map(|s| (s.saida, s.item, s.rotulo)).collect();
+    let de = |chave: &str, item: u32| rotulos.iter().find(|(c, i, _)| c == chave && *i == item).map(|(_, _, r)| r.as_str());
+    assert_eq!(de("v", 0), Some("Velocidade no impacto · Veículo 1"));
+    assert_eq!(de("v", 1), Some("Velocidade no impacto · Veículo 2"));
+    assert_eq!(de("ec", 0), Some("Energia cinética depois / antes"));
+    // na memória de quem lê: a origem de v_s·1 é a velocidade do veículo 2 da primeira colisão
+    let mut c = copia("Primeira colisão", pl::ID, anterior, 801);
+    (c.saida, c.item) = ("v".into(), 1);
+    let r = calcular(pl::ID, &plano_com(vs(0, 64.0), de_calculo("v_s", 1, c)), 2000, 802);
+    let lida: Vec<&PassoMemoria> = calculo::cenario_base(&r).unwrap().memoria.iter().filter(|p| p.expressao.contains("saída do cálculo de origem")).collect();
+    assert_eq!(lida.len(), 1, "{lida:?}");
+    assert_eq!(lida[0].substituido, "v_s₂ = v₂ do cálculo de origem");
+    // fora de grupo, como antes (a frenagem da F0)
+    let r = calcular(frenagem::ID, &frenagem(20.0, 0.2, mu_da_biblioteca(), Some(origem("Frenagem anterior", 9.0, 803))), 2000, 804);
+    let lida: Vec<&PassoMemoria> = calculo::cenario_base(&r).unwrap().memoria.iter().filter(|p| p.expressao.contains("saída do cálculo de origem")).collect();
+    assert_eq!(lida[0].substituido, "v_f = v do cálculo de origem");
+}

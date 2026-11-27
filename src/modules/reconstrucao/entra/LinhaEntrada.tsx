@@ -34,6 +34,8 @@ export interface LinhaEntradaProps {
   ocupada?: boolean;
   // CONTRATO: F1, opcional a mais: o item da entrada em grupo (vai em `data-item`; fora de grupo, ausente).
   item?: number;
+  // CONTRATO: F3, opcional a mais: rótulo da saída de grupo do cálculo de origem ("Velocidade no impacto · Veículo 2").
+  saidaDaOrigem?: string;
 }
 
 const ICONE: Record<TipoProcedencia, ReactNode> = {
@@ -55,7 +57,7 @@ const ICONE_ORIGEM: Record<SituacaoOrigem, ReactNode> = {
 export const RELEITURA: ReadonlySet<TipoProcedencia> = new Set<TipoProcedencia>(["croqui", "video", "calculo"]);
 
 /** Detalhe da procedência, como dado: o objeto do croqui, a entrada da biblioteca, o cálculo, a fonte do perito. */
-function detalhe(e: EntradaVinculada): string {
+function detalhe(e: EntradaVinculada, saidaDaOrigem: string): string {
   const p = e.procedencia;
   switch (p.tipo) {
     case "croqui":
@@ -63,7 +65,7 @@ function detalhe(e: EntradaVinculada): string {
     case "biblioteca":
       return p.entrada.rotulo;
     case "calculo":
-      return p.titulo;
+      return saidaDaOrigem ? `${p.titulo} · ${saidaDaOrigem}` : p.titulo;
     case "informado":
       return p.fonte.trim();
     default:
@@ -94,10 +96,10 @@ function Icone({ classe, rotulo, children }: { classe: string; rotulo: string; c
   );
 }
 
-export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "", onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false, item }: LinhaEntradaProps) {
+export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "", onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false, item, saidaDaOrigem = "" }: LinhaEntradaProps) {
   const tipo = entrada?.procedencia.tipo ?? null;
   const texto = resumo ? { valor: comUnidade(resumo.central.t, resumo.unidade), faixa: resumo.faixa } : entrada ? (digitado(entrada) ?? lido(entrada, textoLido)) : null;
-  const det = entrada ? detalhe(entrada) : "";
+  const det = entrada ? detalhe(entrada, saidaDaOrigem) : "";
   const temIcones = (tipo && RELEITURA.has(tipo)) || avisos.length > 0 || erro;
 
   return (

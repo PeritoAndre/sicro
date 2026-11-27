@@ -7,6 +7,7 @@ import type { SicroError } from "@core/errors";
 import type {
   Biblioteca,
   DescricaoEntrada,
+  DescricaoModelo,
   Distribuicao,
   EntradaBiblioteca,
   EntradaLida,
@@ -19,7 +20,7 @@ import type {
   TipoProcedencia,
   Unidade,
 } from "@domain/reconstrucao";
-import { codigoDoErro } from "../documento";
+import { codigoDoErro, modeloDe, rotuloDaSaida } from "../documento";
 import type { CroquiLido } from "./leitorCroqui";
 
 /** Forma da incerteza no editor (as abas "Fixo", "Faixa", "±", "Mais provável"). */
@@ -36,6 +37,14 @@ export interface OfertaDoCaso {
 export function videosPara(medidas: MedidasDisponiveis | null, grandeza: DescricaoEntrada["grandeza"]): MedidaVideo[] {
   const tipo = grandeza === "velocidade" ? "velocidade" : grandeza === "comprimento" ? "distancia" : null;
   return tipo ? (medidas?.video ?? []).filter((v) => v.medida === tipo) : [];
+}
+
+/** Saída de grupo do cálculo de origem, com o item ("Velocidade no impacto · Veículo 2"); fora de grupo, vazio. */
+export function saidaDaOrigem(modelos: readonly DescricaoModelo[], e: EntradaVinculada | null): string {
+  const p = e?.procedencia;
+  if (p?.tipo !== "calculo") return "";
+  const m = modeloDe(modelos, p);
+  return m?.saidas.some((s) => s.chave === p.saida && s.grupo) ? rotuloDaSaida(m, p.saida, p.item ?? 0) : "";
 }
 
 export function calculosPara(medidas: MedidasDisponiveis | null, grandeza: DescricaoEntrada["grandeza"]): SaidaDeCalculo[] {
