@@ -140,6 +140,16 @@
   color: var(--sicro-fg-dim);
 }
 
+/* o item da saída de origem ("· Veículo 2") não encolhe: o título é que sai com reticências */
+.itemOrigem {
+  flex: none;
+  margin-left: -2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sicro-fg-dim);
+}
+
 .c_video {
   --chip: var(--sicro-info);
 }

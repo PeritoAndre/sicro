@@ -34,8 +34,8 @@ export interface LinhaEntradaProps {
   ocupada?: boolean;
   // CONTRATO: F1, opcional a mais: o item da entrada em grupo (vai em `data-item`; fora de grupo, ausente).
   item?: number;
-  // CONTRATO: F3, opcional a mais: rótulo da saída de grupo do cálculo de origem ("Velocidade no impacto · Veículo 2").
-  saidaDaOrigem?: string;
+  // CONTRATO: F3, opcional a mais: a saída de grupo do cálculo de origem (`rotulo` no `title`, `item` à vista).
+  saidaDaOrigem?: { rotulo: string; item: string };
 }
 
 const ICONE: Record<TipoProcedencia, ReactNode> = {
@@ -57,7 +57,7 @@ const ICONE_ORIGEM: Record<SituacaoOrigem, ReactNode> = {
 export const RELEITURA: ReadonlySet<TipoProcedencia> = new Set<TipoProcedencia>(["croqui", "video", "calculo"]);
 
 /** Detalhe da procedência, como dado: o objeto do croqui, a entrada da biblioteca, o cálculo, a fonte do perito. */
-function detalhe(e: EntradaVinculada, saidaDaOrigem: string): string {
+function detalhe(e: EntradaVinculada): string {
   const p = e.procedencia;
   switch (p.tipo) {
     case "croqui":
@@ -65,7 +65,7 @@ function detalhe(e: EntradaVinculada, saidaDaOrigem: string): string {
     case "biblioteca":
       return p.entrada.rotulo;
     case "calculo":
-      return saidaDaOrigem ? `${p.titulo} · ${saidaDaOrigem}` : p.titulo;
+      return p.titulo;
     case "informado":
       return p.fonte.trim();
     default:
@@ -96,10 +96,12 @@ function Icone({ classe, rotulo, children }: { classe: string; rotulo: string; c
   );
 }
 
-export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "", onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false, item, saidaDaOrigem = "" }: LinhaEntradaProps) {
+export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "", onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false, item, saidaDaOrigem }: LinhaEntradaProps) {
   const tipo = entrada?.procedencia.tipo ?? null;
   const texto = resumo ? { valor: comUnidade(resumo.central.t, resumo.unidade), faixa: resumo.faixa } : entrada ? (digitado(entrada) ?? lido(entrada, textoLido)) : null;
-  const det = entrada ? detalhe(entrada, saidaDaOrigem) : "";
+  const det = entrada ? detalhe(entrada) : "";
+  // a saída de grupo da origem: inteira no `title`; o item fica à vista depois do título (que pode sair com reticências)
+  const itemOrigem = entrada?.procedencia.tipo === "calculo" ? (saidaDaOrigem?.item ?? "") : "";
   const temIcones = (tipo && RELEITURA.has(tipo)) || avisos.length > 0 || erro;
 
   return (
@@ -117,8 +119,13 @@ export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "
                 {PROCEDENCIA[tipo!]}
               </span>
               {det ? (
-                <span className={styles.detalhe} data-dado title={det}>
+                <span className={styles.detalhe} data-dado title={itemOrigem ? `${det} · ${saidaDaOrigem?.rotulo}` : det}>
                   {det}
+                </span>
+              ) : null}
+              {det && itemOrigem ? (
+                <span className={styles.itemOrigem} data-dado data-item-origem>
+                  {`· ${itemOrigem}`}
                 </span>
               ) : null}
             </span>
