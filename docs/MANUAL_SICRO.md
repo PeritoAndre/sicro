@@ -116,8 +116,9 @@ dali, sem voltar). Em **Módulos**:
 - **Croquis** — viário, corporal e planta baixa.
 - **Vídeo e Áudio** — análise de vídeo e de áudio, em duas abas.
 - **Imagens** — editor de imagem pericial.
-- **Reconstrução** — cálculo de velocidade (frenagem e momentum) e de
-  evitabilidade com incerteza, a partir das medidas do caso.
+- **Reconstrução** — cálculo de velocidade (frenagem, guinada e momentum), da
+  velocidade crítica de uma curva e de evitabilidade, com incerteza, a partir
+  das medidas do caso.
 
 Abaixo, separados: **Configurações** e **Ajuda** (este manual).
 
@@ -1260,8 +1261,9 @@ Vídeo).
 ## 9. Reconstrução
 
 Calcula a velocidade de um veículo pelas marcas de frenagem e pelo deslizamento
-(veículo tombado, moto deitada), a velocidade de dois veículos no impacto pela
-quantidade de movimento (9.11) e se, na velocidade regulamentar, um veículo
+(veículo tombado, moto deitada), pela marca de guinada (9.12), a velocidade de
+dois veículos no impacto pela quantidade de movimento (9.11), a velocidade
+crítica de uma curva (9.13) e se, na velocidade regulamentar, um veículo
 pararia antes do ponto de impacto (9.10), com a incerteza de cada medida levada
 até o resultado. As medidas vêm do próprio caso (croqui, vídeo) ou são informadas por
 você, com a fonte. O resultado sai como valor, intervalo de 95 % e relatório de
@@ -1275,7 +1277,8 @@ resultado são do perito.
 - **À esquerda**, a lista de cálculos do caso, agrupada pela pergunta (**Qual era
   a velocidade?**, **Seria evitável no limite da via?**), com o valor e o
   intervalo de cada um (no momentum em ângulo, as duas velocidades:
-  **119,7 km/h · 72,4 km/h**). O ícone mostra o
+  **119,7 km/h · 72,4 km/h**; na curva, com o prefixo: **crítica 42,17
+  km/h**). O ícone mostra o
   estado: ✓ calculado, círculo tracejado = incompleto, ✕ = inválido, triângulo =
   aviso pericial sem ciência, cadeado = gravado por versão mais nova do SICRO.
 - **No meio**, **O que entra**: uma linha por entrada, com o valor, a origem e a
@@ -1386,10 +1389,10 @@ As abas do editor mostram só as origens que a entrada aceita e que o caso tem.
 
 | Aba | Para | O que acontece |
 |---|---|---|
-| **Croqui** | Distância | Lista as cotas, vestígios e linhas dos croquis viários **com escala**. Clique numa medida: o valor fica travado e vem do croqui. |
+| **Croqui** | Distância, corda e flecha da guinada | Lista as cotas, vestígios e linhas dos croquis viários **com escala**. Clique numa medida: o valor fica travado e vem do croqui. Na corda e na flecha, só o vestígio **Derrapagem em curva** (9.12). |
 | **Vídeo** | Distância, velocidade no fim da marca, velocidade de saída | Lista as medidas de distância ou velocidade feitas no vídeo (7.4). |
 | **Biblioteca** | Atrito, fator de arrasto, tempo de percepção-reação, gravidade | Lista os coeficientes com a faixa e a referência; embaixo de cada um, a condição da fonte. Clique num: a observação da fonte aparece embaixo da lista. **Aplicar**: o valor e a faixa vêm da fonte citada. No relatório, a entrada leva **Condição** e **Observação**. |
-| **Outro cálculo** | Velocidade no fim da marca (ou do último trecho), velocidade de saída | Lista as velocidades no início da marca e as velocidades no impacto (com o veículo) de outros cálculos do caso. |
+| **Outro cálculo** | Velocidade no fim da marca (ou do último trecho), velocidade de saída | Lista as velocidades no início da marca, as velocidades na estação da guinada e as velocidades no impacto (com o veículo) de outros cálculos do caso. O raio da guinada e a velocidade crítica da curva não aparecem. |
 | **Informar** | Todas | Você digita o valor e a **Fonte**. |
 | **Padrão** | Eficiência, inclinação, velocidade final, gravidade, velocidade do veículo 2 no impacto | O valor de fábrica. |
 
@@ -1813,6 +1816,229 @@ OpenStax, University Physics v. 1, seções 9.4 e 9.5; a PDOF por Johnson
 Exemplo I: 10,9 e 92,4 mph; e, na colisão alinhada, OpenStax, exemplo 9.13:
 99,26 km/h (27,5 m/s na fonte, que arredonda 11,0 m/s antes) e energia depois /
 antes de 40 %.
+
+### 9.12 Velocidade pela marca de guinada
+
+Dá a velocidade do veículo no início de uma marca de guinada (a marca curva que
+o pneu deixa quando o veículo esterçado escorrega de lado) pelo raio da marca:
+corda e flecha, raio, velocidade no limite de aderência lateral.
+
+**A conta.** Em cada estação:
+
+- raio: R = C²/(8·M) + M/2 (C = corda, M = flecha);
+- velocidade: v = √(g·R·(μ + e)/(1 − μ·e)) (μ = atrito pneu–pavimento,
+  e = superelevação).
+
+Exemplo: corda 20 m, flecha 50 cm, atrito 0,7, o resto no padrão → R = 20² /
+(8 × 0,5) + 0,25 = 100,25 m; √(9,81 × 100,25 × 0,7) × 3,6 = **94,46 km/h**.
+
+**Criar.**
+
+1. **Novo cálculo** → **Guinada · marca de pneu**, sob **Qual era a
+   velocidade?**.
+2. Vem a **Estação 1 · início da marca**, com **Corda** e **Flecha**: **Croqui**
+   ou **Informar**.
+3. **Acrescentar estação** para cada corda a mais ao longo da marca, no sentido
+   do movimento. O máximo é 6. A **Estação 2** nova aparece vazia; passa a ser
+   gravada quando recebe a primeira entrada (até ter as duas, o cálculo fica
+   incompleto). **Subir**, **Descer** e **Tirar estação** como nos trechos
+   (9.3).
+4. **Atrito pneu–pavimento**: **Biblioteca** ou **Informar**.
+5. **Superelevação** vem no padrão, 0 % (a conclusão diz "admitida a pista sem
+   superelevação"), e **Gravidade**, 9,81 m/s².
+
+**As estações.** Em cada uma, a corda é a reta entre dois pontos da marca; a
+flecha, a distância do meio da corda até a marca, na perpendicular. Meça a
+marca do pneu dianteiro externo. A **Estação 1** é a mais perto do início da
+marca: a velocidade principal é a dela. Use corda de 15 m ou mais: nos ensaios
+publicados, a de cerca de 10 m não deu resultado confiável.
+
+**Corda e flecha do croqui.** No croqui viário com escala, desenhe a marca com
+o vestígio **Derrapagem em curva** e ajuste a curvatura pela alça. Na
+**Corda**, aba **Croqui**, só os vestígios **Derrapagem em curva** aparecem,
+como **D1 · Corda**; na **Flecha**, como **D1 · Flecha**. O número é o mesmo da
+**Corda (C)** e da **Flecha (M)** do inspetor do croqui. Um vestígio dá uma
+estação: para mais estações, um vestígio para cada uma, ou **Informar**.
+
+Se o croqui muda depois, vale 9.9: a linha acusa **Origem alterada** (qualquer
+mudança no arquivo do croqui acusa, mesmo em outro objeto) e o relatório pede
+**Ciente**; **Ler de novo** traz o número novo. Vestígio que virou reta: **Ler
+de novo** responde **Medida de origem inválida** e a linha fica com o valor de
+antes. Vestígio apagado: **Origem não encontrada**.
+
+**Flecha em cm ou m.** A flecha informada abre em **cm**; para metros, troque
+em **Unidade**. 60 cm e 0,60 m dão o mesmo resultado. A flecha lida do croqui
+aparece em metros (**1,16 m**), como no inspetor. Um valor em metros digitado
+no campo de cm (0,35 no lugar de 35) dá raio enorme (1128 km/h no caso
+conferido) e o aviso **Flecha pequena para a medida**.
+
+**O coeficiente.** O usual é o de deslizamento, medido em frenagem com as
+rodas travadas (Royal Society, 2022). A **Biblioteca** é a mesma da frenagem:
+vem de tabelas de frenagem, que não dizem se o ensaio foi com as rodas
+travadas ou com ABS, e não medem a aderência lateral. Nos ensaios do TRL
+(Lambourn et al., 2007), com o coeficiente de deslizamento a velocidade
+calculada ficou abaixo da medida, muitas vezes em mais de 10 %; com o de pico,
+acima, por menos. Coeficiente medido no local entra por **Informar**, com a
+**Fonte**. A ressalva **Atrito na direção transversal** vem sempre.
+
+**A superelevação.** A inclinação transversal da pista, em **%** ou **°** (até
+±15°, que é ±26,8 %).
+
+- Positiva: pista caída para dentro da curva (a borda de dentro mais baixa,
+  como na superelevação de projeto). A velocidade sobe.
+- Negativa: pista caída para fora da curva. A velocidade desce.
+
+Ao lado do valor, o ícone (**Caída para dentro da curva** / **Caída para fora
+da curva**) e o texto **para dentro** ou **para fora** dão o lado; com 0, nada.
+Exemplo, raio 100,25 m e atrito 0,7: pista plana 94,46 km/h; +5 % (caída para
+dentro) 99,53 km/h; −5 % (caída para fora) 89,47 km/h. Com o sinal trocado a
+conta não avisa: confira o lado no local.
+
+**Ler o resultado.**
+
+- **Velocidade no início da marca**: a velocidade na Estação 1, com o
+  intervalo de 95 % e a incerteza-padrão, lida como em 9.6 (com **Limite**).
+- **Raio da trajetória**: o raio de cada estação.
+- **Velocidade na estação**: a velocidade de cada estação. As estações partem
+  do mesmo atrito, da mesma superelevação e da mesma gravidade: as velocidades
+  delas não são estimativas independentes e não se combinam como se fossem.
+- **O que mais pesa**: em geral, a flecha.
+
+Com 6 estações e 200 000 iterações, o cálculo leva cerca de 3,4 s.
+
+**Avisos.**
+
+- **Flecha pequena para a medida** (aviso pericial): numa estação, 1 cm de
+  erro na flecha mudaria o raio em 10 % ou mais (a velocidade, em cerca de
+  5 %). Acontece abaixo de cerca de 10 cm de flecha: com corda de 20 m, 6 cm
+  avisa e 12 cm não. O erro de 1 cm é fixo e não olha a incerteza que você
+  deu: 10 ± 3 cm não avisa (o intervalo já leva os 3 cm). Corda mais longa dá
+  flecha maior.
+- **Raios não decrescem ao longo da marca** (aviso pericial, na estação
+  seguinte): o raio de uma estação passa o da anterior além da incerteza das
+  duas (1,96 vez a incerteza-padrão combinada). No limite de aderência o raio
+  diminui ao longo da marca; raio que cresce indica marca que pode não ser de
+  guinada, estações fora de ordem ou erro de medida. Estações invertidas
+  sempre acusam.
+- **Corda curta** (aviso): corda abaixo de 15 m.
+- Ressalvas, sempre: **Premissas do método da guinada**, **Raio da marca
+  tomado como o do centro de massa** e **Atrito na direção transversal**. Com
+  uma estação, **Uma estação só**: a conta não confere se os raios diminuem.
+
+**Flecha pequena para a incerteza.** O método não se aplica a flecha muito
+pequena em relação à incerteza da medida. Com 5 ± 2 cm, parte dos sorteios dá
+flecha zero ou negativa e é descartada; o intervalo perde a ponta de cima, e a
+tabela **Monte Carlo · Raio da trajetória** do relatório pode imprimir "0 m". O
+programa avisa: **Flecha pequena para a medida** e **Iterações fora do domínio
+do modelo**, com a contagem em **Fora do domínio**.
+
+**Sem desconto da bitola.** O raio é o da marca do pneu dianteiro externo,
+tomado como o da trajetória do veículo, sem descontar meia bitola (Royal
+Society, 2022, citando Lambourn, 1989). Descontar meia bitola de 1,5 m
+baixaria a velocidade em 1,26 % com raio de 30 m e em 0,31 % com 120 m.
+
+**Usar a velocidade em outro cálculo.** Em **Outro cálculo** aparecem
+**Velocidade no início da marca** e **Velocidade na estação · Estação k** da
+guinada:
+
+- como **Velocidade no fim da marca** de uma frenagem anterior à guinada;
+- como **Velocidade de saída** de um momentum.
+
+O **Raio da trajetória** não aparece. Com o mesmo atrito da biblioteca nos dois
+cálculos, vem **Mesma grandeza com incerteza no cálculo de origem**. Se a
+guinada muda depois, quem a usa acusa **Origem alterada** (9.9).
+
+**A conclusão.** "Admitidas as entradas e as distribuições do relatório de
+cálculo anexo, tratadas como independentes, e admitidos a marca como de
+guinada por esterçamento e o veículo no limite de aderência lateral ao longo
+dela, sem frenagem nem aceleração relevantes, estima-se a velocidade do veículo
+no início da marca em 98,8 km/h, com intervalo de abrangência de 95 % de
+95,3 km/h a 102,4 km/h (simulação de Monte Carlo, 200.000 iterações)." Com a
+superelevação no padrão, entra "e admitida a pista sem superelevação". O raio
+e o coeficiente ficam no relatório.
+
+**O que a conta não afirma.** Dá a velocidade no início da marca, não a do
+impacto nem a de antes da marca. Não afirma que a marca é de guinada: é
+premissa. Não diz quem causou nem quem tinha preferência.
+
+**Premissas do método.** O veículo no limite de aderência lateral ao longo da
+marca medida, sem frenagem nem aceleração relevantes; guinada provocada pelo
+esterçamento (não por colisão anterior, buraco ou mudança de pavimento); marca
+de guinada verdadeira (estrias diagonais); atrito constante no trecho; marcas
+dianteira e traseira sem se afastar mais que cerca de meia bitola no trecho
+medido. Fora dessas condições o método erra num sentido que a conta não diz.
+Sem considerar a forma de condução, a velocidade pelo método pode ficar até
+13,5 % abaixo ou até 10 % acima da real (norma SAE J2969, citada pela Royal
+Society, 2022).
+
+**No relatório (PDF).** Na seção 1, **Velocidade no início da marca: c,
+intervalo de abrangência de 95 % de lo a hi**. Nas entradas, as de cada
+estação sob **Estação 1 · início da marca**, **Estação 2**…; a flecha na
+unidade em que entrou; a superelevação com o lado ("4,00 % (caída para dentro
+da curva)"); a corda e a flecha do croqui com o vestígio ("corda 30,00 m (reta
+entre as pontas do traçado)", "flecha 1,23 m (ordenada média da corda…)"). Na
+memória de cálculo, "e = 4 ÷ 100 = 0,04" (em grau, "e = tan(10°) =
+0,176327"), "M₁ [m] = M₁ [cm] ÷ 100" para a flecha em cm, o raio e a
+velocidade de cada estação e a conversão para km/h. Na seção 5, **Monte Carlo
+· Raio da trajetória (m)** e **Monte Carlo · Velocidade na estação (km/h)**.
+
+Um cálculo com a flecha em cm ou lida do croqui não abre na versão anterior do
+SICRO (cadeado na lista); nada é regravado.
+
+**Fonte do método.** McNally e Bartlett (2002) e Zębala et al. (2018), o
+raio; NCHRP 774 (Torbic et al., 2014), eq. 6, a velocidade com superelevação;
+Royal Society (2022) e TRL PPR223 (Lambourn et al., 2007), o coeficiente, a
+marca e a corda. O SICRO reproduz: McNally e Bartlett, corda de 50 ft e flecha
+de 20 in, raio de 188,3 ft; Zębala et al., Tab. 3 e 4, os raios e as
+velocidades inteiros da fonte; TRL, Tab. 1, 44 e 51 mph com atrito 0,77 e
+1,02. Isso reproduz a conta das fontes; não valida o método.
+
+### 9.13 Velocidade crítica da curva
+
+Dá a velocidade crítica de uma curva: a maior com que ela pode ser percorrida
+sem derrapagem, com o atrito adotado. É da curva, não de um veículo.
+
+1. **Novo cálculo** → **Velocidade crítica da curva**, sob **Qual era a
+   velocidade?**.
+2. **Raio da curva**: **Informar**, em m, com a incerteza e a **Fonte**.
+3. **Atrito pneu–pavimento**, **Superelevação** e **Gravidade**: como na
+   guinada (9.12), com o mesmo sinal da superelevação.
+
+A conta é a da guinada com o raio dado: v_c = √(g·R·(μ + e)/(1 − μ·e)).
+Exemplo: raio 20 m, atrito 0,7, g 9,8: pista plana **42,17 km/h**
+(11,7 m/s); 10° caída para dentro, **50,39 km/h** (14,0 m/s).
+
+O resultado é **Velocidade crítica da curva**, lido como em 9.6. Na lista vem
+com o prefixo: **crítica 42,17 km/h**.
+
+**Não é velocidade de veículo.** Não aparece em **Outro cálculo** e não pode
+ser usada como velocidade de outro cálculo (frenagem, evitabilidade,
+momentum). Não diz que um veículo passou dela nem que chegou a ela.
+
+**Diferença para o Croqui.** O inspetor do vestígio **Derrapagem em curva**
+mostra a **Velocidade crítica de referência**: √(μ·g·R) com o raio da marca e o
+μ do vestígio, sem superelevação, sem incerteza, em km/h inteiros. É uma
+referência do desenho, não o número da Reconstrução.
+
+**Ressalvas, sempre.**
+
+- **Curva pelo atrito, sem tombamento**: a conta trata um veículo qualquer
+  como ponto no limite de aderência lateral, com o atrito disponível adotado
+  (não o de projeto da via, que é de conforto), e não examina o tombamento,
+  que em veículo alto pode vir antes da derrapagem.
+- **Atrito na direção transversal**: o coeficiente da biblioteca vem de
+  tabelas de frenagem. Nos ensaios do TRL o sentido do erro foi medido em
+  marcas de guinada; na velocidade crítica de uma curva, não.
+
+**A conclusão.** "… e admitido o atrito pneu–pavimento adotado como o
+disponível na curva, calcula-se a velocidade crítica da curva, a maior com que
+ela pode ser percorrida sem derrapagem com esse atrito, em 42,17 km/h." Não
+fala de veículo. No relatório, a seção 1 traz **Velocidade crítica da curva:
+c**, com o intervalo quando há incerteza.
+
+**Fonte do método.** NCHRP 774 (Torbic et al., 2014), eq. 6; LibreTexts 2.7.1
+(Duston, 2025), Example 1, que o SICRO reproduz (11,7 m/s e 14 m/s); TRL
+PPR223 (Lambourn et al., 2007) para a ressalva do coeficiente.
 
 ---
 
