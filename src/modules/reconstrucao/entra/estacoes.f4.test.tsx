@@ -263,6 +263,37 @@ describe("tirar e acrescentar estação: o item certo e a numeração", () => {
     expect([cordas(raiz), acao(raiz, 0, ESTACOES.tirar).disabled]).toEqual([[ENTRA.escolher], true]);
   });
 
+  it("revisão: duas vazias seguidas, só a flecha da 3, tirar a 2 (vazia do meio); reabrir com vazia no fim", async () => {
+    const { mudancas } = preparar(guinadaCom([[20, 50]]));
+    const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
+    await clicar(botao(raiz, ESTACOES.acrescentar));
+    await esperar();
+    await clicar(botao(raiz, ESTACOES.acrescentar));
+    await esperar();
+    expect([titulos(raiz), mudancas.length]).toEqual([[`Estação 1 · ${ESTACOES.inicio}`, "Estação 2", "Estação 3"], 0]);
+    // a flecha da estação 3 gravada (como o editor grava: item 2)
+    const a = useReconstrucaoStore.getState().aberto!;
+    await esperar(() => useReconstrucaoStore.setState({ aberto: { ...a, doc: { ...a.doc, entradas: [...a.doc.entradas, informado("m", 2, 40, "cm")] } } }));
+    expect([valor(raiz, "m", 2), cordas(raiz)]).toEqual(["40 cm", ["20 m", ENTRA.escolher, ENTRA.escolher]]);
+    // a 2 está vazia: sai sem confirmação e a flecha da 3 vira a da 2, na tela e no documento
+    await clicar(acao(raiz, 1, ESTACOES.tirar));
+    await esperar();
+    expect(dialogo()).toBeNull();
+    const flechas = useReconstrucaoStore.getState().aberto!.doc.entradas.filter((e) => e.chave === "m").map((e) => [e.item, e.distribuicao]);
+    expect(flechas).toEqual([
+      [0, { tipo: "fixo", valor: 50 }],
+      [1, { tipo: "fixo", valor: 40 }],
+    ]);
+    expect([titulos(raiz), valor(raiz, "m", 1)]).toEqual([[`Estação 1 · ${ESTACOES.inicio}`, "Estação 2"], "40 cm"]);
+    // vazia no fim e reabrir: a vazia não foi gravada; o número das gravadas não muda
+    await clicar(botao(raiz, ESTACOES.acrescentar));
+    await esperar();
+    expect(itens(raiz)).toHaveLength(3);
+    desmontarTudo();
+    const r2 = await montar(<PainelEntradas workspacePath={WS} />);
+    expect([titulos(r2.raiz), valor(r2.raiz, "m", 1)]).toEqual([[`Estação 1 · ${ESTACOES.inicio}`, "Estação 2"], "40 cm"]);
+  });
+
   it("outro cálculo aberto: a vazia do fim não passa para ele", async () => {
     preparar(guinadaCom(TRES.slice(0, 2)));
     const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
@@ -299,7 +330,11 @@ describe("superelevação: o lado pelo sinal", () => {
     ["mais provável +3", { tipo: "triangular", min: -1, moda: 3, max: 5 }, "rampa_pct", "dentro"],
     ["faixa 2 a 6", { tipo: "uniforme", min: 2, max: 6 }, "rampa_pct", "dentro"],
     ["faixa −6 a −2", { tipo: "uniforme", min: -6, max: -2 }, "grau", "fora"],
-    ["faixa −1 a 3", { tipo: "uniforme", min: -1, max: 3 }, "rampa_pct", null],
+    // revisão: o lado é o do central que o Rust imprime (meio da faixa; (mín + moda + máx)/3), não o dos limites nem a moda
+    ["faixa −1 a 3", { tipo: "uniforme", min: -1, max: 3 }, "rampa_pct", "dentro"],
+    ["faixa −3 a 1", { tipo: "uniforme", min: -3, max: 1 }, "grau", "fora"],
+    ["faixa −2 a 2", { tipo: "uniforme", min: -2, max: 2 }, "rampa_pct", null],
+    ["triangular −5, 0,5, 1 (central −1,2)", { tipo: "triangular", min: -5, moda: 0.5, max: 1 }, "rampa_pct", "fora"],
   ];
   for (const [nome, d, u, esperado] of casos) {
     it(`${nome} → ${esperado ?? "nada"}`, async () => {
@@ -348,6 +383,19 @@ describe("superelevação: o lado pelo sinal", () => {
     await esperar();
     expect(linha(raiz, "e").querySelector("button")!.getAttribute("aria-expanded")).toBe("true");
     expect(lado(linha(raiz, "e"))!.getAttribute("data-superelevacao")).toBe("dentro");
+  });
+
+  it("com resultado, o lado é o do central do Rust, o número da linha (normal truncada: média +0,2, central −1,3)", async () => {
+    const doc = fixtures.guinada();
+    const e = { tipo: "normal" as const, media: 0.2, desvio: 3, min: -10, max: 1 };
+    const res = doc.resultado!;
+    const cenarios = res.cenarios.map((c, i) =>
+      i === 0 ? { ...c, entradas: c.entradas.map((x) => (x.chave === "e" ? { ...x, central: { v: -1.3, t: "−1,3" } } : x)) } : c,
+    );
+    preparar({ ...doc, entradas: doc.entradas.map((x) => (x.chave === "e" ? { ...x, distribuicao: e } : x)), resultado: { ...res, cenarios } });
+    const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
+    expect(valor(raiz, "e")).toBe("−1,3 %");
+    expect(lado(linha(raiz, "e"))!.getAttribute("data-superelevacao")).toBe("fora");
   });
 
   it("padrão (0 %): nada", async () => {
