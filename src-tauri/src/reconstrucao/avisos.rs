@@ -234,7 +234,7 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         codigo::RIGIDEZ_SEM_INCERTEZA,
         Nivel::Pericial,
         "Rigidez sem incerteza",
-        "Os coeficientes de rigidez A e B entraram como exatos: o intervalo não inclui a incerteza deles, que costuma ser a que mais pesa. A e B dependem da velocidade sem deformação permanente (b₀) admitida para os ensaios de origem, e, quando o esmagamento do caso se afasta muito do dos ensaios, o resultado pode depender muito dessa escolha (Hicks, 1993, p. 55). O cálculo pelo ensaio de barreira sorteia b₀ e deriva A e B juntos.",
+        "Os coeficientes de rigidez A e B entraram como exatos: o intervalo não inclui a incerteza deles. A e B dependem da velocidade sem deformação permanente (b₀) admitida para os ensaios de origem, e, quando o esmagamento do caso se afasta muito do dos ensaios, o resultado pode depender muito dessa escolha (Hicks, 1993, p. 55). O cálculo pelo ensaio de barreira sorteia b₀ e deriva A e B juntos.",
     ),
     (
         codigo::MASSA_DIFERE_DA_ORIGEM,
