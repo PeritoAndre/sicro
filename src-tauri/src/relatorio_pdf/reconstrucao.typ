@@ -2,11 +2,14 @@
 // dados.json, já em texto: todo número veio do Rust e nada aqui arredonda. A única conta é a geometria do
 // histograma. Texto do perito é dado, nunca código: só as fórmulas do modelo e da memória (escritas pelo Rust)
 // passam por eval, e toda equação leva `alt` (sem ele o PDF/UA-1 recusa o documento). Com trechos (contrato-f1 (j)):
-// cabeçalho por item nas entradas e uma tabela por saída de grupo, uma linha por item. Dono: R1 (F0), R2 (F1).
+// cabeçalho por item nas entradas e uma tabela por saída de grupo, uma linha por item. Evitabilidade (contrato-f2
+// (k) R3): o lado, a probabilidade e a margem no lugar do destaque, e DR e DNE juntas. Dono: R1 (F0), R2 (F1), R3 (F2).
 #let d = json("dados.json")
 #assert(d.esquema == "sicro.relatorio_reconstrucao/1", message: "dados de outro contrato: " + str(d.esquema))
 // Sem "pergunta": só equações e barras soltas (a prova do gerador da abertura, teste casca_do_relatorio_compila).
 #let completo = "pergunta" in d
+// F2: a resposta vem pronta só na evitabilidade; nos outros modelos, o caminho da F0/F1 (os mesmos bytes)
+#let resposta = d.at("resposta", default: none)
 
 // Identidade do SICRO, a mesma do relatório do júri: marinho, filetes dourados e o logotipo em vetor.
 #let marinho = rgb("#111f35")
@@ -242,7 +245,10 @@
     table.hline(stroke: 0.8pt + marinho),
     table.header([], ..cabecalho.map(rotulo)),
     table.hline(stroke: 0.4pt + marinho),
-    ..g.linhas.map(s => (cabe(s.rotulo), ..campos.map(c => s.at(c)))).flatten(),
+    ..g.linhas.map(s => (
+      if s.at("simbolo", default: none) != none [#s.rotulo (#simb(s.simbolo, s.simbolo_texto))] else { cabe(s.rotulo) },
+      ..campos.map(c => s.at(c)),
+    )).flatten(),
     table.hline(stroke: 0.8pt + marinho),
   )
   block(breakable: false, width: 100%, {
@@ -296,7 +302,10 @@
 
   = Pergunta e conclusão
   #block(below: 0.8em, text(font: sans, size: 11pt, weight: "bold", fill: marinho, d.pergunta))
-  #if d.destaque != "" { block(below: 0.8em, text(size: 15pt, weight: "bold", d.destaque)) }
+  #if resposta != none {
+    block(below: 0.5em, text(size: 15pt, weight: "bold", resposta.lado))
+    block(below: 0.8em, stack(spacing: 0.5em, ..resposta.linhas.map(cabe)))
+  } else if d.destaque != "" { block(below: 0.8em, text(size: 15pt, weight: "bold", d.destaque)) }
   #caixa(cabe(d.conclusao))
 
   = Entradas
@@ -324,8 +333,8 @@
   }
 
   = Método
-  #if d.modelo.grupos.len() > 0 {
-    // com trechos a fórmula tem três linhas: o modelo e a fórmula na mesma página
+  #if d.modelo.grupos.len() > 0 or resposta != none {
+    // com trechos (e na evitabilidade) a fórmula tem três linhas: o modelo e a fórmula na mesma página
     block(breakable: false, width: 100%, { ficha((("Modelo", d.metodo.modelo),)); formula(d.metodo.formula) })
   } else [
     #ficha((("Modelo", d.metodo.modelo),))
@@ -360,6 +369,7 @@
     par[Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): #inc.intervalo]
     if inc.histograma != none { histograma(inc.histograma) }
   }
+  #if inc.at("distancias", default: none) != none { tabela-grupo(inc.distancias) }
   #if inc.balanco.len() > 0 [
     == Balanço de incerteza
     #tabela((1fr, auto, auto, auto, auto), ([Entrada], [Incerteza-padrão], [Coeficiente de sensibilidade], [Contribuição], [Fração]),
@@ -378,7 +388,7 @@
     == Ponto de virada
     #for v in inc.viradas {
       par(justify: false, text(fill: cinza, v.condicao))
-      tabela((1fr, auto, auto), ([Entrada], [Faixa], [Vira em]),
+      tabela((1fr, auto, auto), ([Entrada], [Faixa], if v.at("coluna", default: none) == none [Vira em] else { v.coluna }),
         ..v.linhas.map(l => ([#l.rotulo (#simb(l.simbolo, l.simbolo_texto))], l.faixa, l.vira)).flatten(),
       )
     }
