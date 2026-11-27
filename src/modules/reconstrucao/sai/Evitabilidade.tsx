@@ -38,8 +38,7 @@ function IconeDoLado({ lado }: { lado: Lado }) {
 }
 
 // CONTRATO: T6-4 (revisão): sem incerteza na margem, sem a probabilidade (como `calculo::destaque`); o lado é o do sinal.
-function Resposta({ p, comIncerteza }: { p: ResultadoCondicao; comIncerteza: boolean }) {
-  const lado = ladoDaResposta(p);
+function Resposta({ p, lado, comIncerteza }: { p: ResultadoCondicao; lado: Lado; comIncerteza: boolean }) {
   return (
     <section className={styles.resposta} data-lado={lado} data-testid="resposta">
       <IconeDoLado lado={lado} />
@@ -61,13 +60,14 @@ export function Evitabilidade({ modelo, doc }: EvitabilidadeProps) {
   const base = cenarioBase(doc);
   if (!principal || !base) return null;
   const p = probabilidadeEvitavel(doc);
-  const lado = p ? ladoDaResposta(p) : "indefinido";
+  // sem incerteza na margem, o lado é o do sinal estrito (fecho, Q-F2-10)
+  const lado = p ? ladoDaResposta(p, principal.saida) : "indefinido";
   const saida = (chave: string) => base.saidas.find((s) => mesmoItem(s, chave)) ?? null;
   const dr = saida("dr");
   const dne = saida("dne");
   return (
     <>
-      {p && <Resposta p={p} comIncerteza={principal.saida.desvio.v > 0} />}
+      {p && <Resposta p={p} lado={lado} comIncerteza={principal.saida.desvio.v > 0} />}
       <Destaque descricao={principal.descricao} saida={principal.saida} />
       <Histograma saida={principal.saida} limite={zeroNoEixo(principal.saida) ? 0 : null} tituloDoLimite={null} />
       {dr && dne && <DrDne modelo={modelo} dr={dr} dne={dne} lado={lado} />}

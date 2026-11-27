@@ -173,7 +173,7 @@ struct ViradaPdf {
     linhas: Vec<LinhaVirada>,
 }
 
-/// Seção 1 da evitabilidade, no lugar do destaque (contrato-f2 (k) R3): o lado (`calculo::lado_da_evitabilidade`),
+/// Seção 1 da evitabilidade, no lugar do destaque (contrato-f2 (k) R3): o lado (`calculo::lado_da_resposta`),
 /// a probabilidade do critério e a margem.
 #[derive(Debug, Serialize)]
 struct RespostaPdf {
@@ -795,7 +795,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         let p = base.probabilidades.iter().find(|p| p.chave == calculo::CONDICAO_EVITAVEL);
         let mut linhas = Vec::new();
         let margem = format!("{}: {}", desc_principal.map_or(principal.chave.as_str(), |s| s.rotulo.as_str()), com(&principal.central.t, u));
-        // sem incerteza, como o destaque: só a margem (k/M é 0 ou 1 e o lado é o do sinal)
+        // sem incerteza, como o destaque: só a margem (o lado é o do sinal estrito, `lado_da_resposta`)
         if principal.desvio.v > 0.0 {
             if let Some(p) = p {
                 // a linha diz de que é a probabilidade: logo abaixo de "Seria evitável…?", "Parada antes do impacto: < 1 %"
@@ -811,7 +811,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         } else {
             linhas.push(margem);
         }
-        RespostaPdf { lado: rotulo_do_lado(p.map_or(calculo::LadoEvitabilidade::Indefinido, calculo::lado_da_evitabilidade)), linhas }
+        RespostaPdf { lado: rotulo_do_lado(p.map_or(calculo::LadoEvitabilidade::Indefinido, |p| calculo::lado_da_resposta(p, principal))), linhas }
     });
     let falhas: Vec<FalhaPdf> =
         base.falhas.iter().map(|f| FalhaPdf { texto: avisos::texto_da_falha(&f.codigo).to_string(), n: formato::inteiro(f.n.into()) }).collect();

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { DescricaoModelo, PontoDeVirada } from "@domain/reconstrucao";
-import { CONDICAO_EVITAVEL, ehEvitabilidade, ladoDaResposta, ladoDaVirada, probabilidadeEvitavel, viradasEvitavel } from "./documento";
+import { cenarioBase, CONDICAO_EVITAVEL, ehEvitabilidade, ladoDaResposta, ladoDaVirada, probabilidadeEvitavel, viradasEvitavel } from "./documento";
 import { EVITABILIDADE, LIMITE_OPERADOR, MENSAGEM, ORDEM_DAS_PERGUNTAS, PERGUNTA } from "./rotulos";
 import { fixtures, lerFixture } from "./testeFixtures";
 
@@ -47,6 +47,24 @@ describe("F2: evitabilidade", () => {
       "nao_para",
       "nao_para",
       "indefinido",
+    ]);
+  });
+
+  it("fecho F2, pendência 1 (Q-F2-10): sem incerteza na margem, o lado pelo sinal estrito; com incerteza, os inteiros", () => {
+    const doc = fixtures.evitabilidade();
+    const p = probabilidadeEvitavel(doc)!;
+    const margem = cenarioBase(doc)!.saidas.find((s) => s.chave === "margem")!;
+    const com = (v: number, desvio: number) => ({ ...margem, central: { ...margem.central, v }, desvio: { ...margem.desvio, v: desvio } });
+    const km = (favoraveis: number, validas: number) => ({ ...p, favoraveis, validas });
+    expect([ladoDaResposta(km(10, 10), com(4.677, 0)), ladoDaResposta(km(10, 10), com(0, 0)), ladoDaResposta(km(0, 10), com(-4.116, 0))]).toEqual([
+      "para",
+      "indefinido",
+      "nao_para",
+    ]);
+    expect([ladoDaResposta(km(39, 40), com(0, 1)), ladoDaResposta(km(38, 40), com(0, 1)), ladoDaResposta(km(1, 40), com(3, 1))]).toEqual([
+      "para",
+      "indefinido",
+      "nao_para",
     ]);
   });
 

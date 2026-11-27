@@ -1816,8 +1816,8 @@ fn evit_texto_hostil_sai_como_texto() {
     assert_eq!(dados_e(&a)["resposta"]["lado"], "Pararia antes do impacto");
 }
 
-/// Margem exatamente 0 sem incerteza (E5), com a frase E-B de margem 0 escrita à mão pelo contrato (g): o lado sai
-/// "Pararia antes do impacto" (`maior_igual`) e a frase diz "pararia no ponto de impacto" (revisão do R3: para o dono).
+/// Margem exatamente 0 sem incerteza (E5), com a frase E-B de margem 0 escrita à mão pelo contrato (g). Fecho da F2,
+/// pendência 1 (Q-F2-10): o lado sai "Inconclusivo" (sinal estrito sem incerteza), não mais "Pararia antes do impacto".
 fn margem_zero_sem_incerteza() -> CalculoAberto {
     let mut a = aberto_evit();
     let r = a.doc.resultado.as_mut().unwrap();
@@ -1908,5 +1908,23 @@ fn fecho_evitabilidade_numeros_de_um_resultado_de_verdade() {
         // E6 a 60 km/h: margem central 4,7 m, P "> 99 %"; a 70, "< 1 %"
         let p = if v_reg == 60.0 { "> 99 %" } else { "< 1 %" };
         assert!(texto.contains(&format!("Probabilidade de parar antes do ponto de impacto (margem igual ou superior a 0 m): {p} (")), "{texto}");
+    }
+}
+
+/// Fecho da F2, pendência 1 (Q-F2-10): margem exatamente 0 sem incerteza dá "Inconclusivo" na seção 1, sem a
+/// contradição com a frase E-B ("pararia no ponto de impacto"); margem positiva e negativa sem incerteza, pelo sinal.
+#[test]
+fn evit_margem_zero_sem_incerteza_inconclusivo() {
+    let a = margem_zero_sem_incerteza();
+    assert_eq!(dados_e(&a)["resposta"]["lado"], "Inconclusivo");
+    let um = secao(&texto_e(&a), " 1 Pergunta e conclusão ", " 2 Entradas ").to_string();
+    assert!(um.contains("Seria evitável no limite da via? Inconclusivo Margem (DR − DNE): 0 m"), "{um}");
+    assert!(!um.contains("Pararia antes do impacto") && um.contains("pararia no ponto de impacto"), "{um}");
+    for (central, lado) in [(4.677, "Pararia antes do impacto"), (-4.116, "Não pararia antes do impacto")] {
+        let mut b = margem_zero_sem_incerteza();
+        b.doc.resultado.as_mut().unwrap().cenarios[0].saidas[2].central.v = central;
+        let p = &mut b.doc.resultado.as_mut().unwrap().cenarios[0].probabilidades[0];
+        (p.favoraveis, p.validas) = (if central > 0.0 { 10 } else { 0 }, 10);
+        assert_eq!(dados_e(&b)["resposta"]["lado"], lado);
     }
 }

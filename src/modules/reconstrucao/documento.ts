@@ -112,10 +112,12 @@ export function ladoDaVirada(v: PontoDeVirada, entradas: readonly EntradaResumo[
 }
 
 /**
- * F2 (crítica): o lado da resposta, a mesma regra de `calculo::lado_da_evitabilidade` (inteiros vindos do Rust):
+ * F2 (crítica): o lado da resposta, a mesma regra de `calculo::lado_da_resposta` (inteiros vindos do Rust):
  * "para" com k/M ≥ 97,5 %, "nao_para" com k/M ≤ 2,5 %, "indefinido" entre os dois ou sem iteração válida.
+ * Fecho (Q-F2-10): com a `margem` sem incerteza, o sinal estrito do central (exatamente 0 → "indefinido").
  */
-export function ladoDaResposta(p: ResultadoCondicao): "para" | "nao_para" | "indefinido" {
+export function ladoDaResposta(p: ResultadoCondicao, margem?: Pick<ResultadoSaida, "central" | "desvio">): "para" | "nao_para" | "indefinido" {
+  if (margem && margem.desvio.v === 0) return margem.central.v > 0 ? "para" : margem.central.v < 0 ? "nao_para" : "indefinido";
   const { favoraveis: k, validas: m } = p;
   if (m === 0) return "indefinido";
   return 40 * k >= 39 * m ? "para" : 40 * k <= m ? "nao_para" : "indefinido";
