@@ -168,6 +168,8 @@
     ("Distribuição", l.distribuicao),
     ("Procedência", l.procedencia),
     ("Fonte", l.fonte),
+    ("Condição", l.condicao),
+    ("Observação", l.observacao),
     ("Estado da origem", l.estado),
     ("Ressalvas da medida", if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
   ))
@@ -311,8 +313,8 @@
           [#l.rotulo (#simb(l.simbolo, l.simbolo_texto))],
           l.valor,
           l.incerteza_padrao,
-          pilha(l.faixa, l.distribuicao, l.procedencia, l.fonte, if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
-        ), (l.procedencia, l.fonte, ..l.ressalvas).map(x => x.len()).sum())).flatten(),
+          pilha(l.faixa, l.distribuicao, l.procedencia, l.fonte, l.condicao, l.observacao, if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
+        ), (l.procedencia, l.fonte, l.condicao, l.observacao, ..l.ressalvas).map(x => x.len()).sum())).flatten(),
       )
     })
   }
