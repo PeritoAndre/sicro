@@ -7,6 +7,8 @@
  * teste própria (a do B4 corre em paralelo).
  */
 
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Biblioteca, CalculoDoc, DescricaoModelo, EntradaBiblioteca, EntradaLida, EntradaVinculada, PedidoLeitura } from "@domain/reconstrucao";
 
@@ -14,11 +16,11 @@ const cmd = vi.hoisted(() => ({ listCroquis: vi.fn(), readCroqui: vi.fn(), recon
 vi.mock("@core/commands", () => ({ commands: cmd }));
 
 import { botao, clicar, desmontarTudo, digitar, entradaDe, esperar, montar, sair } from "@modules/edicao/inspetor/testeTela";
-import { comEntrada, modeloDe, type MudancaDeItens } from "../documento";
+import { comEntrada, MODELO_ENERGIA, modeloDe, type MudancaDeItens } from "../documento";
 import { ENTRA, MENSAGEM, RIGIDEZ } from "../rotulos";
 import { ESTADO_INICIAL, useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { fixtures } from "../testeFixtures";
-import { estadoDoPar, parceiraNaBiblioteca } from "./entrada";
+import { estadoDoPar, membrosDoPar, parceiraNaBiblioteca, SEM_INCERTEZA } from "./entrada";
 import { PainelEntradas } from "./PainelEntradas";
 
 const WS = "/caso";
@@ -299,5 +301,179 @@ describe("A e B só com 'Valor'", () => {
     await clicar(aplicar);
     await esperar();
     expect(definirItens).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Revisão T11
+
+describe("revisão T11: SEM_INCERTEZA é o espelho de `entradas_sem_incerteza` do Rust", () => {
+  it("os mesmos modelos e as mesmas chaves, lidos do fonte do Rust (muda um lado sem o outro, cai)", () => {
+    const pasta = join(process.cwd(), "src-tauri/src/reconstrucao/modelos");
+    const rust: Record<string, string[]> = {};
+    for (const f of readdirSync(pasta).filter((x) => x.endsWith(".rs"))) {
+      const fonte = readFileSync(join(pasta, f), "utf8");
+      const ids = Object.fromEntries([...fonte.matchAll(/pub const (\w+): &str = "([^"]+)";/g)].map((m) => [m[1]!, m[2]!]));
+      for (const bloco of fonte.split(/\nimpl Modelo for /).slice(1)) {
+        const lista = /fn entradas_sem_incerteza\(&self\)[^{]*\{\s*&\[([^\]]*)\]/.exec(bloco);
+        if (!lista) continue;
+        const id = ids[/\bid: (\w+)\.into\(\)/.exec(bloco)?.[1] ?? ""];
+        expect(id, `${f}: id do modelo com o gancho`).toBeTruthy();
+        rust[id!] = [...lista[1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+      }
+    }
+    expect(rust).toEqual({ [MODELO_ENERGIA]: ["a", "b"] });
+    expect(Object.fromEntries(Object.entries(SEM_INCERTEZA).map(([k, v]) => [k, [...v]]))).toEqual(rust);
+  });
+});
+
+/** A biblioteca de verdade (a do B4; `BIBLIOTECA_F5` aponta outro arquivo, para conferir antes da integração). */
+function bibliotecaReal(): Biblioteca {
+  const arquivo = process.env.BIBLIOTECA_F5 ?? join(process.cwd(), "src-tauri/src/reconstrucao/biblioteca.json");
+  const lida = JSON.parse(readFileSync(arquivo, "utf8")) as Biblioteca;
+  const base = fixtures.biblioteca();
+  return { ...base, entradas: [...base.entradas, ...lida.entradas] };
+}
+const REAL = bibliotecaReal();
+const PARES = [...new Set(REAL.entradas.filter((e) => e.conjunto && e.conferencia !== "nao_conferida").map((e) => e.conjunto!))];
+const membro = (conjunto: string, g: "rigidez_a" | "rigidez_b") => REAL.entradas.find((e) => e.conjunto === conjunto && e.grandeza === g)!;
+const comReal = (e: EntradaBiblioteca, chave: string): EntradaVinculada => ({ chave, item: 0, ...lida(e) });
+
+(PARES.length > 0 ? describe : describe.skip)(`revisão T11 com a biblioteca de verdade (${PARES.length} pares; fecho F5: B4)`, () => {
+  it("cada conjunto tem uma A e uma B; parceiraNaBiblioteca leva de uma à outra, na chave certa", () => {
+    expect(PARES.length).toBe(34);
+    const m = modeloDo(fixtures.energia());
+    for (const c of PARES) {
+      const a = membro(c, "rigidez_a");
+      const b = membro(c, "rigidez_b");
+      expect([a.unidade, b.unidade]).toEqual(["lb_in", "lb_in2"]);
+      expect(parceiraNaBiblioteca(REAL, m, "a", a.id)).toMatchObject({ descricao: { chave: "b" }, entrada: { id: b.id } });
+      expect(parceiraNaBiblioteca(REAL, m, "b", b.id)).toMatchObject({ descricao: { chave: "a" }, entrada: { id: a.id } });
+    }
+  });
+
+  it("toda combinação de A e B: 'par' só com o mesmo conjunto; qualquer mistura, informado ou falta é 'desfeito'", () => {
+    const d = fixtures.energia();
+    const m = modeloDo(d);
+    const doc = (...es: EntradaVinculada[]) => {
+      let entradas = d.entradas.filter((e) => e.chave !== "a" && e.chave !== "b");
+      for (const e of es) entradas = comEntrada(m, entradas, e);
+      return { ...d, entradas };
+    };
+    let pares = 0;
+    for (const ca of PARES) {
+      const a = comReal(membro(ca, "rigidez_a"), "a");
+      expect(estadoDoPar(m, REAL, doc(a))).toBe("desfeito");
+      expect(estadoDoPar(m, REAL, doc(a, informado("b", 500)))).toBe("desfeito");
+      expect(estadoDoPar(m, REAL, doc(informado("a", 50), comReal(membro(ca, "rigidez_b"), "b")))).toBe("desfeito");
+      for (const cb of PARES) {
+        const e = estadoDoPar(m, REAL, doc(a, comReal(membro(cb, "rigidez_b"), "b")));
+        expect(e, `${ca} × ${cb}`).toBe(ca === cb ? "par" : "desfeito");
+        if (e === "par") pares++;
+      }
+    }
+    expect(pares).toBe(PARES.length);
+    expect(estadoDoPar(m, REAL, doc(informado("a", 50), informado("b", 500)))).toBeNull();
+    // os modelos da F0 à F4 não têm par com a biblioteca de verdade
+    for (const f of [fixtures.calculo(), fixtures.trechos(), fixtures.evitabilidade(), fixtures.momentum(), fixtures.guinada()]) {
+      expect(membrosDoPar(modeloDo(f), REAL, f)).toEqual([]);
+      expect(estadoDoPar(modeloDo(f), REAL, f)).toBeNull();
+    }
+  });
+
+  it("pela tela, um conjunto depois do outro (alternando a linha A e a B): cada escolha grava A e B do mesmo conjunto numa gravação, e o par segue íntegro", async () => {
+    const { definirItens, definirEntrada, lerOrigem } = preparar(energiaCom(informado("a", 50), informado("b", 500)));
+    useReconstrucaoStore.setState({ biblioteca: REAL });
+    lerOrigem.mockImplementation(async (_ws: string, p: PedidoLeitura) => {
+      if (p.tipo !== "biblioteca") throw new Error("origem_invalida");
+      return lida(REAL.entradas.find((e) => e.id === p.id)!);
+    });
+    cmd.reconstrucaoResumosBiblioteca.mockResolvedValue(REAL.entradas.map((e) => ({ id: e.id, texto: String(e.distribuicao.tipo === "fixo" ? e.distribuicao.valor : "") })));
+    const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
+    for (const [k, c] of PARES.entries()) {
+      const chave = k % 2 ? "b" : "a";
+      const alvo = membro(c, chave === "a" ? "rigidez_a" : "rigidez_b");
+      await abrirBiblioteca(raiz, chave);
+      // sem seletor de unidade com a leitura da biblioteca: a unidade é a da fonte, não se reinterpreta
+      const item = [...raiz.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")].find((b) => b.textContent!.startsWith(alvo.rotulo))!;
+      expect(item, alvo.rotulo).toBeTruthy();
+      await clicar(item);
+      await esperar();
+      expect(raiz.querySelector("select")).toBeNull();
+      await clicar(botao(raiz, ENTRA.aplicar));
+      await esperar();
+      expect(definirItens).toHaveBeenCalledTimes(k + 1);
+      const a = gravada("a");
+      const b = gravada("b");
+      expect([a.procedencia.tipo === "biblioteca" && a.procedencia.entrada.id, a.unidade, b.procedencia.tipo === "biblioteca" && b.procedencia.entrada.id, b.unidade]).toEqual([
+        membro(c, "rigidez_a").id,
+        "lb_in",
+        membro(c, "rigidez_b").id,
+        "lb_in2",
+      ]);
+      expect([a.distribuicao, b.distribuicao]).toEqual([membro(c, "rigidez_a").distribuicao, membro(c, "rigidez_b").distribuicao]);
+      expect([parDa(raiz, "a"), parDa(raiz, "b")]).toEqual([PAR, PAR]);
+    }
+    expect(definirEntrada).not.toHaveBeenCalled();
+  });
+});
+
+describe("revisão T11: o par lido pela metade não se aplica nem se grava", () => {
+  it("com a B ainda em leitura, 'Aplicar' fica desligado; fechar o editor no meio não grava nada", async () => {
+    const { definirItens, definirEntrada, lerOrigem } = preparar(energiaCom(informado("a", 50), informado("b", 500)));
+    let soltar: (() => void) | null = null;
+    const bib = bibliotecaDeTeste();
+    lerOrigem.mockImplementation(async (_ws: string, p: PedidoLeitura) => {
+      if (p.tipo !== "biblioteca") throw new Error("origem_invalida");
+      // a B (a segunda leitura) espera
+      if (p.id.endsWith("_b")) await new Promise<void>((r) => (soltar = r));
+      return lida(bib.entradas.find((e) => e.id === p.id)!);
+    });
+    const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
+    await abrirBiblioteca(raiz, "a");
+    await clicar(itemDaLista(raiz, 3));
+    await esperar();
+    expect(lerOrigem).toHaveBeenCalledTimes(2);
+    expect(soltar).not.toBeNull();
+    expect(botao(raiz, ENTRA.aplicar).disabled).toBe(true);
+    await clicar(botao(raiz, ENTRA.aplicar));
+    await clicar(botao(raiz, ENTRA.cancelar));
+    await esperar();
+    soltar!();
+    await esperar();
+    expect(definirItens).not.toHaveBeenCalled();
+    expect(definirEntrada).not.toHaveBeenCalled();
+    expect([idDa("a"), idDa("b")]).toEqual(["informado", "informado"]);
+  });
+
+  it("a B que falha na leitura: o erro à vista e nada a aplicar (a A sozinha não se grava)", async () => {
+    const { definirItens, definirEntrada, lerOrigem } = preparar(energiaCom(informado("a", 50), informado("b", 500)));
+    const bib = bibliotecaDeTeste();
+    lerOrigem.mockImplementation(async (_ws: string, p: PedidoLeitura) => {
+      if (p.tipo !== "biblioteca" || p.id.endsWith("_b")) throw new Error("origem_ausente");
+      return lida(bib.entradas.find((e) => e.id === p.id)!);
+    });
+    const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
+    await abrirBiblioteca(raiz, "a");
+    await clicar(itemDaLista(raiz, 3));
+    await esperar();
+    expect(raiz.querySelector(`[role="img"][aria-label="${MENSAGEM.origem_ausente}"]`)).not.toBeNull();
+    expect(botao(raiz, ENTRA.aplicar).disabled).toBe(true);
+    expect(definirItens).not.toHaveBeenCalled();
+    expect(definirEntrada).not.toHaveBeenCalled();
+  });
+});
+
+describe("revisão T11: unidade da rigidez", () => {
+  it("o par da biblioteca não leva o número para o 'Informar': a aba abre vazia em kN/m (nada reinterpretado)", async () => {
+    preparar(energiaCom(daBiblioteca("a", "teste_t1_frente_c2_a"), daBiblioteca("b", "teste_t1_frente_c2_b")));
+    const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
+    await clicar(linha(raiz, "a").querySelector("button")!);
+    await esperar();
+    expect(raiz.querySelector("select")).toBeNull();
+    await clicar(botao(raiz, ENTRA.origem.informado));
+    expect((entradaDe(raiz, ENTRA.campo.valor) as HTMLInputElement).value).toBe("");
+    expect(raiz.querySelector<HTMLSelectElement>("select")!.value).toBe("kn_m");
+    expect(botao(raiz, ENTRA.aplicar).disabled).toBe(true);
   });
 });

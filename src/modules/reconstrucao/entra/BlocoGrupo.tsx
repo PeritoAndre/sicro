@@ -6,7 +6,8 @@
  * F3: grupo com `min == max` (os veículos) = blocos fixos, cada um com a marca do número e a cor dele.
  * F4: o grupo `estacao` (guinada) com os rótulos de `ESTACOES`, sem tipo; a estação 1 diz "início da marca".
  * F5: o grupo `estacao_dano` (perfil de esmagamento) com `ESTACOES_DANO`: abre com as `min` estações à vista
- * (`contagemDeItens` já conta `min` sem entrada; vazias só na tela) e "Tirar" some no mínimo; os veículos do ΔV sem a referência das direções (não há ângulo).
+ * (`contagemDeItens` já conta `min` sem entrada; vazias só na tela), "Tirar" desligado no mínimo como nos trechos e na guinada;
+ * os veículos do ΔV sem a referência das direções (nem ângulo nem velocidade no grupo).
  * Dono: T4; F3: T8; F4: T9; F5: T11.
  */
 
@@ -94,8 +95,6 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
   const g = grupo.chave;
   const n = contagemDeItens(modelo, doc.entradas, g);
   const N = Math.min(grupo.max, Math.max(n, alvo?.id === doc.id ? alvo.total : 0));
-  // F5: no perfil de esmagamento "Tirar" some no mínimo (nos outros grupos, desligado como antes)
-  const semTirar = g === GRUPO_ESTACAO_DANO && N <= grupo.min;
   // fecho F4 (leve 9, T9-revisão D3): o número de itens visto do documento aberto. Se cai por fora do bloco (o
   // "Tirar" do editor leva a última entrada do último item), o item fica na tela, vazio, em vez de sumir.
   const visto = useRef<{ id: string; n: number } | null>(null);
@@ -227,7 +226,8 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
 
   // F3: grupo de itens fixos (min = max: os dois veículos): sem acrescentar, tirar nem mudar a ordem
   if (grupo.min === grupo.max) {
-    const comAngulo = modelo.entradas.some((d) => d.grupo === g && d.grandeza === "angulo");
+    // revisão T11: o colinear (só velocidade, com sinal) segue com a referência, como na F3; o ΔV não tem direção
+    const comDirecao = modelo.entradas.some((d) => d.grupo === g && (d.grandeza === "angulo" || d.grandeza === "velocidade"));
     return (
       <div className={styles.grupoItens} ref={raiz} data-grupo={g} data-fixo="">
         <ol className={styles.lista}>
@@ -240,8 +240,8 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
                 <h4 className={styles.trechoTitulo} tabIndex={-1}>
                   {titulo(item)}
                 </h4>
-                {/* o 1 é a referência das direções (0°, a seta para a direita da figura); F5: só com ângulo no grupo */}
-                {item === 0 && comAngulo ? (
+                {/* o 1 é a referência das direções (0°, a seta para a direita da figura); F5: só com direção no grupo */}
+                {item === 0 && comDirecao ? (
                   <span className={fixos.referencia} data-referencia="">
                     <ArrowRight size={14} aria-hidden />
                     {MOMENTUM.referencia}
@@ -297,11 +297,9 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
                   >
                     <ArrowDown size={13} aria-hidden />
                   </button>
-                  {semTirar ? null : (
-                    <button type="button" className={styles.botaoIcone} aria-label={R.tirar} title={R.tirar} disabled={N <= grupo.min} onClick={() => pedirTirar(item)}>
-                      <Trash2 size={13} aria-hidden />
-                    </button>
-                  )}
+                  <button type="button" className={styles.botaoIcone} aria-label={R.tirar} title={R.tirar} disabled={N <= grupo.min} onClick={() => pedirTirar(item)}>
+                    <Trash2 size={13} aria-hidden />
+                  </button>
                 </span>
               </div>
               <ul className={styles.lista}>{entradasDoTipo(modelo, g, tipo).map((d) => linha(d, item))}</ul>
