@@ -230,6 +230,12 @@ pub trait Modelo: Sync {
     fn avisos_das_saidas(&self, _forma: &Forma, _ctx: &ContextoAvisos, _centrais: &[f64], _desvios: &[f64]) -> Vec<Aviso> {
         Vec::new()
     }
+
+    /// F5 (contrato-f5, (d)): chaves das entradas que só entram fixas (`calculo::validar_com` recusa outra distribuição
+    /// com `entrada_invalida`). Nenhuma por padrão: os modelos da F0 à F4 não mudam.
+    fn entradas_sem_incerteza(&self) -> &'static [&'static str] {
+        &[]
+    }
 }
 
 #[cfg(test)]

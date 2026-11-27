@@ -1624,5 +1624,691 @@
     ],
     "titulo": "Velocidade crítica da curva",
     "versao": 1
+  },
+  {
+    "conclusao": "valor_com_intervalo",
+    "entradas": [
+      {
+        "biblioteca": [],
+        "chave": "l",
+        "dominio": {
+          "max": 10.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "comprimento",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Largura do dano",
+        "simbolo": "L",
+        "unidades": [
+          "m",
+          "cm"
+        ]
+      },
+      {
+        "biblioteca": [
+          "rigidez_a"
+        ],
+        "chave": "a",
+        "dominio": {
+          "max": 1000000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": false
+        },
+        "grandeza": "rigidez_a",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Rigidez A",
+        "simbolo": "A",
+        "unidades": [
+          "kn_m",
+          "lb_in",
+          "n_m"
+        ]
+      },
+      {
+        "biblioteca": [
+          "rigidez_b"
+        ],
+        "chave": "b",
+        "dominio": {
+          "max": 100000000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "rigidez_b",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "biblioteca",
+          "informado"
+        ],
+        "rotulo": "Rigidez B",
+        "simbolo": "B",
+        "unidades": [
+          "kn_m2",
+          "lb_in2",
+          "n_m2"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "alfa",
+        "dominio": {
+          "max": 0.7853981633974483,
+          "max_aberto": false,
+          "min": -0.7853981633974483,
+          "min_aberto": false
+        },
+        "grandeza": "angulo",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 0.0
+          },
+          "unidade": "grau"
+        },
+        "premissa": "admitida a força principal perpendicular à superfície danificada",
+        "procedencias": [
+          "padrao",
+          "informado"
+        ],
+        "rotulo": "Ângulo da força com a normal",
+        "simbolo": "α",
+        "unidades": [
+          "grau",
+          "rad"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "m",
+        "dominio": {
+          "max": 60000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "massa",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Massa do veículo",
+        "simbolo": "m",
+        "unidades": [
+          "kg"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "c",
+        "dominio": {
+          "max": 2.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": false
+        },
+        "grandeza": "comprimento",
+        "grupo": "estacao_dano",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Esmagamento",
+        "simbolo": "C",
+        "unidades": [
+          "cm",
+          "m"
+        ]
+      }
+    ],
+    "formula": "E = (1 + tan²α)·Σ Δw·[A·(Cₖ + Cₖ₊₁)/2 + B·(Cₖ² + Cₖ·Cₖ₊₁ + Cₖ₊₁²)/6 + A²/(2B)], Δw = L/(n − 1); EBS = √(2E/m)",
+    "formula_typst": "E = (1 + tan^2 alpha) sum_k Delta w [A (C_k + C_(k+1)) / 2 + B (C_k^2 + C_k C_(k+1) + C_(k+1)^2) / 6 + A^2 / (2 B)] \\ v_\"EBS\" = sqrt(2 E / m)",
+    "grupos": [
+      {
+        "chave": "estacao_dano",
+        "max": 6,
+        "min": 2,
+        "rotulo": "Estação",
+        "tipos": []
+      }
+    ],
+    "id": "energia_deformacao",
+    "pergunta": "severidade",
+    "referencias": [
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 1986,
+        "autores": "National Highway Traffic Safety Administration",
+        "doi": null,
+        "local": "seção 2.2: eqs. 2.18–2.19 e 2.30 (ΔV central), 2.46–2.50 (energia em 2, 4 e 6 estações), 2.58 (força oblíqua); p. 2.31 (EBS ≠ ΔV; restituição)",
+        "titulo": "CRASH3 Technical Manual",
+        "url": "https://web.archive.org/web/20100401094707/http://www-nass.nhtsa.dot.gov:80/NASS/MANUALS/Crash3Man.pdf",
+        "veiculo": "NHTSA, Accident Investigation Division, Washington (cópia arquivada do sítio da NHTSA)"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 1993,
+        "autores": "Hicks, J. T.",
+        "doi": null,
+        "local": "p. 52–56 (EBS, A e B, b₀, G = A²/2B); p. 57–59, Tabelas 1 a 5; p. 60–64 (programa e saídas de exemplo)",
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2011,
+        "autores": "Johnson, N. S.",
+        "doi": null,
+        "local": "p. 13–14, eqs. 1 a 4 (energia em 6 estações por d₀ e d₁); p. 17, eq. 9 (A = d₀·d₁, B = d₁²)",
+        "titulo": "Assessment of Crash Energy-Based Side Impact Reconstruction Accuracy",
+        "url": "https://vtechworks.lib.vt.edu/bitstream/handle/10919/76999/etd-05092011-204328_Johnson_NS_T_2011.pdf?sequence=1",
+        "veiculo": "Dissertação de mestrado, Virginia Polytechnic Institute and State University, Blacksburg"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2014,
+        "autores": "Scurlock, B. J.",
+        "doi": null,
+        "local": "eqs. 8 a 17 (A = Kδ, B = K; energia por unidade de largura e soma nas células)",
+        "titulo": "A Generalized Damage-Based Estimate of Crash Severity",
+        "url": "https://arxiv.org/abs/1408.4614",
+        "veiculo": "arXiv:1408.4614v2 [physics.pop-ph]"
+      }
+    ],
+    "saidas": [
+      {
+        "chave": "ebs",
+        "frase": "a velocidade equivalente de barreira do veículo (a de um choque de frente contra barreira rígida e fixa com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto)",
+        "grandeza": "velocidade",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "principal",
+        "rotulo": "Velocidade equivalente de barreira (EBS)",
+        "simbolo": "v_EBS",
+        "unidade": "km_h"
+      },
+      {
+        "chave": "e",
+        "frase": "a energia de deformação absorvida pelo veículo",
+        "grandeza": "energia",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Energia de deformação",
+        "simbolo": "E",
+        "unidade": "kj"
+      }
+    ],
+    "titulo": "Energia de deformação · perfil de esmagamento",
+    "versao": 1
+  },
+  {
+    "conclusao": "valor_com_intervalo",
+    "entradas": [
+      {
+        "biblioteca": [],
+        "chave": "l",
+        "dominio": {
+          "max": 10.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "comprimento",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Largura do dano",
+        "simbolo": "L",
+        "unidades": [
+          "m",
+          "cm"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "alfa",
+        "dominio": {
+          "max": 0.7853981633974483,
+          "max_aberto": false,
+          "min": -0.7853981633974483,
+          "min_aberto": false
+        },
+        "grandeza": "angulo",
+        "grupo": null,
+        "incerteza_esperada": "fora_do_padrao",
+        "padrao": {
+          "distribuicao": {
+            "tipo": "fixo",
+            "valor": 0.0
+          },
+          "unidade": "grau"
+        },
+        "premissa": "admitida a força principal perpendicular à superfície danificada",
+        "procedencias": [
+          "padrao",
+          "informado"
+        ],
+        "rotulo": "Ângulo da força com a normal",
+        "simbolo": "α",
+        "unidades": [
+          "grau",
+          "rad"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "m",
+        "dominio": {
+          "max": 60000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "massa",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Massa do veículo",
+        "simbolo": "m",
+        "unidades": [
+          "kg"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "v_t",
+        "dominio": {
+          "max": 33.333333333333336,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "velocidade",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Velocidade do ensaio",
+        "simbolo": "v_t",
+        "unidades": [
+          "km_h",
+          "m_s"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "m_t",
+        "dominio": {
+          "max": 60000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "massa",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Massa do veículo do ensaio",
+        "simbolo": "m_t",
+        "unidades": [
+          "kg"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "c_t",
+        "dominio": {
+          "max": 2.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "comprimento",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Esmagamento médio do ensaio",
+        "simbolo": "C_t",
+        "unidades": [
+          "cm",
+          "m"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "l_t",
+        "dominio": {
+          "max": 10.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "comprimento",
+        "grupo": null,
+        "incerteza_esperada": "nunca",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Largura do dano no ensaio",
+        "simbolo": "L_t",
+        "unidades": [
+          "m",
+          "cm"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "b0",
+        "dominio": {
+          "max": 8.333333333333334,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": false
+        },
+        "grandeza": "velocidade",
+        "grupo": null,
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Velocidade sem deformação permanente",
+        "simbolo": "b_0",
+        "unidades": [
+          "km_h",
+          "m_s"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "c",
+        "dominio": {
+          "max": 2.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": false
+        },
+        "grandeza": "comprimento",
+        "grupo": "estacao_dano",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Esmagamento",
+        "simbolo": "C",
+        "unidades": [
+          "cm",
+          "m"
+        ]
+      }
+    ],
+    "formula": "b₁ = (v_t − b₀)/C_t; A = m_t·b₀·b₁/L_t; B = m_t·b₁²/L_t; E = (1 + tan²α)·Σ Δw·[A·(Cₖ + Cₖ₊₁)/2 + B·(Cₖ² + Cₖ·Cₖ₊₁ + Cₖ₊₁²)/6 + A²/(2B)]; EBS = √(2E/m)",
+    "formula_typst": "b_1 = (v_t - b_0) / C_t quad A = m_t b_0 b_1 / L_t quad B = m_t b_1^2 / L_t \\ E = (1 + tan^2 alpha) sum_k Delta w [A (C_k + C_(k+1)) / 2 + B (C_k^2 + C_k C_(k+1) + C_(k+1)^2) / 6 + A^2 / (2 B)] \\ v_\"EBS\" = sqrt(2 E / m)",
+    "grupos": [
+      {
+        "chave": "estacao_dano",
+        "max": 6,
+        "min": 2,
+        "rotulo": "Estação",
+        "tipos": []
+      }
+    ],
+    "id": "energia_deformacao_ensaio",
+    "pergunta": "severidade",
+    "referencias": [
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 1986,
+        "autores": "National Highway Traffic Safety Administration",
+        "doi": null,
+        "local": "seção 2.2: eqs. 2.18–2.19 e 2.30 (ΔV central), 2.46–2.50 (energia em 2, 4 e 6 estações), 2.58 (força oblíqua); p. 2.31 (EBS ≠ ΔV; restituição)",
+        "titulo": "CRASH3 Technical Manual",
+        "url": "https://web.archive.org/web/20100401094707/http://www-nass.nhtsa.dot.gov:80/NASS/MANUALS/Crash3Man.pdf",
+        "veiculo": "NHTSA, Accident Investigation Division, Washington (cópia arquivada do sítio da NHTSA)"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 1993,
+        "autores": "Hicks, J. T.",
+        "doi": null,
+        "local": "p. 52–56 (EBS, A e B, b₀, G = A²/2B); p. 57–59, Tabelas 1 a 5; p. 60–64 (programa e saídas de exemplo)",
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2011,
+        "autores": "Johnson, N. S.",
+        "doi": null,
+        "local": "p. 13–14, eqs. 1 a 4 (energia em 6 estações por d₀ e d₁); p. 17, eq. 9 (A = d₀·d₁, B = d₁²)",
+        "titulo": "Assessment of Crash Energy-Based Side Impact Reconstruction Accuracy",
+        "url": "https://vtechworks.lib.vt.edu/bitstream/handle/10919/76999/etd-05092011-204328_Johnson_NS_T_2011.pdf?sequence=1",
+        "veiculo": "Dissertação de mestrado, Virginia Polytechnic Institute and State University, Blacksburg"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 2014,
+        "autores": "Scurlock, B. J.",
+        "doi": null,
+        "local": "eqs. 8 a 17 (A = Kδ, B = K; energia por unidade de largura e soma nas células)",
+        "titulo": "A Generalized Damage-Based Estimate of Crash Severity",
+        "url": "https://arxiv.org/abs/1408.4614",
+        "veiculo": "arXiv:1408.4614v2 [physics.pop-ph]"
+      }
+    ],
+    "saidas": [
+      {
+        "chave": "ebs",
+        "frase": "a velocidade equivalente de barreira do veículo (a de um choque de frente contra barreira rígida e fixa com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto)",
+        "grandeza": "velocidade",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "principal",
+        "rotulo": "Velocidade equivalente de barreira (EBS)",
+        "simbolo": "v_EBS",
+        "unidade": "km_h"
+      },
+      {
+        "chave": "e",
+        "frase": "a energia de deformação absorvida pelo veículo",
+        "grandeza": "energia",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Energia de deformação",
+        "simbolo": "E",
+        "unidade": "kj"
+      },
+      {
+        "chave": "a",
+        "frase": "o coeficiente de rigidez A",
+        "grandeza": "rigidez_a",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Rigidez A",
+        "simbolo": "A",
+        "unidade": "kn_m"
+      },
+      {
+        "chave": "b",
+        "frase": "o coeficiente de rigidez B",
+        "grandeza": "rigidez_b",
+        "grupo": null,
+        "natureza": "estimativa",
+        "papel": "intermediaria",
+        "rotulo": "Rigidez B",
+        "simbolo": "B",
+        "unidade": "kn_m2"
+      }
+    ],
+    "titulo": "Energia de deformação · rigidez pelo ensaio de barreira",
+    "versao": 1
+  },
+  {
+    "conclusao": "delta_v",
+    "entradas": [
+      {
+        "biblioteca": [],
+        "chave": "e",
+        "dominio": {
+          "max": 1000000000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": false
+        },
+        "grandeza": "energia",
+        "grupo": "veiculo",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "calculo",
+          "informado"
+        ],
+        "rotulo": "Energia de deformação",
+        "simbolo": "E",
+        "unidades": [
+          "kj",
+          "j"
+        ]
+      },
+      {
+        "biblioteca": [],
+        "chave": "m",
+        "dominio": {
+          "max": 60000.0,
+          "max_aberto": false,
+          "min": 0.0,
+          "min_aberto": true
+        },
+        "grandeza": "massa",
+        "grupo": "veiculo",
+        "incerteza_esperada": "sempre",
+        "padrao": null,
+        "premissa": null,
+        "procedencias": [
+          "informado"
+        ],
+        "rotulo": "Massa",
+        "simbolo": "m",
+        "unidades": [
+          "kg"
+        ]
+      }
+    ],
+    "formula": "E = E₁ + E₂; ΔV₁ = √(2·E·m₂/(m₁·(m₁ + m₂))); ΔV₂ = √(2·E·m₁/(m₂·(m₁ + m₂)))",
+    "formula_typst": "E = E_1 + E_2 \\ Delta V_1 = sqrt((2 E m_2) / (m_1 (m_1 + m_2))) quad Delta V_2 = sqrt((2 E m_1) / (m_2 (m_1 + m_2)))",
+    "grupos": [
+      {
+        "chave": "veiculo",
+        "max": 2,
+        "min": 2,
+        "rotulo": "Veículo",
+        "tipos": []
+      }
+    ],
+    "id": "delta_v_energia",
+    "pergunta": "severidade",
+    "referencias": [
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 1986,
+        "autores": "National Highway Traffic Safety Administration",
+        "doi": null,
+        "local": "seção 2.2: eqs. 2.18–2.19 e 2.30 (ΔV central), 2.46–2.50 (energia em 2, 4 e 6 estações), 2.58 (força oblíqua); p. 2.31 (EBS ≠ ΔV; restituição)",
+        "titulo": "CRASH3 Technical Manual",
+        "url": "https://web.archive.org/web/20100401094707/http://www-nass.nhtsa.dot.gov:80/NASS/MANUALS/Crash3Man.pdf",
+        "veiculo": "NHTSA, Accident Investigation Division, Washington (cópia arquivada do sítio da NHTSA)"
+      },
+      {
+        "acessado_em": "2026-11-27",
+        "acesso": "aberto",
+        "ano": 1993,
+        "autores": "Hicks, J. T.",
+        "doi": null,
+        "local": "p. 52–56 (EBS, A e B, b₀, G = A²/2B); p. 57–59, Tabelas 1 a 5; p. 60–64 (programa e saídas de exemplo)",
+        "titulo": "Forensic Engineering Review of Crush Coefficients",
+        "url": "https://journal.nafe.org/ojs/index.php/nafe/article/download/519/489/1494",
+        "veiculo": "Journal of the National Academy of Forensic Engineers, v. X, n. 2, p. 51–65"
+      }
+    ],
+    "saidas": [
+      {
+        "chave": "dv",
+        "frase": "a variação de velocidade do veículo na colisão",
+        "grandeza": "velocidade",
+        "grupo": "veiculo",
+        "natureza": "estimativa",
+        "papel": "principal",
+        "rotulo": "Variação de velocidade (ΔV)",
+        "simbolo": "Δv",
+        "unidade": "km_h"
+      }
+    ],
+    "titulo": "Variação de velocidade · energia de deformação",
+    "versao": 1
   }
 ]

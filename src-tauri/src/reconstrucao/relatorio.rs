@@ -313,6 +313,8 @@ fn pergunta(codigo: &str) -> &str {
     match codigo {
         "velocidade" => "Qual era a velocidade?",
         "evitavel" => "Seria evitável no limite da via?",
+        // F5 (contrato-f5, (j)): a energia de deformação e o ΔV não respondem "Qual era a velocidade?"
+        "severidade" => "Qual foi a severidade do impacto?",
         outro => outro,
     }
 }

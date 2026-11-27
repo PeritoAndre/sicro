@@ -9,7 +9,8 @@ use uuid::Uuid;
 
 /// Maior `esquema` que este programa lê. Documento com esquema maior não abre (erro `esquema`). F4: 2 = documento
 /// com medida de croqui `corda` ou `flecha` (`calculo::esquema_do_documento`); o resto continua gravado com 1.
-pub const ESQUEMA: u32 = 2;
+/// F5: 3 = documento de modelo da energia de deformação ou com unidade de rigidez ou de energia (`calculo::esquema_do`).
+pub const ESQUEMA: u32 = 3;
 /// Versão dos algoritmos fixados do motor de incerteza (contrato, (d)). Muda = número pode mudar.
 pub const VERSAO_MOTOR: u32 = 1;
 /// Iterações do Monte Carlo: padrão e limites (JCGM 101:2008, 7.2.2: M ≥ 10⁴/(1 − p); p = 0,95 → 200 000).
@@ -50,6 +51,16 @@ pub enum Unidade {
     Kg,
     /// F4 (crítica): a flecha da guinada em centímetros; o documento que a usa grava `esquema` 2.
     Cm,
+    /// F5 (contrato-f5, (g)): rigidez A (força por largura), rigidez B (força por área) e energia. O SI é N/m, N/m² e J
+    /// (o da entrada encadeada); a tela abre em kN/m, kN/m² e kJ; lb/in e lb/in² são as das tabelas americanas.
+    KnM,
+    LbIn,
+    NM,
+    KnM2,
+    LbIn2,
+    NM2,
+    Kj,
+    J,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -64,6 +75,10 @@ pub enum Grandeza {
     Inclinacao,
     Tempo,
     Massa,
+    /// F5: coeficiente A do CRASH3 (força por unidade de largura do dano), B (força por unidade de área) e energia.
+    RigidezA,
+    RigidezB,
+    Energia,
 }
 
 // ---------------------------------------------------------------------------
@@ -432,6 +447,8 @@ pub enum TipoConclusao {
     ValorComIntervalo,
     Evitabilidade,
     Momentum,
+    /// F5: a variação de velocidade dos dois veículos (duas principais, uma por veículo).
+    DeltaV,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

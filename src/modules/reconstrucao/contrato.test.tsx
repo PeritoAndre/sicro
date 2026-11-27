@@ -80,8 +80,19 @@ describe("fixtures de forma", () => {
 
   it("modelos, lista e avisos têm rótulo", () => {
     const modelos = fixtures.modelos();
-    // CONTRATO: F1 acrescenta o modelo de vários trechos (contrato-f1, (a)); M-F2-6: e a F2, o de evitabilidade; M-F3-7: e a F3, os dois de momentum; M-F4-6: e a F4, a guinada e a curva
-    expect(modelos.map((m) => m.id)).toEqual(["frenagem_trecho_unico", "velocidade_trechos", "evitabilidade_parada", "momentum_plano", "momentum_colinear", "velocidade_guinada", "velocidade_critica_curva"]);
+    // CONTRATO: F1 acrescenta o modelo de vários trechos (contrato-f1, (a)); M-F2-6: e a F2, o de evitabilidade; M-F3-7: e a F3, os dois de momentum; M-F4-6: e a F4, a guinada e a curva; M-F5-12: e a F5, as duas energias e o ΔV
+    expect(modelos.map((m) => m.id)).toEqual([
+      "frenagem_trecho_unico",
+      "velocidade_trechos",
+      "evitabilidade_parada",
+      "momentum_plano",
+      "momentum_colinear",
+      "velocidade_guinada",
+      "velocidade_critica_curva",
+      "energia_deformacao",
+      "energia_deformacao_ensaio",
+      "delta_v_energia",
+    ]);
     for (const m of modelos) expect(PERGUNTA[m.pergunta]).toBeTypeOf("string");
     expect(ORDEM_DAS_PERGUNTAS.every((p) => PERGUNTA[p])).toBe(true);
     const todos = [...avisosDe(fixtures.calculo(), fixtures.avisosDeEstado()), ...avisosDe(fixtures.incompleto())];

@@ -119,8 +119,8 @@ describe("lista de cálculos", () => {
     await clicar(botao(tela.raiz, LISTA.novo));
     const dialogo = document.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(dialogo.getAttribute("aria-label")).toBe(LISTA.novo);
-    // CONTRATO: M-F2-6, a pergunta da evitabilidade entra no "Novo cálculo"
-    expect([...dialogo.querySelectorAll("h3")].map((h) => h.textContent)).toEqual([PERGUNTA.velocidade, PERGUNTA.evitavel]);
+    // CONTRATO: M-F2-6, a pergunta da evitabilidade entra no "Novo cálculo"; M-F5-12: e a da severidade
+    expect([...dialogo.querySelectorAll("h3")].map((h) => h.textContent)).toEqual([PERGUNTA.velocidade, PERGUNTA.evitavel, PERGUNTA.severidade]);
     await clicar(botao(dialogo, "Frenagem · trecho único"));
     expect(e.criar.mock.calls).toEqual([[WS, "frenagem_trecho_unico"]]);
     expect(document.querySelector('[role="dialog"]')).toBeNull();

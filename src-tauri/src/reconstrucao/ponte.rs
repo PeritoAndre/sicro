@@ -249,6 +249,9 @@ pub fn encadeavel(modelo_id: &str, saida: &str) -> bool {
         && !(modelo_id == modelos::guinada::ID && saida == modelos::guinada::SAIDA_RAIO)
         // F4 (crítica): a velocidade crítica da curva é da via, não de veículo
         && modelo_id != modelos::curva::ID
+        // F5 (contrato-f5, (d)): da energia só a energia (a EBS não é velocidade de veículo); do ΔV, nada
+        && (!modelos::energia::da_energia(modelo_id) || saida == modelos::energia::SAIDA_E)
+        && modelo_id != modelos::delta_v::ID
 }
 
 /// A chave da saída ΔV nos dois modelos de momentum.

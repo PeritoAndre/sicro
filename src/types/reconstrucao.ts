@@ -4,8 +4,9 @@
  * o front não refaz conta. Compatibilidade: só acrescentar campo (`campo?` aqui, `serde(default)` lá).
  */
 
-/** Maior `esquema` que este programa lê. F4: 2 = documento com medida de croqui `corda` ou `flecha`. */
-export const ESQUEMA = 2;
+/** Maior `esquema` que este programa lê. F4: 2 = documento com medida de croqui `corda` ou `flecha`. F5: 3 = documento
+ * de modelo da energia de deformação ou com unidade de rigidez ou de energia. */
+export const ESQUEMA = 3;
 export const N_PADRAO = 200_000;
 export const N_MIN = 1_000;
 export const N_MAX = 1_000_000;
@@ -19,7 +20,28 @@ export const ENTRE_EIXOS_PADRAO_M = 2.6;
 // ----- Grandezas e unidades -----
 
 /** F4 (crítica): `cm` = a flecha da guinada em centímetros (documento com `cm` grava esquema 2). */
-export type Unidade = "m" | "m_s" | "km_h" | "m_s2" | "adim" | "pct" | "rad" | "grau" | "rampa_pct" | "s" | "kg" | "cm";
+/** F5: rigidez A (`kn_m`, `lb_in`, `n_m`), rigidez B (`kn_m2`, `lb_in2`, `n_m2`) e energia (`kj`, `j`). */
+export type Unidade =
+  | "m"
+  | "m_s"
+  | "km_h"
+  | "m_s2"
+  | "adim"
+  | "pct"
+  | "rad"
+  | "grau"
+  | "rampa_pct"
+  | "s"
+  | "kg"
+  | "cm"
+  | "kn_m"
+  | "lb_in"
+  | "n_m"
+  | "kn_m2"
+  | "lb_in2"
+  | "n_m2"
+  | "kj"
+  | "j";
 
 export type Grandeza =
   | "comprimento"
@@ -30,7 +52,10 @@ export type Grandeza =
   | "angulo"
   | "inclinacao"
   | "tempo"
-  | "massa";
+  | "massa"
+  | "rigidez_a"
+  | "rigidez_b"
+  | "energia";
 
 // ----- Distribuição de uma entrada (valores na unidade da entrada) -----
 
@@ -263,7 +288,7 @@ export interface DescricaoSaida {
 
 /** `evitabilidade` (F2): probabilidade de a margem (saída principal) ser ≥ 0; a condição não fica no documento.
  * `momentum` (F3): a frase com as duas saídas principais (a velocidade de cada veículo no impacto). */
-export type TipoConclusao = "valor_com_intervalo" | "evitabilidade" | "momentum";
+export type TipoConclusao = "valor_com_intervalo" | "evitabilidade" | "momentum" | "delta_v";
 
 export interface DescricaoModelo {
   id: string;

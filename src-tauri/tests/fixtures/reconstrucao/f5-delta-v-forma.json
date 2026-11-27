@@ -1,0 +1,98 @@
+{
+  "esquema": 3,
+  "id": "1e8f7a6b-3c2d-4b5a-9f0e-2d1c0b9a8f03",
+  "occurrence_id": "6f1c2a52-0d5e-4c1b-9a43-2f7d0c1e9b10",
+  "revisao": 1,
+  "titulo": "Variação de velocidade",
+  "modelo_id": "delta_v_energia",
+  "modelo_versao": 1,
+  "entradas": [
+    {
+      "chave": "e",
+      "item": 0,
+      "unidade": "kj",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 87.6,
+        "desvio": 4.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "cálculo de energia do veículo 1"
+      }
+    },
+    {
+      "chave": "m",
+      "item": 0,
+      "unidade": "kg",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 1250.0,
+        "desvio": 20.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "documento do veículo"
+      }
+    },
+    {
+      "chave": "e",
+      "item": 1,
+      "unidade": "kj",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 36.7,
+        "desvio": 2.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "cálculo de energia do veículo 2"
+      }
+    },
+    {
+      "chave": "m",
+      "item": 1,
+      "unidade": "kg",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 1300.0,
+        "desvio": 20.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "documento do veículo"
+      }
+    }
+  ],
+  "cenarios": [],
+  "config": {
+    "n": 200000,
+    "semente": 20261203,
+    "condicoes": [],
+    "correlacoes": []
+  },
+  "ciencias": [],
+  "estado": "incompleto",
+  "resultado": null,
+  "problemas": [],
+  "versoes": {
+    "sicro": "6.4.0",
+    "motor": 1,
+    "biblioteca": "2027.01"
+  },
+  "autor": {
+    "nome": "Fulano de Tal",
+    "matricula": "12345",
+    "cargo": "Perito Criminal"
+  },
+  "criado_em": "2026-11-27T14:00:00Z",
+  "atualizado_em": "2026-11-27T14:10:00Z"
+}

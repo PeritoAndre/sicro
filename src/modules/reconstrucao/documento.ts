@@ -115,6 +115,13 @@ export function medidaPedida(modeloId: string, chave: string): Extract<MedidaCro
   return chave === "c" ? { tipo: "corda" } : chave === "m" ? { tipo: "flecha" } : null;
 }
 
+/** F5: ids dos modelos da energia de deformação e do ΔV (`reconstrucao::modelos::{energia, delta_v}`). */
+export const MODELO_ENERGIA = "energia_deformacao";
+export const MODELO_ENERGIA_ENSAIO = "energia_deformacao_ensaio";
+export const MODELO_DELTA_V = "delta_v_energia";
+/** F5: grupo das estações do perfil de esmagamento (`energia::GRUPO`; não é o `estacao` da guinada). */
+export const GRUPO_ESTACAO_DANO = "estacao_dano";
+
 /** F2: o modelo responde "Seria evitável na velocidade regulamentar?" (conclusão `evitabilidade`). */
 export const ehEvitabilidade = (modelo: DescricaoModelo): boolean => modelo.conclusao === "evitabilidade";
 

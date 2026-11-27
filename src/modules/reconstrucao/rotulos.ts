@@ -12,10 +12,12 @@ export const MODULO = "Reconstrução";
 export const PERGUNTA: Record<string, string> = {
   velocidade: "Qual era a velocidade?",
   evitavel: "Seria evitável no limite da via?",
+  /** F5: a energia de deformação e o ΔV (não respondem "Qual era a velocidade?"). */
+  severidade: "Qual foi a severidade do impacto?",
 };
 
 /** Ordem dos grupos na lista. */
-export const ORDEM_DAS_PERGUNTAS = ["velocidade", "evitavel"] as const;
+export const ORDEM_DAS_PERGUNTAS = ["velocidade", "evitavel", "severidade"] as const;
 
 export const LISTA = {
   novo: "Novo cálculo",
@@ -105,6 +107,23 @@ export const ESTACOES = {
   subir: "Subir",
   descer: "Descer",
   cancelar: "Cancelar",
+} as const;
+
+/** F5: grupo de estações do perfil de esmagamento (`estacao_dano`): as ações das estações, sem "início da marca". */
+export const ESTACOES_DANO = {
+  acrescentar: "Acrescentar estação",
+  tirar: "Tirar estação",
+  tirarTitulo: "Tirar estação?",
+  tirarConfirma: "Tirar",
+  subir: "Subir",
+  descer: "Descer",
+  cancelar: "Cancelar",
+} as const;
+
+/** F5: o par A/B da biblioteca (uma escolha preenche os dois; trocar um à mão desfaz o par, à vista). */
+export const RIGIDEZ = {
+  par: "Par A/B da biblioteca",
+  parDesfeito: "Par A/B desfeito",
 } as const;
 
 /** F4: o lado da superelevação junto do campo (ícone com nome; o texto curto é o estado do sinal informado). */
@@ -299,6 +318,16 @@ export const MENSAGEM: Record<string, string> = {
   atrito_transversal: "Atrito na direção transversal",
   uma_estacao: "Uma estação só",
   curva_sem_tombamento: "Curva pelo atrito, sem tombamento",
+  rigidez_sem_incerteza: "Rigidez sem incerteza",
+  perfil_fora_do_protocolo: "Perfil fora de 2, 4 ou 6 estações",
+  premissas_da_energia: "Premissas do método da energia de deformação",
+  ebs_nao_e_velocidade: "EBS não é velocidade de tráfego nem de impacto",
+  rigidez_da_frota: "Coeficientes de veículos americanos de 1970 a 1984",
+  rigidez_do_ensaio: "Rigidez de um ensaio de barreira",
+  forca_obliqua: "Energia corrigida pela força oblíqua",
+  restituicao_ignorada: "Restituição desconsiderada",
+  colisao_central: "Colisão central, sem massa efetiva",
+  dv_nao_e_velocidade: "ΔV não é velocidade de tráfego nem de impacto",
 };
 
 /** Texto do código; fora do catálogo, o próprio código. */
@@ -318,6 +347,14 @@ export const CASAS: Record<Unidade, number> = {
   s: 2,
   kg: 0,
   cm: 1,
+  kn_m: 2,
+  lb_in: 1,
+  n_m: 0,
+  kn_m2: 1,
+  lb_in2: 1,
+  n_m2: 0,
+  kj: 2,
+  j: 0,
 };
 
 /** Símbolo da unidade ("" = adimensional). O mesmo de `reconstrucao::grandeza::simbolo`. */
@@ -334,6 +371,14 @@ export const UNIDADE: Record<Unidade, string> = {
   s: "s",
   kg: "kg",
   cm: "cm",
+  kn_m: "kN/m",
+  lb_in: "lb/in",
+  n_m: "N/m",
+  kn_m2: "kN/m²",
+  lb_in2: "lb/in²",
+  n_m2: "N/m²",
+  kj: "kJ",
+  j: "J",
 };
 
 /** Texto com a unidade, como `reconstrucao::formato::com_unidade`: "113,2 km/h", "85 %", "2,5°", "0,80". */

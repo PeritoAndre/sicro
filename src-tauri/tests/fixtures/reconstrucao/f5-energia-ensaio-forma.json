@@ -1,0 +1,208 @@
+{
+  "esquema": 3,
+  "id": "7d2c9e14-5a3b-4f6c-8e1d-0b9a8c7d6e02",
+  "occurrence_id": "6f1c2a52-0d5e-4c1b-9a43-2f7d0c1e9b10",
+  "revisao": 1,
+  "titulo": "Energia do veículo 1 pelo ensaio",
+  "modelo_id": "energia_deformacao_ensaio",
+  "modelo_versao": 1,
+  "entradas": [
+    {
+      "chave": "l",
+      "item": 0,
+      "unidade": "m",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 1.4,
+        "desvio": 0.02,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "trena"
+      }
+    },
+    {
+      "chave": "alfa",
+      "item": 0,
+      "unidade": "grau",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 0.0
+      },
+      "procedencia": {
+        "tipo": "padrao"
+      }
+    },
+    {
+      "chave": "m",
+      "item": 0,
+      "unidade": "kg",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 1250.0,
+        "desvio": 20.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "documento do veículo"
+      }
+    },
+    {
+      "chave": "v_t",
+      "item": 0,
+      "unidade": "km_h",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 56.0
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "relatório do ensaio"
+      }
+    },
+    {
+      "chave": "m_t",
+      "item": 0,
+      "unidade": "kg",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 1400.0
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "relatório do ensaio"
+      }
+    },
+    {
+      "chave": "c_t",
+      "item": 0,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 50.0
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "relatório do ensaio"
+      }
+    },
+    {
+      "chave": "l_t",
+      "item": 0,
+      "unidade": "m",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 1.5
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "relatório do ensaio"
+      }
+    },
+    {
+      "chave": "b0",
+      "item": 0,
+      "unidade": "km_h",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 5.0,
+        "max": 12.0
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "Hicks, 1993, p. 55"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 0,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 30.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "perfil medido com trena e régua"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 1,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 35.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "perfil medido com trena e régua"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 2,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 40.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "perfil medido com trena e régua"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 3,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 30.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "perfil medido com trena e régua"
+      }
+    }
+  ],
+  "cenarios": [],
+  "config": {
+    "n": 200000,
+    "semente": 20261202,
+    "condicoes": [],
+    "correlacoes": []
+  },
+  "ciencias": [],
+  "estado": "incompleto",
+  "resultado": null,
+  "problemas": [],
+  "versoes": {
+    "sicro": "6.4.0",
+    "motor": 1,
+    "biblioteca": "2027.01"
+  },
+  "autor": {
+    "nome": "Fulano de Tal",
+    "matricula": "12345",
+    "cargo": "Perito Criminal"
+  },
+  "criado_em": "2026-11-27T14:00:00Z",
+  "atualizado_em": "2026-11-27T14:10:00Z"
+}

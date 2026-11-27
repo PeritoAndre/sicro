@@ -59,7 +59,8 @@ fn fixture_da_guinada_ida_e_volta() {
 #[test]
 fn modelos_registrados() {
     let ids: Vec<String> = modelos::registro().iter().map(|m| m.descricao().id).collect();
-    assert_eq!(ids[ids.len() - 2..], [guinada::ID, curva::ID]);
+    // CONTRATO: M-F5-12 (inventário: a F5 acrescenta três modelos depois destes dois)
+    assert_eq!(ids[5..7], [guinada::ID, curva::ID]);
     for m in [&guinada::GuinadaV1 as &dyn Modelo, &curva::CurvaV1] {
         let d = m.descricao();
         assert_eq!((d.versao, d.pergunta.as_str(), d.conclusao), (1, "velocidade", TipoConclusao::ValorComIntervalo));

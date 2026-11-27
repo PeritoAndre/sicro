@@ -1,0 +1,200 @@
+{
+  "esquema": 3,
+  "id": "4b6e0d6a-2f1c-4e3a-9d1b-7c2a5e8f9a01",
+  "occurrence_id": "6f1c2a52-0d5e-4c1b-9a43-2f7d0c1e9b10",
+  "revisao": 1,
+  "titulo": "Energia do veículo 2",
+  "modelo_id": "energia_deformacao",
+  "modelo_versao": 1,
+  "entradas": [
+    {
+      "chave": "l",
+      "item": 0,
+      "unidade": "m",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 1.6,
+        "desvio": 0.02,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "trena"
+      }
+    },
+    {
+      "chave": "a",
+      "item": 0,
+      "unidade": "kn_m",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 50.0
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "ensaio do fabricante"
+      }
+    },
+    {
+      "chave": "b",
+      "item": 0,
+      "unidade": "kn_m2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 500.0
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "ensaio do fabricante"
+      }
+    },
+    {
+      "chave": "alfa",
+      "item": 0,
+      "unidade": "grau",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 0.0
+      },
+      "procedencia": {
+        "tipo": "padrao"
+      }
+    },
+    {
+      "chave": "m",
+      "item": 0,
+      "unidade": "kg",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 1300.0,
+        "desvio": 20.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "documento do veículo"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 0,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 10.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "perfil medido com trena e régua"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 1,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 20.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "perfil medido com trena e régua"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 2,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 30.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "perfil medido com trena e régua"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 3,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 25.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "perfil medido com trena e régua"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 4,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 15.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "perfil medido com trena e régua"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 5,
+      "unidade": "cm",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 5.0,
+        "desvio": 1.0,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "perfil medido com trena e régua"
+      }
+    }
+  ],
+  "cenarios": [],
+  "config": {
+    "n": 200000,
+    "semente": 20261201,
+    "condicoes": [],
+    "correlacoes": []
+  },
+  "ciencias": [],
+  "estado": "incompleto",
+  "resultado": null,
+  "problemas": [],
+  "versoes": {
+    "sicro": "6.4.0",
+    "motor": 1,
+    "biblioteca": "2027.01"
+  },
+  "autor": {
+    "nome": "Fulano de Tal",
+    "matricula": "12345",
+    "cargo": "Perito Criminal"
+  },
+  "criado_em": "2026-11-27T14:00:00Z",
+  "atualizado_em": "2026-11-27T14:10:00Z"
+}
