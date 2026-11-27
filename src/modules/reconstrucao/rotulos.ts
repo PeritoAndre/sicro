@@ -323,7 +323,7 @@ export const MENSAGEM: Record<string, string> = {
   perfil_fora_do_protocolo: "Perfil fora de 2, 4 ou 6 estações",
   premissas_da_energia: "Premissas do método da energia de deformação",
   ebs_nao_e_velocidade: "EBS não é velocidade de tráfego nem de impacto",
-  rigidez_da_frota: "Coeficientes de veículos americanos de 1970 a 1984",
+  rigidez_da_frota: "Coeficientes de veículos americanos antigos",
   rigidez_do_ensaio: "Rigidez de um ensaio de barreira",
   forca_obliqua: "Energia corrigida pela força oblíqua",
   restituicao_ignorada: "Restituição não modelada",

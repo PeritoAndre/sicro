@@ -238,3 +238,33 @@ fn pdf(c: &Caso, a: &CalculoAberto, m: &Meio) -> (Vec<u8>, String) {
 fn sem_espacos(x: &str) -> String {
     x.split_whitespace().collect()
 }
+
+// ------------------------------------------------------------------ pendência 4
+
+/// Pendência 4: a ressalva `rigidez_da_frota` com um texto verdadeiro para a Tab. 1 (anos 1970, a fonte não dá b₀) e
+/// para a Tab. 3 (1970–84; b₀ de 5 mph na frente e na traseira, 2½ mph na lateral pela p. 54): sem "1970 a 1984" e
+/// sem "admitida em 5 mph"; a entrada da biblioteca (observação, no PDF) diz a tabela, os anos e o b₀.
+#[test]
+fn p4_ressalva_da_frota_verdadeira_para_as_duas_tabelas() {
+    let cod = codigo::RIGIDEZ_DA_FROTA;
+    assert_eq!(avisos::mensagem(cod), "Coeficientes de veículos americanos antigos");
+    assert_eq!(
+        avisos::texto_pdf(cod),
+        "Os coeficientes A e B de tabela são médias por classe de entre-eixos de ensaios de veículos americanos das décadas de 1970 e 1980 (Hicks, 1993, p. 54, 57 e 58). A entrada escolhida na biblioteca diz a tabela, os anos e a velocidade sem deformação permanente (b₀) admitida, quando a fonte os informa. Nas tabelas de pesquisa, A e B foram promediados em separado: \"there is no particular technical basis for averaging them independently\" (Hicks, 1993, p. 54). Não representam a frota atual nem a brasileira, e a média da classe esconde a dispersão entre modelos."
+    );
+    for t in [avisos::mensagem(cod), avisos::texto_pdf(cod)] {
+        assert!(!t.contains("1970 a 1984") && !t.contains("5 mph"), "{t}");
+    }
+    // o que o texto promete: a observação de cada entrada de rigidez diz o b₀ (ou que a fonte não o dá) e os anos
+    for e in biblioteca::biblioteca().entradas.iter().filter(|e| e.grandeza == "rigidez_a" || e.grandeza == "rigidez_b") {
+        let o = &e.observacao;
+        assert!(o.contains("b₀"), "{}", e.id);
+        assert!(o.contains("1970"), "{}", e.id);
+        if e.id.starts_with("hicks1993_t1_") {
+            assert!(o.contains("b₀ não informado na fonte"), "{}", e.id);
+        }
+        if e.id.starts_with("hicks1993_t3_lateral") {
+            assert!(o.contains("2½ mph"), "{}", e.id);
+        }
+    }
+}

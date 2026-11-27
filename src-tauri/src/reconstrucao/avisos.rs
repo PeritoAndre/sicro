@@ -428,8 +428,9 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
     (
         codigo::RIGIDEZ_DA_FROTA,
         Nivel::Ressalva,
-        "Coeficientes de veículos americanos de 1970 a 1984",
-        "Os coeficientes A e B da biblioteca são médias por classe de entre-eixos de ensaios de veículos americanos de 1970 a 1984, com a velocidade sem deformação permanente admitida em 5 mph, cerca de 8 km/h (Hicks, 1993, p. 54 e 57 a 59); nas tabelas de pesquisa A e B foram promediados em separado, \"there is no particular technical basis for averaging them independently\" (Hicks, 1993, p. 54). Não representam a frota brasileira nem os veículos de hoje, e a média da classe esconde a dispersão entre modelos.",
+        // fecho F5 (pendência 4): verdadeiro para a Tab. 1 (anos 1970, sem b₀) e a Tab. 3 (1970–84; b₀ 5 ou 2½ mph)
+        "Coeficientes de veículos americanos antigos",
+        "Os coeficientes A e B de tabela são médias por classe de entre-eixos de ensaios de veículos americanos das décadas de 1970 e 1980 (Hicks, 1993, p. 54, 57 e 58). A entrada escolhida na biblioteca diz a tabela, os anos e a velocidade sem deformação permanente (b₀) admitida, quando a fonte os informa. Nas tabelas de pesquisa, A e B foram promediados em separado: \"there is no particular technical basis for averaging them independently\" (Hicks, 1993, p. 54). Não representam a frota atual nem a brasileira, e a média da classe esconde a dispersão entre modelos.",
     ),
     (
         codigo::RIGIDEZ_DO_ENSAIO,
