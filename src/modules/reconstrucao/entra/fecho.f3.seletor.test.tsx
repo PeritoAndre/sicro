@@ -19,7 +19,7 @@ describe("outro cálculo com um momentum no caso", () => {
     const medidas: MedidasDisponiveis = { video: [], calculos };
     const { raiz } = await montar(<SeletorCalculo medidas={medidas} grandeza="velocidade" onEscolher={vi.fn()} />);
     const opcoes = [...raiz.querySelectorAll("button")].map((b) => b.querySelector("span")?.textContent ?? "");
-    expect(opcoes).toEqual(["Cruzamento: momentum · Velocidade no impacto", "Cruzamento: momentum · Velocidade no impacto"]);
+    expect(opcoes).toEqual(["Cruzamento: momentum · Velocidade no impacto · Veículo 1", "Cruzamento: momentum · Velocidade no impacto · Veículo 2"]);
     expect(raiz.textContent).not.toContain("ΔV");
     expect(calculos.some((c) => c.saida === "dv")).toBe(false);
   });

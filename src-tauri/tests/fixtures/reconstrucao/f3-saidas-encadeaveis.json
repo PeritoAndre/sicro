@@ -13,7 +13,7 @@
     "titulo": "Cruzamento: momentum",
     "saida": "v",
     "item": 0,
-    "rotulo": "Velocidade no impacto",
+    "rotulo": "Velocidade no impacto · Veículo 1",
     "grandeza": "velocidade",
     "resumo": "108,6 km/h · 102,7–114,6"
   },
@@ -22,7 +22,7 @@
     "titulo": "Cruzamento: momentum",
     "saida": "pdof",
     "item": 0,
-    "rotulo": "Direção principal da força (PDOF)",
+    "rotulo": "Direção principal da força (PDOF) · Veículo 1",
     "grandeza": "angulo",
     "resumo": "31,9° · 28,9–35,1"
   },
@@ -31,7 +31,7 @@
     "titulo": "Cruzamento: momentum",
     "saida": "v",
     "item": 1,
-    "rotulo": "Velocidade no impacto",
+    "rotulo": "Velocidade no impacto · Veículo 2",
     "grandeza": "velocidade",
     "resumo": "65,7 km/h · 61,4–70,1"
   },
@@ -40,7 +40,7 @@
     "titulo": "Cruzamento: momentum",
     "saida": "pdof",
     "item": 1,
-    "rotulo": "Direção principal da força (PDOF)",
+    "rotulo": "Direção principal da força (PDOF) · Veículo 2",
     "grandeza": "angulo",
     "resumo": "−58,1° · −61,1 a −54,9"
   }

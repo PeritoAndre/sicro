@@ -17,6 +17,7 @@ use super::calculo;
 use super::formato;
 use super::grandeza;
 use super::medida;
+use super::modelo::rotulo_da_saida;
 use super::modelos;
 
 /// Medida do croqui: fixa, na distância de `medida::distancia_da_leitura` (o traçado, ou o traçado menos o
@@ -264,7 +265,8 @@ pub fn saidas_de(doc: &CalculoDoc) -> Vec<SaidaDeCalculo> {
                 titulo: doc.titulo.clone(),
                 saida: s.chave.clone(),
                 item: s.item,
-                rotulo: d.rotulo.clone(),
+                // saída de grupo com o item ("Velocidade no impacto · Veículo 2"): as duas de um momentum não se confundem
+                rotulo: rotulo_da_saida(&modelo, &s.chave, s.item),
                 grandeza: d.grandeza,
                 resumo: destaque_da_saida(s),
             })

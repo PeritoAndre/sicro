@@ -819,11 +819,14 @@ impl<'a> Linha<'a> {
         matches!(&self.e.procedencia, Procedencia::Video(v) if medida::intervalo_util(v).is_some() && self.e.distribuicao == medida::distribuicao_do_video(v))
     }
 
-    /// Símbolo da saída do cálculo de origem ("v").
+    /// Símbolo da saída do cálculo de origem ("v"; saída de grupo com o índice do item, "v₂").
     fn simbolo_da_origem(&self) -> String {
         let Fonte::Encadeada { origem, saida } = &self.m.fonte else { return String::new() };
-        let Some((chave, _)) = origem.forma.saidas().get(*saida) else { return String::new() };
-        origem.modelo.descricao().saidas.into_iter().find(|s| &s.chave == chave).map_or_else(|| chave.clone(), |s| s.simbolo)
+        let Some((chave, item)) = origem.forma.saidas().get(*saida) else { return String::new() };
+        origem.modelo.descricao().saidas.into_iter().find(|s| &s.chave == chave).map_or_else(
+            || chave.clone(),
+            |s| simbolo_no_item(&s.simbolo, s.grupo.is_some().then_some(*item)).0,
+        )
     }
 
     /// Passos de entrada da memória (D-R): o valor central, se a distribuição não é fixa nem normal sem corte, e a
