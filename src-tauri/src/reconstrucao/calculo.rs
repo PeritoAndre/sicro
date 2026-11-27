@@ -398,8 +398,8 @@ pub(super) fn validar_com(pedido: &PedidoCalculo, achar: Achar) -> Vec<Aviso> {
     problemas
 }
 
-/// Forma do cálculo: em cada grupo repetível, os itens que as entradas citam (no mínimo o `min`); contagem acima
-/// do `max` fica no `max` (F2, O3), e só as entradas além dele, fora da forma, são recusadas. Num grupo com tipos (F1), o tipo
+/// Forma do cálculo: em cada grupo repetível, os itens que as entradas citam dentro do `max` (no mínimo o `min`); as
+/// entradas além do `max` (F2, O3), fora da forma, são recusadas, e só elas. Num grupo com tipos (F1), o tipo
 /// de cada item sai das entradas que ele tem (`modelo::tipo_do_item`).
 fn forma_de(desc: &DescricaoModelo, entradas: &[EntradaVinculada]) -> Result<Forma> {
     let itens: Vec<(&str, Vec<usize>)> = desc
@@ -407,9 +407,9 @@ fn forma_de(desc: &DescricaoModelo, entradas: &[EntradaVinculada]) -> Result<For
         .iter()
         .map(|g| {
             let do_grupo = |e: &&EntradaVinculada| desc.entradas.iter().any(|d| d.chave == e.chave && d.grupo.as_deref() == Some(g.chave.as_str()));
-            let n = entradas.iter().filter(do_grupo).map(|e| e.item.saturating_add(1)).max().unwrap_or(g.min);
-            // acima do máximo: fica o máximo (só as entradas de fora são recusadas), sem alocar pelo item pedido
-            let n = if n < g.min { g.min } else if n > g.max { g.max } else { n };
+            // só os itens dentro do teto contam (no máximo o `max`, sem alocar pelo item pedido); as entradas além
+            // dele ficam fora da forma e são recusadas, sem criar itens vazios até o teto (revisão do P3)
+            let n = entradas.iter().filter(do_grupo).filter(|e| e.item < g.max).map(|e| e.item + 1).max().unwrap_or(g.min).max(g.min);
             let tipos = (0..n)
                 .map(|k| {
                     let presentes: Vec<&str> = entradas.iter().filter(do_grupo).filter(|e| e.item == k).map(|e| e.chave.as_str()).collect();

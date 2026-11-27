@@ -128,6 +128,20 @@ describe("O1: lista e observação rolam; Cancelar e Aplicar ficam fora", () => 
       const x = botao(raiz, rotulo);
       expect(x.closest("[data-rolagem]"), rotulo).toBeNull();
       expect(x.closest(`.${sel.rolaLista}`), rotulo).toBeNull();
+      // revisão do P3: o rodapé dos dois (último filho do editor) é o da regra que gruda no fim da coluna
+      expect(x.parentElement!.matches(`.${sel.blocoBiblioteca} ~ :last-child`), rotulo).toBe(true);
     }
+  });
+
+  it("revisão do P3: rodapé fixo (sticky no fim da coluna) e o painel recorta sem virar área de rolagem", () => {
+    const m = css.replace(/\/\*[\s\S]*?\*\//g, "").match(/\.blocoBiblioteca\s*~\s*:last-child\s*\{([^}]*)\}/);
+    expect(m).not.toBeNull();
+    const d = m![1]!.replace(/\s+/g, " ");
+    expect(d).toContain("position: sticky;");
+    expect(d).toContain("bottom: 0;");
+    expect(d).toMatch(/background: [^;]+;/);
+    // com overflow: hidden o painel viraria a área de rolagem do sticky e o rodapé não grudaria
+    const entra = readFileSync(join(process.cwd(), "src/modules/reconstrucao/entra/Entra.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(entra.match(/\.painel\s*\{([^}]*)\}/)![1]).toMatch(/overflow: clip;/);
   });
 });

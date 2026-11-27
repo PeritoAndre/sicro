@@ -5,7 +5,9 @@
   background: var(--sicro-surface-2);
   border: 1px solid var(--sicro-border);
   border-radius: 11px;
-  overflow: hidden;
+  /* F2 (revisão do P3): clip, não hidden; recorta os cantos sem virar área de rolagem, e o rodapé do editor da
+     biblioteca (Seletores.module.css) gruda na coluna */
+  overflow: clip;
 }
 
 .cabecalho {
