@@ -256,6 +256,7 @@ export const MENSAGEM: Record<string, string> = {
   aproximacao_quase_colinear: "Direções de aproximação quase alinhadas",
   energia_cresce: "Energia cinética maior depois do impacto",
   mesma_grandeza_nas_origens: "Mesma grandeza com incerteza em duas origens",
+  saida_do_veiculo_um_maior: "Veículo 1 sai mais rápido que o veículo 2",
   momentum_sem_forcas_externas: "Forças externas desprezadas no impacto",
   velocidade_no_impacto: "Velocidades no instante do impacto",
   pdof_pela_aproximacao: "PDOF medida pela direção de aproximação",

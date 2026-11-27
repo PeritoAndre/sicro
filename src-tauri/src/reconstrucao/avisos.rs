@@ -45,6 +45,9 @@ pub mod codigo {
     pub const ENERGIA_CRESCE: &str = "energia_cresce";
     /// F3: duas entradas de outro cálculo cujas origens têm, com incerteza, a mesma grandeza de biblioteca.
     pub const MESMA_GRANDEZA_NAS_ORIGENS: &str = "mesma_grandeza_nas_origens";
+    /// Fecho F3 (pendência 2): colisão alinhada, caso central com o veículo 1 saindo mais rápido que o 2.
+    // CONTRATO: a decisão dizia `saida_do_1_maior`; código de catálogo só tem minúsculas e `_` (teste da F0).
+    pub const SAIDA_DO_VEICULO_UM_MAIOR: &str = "saida_do_veiculo_um_maior";
     // periciais de estado (não entram no resultado gravado: `CalculoAberto.avisos`)
     pub const ORIGEM_DESATUALIZADA: &str = "origem_desatualizada";
     pub const ORIGEM_AUSENTE: &str = "origem_ausente";
@@ -167,6 +170,12 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Pericial,
         "Mesma grandeza com incerteza em duas origens",
         "Duas entradas vêm de cálculos de origem que têm, com incerteza, a mesma grandeza (o atrito do mesmo pavimento, por exemplo), sorteada em separado em cada um. Se for a mesma grandeza física, o intervalo de um resultado em que as duas entradas pesam no mesmo sentido fica mais estreito que o correto (incerteza subestimada) e, em sentidos opostos, mais largo; a conclusão diz o sentido de cada resultado.",
+    ),
+    (
+        codigo::SAIDA_DO_VEICULO_UM_MAIOR,
+        Nivel::Pericial,
+        "Veículo 1 sai mais rápido que o veículo 2",
+        "Com os valores centrais, a velocidade de saída do veículo 1 é maior que a do veículo 2. Numa colisão alinhada, o veículo que alcança não ultrapassa o outro: as velocidades de saída podem estar trocadas entre os veículos.",
     ),
     (
         codigo::ORIGEM_DESATUALIZADA,
