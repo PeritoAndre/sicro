@@ -295,3 +295,32 @@ fn casca_com_as_formulas_da_f5() {
         assert_eq!(contem(&saida.pdf, b"<pdfuaid:part>1</pdfuaid:part>"), pdf_a);
     }
 }
+
+/// Fecho da F5 (L6): as três fixtures são os documentos de forma com o resultado que o motor dá para eles (números de
+/// verdade, memória com os passos de entrada e os do modelo, frase, avisos; biblioteca 2027.02). Para regravar depois
+/// de uma mudança aprovada: `SICRO_RECONSTRUCAO_GRAVAR=1`.
+#[test]
+fn fixtures_da_f5_com_o_resultado_do_motor() {
+    let calcular = |d: &CalculoDoc| {
+        let p = PedidoCalculo { modelo_id: &d.modelo_id, modelo_versao: d.modelo_versao, entradas: &d.entradas, cenarios: &d.cenarios, config: &d.config };
+        calculo::calcular(&p, &ctx()).unwrap()
+    };
+    for (nome, id) in FIXTURES {
+        let mut d = doc(nome);
+        if std::env::var("SICRO_RECONSTRUCAO_GRAVAR").is_ok() {
+            let c = calcular(&d);
+            (d.estado, d.resultado, d.problemas, d.versoes) = (c.estado, c.resultado, c.problemas, c.versoes);
+            std::fs::write(raiz().join(nome), serde_json::to_string_pretty(&d).unwrap() + "\n").unwrap();
+            d = doc(nome);
+        }
+        let c = calcular(&d);
+        assert_eq!(c.estado, EstadoCalculo::Calculado, "{nome}: {:?}", c.problemas);
+        assert_eq!((d.estado, d.resultado.as_ref(), &d.versoes), (EstadoCalculo::Calculado, c.resultado.as_ref(), &c.versoes), "{nome}");
+        assert_eq!(d.versoes.biblioteca, "2027.02", "{nome}");
+        let r = d.resultado.as_ref().unwrap();
+        assert!(!r.cenarios[0].memoria.is_empty() && !r.conclusao.is_empty(), "{nome}");
+        let desc = modelos::achar(id, 1).unwrap().descricao();
+        let destaque = calculo::destaque(r, &desc).unwrap();
+        assert!(destaque.starts_with(if id == delta_v::ID { "ΔV " } else { "EBS " }), "{nome}: {destaque}");
+    }
+}
