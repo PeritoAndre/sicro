@@ -138,6 +138,19 @@ describe("evitabilidade: a resposta", () => {
     expect(texto(r)).toBe(EVITABILIDADE.probabilidade);
   });
 
+  it("fecho F2, pendência 1 (Q-F2-10): margem exatamente 0 sem incerteza dá \"Inconclusivo\" e a DNE na cor dele", async () => {
+    const doc = comBase((b) => ({
+      ...b,
+      saidas: b.saidas.map((s) => (s.chave === "margem" ? saidaCom(s, 0, 0, 0, 0) : s)),
+      probabilidades: b.probabilidades.map((p) => (p.chave === "evitavel" ? { ...p, favoraveis: 10, validas: 10, p: 1, texto: "PX" } : p)),
+    }));
+    const { raiz } = await abrir(aberto(doc));
+    const r = sel(raiz, '[data-testid="resposta"]');
+    expect(r.getAttribute("data-lado")).toBe("indefinido");
+    expect(sel(r, '[role="img"]').getAttribute("aria-label")).toBe(EVITABILIDADE.inconclusivo);
+    expect(sel(raiz, '[data-testid="dr-dne"]').getAttribute("data-lado")).toBe("indefinido");
+  });
+
   it("o ícone é outro em cada lado (CircleCheck, CircleHelp, CircleX)", async () => {
     const classes: string[] = [];
     for (const [k, m] of [[39, 40], [20, 40], [1, 40]] as const) {

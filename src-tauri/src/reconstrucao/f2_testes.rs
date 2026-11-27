@@ -180,3 +180,40 @@ fn fixture_da_evitabilidade_com_o_resultado_do_motor() {
     let x = theta.valor.as_ref().unwrap();
     assert!((x.v - -17.613_337_613_541).abs() < 1e-9 && x.t == "−17,61", "{x:?}");
 }
+
+/// Fecho da F2, pendência 1 (Q-F2-10, decisão provisória): sem incerteza na margem, o lado é o do sinal estrito
+/// (zero → inconclusivo); com incerteza, a regra dos inteiros de sempre.
+#[test]
+fn lado_da_resposta_sem_incerteza_pelo_sinal_estrito() {
+    use calculo::{lado_da_resposta as lado, LadoEvitabilidade::*};
+    let r = doc().resultado.unwrap();
+    let base = &r.cenarios[0];
+    let p = |favoraveis, validas| ResultadoCondicao { favoraveis, validas, ..base.probabilidades[0].clone() };
+    let margem = |central: f64, desvio: f64| {
+        let mut s = base.saidas[evitabilidade::Y_MARGEM].clone();
+        (s.central.v, s.desvio.v) = (central, desvio);
+        s
+    };
+    // sem incerteza: k/M é 0 ou 1 (com 0 conta como favorável), o lado sai pelo sinal
+    assert_eq!(lado(&p(10, 10), &margem(4.677, 0.0)), Para);
+    assert_eq!(lado(&p(10, 10), &margem(0.0, 0.0)), Indefinido);
+    assert_eq!(lado(&p(10, 10), &margem(-0.0, 0.0)), Indefinido);
+    assert_eq!(lado(&p(0, 10), &margem(-4.116, 0.0)), NaoPara);
+    // com incerteza, os inteiros (o central não decide)
+    for (k, m, esperado) in [(39, 40, Para), (38, 40, Indefinido), (1, 40, NaoPara)] {
+        assert_eq!(lado(&p(k, m), &margem(0.0, 1.0)), esperado, "{k} de {m}");
+        assert_eq!(lado(&p(k, m), &margem(-3.0, 1.0)), esperado, "{k} de {m}");
+    }
+    // E5 pela conta inteira: margem exatamente 0, todas favoráveis, lado inconclusivo
+    let mut d = doc();
+    let dne = evitabilidade::conta(&[33.323_006_402_697, 60.0 / 3.6, 1.0, 0.85, 1.0, 0.0, 9.81]).unwrap().dne;
+    for (i, valor) in [(0, dne), (2, 1.0), (3, 0.85)] {
+        d.entradas[i].distribuicao = Distribuicao::Fixo { valor };
+        d.entradas[i].procedencia = Procedencia::Informado(ProcInformado { fonte: "teste".into() });
+    }
+    let p = PedidoCalculo { modelo_id: &d.modelo_id, modelo_versao: d.modelo_versao, entradas: &d.entradas, cenarios: &d.cenarios, config: &d.config };
+    let r = calculo::calcular(&p, &ctx()).unwrap().resultado.unwrap();
+    let b = &r.cenarios[0];
+    assert_eq!((b.saidas[evitabilidade::Y_MARGEM].central.v, b.probabilidades[0].favoraveis == b.probabilidades[0].validas), (0.0, true));
+    assert_eq!(lado(&b.probabilidades[0], &b.saidas[evitabilidade::Y_MARGEM]), Indefinido);
+}

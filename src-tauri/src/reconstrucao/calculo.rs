@@ -65,6 +65,23 @@ pub fn lado_da_evitabilidade(p: &ResultadoCondicao) -> LadoEvitabilidade {
     }
 }
 
+/// Fecho da F2 (Q-F2-10, decisão provisória): o lado da resposta mostrado (cartão, cor da DNE, PDF). Sem incerteza
+/// na margem (desvio 0), k/M é 0 ou 1 e a margem 0 contaria a favor (`maior_igual`); aí vale o sinal estrito do central
+/// (exatamente 0 → `Indefinido`). Com incerteza, `lado_da_evitabilidade`. Igual a `documento.ladoDaResposta`.
+pub fn lado_da_resposta(p: &ResultadoCondicao, margem: &ResultadoSaida) -> LadoEvitabilidade {
+    if margem.desvio.v == 0.0 {
+        if margem.central.v > 0.0 {
+            LadoEvitabilidade::Para
+        } else if margem.central.v < 0.0 {
+            LadoEvitabilidade::NaoPara
+        } else {
+            LadoEvitabilidade::Indefinido
+        }
+    } else {
+        lado_da_evitabilidade(p)
+    }
+}
+
 /// As condições que o cálculo avalia, na ordem do resultado: o `criterio` do modelo (se houver) e depois as do
 /// documento. Sem critério, exatamente `config.condicoes` (F0 e F1 não mudam).
 pub fn condicoes_do_calculo(desc: &DescricaoModelo, config: &ConfigCalculo) -> Vec<Condicao> {
