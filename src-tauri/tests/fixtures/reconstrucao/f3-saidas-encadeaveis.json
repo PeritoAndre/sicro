@@ -1,0 +1,47 @@
+[
+  {
+    "calculo_id": "3c9d6f20-7b1e-4a52-9e0b-5d4c2a1f8e33",
+    "titulo": "Cruzamento: momentum",
+    "saida": "ec",
+    "item": 0,
+    "rotulo": "Energia cinética depois / antes",
+    "grandeza": "fracao",
+    "resumo": "50,82 % · 49,27–52,44"
+  },
+  {
+    "calculo_id": "3c9d6f20-7b1e-4a52-9e0b-5d4c2a1f8e33",
+    "titulo": "Cruzamento: momentum",
+    "saida": "v",
+    "item": 0,
+    "rotulo": "Velocidade no impacto",
+    "grandeza": "velocidade",
+    "resumo": "108,6 km/h · 102,7–114,6"
+  },
+  {
+    "calculo_id": "3c9d6f20-7b1e-4a52-9e0b-5d4c2a1f8e33",
+    "titulo": "Cruzamento: momentum",
+    "saida": "pdof",
+    "item": 0,
+    "rotulo": "Direção principal da força (PDOF)",
+    "grandeza": "angulo",
+    "resumo": "31,9° · 28,9–35,1"
+  },
+  {
+    "calculo_id": "3c9d6f20-7b1e-4a52-9e0b-5d4c2a1f8e33",
+    "titulo": "Cruzamento: momentum",
+    "saida": "v",
+    "item": 1,
+    "rotulo": "Velocidade no impacto",
+    "grandeza": "velocidade",
+    "resumo": "65,7 km/h · 61,4–70,1"
+  },
+  {
+    "calculo_id": "3c9d6f20-7b1e-4a52-9e0b-5d4c2a1f8e33",
+    "titulo": "Cruzamento: momentum",
+    "saida": "pdof",
+    "item": 1,
+    "rotulo": "Direção principal da força (PDOF)",
+    "grandeza": "angulo",
+    "resumo": "−58,1° · −61,1 a −54,9"
+  }
+]

@@ -699,6 +699,7 @@ fn copia_coerente(c: &ProcCalculo, d: &DescricaoEntrada, achar: Achar) -> bool {
     let od = m.descricao();
     let Ok(forma) = forma_de(&od, &c.entradas) else { return false };
     c.semente <= SEMENTE_MAX
+        && super::ponte::encadeavel(&c.modelo_id, &c.saida)
         && od.saidas.iter().any(|s| s.chave == c.saida && s.grandeza == d.grandeza)
         && forma.saida(&c.saida, c.item).is_some()
         && (0..c.entradas.len()).all(|k| erro_da_entrada(&c.entradas, k, &od, &forma, achar, None).is_none())
