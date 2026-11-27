@@ -105,8 +105,9 @@ fn dentro_do_caso(ws: &Path, rel: &str) -> Result<PathBuf> {
 pub(crate) mod wl {
     use std::ffi::{OsStr, OsString};
     use std::io::Write;
+    use std::os::unix::ffi::{OsStrExt, OsStringExt};
     use std::os::unix::fs::PermissionsExt;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use std::process::{Command, ExitStatus, Stdio};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::mpsc;
@@ -159,23 +160,47 @@ pub(crate) mod wl {
         rx.recv_timeout(prazo).unwrap_or(Controle::Sem)
     }
 
+    #[derive(Default)]
     pub(crate) struct Ambiente {
         pub wayland_display: Option<OsString>,
         pub path: Option<OsString>,
+        /// AppImage: a montagem some quando o SICRO fecha, e o `wl-copy` de fundo fica (fecho F1, item 3)
+        pub appdir: Option<OsString>,
+        pub ld_library_path: Option<OsString>,
+        pub ld_preload: Option<OsString>,
     }
 
     impl Ambiente {
         pub(crate) fn do_processo() -> Ambiente {
-            Ambiente { wayland_display: std::env::var_os("WAYLAND_DISPLAY"), path: std::env::var_os("PATH") }
+            let v = std::env::var_os;
+            Ambiente { wayland_display: v("WAYLAND_DISPLAY"), path: v("PATH"), appdir: v("APPDIR"), ld_library_path: v("LD_LIBRARY_PATH"), ld_preload: v("LD_PRELOAD") }
         }
     }
 
-    #[derive(Debug, Clone, PartialEq, Eq)]
+    /// Variáveis que o filho recebe diferentes do SICRO (`None` = sem a variável): com `APPDIR`, `LD_LIBRARY_PATH` e
+    /// `LD_PRELOAD` sem as entradas de dentro da montagem. O resto do ambiente fica (`WAYLAND_DISPLAY`,
+    /// `XDG_RUNTIME_DIR`).
+    pub(crate) fn ambiente_do_filho(amb: &Ambiente) -> Vec<(OsString, Option<OsString>)> {
+        let Some(appdir) = amb.appdir.as_deref().filter(|a| !a.is_empty()).map(Path::new) else { return Vec::new() };
+        let fora = |p: &[u8]| !p.is_empty() && !Path::new(OsStr::from_bytes(p)).starts_with(appdir);
+        // LD_LIBRARY_PATH separa por ':' (e ';'); LD_PRELOAD por ':' ou espaço (ld.so(8))
+        let filtrar = |nome: &str, valor: &Option<OsString>, seps: &[u8]| {
+            valor.as_ref().map(|v| {
+                let resto: Vec<&[u8]> = v.as_bytes().split(|b| seps.contains(b)).filter(|p| fora(p)).collect();
+                (OsString::from(nome), (!resto.is_empty()).then(|| OsString::from_vec(resto.join(&b':'))))
+            })
+        };
+        [filtrar("LD_LIBRARY_PATH", &amb.ld_library_path, b":;"), filtrar("LD_PRELOAD", &amb.ld_preload, b": ")].into_iter().flatten().collect()
+    }
+
+    #[derive(Debug, Clone, Default, PartialEq, Eq)]
     pub(crate) struct WlCopy {
         /// caminho absoluto do executável
         pub bin: PathBuf,
         /// `PATH` do filho: só as entradas absolutas (o `wl-copy` chama `cat` por ele)
         pub path: OsString,
+        /// `ambiente_do_filho`
+        pub ambiente: Vec<(OsString, Option<OsString>)>,
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -190,7 +215,7 @@ pub(crate) mod wl {
         let absolutas: Vec<PathBuf> = std::env::split_paths(path?).filter(|p| p.is_absolute()).collect();
         let executavel = |p: &PathBuf| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0);
         let bin = absolutas.iter().map(|d| d.join("wl-copy")).find(executavel)?;
-        Some(WlCopy { bin, path: std::env::join_paths(&absolutas).ok()? })
+        Some(WlCopy { bin, path: std::env::join_paths(&absolutas).ok()?, ambiente: Vec::new() })
     }
 
     /// `wl-copy` só com Wayland, controle de dados e o binário achado; a sonda só roda se o resto já serve.
@@ -199,7 +224,7 @@ pub(crate) mod wl {
             return Caminho::Hoje;
         }
         match achar(amb.path.as_deref()) {
-            Some(w) if sonda() == Controle::Com => Caminho::WlCopy(w),
+            Some(w) if sonda() == Controle::Com => Caminho::WlCopy(WlCopy { ambiente: ambiente_do_filho(amb), ..w }),
             _ => Caminho::Hoje,
         }
     }
@@ -246,7 +271,14 @@ pub(crate) mod wl {
     /// cobre escrita e saída. Falha: mata o filho pelo PID e espera.
     pub(crate) fn rodar(w: &WlCopy, png: Vec<u8>, prazo: Duration) -> std::result::Result<(), Falha> {
         let inicio = Instant::now();
-        let mut filho = Command::new(&w.bin)
+        let mut cmd = Command::new(&w.bin);
+        for (k, v) in &w.ambiente {
+            match v {
+                Some(v) => cmd.env(k, v),
+                None => cmd.env_remove(k),
+            };
+        }
+        let mut filho = cmd
             .args(["--type", "image/png"])
             .current_dir("/")
             .env("PATH", &w.path)
@@ -535,7 +567,7 @@ mod testes_wl {
     fn falso(dir: &Path, corpo: &str) -> WlCopy {
         let bin = dir.join("bin").join("wl-copy");
         script(&bin, corpo, 0o755);
-        WlCopy { bin, path: PATH_FILHO.into() }
+        WlCopy { bin, path: PATH_FILHO.into(), ..Default::default() }
     }
 
     /// Escreve pelo `wl-copy` falso; devolve a via, se o caminho de hoje foi chamado e o tempo.
@@ -563,11 +595,11 @@ mod testes_wl {
         let sem = tmp.path().join("sem");
         script(&com.join("wl-copy"), "exit 0", 0o755);
         std::fs::create_dir_all(&sem).unwrap();
-        let achado = WlCopy { bin: com.join("wl-copy"), path: com.clone().into_os_string() };
+        let achado = WlCopy { bin: com.join("wl-copy"), path: com.clone().into_os_string(), ..Default::default() };
         for wayland in [Some("wayland-1"), Some(""), None] {
             for controle in [Ok(true), Ok(false), Err(E::NoSeats), Err(E::MissingProtocol), Err(E::SocketOpenError(std::io::Error::other("x")))] {
                 for dir in [&com, &sem] {
-                    let amb = Ambiente { wayland_display: wayland.map(OsString::from), path: Some(dir.clone().into_os_string()) };
+                    let amb = Ambiente { wayland_display: wayland.map(OsString::from), path: Some(dir.clone().into_os_string()), ..Default::default() };
                     let sondas = Cell::new(0);
                     let c = wl::controle_de(&controle);
                     let escolhido = wl::escolher(&amb, &|| {
@@ -583,7 +615,7 @@ mod testes_wl {
             }
         }
         // sem PATH
-        let amb = Ambiente { wayland_display: Some("wayland-1".into()), path: None };
+        let amb = Ambiente { wayland_display: Some("wayland-1".into()), path: None, ..Default::default() };
         assert_eq!(wl::escolher(&amb, &|| Controle::Com), Caminho::Hoje);
     }
 
@@ -674,6 +706,80 @@ mod testes_wl {
         assert_eq!(wl::achar(Some(OsStr::new(":.:rel"))), None);
     }
 
+    // fecho F1, item 3: o `wl-copy` de fundo não herda as bibliotecas da montagem do AppImage
+
+    #[test]
+    fn p2_ambiente_do_filho_sem_a_montagem_do_appimage() {
+        let amb = |appdir: Option<&str>, lib: Option<&str>, pre: Option<&str>| Ambiente {
+            appdir: appdir.map(OsString::from),
+            ld_library_path: lib.map(OsString::from),
+            ld_preload: pre.map(OsString::from),
+            ..Default::default()
+        };
+        let o = |s: &str| Some(OsString::from(s));
+        let m = "/tmp/.mount_SICROab";
+        // sem APPDIR: nada muda (fora do AppImage o ambiente é o do usuário)
+        assert_eq!(wl::ambiente_do_filho(&amb(None, Some("/tmp/.mount_SICROab/usr/lib"), Some("/x.so"))), []);
+        assert_eq!(wl::ambiente_do_filho(&amb(Some(""), Some("/a"), None)), []);
+        // com APPDIR: saem as entradas de dentro da montagem (por componente: ".mount_SICROabc" é outra pasta)
+        let v = wl::ambiente_do_filho(&amb(Some(m), Some("/tmp/.mount_SICROab/usr/lib::/usr/lib:/tmp/.mount_SICROabc/lib;/tmp/.mount_SICROab"), Some("/tmp/.mount_SICROab/usr/lib/libgtk3-nocsd.so.0 /opt/x.so")));
+        assert_eq!(v, [("LD_LIBRARY_PATH".into(), o("/usr/lib:/tmp/.mount_SICROabc/lib")), ("LD_PRELOAD".into(), o("/opt/x.so"))]);
+        // tudo de dentro: sem a variável
+        let v = wl::ambiente_do_filho(&amb(Some(m), Some("/tmp/.mount_SICROab/usr/lib"), Some("/tmp/.mount_SICROab/lib/a.so:/tmp/.mount_SICROab/lib/b.so")));
+        assert_eq!(v, [("LD_LIBRARY_PATH".into(), None), ("LD_PRELOAD".into(), None)]);
+        // a escolha leva o ambiente do filho
+        let tmp = tempfile::tempdir().unwrap();
+        script(&tmp.path().join("wl-copy"), "exit 0", 0o755);
+        let a = Ambiente { wayland_display: o("wayland-1"), path: Some(tmp.path().into()), ..amb(Some(m), Some("/tmp/.mount_SICROab/usr/lib:/usr/lib"), None) };
+        let Caminho::WlCopy(w) = wl::escolher(&a, &|| Controle::Com) else { panic!() };
+        assert_eq!(w.ambiente, [("LD_LIBRARY_PATH".into(), o("/usr/lib"))]);
+    }
+
+    const FILHO_APPIMAGE: &str = "SICRO_P2_FILHO_APPIMAGE";
+
+    /// O processo de verdade: um SICRO "de AppImage" (filho deste teste com `APPDIR`, `LD_LIBRARY_PATH` e `LD_PRELOAD`
+    /// apontando para a montagem) chama o `wl-copy` falso, que grava o ambiente que recebeu.
+    #[test]
+    fn p2_wl_copy_de_fundo_sem_as_bibliotecas_da_montagem() {
+        let tmp = tempfile::tempdir().unwrap();
+        let d = tmp.path().canonicalize().unwrap();
+        let montagem = d.join("mnt");
+        let saida = d.join("ambiente");
+        script(
+            &d.join("abs").join("wl-copy"),
+            &format!(
+                "{{ echo \"L=$LD_LIBRARY_PATH\"; echo \"P=${{LD_PRELOAD-sem}}\"; echo \"W=$WAYLAND_DISPLAY\"; echo \"X=$XDG_RUNTIME_DIR\"; }} > '{}'; cat > /dev/null; exit 0",
+                saida.display()
+            ),
+            0o755,
+        );
+        let st = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "commands::video_copiar_quadro::testes_wl::p2_filho_appimage", "--test-threads=1", "--nocapture"])
+            .env(FILHO_APPIMAGE, &d)
+            .env("PATH", format!("{}:/usr/bin:/bin", d.join("abs").display()))
+            .env("APPDIR", &montagem)
+            .env("LD_LIBRARY_PATH", format!("{}/usr/lib:/usr/lib", montagem.display()))
+            // inexistente: o ld.so só avisa e segue
+            .env("LD_PRELOAD", montagem.join("usr/lib/libgancho.so"))
+            .env("WAYLAND_DISPLAY", "sicro-p2-falso")
+            .env("XDG_RUNTIME_DIR", &d)
+            .status()
+            .unwrap();
+        assert!(st.success(), "o filho falhou: {st}");
+        let linhas: Vec<String> = std::fs::read_to_string(&saida).unwrap().lines().map(String::from).collect();
+        assert_eq!(linhas, ["L=/usr/lib".to_string(), "P=sem".into(), "W=sicro-p2-falso".into(), format!("X={}", d.display())]);
+    }
+
+    /// Só faz algo chamado por `p2_wl_copy_de_fundo_sem_as_bibliotecas_da_montagem`.
+    #[test]
+    fn p2_filho_appimage() {
+        if std::env::var_os(FILHO_APPIMAGE).is_none() {
+            return;
+        }
+        let Caminho::WlCopy(w) = wl::escolher(&Ambiente::do_processo(), &|| Controle::Com) else { panic!("sem wl-copy") };
+        wl::rodar(&w, vec![1, 2, 3], wl::PRAZO).unwrap();
+    }
+
     // (3) o processo
 
     #[test]
@@ -741,7 +847,7 @@ mod testes_wl {
         assert_eq!(wl::escrever(&q, &Caminho::Hoje, wl::PRAZO, &|_| { chamado.set(true); Ok(()) }).unwrap(), Via::Hoje);
         assert!(chamado.get());
         // binário que some entre achar e rodar: erro de execução, caminho de hoje
-        let w = WlCopy { bin: tmp.path().join("nao-existe"), path: PATH_FILHO.into() };
+        let w = WlCopy { bin: tmp.path().join("nao-existe"), path: PATH_FILHO.into(), ..Default::default() };
         assert_eq!(copiar(w, &q).0, Via::Hoje);
         // o caminho de hoje que falha: o erro dele volta
         let r = wl::escrever(&q, &Caminho::Hoje, wl::PRAZO, &|_| Err(SicroError::Io(std::io::Error::other("sem servidor"))));
