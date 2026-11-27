@@ -2791,11 +2791,9 @@ fn aberto_curva() -> CalculoAberto {
             typst: "v_c = \"3,6\" times \"28,2627\" = \"101,7 km/h\"".into(),
         },
     ];
-    let c = codigo::CURVA_SEM_TOMBAMENTO;
-    res.avisos = vec![
-        res.avisos[0].clone(),
-        Aviso { nivel: Nivel::Ressalva, codigo: c.into(), mensagem: avisos::mensagem(c).into(), chave: None, item: None, n: None, origem: None },
-    ];
+    // as ressalvas que o motor dá à curva (fecho F4, pendência 6: também `atrito_transversal`)
+    let ressalva = |c: &str| Aviso { nivel: Nivel::Ressalva, codigo: c.into(), mensagem: avisos::mensagem(c).into(), chave: None, item: None, n: None, origem: None };
+    res.avisos = vec![res.avisos[0].clone(), ressalva(codigo::ATRITO_TRANSVERSAL), ressalva(codigo::CURVA_SEM_TOMBAMENTO)];
     res.conclusao = "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitido o atrito pneu–pavimento adotado como o disponível na curva, estima-se a velocidade crítica da curva, a maior com que ela pode ser percorrida sem derrapagem com esse atrito, em 98,8 km/h, com intervalo de abrangência de 95 % de 95,3 km/h a 102,4 km/h (simulação de Monte Carlo, 200.000 iterações).".into();
     a
 }
@@ -2969,7 +2967,7 @@ fn guin_dados_com_as_chaves_dos_trechos() {
 fn guin_pdf_a_secoes_e_numeros() {
     for (nome, a, m, codigos) in [
         ("guinada", guin_com_memoria(), modelo_guin(), vec![codigo::PREMISSAS_DA_GUINADA, codigo::RAIO_DA_MARCA, codigo::ATRITO_TRANSVERSAL]),
-        ("curva", aberto_curva(), modelo_curva(), vec![codigo::CURVA_SEM_TOMBAMENTO]),
+        ("curva", aberto_curva(), modelo_curva(), vec![codigo::ATRITO_TRANSVERSAL, codigo::CURVA_SEM_TOMBAMENTO]),
     ] {
         let s = gerar(&a, &m, &ident(), momento()).unwrap();
         assert!(s.avisos.is_empty(), "{nome}: {:?}", s.avisos);
@@ -2988,8 +2986,11 @@ fn guin_pdf_a_secoes_e_numeros() {
         }
         let seis = sem_espacos_nem_hifen(secao(&texto, " 6 Avisos e ressalvas ", " 7 Identificação "));
         for c in codigos {
-            assert!(seis.contains(&sem_espacos_nem_hifen(avisos::texto_pdf(c))), "{nome}: {c}");
+            assert!(seis.contains(&sem_espacos_nem_hifen(avisos::texto_pdf_no_modelo(c, Some(&m.id)))), "{nome}: {c}");
         }
+        // fecho F4 (pendência 6): cada modelo com o seu texto de `atrito_transversal`
+        let (deste, do_outro) = if m.id == modelos::curva::ID { (avisos::ATRITO_TRANSVERSAL_NA_CURVA, avisos::texto_pdf(codigo::ATRITO_TRANSVERSAL)) } else { (avisos::texto_pdf(codigo::ATRITO_TRANSVERSAL), avisos::ATRITO_TRANSVERSAL_NA_CURVA) };
+        assert!(seis.contains(&sem_espacos_nem_hifen(deste)) && !seis.contains(&sem_espacos_nem_hifen(do_outro)), "{nome}");
         for p in &a.doc.resultado.as_ref().unwrap().cenarios[0].memoria {
             assert!(sem_espacos(&texto).contains(&sem_espacos(&format!("{} {}", p.descricao, p.expressao))), "{nome}: {}", p.descricao);
         }

@@ -12,7 +12,7 @@ use crate::reconstrucao::avisos::{self, codigo, falha};
 use crate::reconstrucao::modelo::{ContextoAvisos, Falha, Forma, Modelo};
 use crate::reconstrucao::{formato, grandeza, mat};
 
-use super::guinada::{entrada, entradas_da_pista, referencia_nchrp, ADERENCIA_MIN};
+use super::guinada::{entrada, entradas_da_pista, referencia_nchrp, referencia_trl, ADERENCIA_MIN};
 
 pub const ID: &str = "velocidade_critica_curva";
 /// Entradas na ordem canônica (sem grupo).
@@ -74,6 +74,8 @@ impl Modelo for CurvaV1 {
                     acesso: Acesso::Aberto,
                     acessado_em: Some(ACESSO.into()),
                 },
+                // fecho F4 (pendência 6): a fonte do viés do coeficiente (ressalva `atrito_transversal`)
+                referencia_trl(),
             ],
             conclusao: TipoConclusao::ValorComIntervalo,
         }
@@ -128,7 +130,8 @@ impl Modelo for CurvaV1 {
 
     /// Sempre `curva_sem_tombamento` (o atrito é o disponível informado; o tombamento não é examinado).
     fn avisos(&self, _forma: &Forma, _ctx: &ContextoAvisos) -> Vec<Aviso> {
-        vec![avisos::aviso(codigo::CURVA_SEM_TOMBAMENTO)]
+        // fecho F4 (pendência 6): a ressalva do coeficiente, como na guinada (texto da curva no PDF)
+        vec![avisos::aviso(codigo::ATRITO_TRANSVERSAL), avisos::aviso(codigo::CURVA_SEM_TOMBAMENTO)]
     }
 }
 

@@ -411,6 +411,18 @@ pub fn texto_pdf(codigo: &str) -> &str {
     }
 }
 
+/// Fecho F4 (pendência 6): o texto de `atrito_transversal` na velocidade crítica da curva (o da guinada fala da
+/// velocidade do veículo na marca). O sentido do erro com a fonte que a guinada já cita, sem número novo.
+pub const ATRITO_TRANSVERSAL_NA_CURVA: &str = "A conta usa o coeficiente de atrito pneu–pavimento adotado como o atrito lateral disponível na curva. Os valores da biblioteca do programa vêm de tabelas de frenagem, que não dizem se o ensaio foi com as rodas travadas ou com ABS, e não medem a aderência lateral disponível. Nos ensaios de marcas de guinada do TRL, o coeficiente de deslizamento medido em frenagem subestimou a velocidade, muitas vezes em mais de 10 %, e o de pico a superestimou, por menos (Lambourn et al., 2007, p. 20 e 38): com coeficiente de frenagem, a velocidade crítica tende a sair abaixo da que a curva admite.";
+
+/// `texto_pdf` no modelo do aviso: igual, salvo `atrito_transversal` na curva.
+pub fn texto_pdf_no_modelo<'a>(codigo: &'a str, modelo_id: Option<&str>) -> &'a str {
+    if codigo == codigo::ATRITO_TRANSVERSAL && modelo_id == Some(super::modelos::curva::ID) {
+        return ATRITO_TRANSVERSAL_NA_CURVA;
+    }
+    texto_pdf(codigo)
+}
+
 /// Nome do nível no PDF ("Aviso pericial", "Ressalva"…): o mesmo de `rotulos.NIVEL` (o conferidor compara).
 pub fn nome_do_nivel(n: Nivel) -> &'static str {
     match n {

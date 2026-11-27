@@ -136,13 +136,13 @@ fn avaliar_pura_e_so_pela_fachada() {
     }
 }
 
-/// Sempre e só `curva_sem_tombamento` (os de C1 vêm do `calculo`).
+/// Sempre e só `atrito_transversal` e `curva_sem_tombamento` (fecho F4, pendência 6; os de C1 vêm do `calculo`).
 #[test]
 fn avisos_do_modelo() {
     for xx in [x(20.0, 0.7, 0.0, 9.8), x(5.0, 0.1, grau(15.0), 9.7), x(10_000.0, 2.0, -guinada::E_MAX_RAD, 9.9)] {
         let (c, b) = (xx.to_vec(), vec![false; NE]);
         let lista = CurvaV1.avisos(&forma(), &ContextoAvisos { centrais: &c, sem_incerteza: &b, no_padrao: &b });
-        assert_eq!(lista.iter().map(|a| a.codigo.as_str()).collect::<Vec<_>>(), [codigo::CURVA_SEM_TOMBAMENTO]);
+        assert_eq!(lista.iter().map(|a| a.codigo.as_str()).collect::<Vec<_>>(), [codigo::ATRITO_TRANSVERSAL, codigo::CURVA_SEM_TOMBAMENTO]);
     }
 }
 
@@ -427,8 +427,8 @@ fn ponta_a_ponta_com_incerteza() {
         }
     }
     for res in [&r, &r_plana] {
-        assert!(res.avisos.iter().any(|a| a.codigo == codigo::CURVA_SEM_TOMBAMENTO));
-        assert!(res.avisos.iter().all(|a| ![codigo::ATRITO_TRANSVERSAL, codigo::PREMISSAS_DA_GUINADA, codigo::RAIO_DA_MARCA].contains(&a.codigo.as_str())));
+        assert!(res.avisos.iter().any(|a| a.codigo == codigo::CURVA_SEM_TOMBAMENTO) && res.avisos.iter().any(|a| a.codigo == codigo::ATRITO_TRANSVERSAL));
+        assert!(res.avisos.iter().all(|a| ![codigo::PREMISSAS_DA_GUINADA, codigo::RAIO_DA_MARCA].contains(&a.codigo.as_str())));
     }
     // sem incerteza: forma 4 e o destaque só com o central (CV1 é 42,17 km/h, L1)
     let fixos = vec![
