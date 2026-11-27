@@ -437,3 +437,26 @@ fn leve7_passo_kj_na_memoria_do_delta_v() {
 fn sub(k: u32) -> &'static str {
     ["₀", "₁", "₂"][k as usize]
 }
+
+// ------------------------------------------------------------------ leve 8 (VF4-3)
+
+/// Leve 8, VF4-3 (da verificação da F4): sem limite de aderência no caso central (μ + e ≤ 0 ou 1 − μ·e ≤ 0), o problema
+/// `centro_fora_do_dominio` aponta o μ, na guinada e na curva (antes saía sem entrada). Os casos válidos não mudam.
+#[test]
+fn leve8_aderencia_nao_positiva_aponta_o_mu() {
+    use crate::reconstrucao::modelos::{curva, guinada};
+    let ctx = calculo::Contexto { biblioteca: biblioteca::biblioteca(), versao_sicro: "teste" };
+    let fx = |chave: &str, unidade: Unidade, valor: f64| inf(chave, 0, unidade, Distribuicao::Fixo { valor });
+    let cfg = ConfigCalculo { n: 1000, semente: 7, condicoes: vec![], correlacoes: vec![] };
+    let e = -15.0;
+    for (modelo, entradas) in [
+        (curva::ID, vec![fx("r", Unidade::M, 50.0), fx("mu", Unidade::Adim, 0.25), fx("e", Unidade::Grau, e), fx("g", Unidade::MS2, 9.81)]),
+        (guinada::ID, vec![fx("mu", Unidade::Adim, 0.25), fx("e", Unidade::Grau, e), fx("g", Unidade::MS2, 9.81), inf("c", 0, Unidade::M, Distribuicao::Fixo { valor: 30.0 }), inf("m", 0, Unidade::M, Distribuicao::Fixo { valor: 1.2 })]),
+    ] {
+        let p = calculo::PedidoCalculo { modelo_id: modelo, modelo_versao: 1, entradas: &entradas, cenarios: &[], config: &cfg };
+        let r = calculo::calcular(&p, &ctx).unwrap();
+        assert_eq!(r.estado, EstadoCalculo::Invalido, "{modelo}");
+        let x = r.problemas.iter().find(|a| a.codigo == codigo::CENTRO_FORA_DO_DOMINIO).unwrap_or_else(|| panic!("{modelo}: {:?}", r.problemas));
+        assert_eq!((x.chave.as_deref(), x.item), (Some("mu"), Some(0)), "{modelo}");
+    }
+}

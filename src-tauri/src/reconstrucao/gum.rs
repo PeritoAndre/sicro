@@ -4,7 +4,7 @@
 
 use crate::error::Result;
 
-use super::avisos::{self, codigo};
+use super::avisos::{self, codigo, falha};
 use super::medida::Z_975;
 use super::motor::{self, Fonte, GumBruto, LinhaGum, Problema};
 use super::{distribuicao, grandeza, mat};
@@ -47,7 +47,9 @@ pub(crate) fn centro(p: &Problema) -> Result<Centro> {
     }
     let mut y = vec![0.0; p.forma.saidas().len()];
     if let Err(c) = motor::avaliar(p, &centrais_si, &mut y) {
-        return Err(avisos::erro(codigo::CENTRO_FORA_DO_DOMINIO, &format!("modelo {c}")));
+        // fecho F5 (VF4-3): sem limite de aderência (guinada e curva), o problema aponta o μ
+        let detalhe = if c == falha::ADERENCIA_NAO_POSITIVA && p.forma.entrada("mu", 0).is_some() { "entrada mu 0".to_string() } else { format!("modelo {c}") };
+        return Err(avisos::erro(codigo::CENTRO_FORA_DO_DOMINIO, &detalhe));
     }
     Ok(Centro { centrais, centrais_si, incertezas, y })
 }
