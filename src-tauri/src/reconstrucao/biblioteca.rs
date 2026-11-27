@@ -633,7 +633,7 @@ mod testes {
     #[test]
     fn semente_2027_01_tpr_de_lerner() {
         let b = biblioteca();
-        assert_eq!(b.versao, "2027.01");
+        assert!(b.versao.as_str() >= "2027.01", "{}", b.versao); // CONTRATO: M-F5-12 (inventário): a 2027.02 acrescenta a rigidez de Hicks depois desta
         let condicao = [
             ("estimulo", "barril amarelo que surge de trás da vegetação rolando em direção à pista, cerca de 61 m à frente (tempo até a colisão ≈ 3,4 s), retido no acostamento"),
             ("expectativa", "surpresa"),
@@ -660,10 +660,10 @@ mod testes {
             conjunto: None,
         };
         assert_eq!(achar(LERNER), Some(&esperada));
-        let n = b.entradas.len();
-        assert_eq!(n, 21);
+        let n = 21; // CONTRATO: M-F5-12 (inventário): Lerner segue a 21ª entrada
+        assert!(b.entradas.len() >= n); // CONTRATO: M-F5-12 (inventário): a contagem exata fica em entradas_publicadas_nao_mudam
         assert_eq!(b.entradas[n - 1], esperada);
-        assert!(b.entradas[..n - 1].iter().all(|e| e.grandeza != evitabilidade::BIB_TPR));
+        assert!(b.entradas.iter().enumerate().all(|(k, e)| k == n - 1 || e.grandeza != evitabilidade::BIB_TPR)); // CONTRATO: M-F5-12 (inventário): Lerner segue o único TPR da biblioteca inteira
     }
 
     /// `tempo_percepcao_reacao` abastece só o `t_pr` do modelo de evitabilidade.
@@ -686,7 +686,7 @@ mod testes {
         use modelos::frenagem::{BIB_ATRITO, BIB_GRAVIDADE};
         let f = faixas_de(biblioteca());
         let resumo: Vec<(&str, f64, f64)> = f.iter().map(|x| (x.grandeza.as_str(), x.min, x.max)).collect();
-        assert_eq!(resumo.len(), 4);
+        assert!(resumo.len() >= 4); // CONTRATO: M-F5-12 (inventário): a 2027.02 acrescenta rigidez_a e rigidez_b em 5º e 6º (b4_testes::faixas_da_rigidez)
         assert_eq!(resumo[..2], [(BIB_ATRITO, 0.40, 1.20), (BIB_GRAVIDADE, 9.80665, 9.80665)]);
         assert_eq!(resumo[2].0, trechos::BIB_ARRASTO_MOTOCICLETA);
         assert!((resumo[2].1 - 0.273_603_241_4).abs() < 1e-9 && (resumo[2].2 - 0.636_797_118_8).abs() < 1e-9);
@@ -708,8 +708,9 @@ mod testes {
             ("2026.11", 0..18, "dc5285608120161b59c8efaa84a62cf937d3f62806a9ed4120e1aaa707b2d5c0"),
             ("2026.12", 18..20, "d1db4d3114e725965318045b7135c5953bd08f23012cdc3f6a42207b4f3f0488"),
             ("2027.01", 20..21, "2e9e44c8522b43831cdc5116d3775e704313b96d1363aa73fd79b85efa09d9ad"),
+            ("2027.02", 21..89, "a18917a89fa4b9c72d0779553727699e3d4021df3abebc040a25499fa013dcc8"), // CONTRATO: M-F5-12 (inventário): a rigidez de Hicks (B4)
         ];
-        assert_eq!(e.len(), 21);
+        assert_eq!(e.len(), 89); // CONTRATO: M-F5-12 (inventário): 21 + 68 da 2027.02
         for (versao, r, esperado) in publicadas {
             assert_eq!(hash(r.clone()), esperado, "{versao}");
         }
