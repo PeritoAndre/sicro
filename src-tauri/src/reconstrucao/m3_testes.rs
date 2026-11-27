@@ -985,3 +985,207 @@ fn oracao_do_sentido_da_mesma_grandeza() {
     r2.saidas[Y_V1].desvio = Numero { v: 0.0, t: "0".into() };
     assert!(!frase(&d, &r2, 7, &marcadas).contains("sorteada"));
 }
+
+// ---------------------------------------------------------------------------
+// Revisão (adendos/f3/M3-revisao.md): casos do revisor, refeitos por fora em `python3 -I` (outro gerador, Cramer e a
+// PDOF pela projeção de −ΔV nos eixos frente/direita, conferida contra a eq. 7 de Johnson 2011).
+
+/// O documento da fixture com as entradas trocadas (`dist` na ordem canônica) e N.
+fn documento_com(dist: [Value; NE], n: u32) -> CalculoDoc {
+    let mut v = ler("f3-momentum-forma.json");
+    for (i, dd) in dist.into_iter().enumerate() {
+        v["entradas"][i]["distribuicao"] = dd;
+    }
+    v["config"]["n"] = n.into();
+    serde_json::from_value(v).unwrap()
+}
+
+fn normal(media: f64, desvio: f64) -> Value {
+    serde_json::json!({ "tipo": "normal", "media": media, "desvio": desvio, "min": null, "max": null })
+}
+
+/// PDOF perto de ±180° (o veículo 2 empurrado para a frente: φ₂ = θ₂ = 60°, v_s₂ > v₂): central ±180°, intervalo
+/// contínuo em torno dele e as pontas contra a estatística circular do revisor (desvio dos ângulos em torno da média
+/// circular, N 200 000, Mersenne, semente 7): p2,5 169,1897°, p97,5 189,1186° (média circular 179,79°, desvio
+/// circular 5,073°); v₁ [68,9318; 75,0038], v₂ [31,8604; 40,1182] km/h. |z| < 3 com o erro-padrão das duas
+/// estimativas. Sem desenrolar, a média cairia perto de 0° e o intervalo seria [−179,7; 179,7].
+#[test]
+fn revisor_pdof_perto_de_180_continua() {
+    // centro: m 1500 e 1200 kg; v₁ 20 m/s, v₂ 10 m/s a 60°; v₂ sai a 14 m/s na mesma direção; o 1 perde o impulso
+    let (vs1, p1) = (66.987_091_293_8, -8.565_118_337_5);
+    let d = documento_com(
+        [
+            normal(60.0, 1.0),
+            serde_json::json!({ "tipo": "uniforme", "min": 1450.0, "max": 1550.0 }),
+            normal(p1, 1.0),
+            normal(vs1, 1.0),
+            serde_json::json!({ "tipo": "uniforme", "min": 1150.0, "max": 1250.0 }),
+            normal(60.0, 1.0),
+            normal(50.4, 1.0),
+        ],
+        200_000,
+    );
+    let c = calcular(&d);
+    assert_eq!(c.estado, EstadoCalculo::Calculado, "{:?}", c.problemas);
+    let r = c.resultado.unwrap();
+    let b = calculo::cenario_base(&r).unwrap();
+    let p = &b.saidas[Y_PDOF2];
+    // o central ±180° e as amostras desenroladas em torno dele (do mesmo lado do central)
+    assert!((p.central.v.abs() - 180.0).abs() < 1e-9, "{}", p.central.v);
+    let lado = p.central.v.signum();
+    let (lo, hi) = if lado > 0.0 { (p.percentis.p2_5.v, p.percentis.p97_5.v) } else { (p.percentis.p2_5.v + 360.0, p.percentis.p97_5.v + 360.0) };
+    println!("revisor PDOF₂: central {} média {} desvio {} [{}; {}] mín {} máx {}", p.central.t, p.media.t, p.desvio.t, p.percentis.p2_5.t, p.percentis.p97_5.t, p.minimo.t, p.maximo.t);
+    assert!(p.percentis.p2_5.v < p.central.v && p.central.v < p.percentis.p97_5.v && p.maximo.v - p.minimo.v < 90.0);
+    assert!((p.media.v - p.central.v).abs() < 1.0 && (p.desvio.v - 5.073).abs() < 0.1, "{} {}", p.media.v, p.desvio.v);
+    let se = erro_do_percentil(0.025, 200_000.0, p.desvio.v) * 2_f64.sqrt();
+    let (z_lo, z_hi) = ((lo - 169.1897) / se, (hi - 189.1186) / se);
+    assert!(z_lo.abs() < 3.0 && z_hi.abs() < 3.0, "z {z_lo} {z_hi}");
+    for (j, (a, bb)) in [(Y_V1, (68.9318, 75.0038)), (Y_V2, (31.8604, 40.1182))] {
+        let s = &b.saidas[j];
+        let se = erro_do_percentil(0.025, 200_000.0, s.desvio.v) * 2_f64.sqrt();
+        let (za, zb) = ((s.percentis.p2_5.v - a) / se, (s.percentis.p97_5.v - bb) / se);
+        assert!(za.abs() < 3.0 && zb.abs() < 3.0, "{j}: z {za} {zb}");
+    }
+    // a PDOF₁ (−60°, longe de ±180°) não se desloca
+    assert!((b.saidas[Y_PDOF1].central.v + 60.0).abs() < 1e-9);
+}
+
+/// O veículo parado em outro quadrante (θ₂ = −120°, saída comum na direção do 1): v₂ = 0 na conta exata. Em f64 o
+/// resto pode sair −1e-16 e cair em `velocidade_negativa` com entradas fixas; o revisor mede.
+#[test]
+fn revisor_parado_em_outro_quadrante() {
+    let vs = 1000.0 * 20.0 / 2800.0;
+    let mut resultados = Vec::new();
+    for t2 in [-120.0, -150.0, -45.0, 45.0, 70.0, 110.0, 135.0, 160.0] {
+        let r = avaliar(&x(t2, 1000.0, 0.0, vs, 1800.0, 0.0, vs));
+        resultados.push((t2, r.map(|y| y[Y_V2])));
+    }
+    println!("revisor parado: {resultados:?}");
+}
+
+/// Memória numa grade do revisor, realista (moto × carro × caminhão; ângulos de cruzamento e de saída variados; as
+/// casas do km/h que a incerteza usual dá: 0 e 1): D-R a ±1 e quantas vezes o km/h da memória sai com menos casas
+/// que o destaque (o teto cortou).
+#[test]
+fn revisor_memoria_grade_realista() {
+    let (mut casos, mut cortes_kmh, mut cortes_ms, mut piores) = (0, 0, 0, Vec::new());
+    for t2 in [-140.0, -95.0, -60.0, -30.0, 30.0, 55.0, 90.0, 125.0, 150.0] {
+        for (p1, p2) in [(10.0, 40.0), (-15.0, 70.0), (35.0, 35.0), (80.0, -20.0), (-60.0, 150.0), (5.0, 175.0)] {
+            for (m1, m2) in [(180.0, 1300.0), (1300.0, 180.0), (250.0, 32000.0), (32000.0, 250.0), (1450.0, 1720.0)] {
+                for (vs1, vs2) in [(3.0, 11.0), (12.5, 4.2), (25.0, 25.0)] {
+                    let xx = x(t2, m1, p1, vs1, m2, p2, vs2);
+                    let Ok(y) = avaliar(&xx) else { continue };
+                    for cv in [0, 1] {
+                        let mut casas = casas_fixas(&xx);
+                        (casas[Y_V1], casas[Y_V2]) = (cv, cv);
+                        let passos = modelo().memoria(&forma(), &xx, &casas).unwrap();
+                        let refeito = refazer(&passos);
+                        for (k, (rf, impresso)) in refeito.iter().enumerate() {
+                            let n = casas_de(impresso);
+                            if impresso.contains(',') || n == 0 {
+                                let u = unidades(*rf, le(impresso), n);
+                                assert!(u <= 1, "θ₂ {t2} φ {p1} {p2} m {m1} {m2}: passo {} {rf} × {impresso}", k + 1);
+                            }
+                        }
+                        for (k, j) in [(2, Y_V1), (3, Y_V2)] {
+                            if refeito[k].1 != formato::arredondar(kmh(y[j]), cv) {
+                                cortes_kmh += 1;
+                                piores.push(format!("θ₂ {t2} φ {p1} {p2} m {m1} {m2} v_s {vs1} {vs2}: memória {} km/h × destaque {} (m/s {})", refeito[k].1, formato::arredondar(kmh(y[j]), cv), refeito[k - 2].1));
+                            }
+                        }
+                        for k in [0, 1] {
+                            if casas_de(&refeito[k].1) < formato::casas_significativas(refeito[k].0, 6).min(casas_de(&formato::memoria(refeito[k].0))) {
+                                cortes_ms += 1;
+                            }
+                        }
+                    }
+                    casos += 1;
+                }
+            }
+        }
+    }
+    println!("revisor memória: {casos} casos; km/h da memória diferente do destaque em {cortes_kmh}; m/s cortado em {cortes_ms}");
+    for p in piores.iter().take(12) {
+        println!("  {p}");
+    }
+}
+
+/// Singularidade com o ângulo incerto (contrato-f3, (e)): dois veículos de 1500 kg a 50 km/h, Δ entre as
+/// aproximações, saída comum; os três ângulos com σ 2°. Refeito pelo revisor (Cramer, N 200 000, semente 11):
+/// Δ 30°: v₁ [37,6352; 60,4897], v₂ [39,7884; 61,6375] km/h, sem falha; Δ 15°: 1262 `quase_colinear` e 66
+/// `velocidade_negativa` (0,66 %), calcula com "M válidas" e o aviso pericial; Δ 12°: 15,96 % de falhas → recusado.
+#[test]
+fn revisor_singularidade_com_angulo_incerto() {
+    let doc = |delta: f64| {
+        let vs = 50.0 * (delta / 2.0).to_radians().cos();
+        let fixo = |v: f64| serde_json::json!({ "tipo": "fixo", "valor": v });
+        documento_com([normal(delta, 2.0), fixo(1500.0), normal(delta / 2.0, 2.0), fixo(vs), fixo(1500.0), normal(delta / 2.0, 2.0), fixo(vs)], 200_000)
+    };
+    let c = calcular(&doc(30.0));
+    let r = c.resultado.unwrap();
+    let b = calculo::cenario_base(&r).unwrap();
+    assert!(b.falhas.is_empty());
+    for (j, (lo, hi)) in [(Y_V1, (37.6352, 60.4897)), (Y_V2, (39.7884, 61.6375))] {
+        let s = &b.saidas[j];
+        let se = erro_do_percentil(0.025, 200_000.0, s.desvio.v) * 2_f64.sqrt();
+        let (za, zb) = ((s.percentis.p2_5.v - lo) / se, (s.percentis.p97_5.v - hi) / se);
+        println!("revisor Δ 30°: {j} [{}; {}] z {za:.2} {zb:.2}", s.percentis.p2_5.t, s.percentis.p97_5.t);
+        assert!(za.abs() < 3.0 && zb.abs() < 3.0, "{j}: z {za} {zb}");
+    }
+    let c = calcular(&doc(15.0));
+    assert_eq!(c.estado, EstadoCalculo::Calculado, "{:?}", c.problemas);
+    let r = c.resultado.unwrap();
+    let b = calculo::cenario_base(&r).unwrap();
+    let n = |cod: &str| b.falhas.iter().find(|f| f.codigo == cod).map_or(0, |f| f.n);
+    let (q, v) = (n(falha::QUASE_COLINEAR), n(falha::VELOCIDADE_NEGATIVA));
+    println!("revisor Δ 15°: quase_colinear {q}, velocidade_negativa {v}, válidas {}; {}", b.validas, r.conclusao);
+    // binomial: desvio √(N p (1 − p)) ≈ 35 e 8
+    assert!((f64::from(q) - 1262.0).abs() < 4.0 * 35.0 * 2_f64.sqrt() && (f64::from(v) - 66.0).abs() < 4.0 * 8.2 * 2_f64.sqrt(), "{q} {v}");
+    assert_eq!(b.validas + q + v, 200_000);
+    assert!(r.avisos.iter().any(|a| a.codigo == codigo::APROXIMACAO_QUASE_COLINEAR));
+    assert!(r.avisos.iter().any(|a| a.codigo == codigo::SIMULACOES_FORA_DO_DOMINIO));
+    assert!(r.conclusao.contains(&format!("200.000 iterações, {} válidas", formato::inteiro(u64::from(b.validas)))), "{}", r.conclusao);
+    let c = calcular(&doc(12.0));
+    assert_eq!(c.estado, EstadoCalculo::Invalido);
+    assert_eq!(c.problemas.iter().map(|a| a.codigo.as_str()).collect::<Vec<_>>(), [codigo::AMOSTRAS_INSUFICIENTES]);
+    println!("revisor Δ 12°: {:?}", c.problemas);
+}
+
+/// Casos do revisor (Cramer por fora, `python3 -I`, 10 decimais): θ₂ negativo com saídas negativas; θ₂ além de ±180°
+/// (−260° ≡ 100°, 450° ≡ 90°); e o sinal da PDOF contra o texto do McNally e Bartlett 2002, Exemplo I ("collided
+/// with the right side of a BMW"): PDOF₁ do G2 positiva (+73,504773°, pela direita).
+#[test]
+fn revisor_casos_meus() {
+    let casos = [
+        (x(-60.0, 1100.0, -15.0, 12.0, 1600.0, -50.0, 8.0), [12.131_185_376_8, 9.541_997_995_6, -80.135_422, 39.864_578, 0.847_959_70]),
+        (x(-260.0, 1300.0, 30.0, 9.0, 1700.0, -320.0, 6.0), [15.487_491_942_7, 7.410_484_032_4, 30.324_532, -49.675_468, 0.410_931_42]),
+        (x(450.0, 1300.0, 30.0, 9.0, 1700.0, 60.0, 6.0), [11.717_305_557_1, 8.637_328_893_3, 48.918_249, -41.081_751, 0.545_347_91]),
+    ];
+    for (xx, [v1, v2, a1, a2, ec]) in casos {
+        let y = avaliar(&xx).unwrap();
+        assert!(perto(y[Y_V1], v1, 1e-10) && perto(y[Y_V2], v2, 1e-10), "{y:?}");
+        assert!((graus(y[Y_PDOF1]) - a1).abs() < 1e-6 && (graus(y[Y_PDOF2]) - a2).abs() < 1e-6, "{} {}", graus(y[Y_PDOF1]), graus(y[Y_PDOF2]));
+        assert!(perto(y[Y_EC], ec, 1e-8));
+    }
+    let y = avaliar(&x(100.0, 2800.0, 75.0, 20.0 * MPH, 755.0, 75.0, 20.0 * MPH)).unwrap();
+    assert!((graus(y[Y_PDOF1]) - 73.504_773).abs() < 1e-6 && (graus(y[Y_PDOF2]) + 6.495_227).abs() < 1e-6, "{y:?}");
+}
+
+/// A PDOF de exatamente 180° (o veículo 1 empurrado por trás: φ₁ = 0 e v_s₁ > v₁, dy₁ = +0 → atan2(−0, −dx) = −π)
+/// sai +π, dentro de (−π, π] (contrato-f3, (d)); sem a soma de 2π em `αᵢ ≤ −π` sairia −π.
+#[test]
+fn revisor_pdof_exatamente_180() {
+    // v₁ 10 → 12 m/s ao longo de 0°; o 2 (1200 kg, 15 m/s a 60°) perde 2000 kg·m/s em x
+    let (px, py) = (1200.0 * 15.0 * 60_f64.to_radians().cos() - 2000.0, 1200.0 * 15.0 * 60_f64.to_radians().sin());
+    let y = avaliar(&x(60.0, 1000.0, 0.0, 12.0, 1200.0, py.atan2(px).to_degrees(), (px * px + py * py).sqrt() / 1200.0)).unwrap();
+    assert!(perto(y[Y_V1], 10.0, 1e-9), "{y:?}");
+    assert_eq!(y[Y_PDOF1], mat::PI, "{y:?}");
+}
+
+/// `energia_cresce` é estrito (contrato-f3, (d)): sem troca de quantidade de movimento, r_K = 1 exato e não avisa.
+#[test]
+fn revisor_energia_igual_nao_avisa() {
+    let xx = x(60.0, 1000.0, 0.0, 10.0, 1200.0, 60.0, 8.0);
+    assert_eq!(avaliar(&xx).unwrap()[Y_EC], 1.0);
+    assert_eq!(avisos_em(&xx), RESSALVAS);
+}
