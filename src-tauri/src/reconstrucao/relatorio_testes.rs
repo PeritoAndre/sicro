@@ -1886,7 +1886,6 @@ fn pdf_da_f1_igual() {
 
 /// Fecho: E6 e E2 pelo modelo de verdade (M2); cada texto de número no PDF, o lado e a frase com as orações do lado.
 #[test]
-#[ignore = "fecho F2: M2"]
 fn fecho_evitabilidade_numeros_de_um_resultado_de_verdade() {
     for (v_reg, lado, oracao) in [(60.0, "Pararia antes do impacto", false), (70.0, "Não pararia antes do impacto", true)] {
         let a = evit_de_verdade(v_reg);
