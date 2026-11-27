@@ -1,5 +1,5 @@
 {
-  "versao": "2026.12",
+  "versao": "2027.01",
   "entradas": [
     {
       "id": "atrito_asfalto_seco_automovel_silva_fernandes_2026",
@@ -853,6 +853,64 @@
       "conferencia": "primaria_aberta",
       "conferido_em": "“The average drag factor for the controlled tests calculated via GPS methodology was -0.48 g’s (SD = 0.08)” (p. 71); a Tabela 2 (GPS) dá média 0,4843 e desvio 0,0787 (conferido)",
       "observacao": "Desvio-padrão entre os 14 ensaios, não incerteza da média; para um ensaio novo, o intervalo de 95 % pela t de Student (13 graus de liberdade) é cerca de 14 % mais largo que o da normal com este desvio. Queda a partir da motocicleta em pé, de 9,4 a 22,4 m/s. Massas de 44 a 326 kg; três abaixo de 100 kg (44, 75 e 80 kg; Apêndice, p. 78). Média no tempo (GPS), não pela distância, que é a que a conta usa; pela distância (velocidade inicial e distância até o centro de massa em repouso) a média foi 0,51 (desvio 0,13); sem o ciclomotor, refeito da Tabela 2: 0,47 pelo GPS e 0,48 pela distância. Normal truncada em média ± 4 desvios (de 0,16 a 0,80): o fator de arrasto não pode ser negativo, e sem o corte a normal sorteia valores negativos; o corte tira 6·10⁻⁵ da massa.",
+      "conjunto": null
+    },
+    {
+      "id": "tpr_surpresa_objeto_dia_lerner_1995",
+      "grandeza": "tempo_percepcao_reacao",
+      "rotulo": "Surpresa · objeto na via · dia",
+      "condicao": [
+        {
+          "chave": "estimulo",
+          "valor": "barril amarelo que surge de trás da vegetação rolando em direção à pista, cerca de 61 m à frente (tempo até a colisão ≈ 3,4 s), retido no acostamento"
+        },
+        {
+          "chave": "expectativa",
+          "valor": "surpresa"
+        },
+        {
+          "chave": "luz",
+          "valor": "dia, pista seca"
+        },
+        {
+          "chave": "velocidade",
+          "valor": "cerca de 64 km/h"
+        },
+        {
+          "chave": "veiculo",
+          "valor": "carro do próprio participante, via fechada ao tráfego"
+        },
+        {
+          "chave": "medida",
+          "valor": "do surgimento do objeto até o pé no freio (sensor no pedal na 1ª fase; luz de freio na 2ª)"
+        },
+        {
+          "chave": "condutores",
+          "valor": "56 que frearam: 14 de 20 a 40 anos, 18 de 65 a 69, 24 de 70 ou mais"
+        }
+      ],
+      "unidade": "s",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 1.51,
+        "desvio": 0.39,
+        "min": 0.145,
+        "max": 2.875
+      },
+      "fonte": {
+        "autores": "Lerner, N. D.; Huey, R. W.; McGee, H. W.; Sullivan, A.",
+        "ano": 1995,
+        "titulo": "Older Driver Perception-Reaction Time for Intersection Sight Distance and Object Detection. Volume I: Final Report",
+        "veiculo": "Federal Highway Administration, relatório FHWA-RD-93-168",
+        "local": "Tabela 7 e método (p. 33–37)",
+        "doi": null,
+        "url": "https://rosap.ntl.bts.gov/view/dot/68123",
+        "acesso": "aberto",
+        "acessado_em": "2026-11-27"
+      },
+      "conferencia": "primaria_aberta",
+      "conferido_em": "“All (n=56) 1.51 (.39) 1.44 1.91” (Tabela 7, p. 37: média (desvio), mediana e percentil 85); “All sessions for the SSD PRT study were conducted in daytime” (p. 34)",
+      "observacao": "Só quem freou: dos 116 com registro válido (de 253 testados), 59 frearam (os outros só desviaram ou não reagiram) e 56 tiveram o tempo medido. Mediana 1,44 s e percentil 85 1,91 s publicados (a normal dá 1,51 e 1,91); o mais lento, 2,54 s; sem diferença significativa por idade nem sexo; distribuição bimodal no grupo de 20 a 40 anos (p. 36–37). Normal truncada em média ± 3,5 desvios (0,145 s a 2,875 s; corta 0,05 % da massa).",
       "conjunto": null
     }
   ]

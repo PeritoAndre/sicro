@@ -487,7 +487,8 @@ mod testes {
     #[test]
     fn semente_2026_12_motocicleta_deitada_de_peck() {
         let b = biblioteca();
-        assert_eq!(b.versao, "2026.12");
+        // CONTRATO: M-F2-6 (inventário): a 2027.01 acrescenta o TPR de Lerner depois destas (teste semente_2027_01_tpr_de_lerner)
+        assert!(b.versao.as_str() >= "2026.12", "{}", b.versao);
         let esperadas = [
             EntradaBiblioteca {
                 id: PECK_PISTA.into(),
@@ -521,9 +522,10 @@ mod testes {
             assert_eq!(achar(&e.id), Some(e), "{}", e.id);
         }
         // a 2026.12 é a 2026.11 (18 entradas, intactas pelo teste da F0) e mais estas duas, no fim
-        let n = b.entradas.len();
-        assert_eq!(n, 20);
-        assert_eq!(&b.entradas[n - 2..], &esperadas[..]);
+        // CONTRATO: M-F2-6 (inventário): as 20 da 2026.12 continuam as primeiras, na mesma ordem
+        let n = 20;
+        assert!(b.entradas.len() >= n);
+        assert_eq!(&b.entradas[n - 2..n], &esperadas[..]);
         assert!(b.entradas[..n - 2].iter().all(|e| e.grandeza != trechos::BIB_ARRASTO_MOTOCICLETA));
     }
 
@@ -548,7 +550,8 @@ mod testes {
         let f = faixas_de(biblioteca());
         let resumo: Vec<(&str, f64, f64)> = f.iter().map(|x| (x.grandeza.as_str(), x.min, x.max)).collect();
         assert_eq!(resumo[..2], [(BIB_ATRITO, 0.40, 1.20), (BIB_GRAVIDADE, 9.80665, 9.80665)]);
-        assert_eq!(resumo.len(), 3);
+        // CONTRATO: M-F2-6 (inventário): a 2027.01 acrescenta tempo_percepcao_reacao em 4º (teste faixas_da_semente_2027_01)
+        assert!(resumo.len() >= 3);
         let (g, min, max) = resumo[2];
         assert_eq!(g, trechos::BIB_ARRASTO_MOTOCICLETA);
         // por fora: 0,45 − 1,959964 × 0,09 (pista) e 0,48 + 1,959964 × 0,08 (ensaio), refeitos em Python
@@ -560,5 +563,136 @@ mod testes {
         let r = resumos(biblioteca());
         let texto = |id: &str| r.iter().find(|x| x.id == id).map(|x| x.texto.clone());
         assert_eq!((texto(PECK_PISTA), texto(PECK_ENSAIO)), (Some("0,45 · u = 0,09".into()), Some("0,48 · u = 0,08".into())));
+    }
+
+    // ------------------------------------------------------------------ B3 (F2): tempo de percepção-reação, Lerner et al. 1995
+
+    use modelos::evitabilidade;
+
+    const LERNER: &str = "tpr_surpresa_objeto_dia_lerner_1995";
+
+    /// Tabela 7 (p. 37 do FHWA-RD-93-168, lida na imagem): "All (n=56)": média, desvio, mediana, percentil 85 (s).
+    const TABELA_7_TODOS: (u32, f64, f64, f64, f64) = (56, 1.51, 0.39, 1.44, 1.91);
+    /// Tabela 7, n por idade: 20–40, 65–69, 70 ou mais.
+    const TABELA_7_IDADES: [u32; 3] = [14, 18, 24];
+    /// Corte da truncada, em desvios (contrato (f)).
+    const K_CORTE: f64 = 3.5;
+
+    /// O que a normal da entrada reproduz da Tabela 7, e o corte que a observação declara.
+    #[test]
+    fn lerner_reproduz_o_publicado() {
+        let (n, media, desvio, mediana, p85) = TABELA_7_TODOS;
+        let e = achar(LERNER).unwrap();
+        let Distribuicao::Normal { media: m, desvio: s, min: Some(lo), max: Some(hi) } = e.distribuicao else { panic!("{:?}", e.distribuicao) };
+        assert_eq!((m, s), (media, desvio));
+        // o trecho citado é a linha da tabela, como impressa
+        let linha = format!("“All (n={n}) {media:.2} ({}) {mediana:.2} {p85:.2}”", format!("{desvio:.2}").trim_start_matches('0'));
+        assert!(e.conferido_em.contains(&linha), "{linha} / {}", e.conferido_em);
+        // a normal reproduz o percentil 85 publicado com as duas casas da tabela; a mediana não (1,51 × 1,44)
+        let q85 = media + desvio * distribuicao::phi_inv(0.85);
+        assert_eq!(com_virgula(q85, 2), com_virgula(p85, 2));
+        assert_ne!(com_virgula(media, 2), com_virgula(mediana, 2));
+        let obs = &e.observacao;
+        assert!(obs.contains(&format!("Mediana {} s e percentil 85 {} s publicados (a normal dá {} e {})", com_virgula(mediana, 2), com_virgula(p85, 2), com_virgula(media, 2), com_virgula(q85, 2))), "{obs}");
+        // corte em média ± 3,5 desvios; ± 4 sairia do domínio de t_pr, (0, 10]
+        assert!((lo - (media - K_CORTE * desvio)).abs() < 1e-12 && (hi - (media + K_CORTE * desvio)).abs() < 1e-12, "{lo} {hi}");
+        assert!(media - 4.0 * desvio <= 0.0 && lo > 0.0);
+        let cortada = 2.0 * distribuicao::phi(-K_CORTE);
+        // refeito em Python (statistics.NormalDist): 4,6526·10⁻⁴
+        assert!((cortada - 4.652_581_580_7e-4).abs() < 1e-12, "{cortada}");
+        assert!(obs.contains(&format!("Normal truncada em média ± 3,5 desvios ({} s a {} s; corta {} % da massa)", com_virgula(lo, 3), com_virgula(hi, 3), com_virgula(100.0 * cortada, 2))), "{obs}");
+        // a condição traz a amostra da tabela
+        let [a, b, c] = TABELA_7_IDADES;
+        assert_eq!(a + b + c, n);
+        let condutores = e.condicao.iter().find(|x| x.chave == "condutores").map(|x| x.valor.as_str());
+        assert_eq!(condutores, Some(format!("{n} que frearam: {a} de 20 a 40 anos, {b} de 65 a 69, {c} de 70 ou mais").as_str()));
+    }
+
+    fn lerner_fonte() -> FonteBibliografica {
+        FonteBibliografica {
+            autores: "Lerner, N. D.; Huey, R. W.; McGee, H. W.; Sullivan, A.".into(),
+            ano: 1995,
+            titulo: "Older Driver Perception-Reaction Time for Intersection Sight Distance and Object Detection. Volume I: Final Report".into(),
+            veiculo: "Federal Highway Administration, relatório FHWA-RD-93-168".into(),
+            local: "Tabela 7 e método (p. 33–37)".into(),
+            doi: None,
+            url: Some("https://rosap.ntl.bts.gov/view/dot/68123".into()),
+            acesso: Acesso::Aberto,
+            acessado_em: Some("2026-11-27".into()),
+        }
+    }
+
+    /// Aceite do B3 (contrato da F2, (f)): a entrada de Lerner, campo a campo, como lida na fonte; a 2027.01 é a
+    /// 2026.12 e mais ela, no fim.
+    #[test]
+    fn semente_2027_01_tpr_de_lerner() {
+        let b = biblioteca();
+        assert_eq!(b.versao, "2027.01");
+        let condicao = [
+            ("estimulo", "barril amarelo que surge de trás da vegetação rolando em direção à pista, cerca de 61 m à frente (tempo até a colisão ≈ 3,4 s), retido no acostamento"),
+            ("expectativa", "surpresa"),
+            ("luz", "dia, pista seca"),
+            ("velocidade", "cerca de 64 km/h"),
+            ("veiculo", "carro do próprio participante, via fechada ao tráfego"),
+            ("medida", "do surgimento do objeto até o pé no freio (sensor no pedal na 1ª fase; luz de freio na 2ª)"),
+            ("condutores", "56 que frearam: 14 de 20 a 40 anos, 18 de 65 a 69, 24 de 70 ou mais"),
+        ]
+        .into_iter()
+        .map(|(chave, valor)| crate::models::reconstrucao::CondicaoBiblioteca { chave: chave.into(), valor: valor.into() })
+        .collect();
+        let esperada = EntradaBiblioteca {
+            id: LERNER.into(),
+            grandeza: evitabilidade::BIB_TPR.into(),
+            rotulo: "Surpresa · objeto na via · dia".into(),
+            condicao,
+            unidade: Unidade::S,
+            distribuicao: Distribuicao::Normal { media: 1.51, desvio: 0.39, min: Some(0.145), max: Some(2.875) },
+            fonte: lerner_fonte(),
+            conferencia: NivelConferencia::PrimariaAberta,
+            conferido_em: "“All (n=56) 1.51 (.39) 1.44 1.91” (Tabela 7, p. 37: média (desvio), mediana e percentil 85); “All sessions for the SSD PRT study were conducted in daytime” (p. 34)".into(),
+            observacao: "Só quem freou: dos 116 com registro válido (de 253 testados), 59 frearam (os outros só desviaram ou não reagiram) e 56 tiveram o tempo medido. Mediana 1,44 s e percentil 85 1,91 s publicados (a normal dá 1,51 e 1,91); o mais lento, 2,54 s; sem diferença significativa por idade nem sexo; distribuição bimodal no grupo de 20 a 40 anos (p. 36–37). Normal truncada em média ± 3,5 desvios (0,145 s a 2,875 s; corta 0,05 % da massa).".into(),
+            conjunto: None,
+        };
+        assert_eq!(achar(LERNER), Some(&esperada));
+        let n = b.entradas.len();
+        assert_eq!(n, 21);
+        assert_eq!(b.entradas[n - 1], esperada);
+        assert!(b.entradas[..n - 1].iter().all(|e| e.grandeza != evitabilidade::BIB_TPR));
+    }
+
+    /// `tempo_percepcao_reacao` abastece só o `t_pr` do modelo de evitabilidade.
+    #[test]
+    fn tempo_percepcao_reacao_so_abastece_t_pr_da_evitabilidade() {
+        let mut usos = Vec::new();
+        for m in modelos::registro() {
+            let d = m.descricao();
+            for de in d.entradas.iter().filter(|de| de.biblioteca.iter().any(|g| g == evitabilidade::BIB_TPR)) {
+                usos.push((d.id.clone(), de.chave.clone()));
+            }
+        }
+        assert_eq!(usos, [(evitabilidade::ID.to_string(), "t_pr".to_string())]);
+    }
+
+    /// `faixas_de` da 2027.01: a grandeza nova em 4º, pela regra da F0 (média ± Z_975·desvio, dentro do corte);
+    /// as três de antes não mudam.
+    #[test]
+    fn faixas_da_semente_2027_01() {
+        use modelos::frenagem::{BIB_ATRITO, BIB_GRAVIDADE};
+        let f = faixas_de(biblioteca());
+        let resumo: Vec<(&str, f64, f64)> = f.iter().map(|x| (x.grandeza.as_str(), x.min, x.max)).collect();
+        assert_eq!(resumo.len(), 4);
+        assert_eq!(resumo[..2], [(BIB_ATRITO, 0.40, 1.20), (BIB_GRAVIDADE, 9.80665, 9.80665)]);
+        assert_eq!(resumo[2].0, trechos::BIB_ARRASTO_MOTOCICLETA);
+        assert!((resumo[2].1 - 0.273_603_241_4).abs() < 1e-9 && (resumo[2].2 - 0.636_797_118_8).abs() < 1e-9);
+        let (g, min, max) = resumo[3];
+        assert_eq!(g, evitabilidade::BIB_TPR);
+        // por fora (Python): 1,51 ∓ 1,959963984540054 × 0,39
+        assert!((min - 0.745_614_046_0).abs() < 1e-9 && (max - 2.274_385_954_0).abs() < 1e-9, "{min} {max}");
+    }
+
+    #[test]
+    fn resumo_de_lerner() {
+        let r = resumos(biblioteca());
+        assert_eq!(r.iter().find(|x| x.id == LERNER).map(|x| x.texto.as_str()), Some("1,51 s · u = 0,39 s"));
     }
 }
