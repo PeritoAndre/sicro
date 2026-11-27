@@ -5,15 +5,17 @@
  * de `documento.ts` (calculadas sobre o documento aberto na hora de gravar). Perda de valor pede confirmação.
  * F3: grupo com `min == max` (os veículos) = blocos fixos, cada um com a marca do número e a cor dele.
  * F4: o grupo `estacao` (guinada) com os rótulos de `ESTACOES`, sem tipo; a estação 1 diz "início da marca".
- * Dono: T4; F3: T8; F4: T9.
+ * F5: o grupo `estacao_dano` (perfil de esmagamento) com `ESTACOES_DANO`: abre com as `min` estações à vista
+ * (`contagemDeItens` já conta `min` sem entrada; vazias só na tela) e "Tirar" some no mínimo; os veículos do ΔV sem a referência das direções (não há ângulo).
+ * Dono: T4; F3: T8; F4: T9; F5: T11.
  */
 
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowRight, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@components/Dialog/ConfirmDialog";
 import type { CalculoDoc, DescricaoEntrada, DescricaoGrupo, DescricaoModelo } from "@domain/reconstrucao";
-import { comItemNovo, comTipoDoItem, contagemDeItens, entradasDoTipo, perdidasNaTroca, semItem, tipoDoItem, trocarItens, type MudancaDeItens } from "../documento";
-import { ESTACOES, MOMENTUM, TRECHOS } from "../rotulos";
+import { comItemNovo, comTipoDoItem, contagemDeItens, entradasDoTipo, GRUPO_ESTACAO_DANO, perdidasNaTroca, semItem, tipoDoItem, trocarItens, type MudancaDeItens } from "../documento";
+import { ESTACOES, ESTACOES_DANO, MOMENTUM, TRECHOS } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import styles from "./Entra.module.css";
 import fixos from "./Veiculos.module.css";
@@ -33,10 +35,10 @@ type Confirmacao = { acao: "tirar"; item: number } | { acao: "trocar"; item: num
 /** Onde o foco vai depois da gravação (o botão que o perito apertou, no lugar novo do item). */
 type Foco = { item: number; alvo: "subir" | "descer" | "titulo" };
 
-/** Rótulos das ações pelo grupo: `estacao` → `ESTACOES`; o resto (os trechos) → `TRECHOS`. */
+/** Rótulos das ações pelo grupo: `estacao` → `ESTACOES`; `estacao_dano` → `ESTACOES_DANO`; o resto (os trechos) → `TRECHOS`. */
 type RotulosDoGrupo = Record<"acrescentar" | "tirar" | "tirarTitulo" | "tirarConfirma" | "subir" | "descer" | "cancelar", string>;
 export function rotulosDoGrupo(grupo: string): RotulosDoGrupo {
-  return grupo === "estacao" ? ESTACOES : TRECHOS;
+  return grupo === "estacao" ? ESTACOES : grupo === GRUPO_ESTACAO_DANO ? ESTACOES_DANO : TRECHOS;
 }
 
 /** Título do item: "Trecho 2", "Estação 1 · início da marca" (a estação 1 é a do início da marca, a principal). */
@@ -92,6 +94,8 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
   const g = grupo.chave;
   const n = contagemDeItens(modelo, doc.entradas, g);
   const N = Math.min(grupo.max, Math.max(n, alvo?.id === doc.id ? alvo.total : 0));
+  // F5: no perfil de esmagamento "Tirar" some no mínimo (nos outros grupos, desligado como antes)
+  const semTirar = g === GRUPO_ESTACAO_DANO && N <= grupo.min;
   // fecho F4 (leve 9, T9-revisão D3): o número de itens visto do documento aberto. Se cai por fora do bloco (o
   // "Tirar" do editor leva a última entrada do último item), o item fica na tela, vazio, em vez de sumir.
   const visto = useRef<{ id: string; n: number } | null>(null);
@@ -223,6 +227,7 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
 
   // F3: grupo de itens fixos (min = max: os dois veículos): sem acrescentar, tirar nem mudar a ordem
   if (grupo.min === grupo.max) {
+    const comAngulo = modelo.entradas.some((d) => d.grupo === g && d.grandeza === "angulo");
     return (
       <div className={styles.grupoItens} ref={raiz} data-grupo={g} data-fixo="">
         <ol className={styles.lista}>
@@ -235,8 +240,8 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
                 <h4 className={styles.trechoTitulo} tabIndex={-1}>
                   {titulo(item)}
                 </h4>
-                {/* o 1 é a referência das direções (0°, a seta para a direita da figura) */}
-                {item === 0 ? (
+                {/* o 1 é a referência das direções (0°, a seta para a direita da figura); F5: só com ângulo no grupo */}
+                {item === 0 && comAngulo ? (
                   <span className={fixos.referencia} data-referencia="">
                     <ArrowRight size={14} aria-hidden />
                     {MOMENTUM.referencia}
@@ -292,9 +297,11 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
                   >
                     <ArrowDown size={13} aria-hidden />
                   </button>
-                  <button type="button" className={styles.botaoIcone} aria-label={R.tirar} title={R.tirar} disabled={N <= grupo.min} onClick={() => pedirTirar(item)}>
-                    <Trash2 size={13} aria-hidden />
-                  </button>
+                  {semTirar ? null : (
+                    <button type="button" className={styles.botaoIcone} aria-label={R.tirar} title={R.tirar} disabled={N <= grupo.min} onClick={() => pedirTirar(item)}>
+                      <Trash2 size={13} aria-hidden />
+                    </button>
+                  )}
                 </span>
               </div>
               <ul className={styles.lista}>{entradasDoTipo(modelo, g, tipo).map((d) => linha(d, item))}</ul>

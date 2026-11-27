@@ -7,7 +7,7 @@
  */
 
 import type { Distribuicao, Unidade } from "@domain/reconstrucao";
-import { RotateCcw } from "lucide-react";
+import { Lock, RotateCcw } from "lucide-react";
 import { ENTRA, mensagemDe, MOMENTUM, UNIDADE } from "../rotulos";
 import { CampoValor } from "./CampoValor";
 import { CENTROS, FORMAS, trocarForma, type CampoDaDistribuicao, type FormaIncerteza } from "./entrada";
@@ -28,6 +28,9 @@ export interface CampoDistribuicaoProps {
   fora?: readonly CampoDaDistribuicao[];
   /** Entrada de ângulo: o ícone do sentido positivo (anti-horário) depois da unidade. */
   angulo?: boolean;
+  // CONTRATO: F5 (T11), opcional a mais; ausente, os campos são os de antes.
+  /** Só o valor (A e B dados, M-F5-2): sem as formas da incerteza; o nome do ícone de estado ao lado do valor. */
+  soValor?: string;
 }
 
 const NAN = Number.NaN;
@@ -39,7 +42,7 @@ const obrigatorio = (v: number | null) => v ?? NAN;
 export const SEM_UNIDADE = "—";
 const simbolo = (u: Unidade) => UNIDADE[u] || SEM_UNIDADE;
 
-export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTravado, onMudar, fora = [], angulo = false }: CampoDistribuicaoProps) {
+export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTravado, onMudar, fora = [], angulo = false, soValor }: CampoDistribuicaoProps) {
   // F3: estado do campo do ângulo (o texto do ícone é o do catálogo) e o sentido positivo
   // o nome é o erro que o motor daria: centro fora → `centro_fora_do_dominio`; limite fora → `entrada_invalida`
   const est = (c: CampoDaDistribuicao) => ({
@@ -62,7 +65,26 @@ export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTrav
   const campos = (() => {
     switch (valor.tipo) {
       case "fixo":
-        return <CampoValor rotulo={ENTRA.campo.valor} {...est("valor")} valor={valor.valor} unidade={u} travado={travar} textoTravado={textoTravado} onChange={(v) => mudar({ ...valor, valor: obrigatorio(v) })} />;
+        return (
+          <CampoValor
+            rotulo={ENTRA.campo.valor}
+            {...est("valor")}
+            {...(soValor
+              ? {
+                  sufixo: (
+                    <span className={styles.icone} role="img" aria-label={soValor} title={soValor} data-so-valor="">
+                      <Lock size={13} aria-hidden />
+                    </span>
+                  ),
+                }
+              : {})}
+            valor={valor.valor}
+            unidade={u}
+            travado={travar}
+            textoTravado={textoTravado}
+            onChange={(v) => mudar({ ...valor, valor: obrigatorio(v) })}
+          />
+        );
       case "uniforme":
         return (
           <>
@@ -94,6 +116,7 @@ export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTrav
 
   return (
     <>
+      {soValor ? null : (
       <div className={styles.abas} role="group">
         {FORMAS.map((f) => (
           <button key={f} type="button" className={styles.aba} aria-pressed={f === forma} onClick={() => f !== forma && mudar(trocarForma(valor, f, travado))}>
@@ -101,6 +124,7 @@ export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTrav
           </button>
         ))}
       </div>
+      )}
       <div className={styles.campos}>
         {campos}
         {unidades.length > 1 ? (

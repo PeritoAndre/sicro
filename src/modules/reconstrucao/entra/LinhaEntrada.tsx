@@ -4,13 +4,13 @@
  * faixa vêm prontos do resultado (`EntradaResumo`); sem resultado (cálculo incompleto ou inválido), o valor
  * digitado como foi digitado (`textoDoValor`), só no valor fixo e na média, e o valor lido do croqui ou do vídeo
  * como o Rust formatou (`EstadoOrigem.valor_texto`); nunca uma conta. F4: na superelevação, o lado (`Superelevacao`)
- * ao lado do valor. Dono: T2; F4: T9.
+ * ao lado do valor. F5: o estado do par A/B da biblioteca (ícone com nome). Dono: T2; F4: T9; F5: T11.
  */
 
 import type { ReactNode } from "react";
-import { BookOpen, Calculator, CircleAlert, CircleCheck, CircleOff, Info, MapPin, PenLine, RefreshCw, SlidersHorizontal, TriangleAlert, Video } from "lucide-react";
+import { BookOpen, Calculator, CircleAlert, CircleCheck, CircleOff, Info, Link2, MapPin, PenLine, RefreshCw, SlidersHorizontal, TriangleAlert, Unlink2, Video } from "lucide-react";
 import type { Aviso, DescricaoEntrada, EntradaResumo, EntradaVinculada, SituacaoOrigem, TipoProcedencia } from "@domain/reconstrucao";
-import { comUnidade, ENTRA, NIVEL, ORIGEM, PROCEDENCIA } from "../rotulos";
+import { comUnidade, ENTRA, NIVEL, ORIGEM, PROCEDENCIA, RIGIDEZ } from "../rotulos";
 import { textoDoValor } from "./CampoValor";
 import { ehSuperelevacao, Superelevacao } from "./Superelevacao";
 import sup from "./Superelevacao.module.css";
@@ -39,6 +39,8 @@ export interface LinhaEntradaProps {
   item?: number;
   // CONTRATO: F3, opcional a mais: a saída de grupo do cálculo de origem (`rotulo` no `title`, `item` à vista).
   saidaDaOrigem?: { rotulo: string; item: string };
+  // CONTRATO: F5 (T11), opcional a mais: o estado do par A/B da biblioteca (ausente: nenhum ícone).
+  par?: "par" | "desfeito";
 }
 
 const ICONE: Record<TipoProcedencia, ReactNode> = {
@@ -99,13 +101,13 @@ function Icone({ classe, rotulo, children }: { classe: string; rotulo: string; c
   );
 }
 
-export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "", onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false, item, saidaDaOrigem }: LinhaEntradaProps) {
+export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "", onEditar, onLerDeNovo, avisos = [], erro = null, aberta = false, ocupada = false, item, saidaDaOrigem, par }: LinhaEntradaProps) {
   const tipo = entrada?.procedencia.tipo ?? null;
   const texto = resumo ? { valor: comUnidade(resumo.central.t, resumo.unidade), faixa: resumo.faixa } : entrada ? (digitado(entrada) ?? lido(entrada, textoLido)) : null;
   const det = entrada ? detalhe(entrada) : "";
   // a saída de grupo da origem: inteira no `title`; o item fica à vista depois do título (que pode sair com reticências)
   const itemOrigem = entrada?.procedencia.tipo === "calculo" ? (saidaDaOrigem?.item ?? "") : "";
-  const temIcones = (tipo && RELEITURA.has(tipo)) || avisos.length > 0 || erro;
+  const temIcones = (tipo && RELEITURA.has(tipo)) || avisos.length > 0 || erro || par;
 
   return (
     <div className={styles.linha} data-chave={descricao.chave} data-item={item}>
@@ -155,6 +157,17 @@ export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "
             <Icone classe={styles.i_erro!} rotulo={erro}>
               <CircleAlert size={15} aria-hidden />
             </Icone>
+          ) : null}
+          {par ? (
+            <span
+              className={`${styles.icone} ${par === "desfeito" ? styles.i_desatualizada : ""}`}
+              role="img"
+              aria-label={par === "par" ? RIGIDEZ.par : RIGIDEZ.parDesfeito}
+              title={par === "par" ? RIGIDEZ.par : RIGIDEZ.parDesfeito}
+              data-par={par}
+            >
+              {par === "par" ? <Link2 size={15} aria-hidden /> : <Unlink2 size={15} aria-hidden />}
+            </span>
           ) : null}
           {avisos.map((a, i) => (
             <Icone key={`${a.codigo}-${i}`} classe={styles[`i_${a.nivel}`] ?? ""} rotulo={`${NIVEL[a.nivel]}: ${a.mensagem}`}>

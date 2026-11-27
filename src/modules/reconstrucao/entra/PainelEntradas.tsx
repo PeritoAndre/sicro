@@ -7,18 +7,19 @@
  * fica como está. Recusa da leitura de outro cálculo leva o título dele ("<mensagem> · <título>").
  * F1: o grupo repetível (trechos) vira um bloco no lugar da primeira entrada dele (`BlocoGrupo`); o estado de cada
  * linha é pela chave e pelo item ("<chave>:<item>"). F3: grupo fixo (os veículos) com o rodapé do editor fixo.
- * Dono: T2; F1: T4; F3: T8.
+ * F5: o par A/B da biblioteca grava as duas entradas numa gravação (`definirItens`) e o estado do par vai às
+ * linhas dos membros. Dono: T2; F1: T4; F3: T8; F5: T11.
  */
 
 import { useEffect, useState, type ReactNode } from "react";
 import { toSicroError } from "@core/errors";
 import type { DescricaoEntrada, EntradaVinculada, PedidoLeitura } from "@domain/reconstrucao";
-import { entradaDe, grupoDe, modeloDe, resumoDaEntrada, situacaoDaOrigem, textoLidoDaOrigem } from "../documento";
+import { comEntrada, entradaDe, grupoDe, modeloDe, resumoDaEntrada, situacaoDaOrigem, textoLidoDaOrigem } from "../documento";
 import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { EditorEntrada } from "./EditorEntrada";
 import { BlocoGrupo } from "./BlocoGrupo";
-import { aplicarReleitura, codigoDe, comLeitor, pedidoDeReleitura, saidaDaOrigem } from "./entrada";
+import { aplicarReleitura, codigoDe, comLeitor, estadoDoPar, membrosDoPar, pedidoDeReleitura, saidaDaOrigem } from "./entrada";
 import { lerCroqui, releituraOuMotivo } from "./leitorCroqui";
 import { LinhaEntrada } from "./LinhaEntrada";
 import styles from "./Entra.module.css";
@@ -54,6 +55,8 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
   const modelos = useReconstrucaoStore((s) => s.modelos);
   const lerOrigem = useReconstrucaoStore((s) => s.lerOrigem);
   const definirEntrada = useReconstrucaoStore((s) => s.definirEntrada);
+  const definirItens = useReconstrucaoStore((s) => s.definirItens);
+  const biblioteca = useReconstrucaoStore((s) => s.biblioteca);
   const [editando, setEditando] = useState<string | null>(null);
   const [ausentes, setAusentes] = useState<ReadonlySet<string>>(new Set());
   const [erros, setErros] = useState<Readonly<Record<string, string>>>({});
@@ -87,10 +90,12 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
     });
   };
 
-  const aplicar = async (e: EntradaVinculada) => {
+  const aplicar = async (e: EntradaVinculada, par?: EntradaVinculada) => {
     const k = chaveDe(e.chave, e.item ?? 0);
     try {
-      await definirEntrada(workspacePath, e);
+      // F5: o par A/B numa gravação só (as duas entradas, sobre o documento aberto na hora de gravar)
+      if (par) await definirItens(workspacePath, (m, d) => ({ entradas: comEntrada(m, comEntrada(m, d.entradas, e), par), ciencias: d.ciencias ?? [], config: d.config }));
+      else await definirEntrada(workspacePath, e);
       marcar(k, null);
       setEditando(null);
     } catch (err) {
@@ -149,6 +154,10 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
   const fixo = modelo.grupos.some((g) => g.min === g.max);
   const rodapeFixo = (editor: ReactNode) => (fixo ? <div className={veiculos.rodapeFixo}>{editor}</div> : editor);
 
+  // F5: o par A/B à vista nas linhas dos membros
+  const par = estadoDoPar(modelo, biblioteca, doc);
+  const membros = par ? membrosDoPar(modelo, biblioteca, doc) : [];
+
   const linha = (d: DescricaoEntrada, item: number): ReactNode => {
     const k = chaveDe(d.chave, item);
     const entrada = entradaDe(doc, d.chave, item);
@@ -170,6 +179,7 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
           ocupada={lendo === k}
           onEditar={() => setEditando(aberta ? null : k)}
           onLerDeNovo={() => entrada && void lerDeNovo(entrada)}
+          {...(par && membros.includes(d.chave) ? { par } : {})}
         />
         {aberta ? rodapeFixo(
           <EditorEntrada
@@ -178,7 +188,7 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
             item={item}
             atual={entrada}
             textoLido={textoLido}
-            onAplicar={(e) => void aplicar(e)}
+            onAplicar={(e, p) => void aplicar(e, p)}
             onCancelar={() => setEditando(null)}
           />,
         ) : null}
