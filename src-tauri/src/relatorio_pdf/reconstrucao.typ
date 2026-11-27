@@ -213,7 +213,8 @@
 }
 
 #let tabela-mc(s) = {
-  let rotulo-u = if s.unidade != "" { " (" + s.unidade + ")" } else { "" }
+  // evitabilidade: "Margem (DR − DNE), em m", não "Margem (DR − DNE) (m)"
+  let rotulo-u = if s.unidade == "" { "" } else if resposta != none and s.rotulo.ends-with(")") { ", em " + s.unidade } else { " (" + s.unidade + ")" }
   block(breakable: false, width: 100%, {
     heading(level: 2, "Monte Carlo · " + s.rotulo + rotulo-u)
     par[Caso central: #s.central]
@@ -235,12 +236,13 @@
 }
 
 // Saída de grupo (velocidade no início de cada trecho): uma linha por item, em duas tabelas inteiras numa página.
-#let tabela-grupo(g) = {
+// `folga`: 4pt nas distâncias da evitabilidade, para "Distância de não escapada (D_NE)" caber numa linha.
+#let tabela-grupo(g, folga: 6pt) = {
   let rotulo-u = if g.unidade != "" { " (" + g.unidade + ")" } else { "" }
   let parte(cabecalho, campos) = table(
     columns: (1fr,) + (auto,) * campos.len(),
     align: (x, _) => if x == 0 { left + top } else { right + top },
-    inset: (x: 6pt, y: 3.5pt),
+    inset: (x: folga, y: 3.5pt),
     stroke: (_, y) => if y > 1 { (top: 0.3pt + fina) },
     table.hline(stroke: 0.8pt + marinho),
     table.header([], ..cabecalho.map(rotulo)),
@@ -272,7 +274,10 @@
     })
   }
 } else [
-  #let quem = (d.perito.nome, d.perito.cargo, if d.perito.matricula != "" { "matrícula " + d.perito.matricula } else { "" }).filter(x => x != "")
+  // evitabilidade: palavra com hífen não se parte no hífen (o pt-BR do Typst repete o hífen na linha de baixo,
+  // "percepção-" / "-reação", e num laudo isso parece erro); nos outros modelos nada muda (os mesmos bytes)
+  #show: c => if resposta != none { show regex("\\p{L}{1,40}(?:-\\p{L}{1,40}){1,4}"): box; c } else { c }
+  #let quem =(d.perito.nome, d.perito.cargo, if d.perito.matricula != "" { "matrícula " + d.perito.matricula } else { "" }).filter(x => x != "")
 
   // ---------- Abertura ----------
   #grid(
@@ -369,12 +374,19 @@
     par[Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): #inc.intervalo]
     if inc.histograma != none { histograma(inc.histograma) }
   }
-  #if inc.at("distancias", default: none) != none { tabela-grupo(inc.distancias) }
-  #if inc.balanco.len() > 0 [
+  #if inc.at("distancias", default: none) != none { tabela-grupo(inc.distancias, folga: 4pt) }
+  #let tabela-balanco() = tabela((1fr, auto, auto, auto, auto), ([Entrada], [Incerteza-padrão], [Coeficiente de sensibilidade], [Contribuição], [Fração]),
+    ..inc.balanco.map(b => ([#b.rotulo (#simb(b.simbolo, b.simbolo_texto))], b.incerteza, b.sensibilidade, b.contribuicao, b.fracao)).flatten(),
+  )
+  // evitabilidade: as sete linhas numa página (sem isso, uma linha ficava sozinha no pé da página)
+  #if inc.balanco.len() > 0 and resposta != none {
+    block(breakable: false, width: 100%)[
+      == Balanço de incerteza
+      #tabela-balanco()
+    ]
+  } else if inc.balanco.len() > 0 [
     == Balanço de incerteza
-    #tabela((1fr, auto, auto, auto, auto), ([Entrada], [Incerteza-padrão], [Coeficiente de sensibilidade], [Contribuição], [Fração]),
-      ..inc.balanco.map(b => ([#b.rotulo (#simb(b.simbolo, b.simbolo_texto))], b.incerteza, b.sensibilidade, b.contribuicao, b.fracao)).flatten(),
-    )
+    #tabela-balanco()
   ]
   #if inc.gum != none [
     == Propagação analítica (GUM)
@@ -384,14 +396,21 @@
     == Probabilidade
     #for p in inc.probabilidades { block(cabe(p)) }
   ]
-  #if inc.viradas.len() > 0 [
+  #let tabelas-virada() = for v in inc.viradas {
+    par(justify: false, text(fill: cinza, v.condicao))
+    tabela((1fr, auto, auto), ([Entrada], [Faixa], if v.at("coluna", default: none) == none [Vira em] else { v.coluna }),
+      ..v.linhas.map(l => ([#l.rotulo (#simb(l.simbolo, l.simbolo_texto))], l.faixa, l.vira)).flatten(),
+    )
+  }
+  // evitabilidade: uma condição só (o critério), sete linhas: inteira numa página
+  #if inc.viradas.len() > 0 and resposta != none {
+    block(breakable: false, width: 100%)[
+      == Ponto de virada
+      #tabelas-virada()
+    ]
+  } else if inc.viradas.len() > 0 [
     == Ponto de virada
-    #for v in inc.viradas {
-      par(justify: false, text(fill: cinza, v.condicao))
-      tabela((1fr, auto, auto), ([Entrada], [Faixa], if v.at("coluna", default: none) == none [Vira em] else { v.coluna }),
-        ..v.linhas.map(l => ([#l.rotulo (#simb(l.simbolo, l.simbolo_texto))], l.faixa, l.vira)).flatten(),
-      )
-    }
+    #tabelas-virada()
   ]
   #if inc.falhas.len() > 0 [
     == Iterações fora do domínio

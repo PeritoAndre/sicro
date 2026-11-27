@@ -1435,6 +1435,7 @@ fn evit_gravar_pdfs_para_olhar() {
     let mut sem = aberto_evit();
     sem.doc.resultado.as_mut().unwrap().cenarios[0].saidas[2].desvio.v = 0.0;
     casos.push(("evit-sem-incerteza", sem));
+    casos.push(("evit-margem-zero-sem-incerteza", margem_zero_sem_incerteza()));
     let mut longo = aberto_evit();
     let r = longo.doc.resultado.as_mut().unwrap();
     r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(300));
@@ -1516,10 +1517,12 @@ fn evit_pdf_a_secoes_e_ressalvas() {
     for p in PROIBIDAS {
         assert!(!tem_palavra(&texto, p), "{p}");
     }
+    // revisão do R3: "causa determinante" (crítica, (g)) só no título citado de Silva & Fernandes, nunca como afirmação
+    assert_eq!(texto.matches("causa determinante").count(), texto.matches("Estudo da causa determinante em acidentes").count());
 }
 
-/// Seção 1: a pergunta, o lado, "Parada antes do impacto: P (k de M iterações)", "Margem (DR − DNE): c, intervalo de
-/// 95 % de lo a hi" e a frase; o destaque da lista não vai ao PDF.
+/// Seção 1: a pergunta, o lado, "Probabilidade de parar antes do impacto, na velocidade regulamentar: P (k de
+/// M iterações)", "Margem (DR − DNE): c, intervalo de abrangência de 95 % de lo a hi" e a frase; o destaque da lista não vai ao PDF.
 #[test]
 fn evit_secao_1_resposta_no_lugar_do_destaque() {
     let a = aberto_evit();
@@ -1527,7 +1530,7 @@ fn evit_secao_1_resposta_no_lugar_do_destaque() {
     let um = secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ");
     let r = a.doc.resultado.as_ref().unwrap();
     let esperado = format!(
-        " 1 Pergunta e conclusão Seria evitável no limite da via? Pararia antes do impacto Parada antes do impacto: > 99 % (200.000 de 200.000 iterações) Margem (DR − DNE): 4,7 m, intervalo de 95 % de 2,3 m a 7,0 m {}",
+        " 1 Pergunta e conclusão Seria evitável no limite da via? Pararia antes do impacto Probabilidade de parar antes do impacto, na velocidade regulamentar: > 99 % (200.000 de 200.000 iterações) Margem (DR − DNE): 4,7 m, intervalo de abrangência de 95 % de 2,3 m a 7,0 m {}",
         r.conclusao
     );
     assert_eq!(um, esperado);
@@ -1539,7 +1542,7 @@ fn evit_secao_1_resposta_no_lugar_do_destaque() {
     b.doc.resultado.as_mut().unwrap().cenarios[0].saidas[2].desvio.v = 0.0;
     let texto = texto_e(&b);
     assert!(secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ").contains("Pararia antes do impacto Margem (DR − DNE): 4,7 m Admitidas"), "{texto}");
-    assert!(!texto.contains("Parada antes do impacto:"));
+    assert!(!texto.contains("Probabilidade de parar antes do impacto, na velocidade regulamentar:"));
     // os outros modelos seguem com o destaque
     assert!(dados_de(&aberto())["resposta"].is_null());
 }
@@ -1554,7 +1557,7 @@ fn evit_lado_pela_regra_dos_inteiros() {
         let texto = texto_e(&a);
         let um = secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ");
         let p = formato::porcento(f64::from(k) / 40.0);
-        assert!(um.contains(&format!("Seria evitável no limite da via? {lado} Parada antes do impacto: {p} ({k} de 40 iterações)")), "{k}/40: {um}");
+        assert!(um.contains(&format!("Seria evitável no limite da via? {lado} Probabilidade de parar antes do impacto, na velocidade regulamentar: {p} ({k} de 40 iterações)")), "{k}/40: {um}");
         for x in PROIBIDAS {
             assert!(!tem_palavra(&texto, x), "{k}/40: {x}");
         }
@@ -1671,7 +1674,7 @@ fn evit_distancias_juntas_num_bloco() {
     }
     // a ordem: a tabela da margem, o intervalo, o histograma e então as distâncias
     let i = |t: &str| texto.find(t).unwrap_or_else(|| panic!("{t}"));
-    assert!(i("5.1 Monte Carlo · Margem (DR − DNE) (m)") < i("Intervalo de abrangência de 95 %") && i("Intervalo de abrangência de 95 %") < i("5.2 Monte Carlo · Distâncias (m)"));
+    assert!(i("5.1 Monte Carlo · Margem (DR − DNE), em m") < i("Intervalo de abrangência de 95 %") && i("Intervalo de abrangência de 95 %") < i("5.2 Monte Carlo · Distâncias (m)"));
 }
 
 /// Símbolos da fonte (D_R, D_NE, v_reg, t_PR) iguais nas entradas, no balanço e nas viradas, com o índice de várias
@@ -1764,7 +1767,10 @@ fn evit_nada_partido_em_toda_altura() {
     let mut juntos: Vec<Vec<String>> = vec![
         vec![" 3 Método ".into(), "Evitabilidade · DR × DNE, versão 1".into(), "Δ = 𝐷 𝑅 − 𝐷 NE".into(), "𝑎 = 𝑔 ( 𝜇 𝜂 cos 𝜃 + sen 𝜃 )".into()],
         vec!["Monte Carlo · Distâncias (m)".into(), "Caso central Média".into(), "P2,5 P5 P25 P75 P95 P97,5".into(), "Distância de não escapada ( 𝐷 NE ) 31,3".into()],
-        vec!["Seria evitável no limite da via?".into(), "Pararia antes do impacto Parada antes do impacto".into(), "intervalo de 95 % de 2,3 m a 7,0 m".into()],
+        vec!["Seria evitável no limite da via?".into(), "Pararia antes do impacto Probabilidade de parar".into(), "intervalo de abrangência de 95 % de 2,3 m a 7,0 m".into()],
+        // revisão do R3: o balanço e a virada (sete linhas cada) inteiros numa página, com o título
+        vec!["Balanço de incerteza Entrada Incerteza-padrão Coeficiente".into(), "Distância retroagida ( 𝐷 𝑅 ) 0,58 m 1".into(), "Gravidade ( 𝑔 ) 0 m/s² — 0,0 m 0 %".into()],
+        vec!["Ponto de virada Margem (DR − DNE) igual ou superior a 0 m Entrada Faixa Vira".into(), "Gravidade ( 𝑔 ) fixo não vira".into()],
     ];
     for p in &base.memoria {
         juntos.push(vec![p.descricao.clone(), p.expressao.clone()]);
@@ -1807,6 +1813,43 @@ fn evit_texto_hostil_sai_como_texto() {
     // abertura e as três fontes informadas (dr, v_reg, t_pr)
     assert_eq!(texto.matches("#import \"x.typ\": * #eval(\"1+1\") \" \\ $x^2$ *negrito* _ital_ <rotulo> @ref □").count(), 4, "{texto}");
     assert_eq!(dados_e(&a)["resposta"]["lado"], "Pararia antes do impacto");
+}
+
+/// Margem exatamente 0 sem incerteza (E5), com a frase E-B de margem 0 escrita à mão pelo contrato (g): o lado sai
+/// "Pararia antes do impacto" (`maior_igual`) e a frase diz "pararia no ponto de impacto" (revisão do R3: para o dono).
+fn margem_zero_sem_incerteza() -> CalculoAberto {
+    let mut a = aberto_evit();
+    let r = a.doc.resultado.as_mut().unwrap();
+    r.conclusao = "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e admitido que, na velocidade regulamentar de 60 km/h, o condutor perceberia o perigo no mesmo ponto, reagiria no mesmo tempo e frearia no mesmo pavimento (distância retroagida 33,323 m, tempo de percepção-reação 1 s, atrito pneu–pavimento 0,85), calcula-se a margem de parada, distância retroagida menos distância de não escapada, em 0 m: na velocidade regulamentar, o veículo pararia no ponto de impacto.".into();
+    let m = &mut r.cenarios[0].saidas[2];
+    (m.central.v, m.central.t, m.desvio.v) = (0.0, "0".into(), 0.0);
+    a
+}
+
+/// Revisão do R3: palavra com hífen não se parte no hífen. O pt-BR do Typst repete o hífen na linha de baixo
+/// ("percepção-" / "-reação"), o que num laudo parece erro. Em toda altura, "percepção-reação" sai inteiro.
+#[test]
+fn evit_hifen_sem_quebra_em_toda_altura() {
+    let a = aberto_evit();
+    for i in 0..=18 {
+        let mut b = a.clone();
+        let r = b.doc.resultado.as_mut().unwrap();
+        r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(7 * i));
+        let texto = texto_e(&b);
+        let n = texto.matches("percepção").count();
+        assert!(n >= 5, "{i}: {n}");
+        assert_eq!(texto.matches("percepção-reação").count(), n, "{i}: {texto}");
+    }
+}
+
+/// Revisão do R3: fora da evitabilidade, `resposta` e `distancias` não existem no `dados.json` (o da F0/F1, igual).
+#[test]
+fn evit_chaves_novas_so_na_evitabilidade() {
+    for d in [dados_de(&aberto()), dados(&aberto_trechos(), &modelo_trechos(), &ident(), momento()).unwrap()] {
+        assert!(d.get("resposta").is_none() && d["incerteza"].get("distancias").is_none());
+    }
+    let d = dados_e(&aberto_evit());
+    assert!(d["resposta"].is_object() && d["incerteza"]["distancias"].is_object());
 }
 
 /// Os PDFs da F1 (trechos; trechos com origem de trecho único e o inverso; seis trechos) com os bytes de `f3f8547`,
@@ -1857,7 +1900,7 @@ fn fecho_evitabilidade_numeros_de_um_resultado_de_verdade() {
             assert!(nao_sai_t(caminho, &a.doc) || aparece(&texto, t), "{caminho} = {t:?}");
         }
         let um = secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ");
-        assert!(um.contains(&format!("Seria evitável no limite da via? {lado} Parada antes do impacto: ")), "{um}");
+        assert!(um.contains(&format!("Seria evitável no limite da via? {lado} Probabilidade de parar antes do impacto, na velocidade regulamentar: ")), "{um}");
         assert_eq!(um.contains("A conta não examina o desvio da trajetória"), oracao, "{um}");
         for p in PROIBIDAS {
             assert!(!tem_palavra(&texto, p), "{p}");
