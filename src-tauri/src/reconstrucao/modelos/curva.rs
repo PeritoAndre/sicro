@@ -58,7 +58,7 @@ impl Modelo for CurvaV1 {
                 unidade: Unidade::KmH,
                 papel: PapelSaida::Principal,
                 natureza: NaturezaSaida::Estimativa,
-                frase: "a velocidade crítica da curva, a maior com que ela é percorrida sem derrapagem com esse atrito".into(),
+                frase: "a velocidade crítica da curva, a maior com que ela pode ser percorrida sem derrapagem com esse atrito".into(),
                 grupo: None,
             }],
             referencias: vec![

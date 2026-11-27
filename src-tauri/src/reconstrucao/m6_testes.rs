@@ -415,7 +415,7 @@ fn ponta_a_ponta_com_incerteza() {
     }
     let destaque = calculo::destaque(&r, &desc).unwrap();
     assert!(destaque.starts_with("crítica ") && destaque.contains(" km/h · "), "{destaque}");
-    let inicio = format!("Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, {PREMISSA_CURVA}, estima-se a velocidade crítica da curva, a maior com que ela é percorrida sem derrapagem com esse atrito");
+    let inicio = format!("Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, {PREMISSA_CURVA}, estima-se a velocidade crítica da curva, a maior com que ela pode ser percorrida sem derrapagem com esse atrito");
     assert!(r.conclusao.starts_with(&inicio), "{}", r.conclusao);
     assert!(r.conclusao.ends_with("(simulação de Monte Carlo, 200.000 iterações)."), "{}", r.conclusao);
     let r_plana = calcular(curva::ID, &curva_doc(normal(100.25, 1.0), None), 20_000, 20_261_128);
@@ -439,7 +439,7 @@ fn ponta_a_ponta_com_incerteza() {
     ];
     let r0 = calcular(curva::ID, &fixos, 1000, 7);
     assert_eq!(calculo::destaque(&r0, &desc).as_deref(), Some("crítica 42,17 km/h"));
-    let inicio0 = format!("Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e {}, {PREMISSA_CURVA}, calcula-se a velocidade crítica da curva, a maior com que ela é percorrida sem derrapagem com esse atrito", guinada::PREMISSA_PLANA);
+    let inicio0 = format!("Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e {}, {PREMISSA_CURVA}, calcula-se a velocidade crítica da curva, a maior com que ela pode ser percorrida sem derrapagem com esse atrito", guinada::PREMISSA_PLANA);
     assert!(r0.conclusao.starts_with(&inicio0) && r0.conclusao.ends_with(" em 42,17 km/h."), "{}", r0.conclusao);
     // a guinada (a fixture da F4) não leva o prefixo
     let g: CalculoDoc = serde_json::from_value(ler("f4-guinada-forma.json")).unwrap();
@@ -460,7 +460,7 @@ fn frase_da_curva_com_a_virgula_do_contrato() {
     let r0 = calcular(curva::ID, &fixos, 1000, 7);
     assert_eq!(
         r0.conclusao,
-        format!("Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e {}, {PREMISSA_CURVA}, calcula-se a velocidade crítica da curva, a maior com que ela é percorrida sem derrapagem com esse atrito, em 42,17 km/h.", guinada::PREMISSA_PLANA)
+        format!("Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e {}, {PREMISSA_CURVA}, calcula-se a velocidade crítica da curva, a maior com que ela pode ser percorrida sem derrapagem com esse atrito, em 42,17 km/h.", guinada::PREMISSA_PLANA)
     );
 }
 

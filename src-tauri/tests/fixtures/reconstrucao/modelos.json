@@ -1601,7 +1601,7 @@
     "saidas": [
       {
         "chave": "v_c",
-        "frase": "a velocidade crítica da curva, a maior com que ela é percorrida sem derrapagem com esse atrito",
+        "frase": "a velocidade crítica da curva, a maior com que ela pode ser percorrida sem derrapagem com esse atrito",
         "grandeza": "velocidade",
         "grupo": null,
         "natureza": "estimativa",
