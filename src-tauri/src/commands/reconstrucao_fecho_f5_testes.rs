@@ -412,3 +412,28 @@ fn p7e_oracao_junto_do_intervalo() {
     let d = relatorio::dados(&ciente(&c, &f, &m), &modelo_do(&f.doc).unwrap(), &ident_de_teste(), m.agora).unwrap();
     assert!(d["incerteza"].get("nao_inclui").is_none());
 }
+
+// ------------------------------------------------------------------ leve 7
+
+/// Leve 7 (M8-revisão D3): a energia informada em kJ entra na memória do ΔV com o passo de entrada "E₁ [J] = E₁ [kJ] ×
+/// 1000" (o do M7, como o do cm); a lida de um cálculo de energia chega encadeada, já em J, sem esse passo.
+#[test]
+fn leve7_passo_kj_na_memoria_do_delta_v() {
+    let c = caso();
+    let m = verdade();
+    let informadas = delta_v(&c, "ΔV informadas", |_| vec![energia_informada(0, 87.6), massa(0, 1250.0), energia_informada(1, 36.7), massa(1, 1300.0)], 20_261_401, &m);
+    let memoria = &informadas.doc.resultado.as_ref().unwrap().cenarios[0].memoria;
+    for (k, kj) in [(1, "87,6"), (2, "36,7")] {
+        let p = memoria.iter().find(|p| p.expressao == format!("E{} [J] = E{} [kJ] × 1000", sub(k), sub(k))).unwrap_or_else(|| panic!("{memoria:#?}"));
+        assert_eq!(p.substituido, format!("E{} = {kj} × 1000", sub(k)));
+        assert!(p.resultado.ends_with(" J"), "{}", p.resultado);
+    }
+    let e1 = energia_de(&c, "f5-energia-forma.json", "Energia 1", 20_261_402, vec![], &m);
+    let e2 = energia_de(&c, "f5-energia-forma.json", "Energia 2", 20_261_403, vec![], &m);
+    let lidas = delta_v(&c, "ΔV lidas", |d| vec![energia_lida(&c, &e1, d, 0, &m), massa(0, 1300.0), energia_lida(&c, &e2, d, 1, &m), massa(1, 1300.0)], 20_261_404, &m);
+    assert!(!lidas.doc.resultado.as_ref().unwrap().cenarios[0].memoria.iter().any(|p| p.expressao.contains("[kJ]")));
+}
+
+fn sub(k: u32) -> &'static str {
+    ["₀", "₁", "₂"][k as usize]
+}
