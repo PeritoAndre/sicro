@@ -874,17 +874,21 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
             HistogramaPdf { contagens: h.contagens.clone(), minimo: com(&s.minimo.t, u), maximo: com(&s.maximo.t, u), marcas }
         })
     };
+    // fecho F5 (pendência 7d): entrada que o modelo manda entrar sem incerteza (A e B dados) não tem contribuição
+    // avaliada: "—" na contribuição e na fração, não "0 %" (nos modelos sem essas entradas nada muda)
+    let sem_incerteza: &[&str] = modelos::achar(&modelo.id, modelo.versao).map_or(&[], |m| m.entradas_sem_incerteza());
     let balanco_de = |s: &ResultadoSaida| -> Vec<BalancoPdf> {
         s.balanco
             .iter()
-            .map(|b| BalancoPdf {
+            .map(|b| (b, sem_incerteza.contains(&b.chave.as_str())))
+            .map(|(b, nao_avaliada)| BalancoPdf {
                 rotulo: rotulo_de(&b.chave, b.item),
                 simbolo: simbolos_de(&b.chave, b.item).1,
                 simbolo_texto: simbolos_de(&b.chave, b.item).0,
                 incerteza: resumo_de(&b.chave, b.item).map_or_else(|| b.incerteza_padrao.t.clone(), |r| com(&b.incerteza_padrao.t, r.unidade)),
                 sensibilidade: b.sensibilidade_texto.clone().unwrap_or_else(|| "—".into()),
-                contribuicao: com(&b.contribuicao.t, s.unidade),
-                fracao: b.fracao_texto.clone(),
+                contribuicao: if nao_avaliada { "—".into() } else { com(&b.contribuicao.t, s.unidade) },
+                fracao: if nao_avaliada { "—".into() } else { b.fracao_texto.clone() },
             })
             .collect()
     };
