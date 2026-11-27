@@ -437,6 +437,5 @@ describe("trechos: só rótulos dos contratos; o modelo sem grupo fica como na F
     expect(raiz.querySelector("[data-grupo], [data-item], [data-item-grupo]")).toBeNull();
     expect(Object.values(TRECHOS).some((r) => raiz.querySelector(`[aria-label="${r}"]`) || textosVisiveis(raiz).includes(r))).toBe(false);
   });
-
-  it.skip("fecho F1: fumaça (L5: 3 trechos, subir/descer/tirar/trocar e medida real a 1366×768 em broadwayd)", () => {});
+  // L5 (fumaça no app inteiro, broadwayd a 1366×768): feita na verificação final da F1, com capturas e medidas no relato.
 });
