@@ -495,11 +495,12 @@ mod testes {
                 rotulo: "Motocicleta deitada · asfalto de pista · esportiva com protetor".into(),
                 condicao: condicoes("motocicleta esportiva com protetor de quadro de plástico", "asfalto de pista de corrida", "de 36 a 148 km/h no início do deslizamento"),
                 unidade: Unidade::Adim,
-                distribuicao: Distribuicao::Normal { media: 0.45, desvio: 0.09, min: None, max: None },
+                // fecho F1, item 2: truncada em média ± 4 desvios (o fator de arrasto não pode ser negativo)
+                distribuicao: Distribuicao::Normal { media: 0.45, desvio: 0.09, min: Some(0.09), max: Some(0.81) },
                 fonte: peck("p. 70, Tabela 1, e resumo (p. 63)"),
                 conferencia: NivelConferencia::PrimariaAberta,
                 conferido_em: "“The average sliding drag factor for the track crashes on asphalt was -0.45 g’s (SD = 0.09)” (p. 70); 15 quedas reais em pista, GPS; a Tabela 1 dá média 0,4487 e desvio 0,0942 (conferido)".into(),
-                observacao: "Desvio-padrão entre os 15 eventos, não incerteza da média; para um evento novo, o intervalo de 95 % pela t de Student (14 graus de liberdade) é cerca de 13 % mais largo que o da normal com este desvio. Média no tempo (GPS), não pela distância, que é a que a conta usa; nos ensaios de queda da mesma fonte (Tabela 2), 0,48 pelo GPS e 0,51 pela distância. Pistas NJMP e NHMS; um evento em asfalto molhado (0,41) e um em asfalto e terra (0,45). A fonte mede a rampa (de −4,7 % a 4,3 %, média 0,9 %) e não diz se o fator foi corrigido por ela; corrigir ou não muda a média em cerca de 0,01. Para motocicleta carenada a fonte cita valores menores de outros trabalhos: 0,26, 0,29 e 0,36 em ensaios e média 0,37 (desvio 0,08) numa compilação de esportivas; nos ensaios dela, duas carenadas sem protetor deram 0,47 e 0,42.".into(),
+                observacao: "Desvio-padrão entre os 15 eventos, não incerteza da média; para um evento novo, o intervalo de 95 % pela t de Student (14 graus de liberdade) é cerca de 13 % mais largo que o da normal com este desvio. Média no tempo (GPS), não pela distância, que é a que a conta usa; nos ensaios de queda da mesma fonte (Tabela 2), 0,48 pelo GPS e 0,51 pela distância. Pistas NJMP e NHMS; um evento em asfalto molhado (0,41) e um em asfalto e terra (0,45). A fonte mede a rampa (de −4,7 % a 4,3 %, média 0,9 %) e não diz se o fator foi corrigido por ela; corrigir ou não muda a média em cerca de 0,01. Para motocicleta carenada a fonte cita valores menores de outros trabalhos: 0,26, 0,29 e 0,36 em ensaios e média 0,37 (desvio 0,08) numa compilação de esportivas; nos ensaios dela, duas carenadas sem protetor deram 0,47 e 0,42. Normal truncada em média ± 4 desvios (de 0,09 a 0,81): o fator de arrasto não pode ser negativo, e sem o corte a normal sorteia valores negativos; o corte tira 6·10⁻⁵ da massa.".into(),
                 conjunto: None,
             },
             EntradaBiblioteca {
@@ -508,11 +509,11 @@ mod testes {
                 rotulo: "Motocicleta deitada · asfalto · ensaio de queda".into(),
                 condicao: condicoes("14 motocicletas de tipos variados sem protetor de quadro (uma é ciclomotor; duas, esportivas carenadas)", "asfalto", "de 34 a 81 km/h na queda"),
                 unidade: Unidade::Adim,
-                distribuicao: Distribuicao::Normal { media: 0.48, desvio: 0.08, min: None, max: None },
+                distribuicao: Distribuicao::Normal { media: 0.48, desvio: 0.08, min: Some(0.16), max: Some(0.8) },
                 fonte: peck("p. 71–72, Tabela 2"),
                 conferencia: NivelConferencia::PrimariaAberta,
                 conferido_em: "“The average drag factor for the controlled tests calculated via GPS methodology was -0.48 g’s (SD = 0.08)” (p. 71); a Tabela 2 (GPS) dá média 0,4843 e desvio 0,0787 (conferido)".into(),
-                observacao: "Desvio-padrão entre os 14 ensaios, não incerteza da média; para um ensaio novo, o intervalo de 95 % pela t de Student (13 graus de liberdade) é cerca de 14 % mais largo que o da normal com este desvio. Queda a partir da motocicleta em pé, de 9,4 a 22,4 m/s. Massas de 44 a 326 kg; três abaixo de 100 kg (44, 75 e 80 kg; Apêndice, p. 78). Média no tempo (GPS), não pela distância, que é a que a conta usa; pela distância (velocidade inicial e distância até o centro de massa em repouso) a média foi 0,51 (desvio 0,13); sem o ciclomotor, refeito da Tabela 2: 0,47 pelo GPS e 0,48 pela distância.".into(),
+                observacao: "Desvio-padrão entre os 14 ensaios, não incerteza da média; para um ensaio novo, o intervalo de 95 % pela t de Student (13 graus de liberdade) é cerca de 14 % mais largo que o da normal com este desvio. Queda a partir da motocicleta em pé, de 9,4 a 22,4 m/s. Massas de 44 a 326 kg; três abaixo de 100 kg (44, 75 e 80 kg; Apêndice, p. 78). Média no tempo (GPS), não pela distância, que é a que a conta usa; pela distância (velocidade inicial e distância até o centro de massa em repouso) a média foi 0,51 (desvio 0,13); sem o ciclomotor, refeito da Tabela 2: 0,47 pelo GPS e 0,48 pela distância. Normal truncada em média ± 4 desvios (de 0,16 a 0,80): o fator de arrasto não pode ser negativo, e sem o corte a normal sorteia valores negativos; o corte tira 6·10⁻⁵ da massa.".into(),
                 conjunto: None,
             },
         ];
