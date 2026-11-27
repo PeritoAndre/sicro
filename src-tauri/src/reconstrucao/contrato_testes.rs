@@ -488,7 +488,8 @@ fn casca_do_relatorio_compila() {
     };
     for pdf_a in [false, true] {
         let saida = relatorio_pdf::gerar(&entrada(pdf_a)).expect("casca do relatório");
-        assert!(saida.pdf.starts_with(b"%PDF-") && saida.paginas == 1, "{} páginas", saida.paginas);
+        // CONTRATO: M-F5-12 (inventário: as fórmulas dos três modelos da F5 passam a casca para a segunda página)
+        assert!(saida.pdf.starts_with(b"%PDF-") && (1..=2).contains(&saida.paginas), "{} páginas", saida.paginas);
         assert!(saida.avisos.is_empty(), "pdf_a = {pdf_a}: {:?}", saida.avisos);
         // sem anexos, o arquivável é o PDF/A-2b com PDF/UA-1; a fonte de matemática vai embutida
         assert_eq!(contem(&saida.pdf, b"<pdfaid:part>2</pdfaid:part>"), pdf_a);
@@ -505,7 +506,8 @@ fn casca_do_relatorio_compila() {
     let barra = 2.6 * 72.0 / 25.4;
     let barras: Vec<_> = formas.iter().filter(|(_, largura, _)| (largura - barra).abs() < 0.01).collect();
     assert_eq!(barras.len(), CLASSES_HISTOGRAMA, "{formas:?}");
-    assert!(barras.iter().all(|(pagina, _, altura)| *pagina == 1 && *altura > 0.0));
+    // CONTRATO: M-F5-12 (com as fórmulas da F5 o histograma da casca desce para a página 2: as barras numa página só)
+    assert!(barras.iter().all(|(pagina, _, altura)| *pagina == barras[0].0 && *altura > 0.0));
     assert!(formas.len() > barras.len() && formas.iter().filter(|f| (f.1 - barra).abs() >= 0.01).all(|f| f.2 == 0.0), "{formas:?}");
     // equação sem texto alternativo: o PDF/UA-1 recusa e o relatório cai para o PDF comum, com aviso
     let mut sem_alt = entrada(true);

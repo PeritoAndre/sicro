@@ -7,7 +7,8 @@ import { fixtures } from "./testeFixtures";
 describe("F4: guinada (abertura)", () => {
   it("a fixture da guinada: esquema 2, duas estações, corda e flecha do mesmo vestígio", () => {
     const doc = fixtures.guinada();
-    expect([doc.esquema, doc.modelo_id, ESQUEMA]).toEqual([2, MODELO_GUINADA, 2]);
+    // CONTRATO: M-F5-12 (literal do esquema: a F5 lê até 3)
+    expect([doc.esquema, doc.modelo_id, ESQUEMA >= 2]).toEqual([2, MODELO_GUINADA, true]);
     const croqui = doc.entradas.flatMap((e) => (e.procedencia.tipo === "croqui" ? [[e.chave, e.item, e.procedencia.medida.tipo, e.procedencia.objeto_rotulo]] : []));
     expect(croqui).toEqual([
       ["c", 0, "corda", "D1"],

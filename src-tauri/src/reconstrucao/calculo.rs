@@ -253,6 +253,25 @@ pub fn esquema_do_documento(entradas: &[EntradaVinculada]) -> u32 {
     }
 }
 
+/// F5 (contrato-f5, (g)): o `esquema` a gravar. 3 no documento de modelo da F5 (energia, energia pelo ensaio, ΔV) ou
+/// com unidade de rigidez ou de energia, também numa cópia de origem, em qualquer nível; senão, o da F4.
+pub fn esquema_do(modelo_id: &str, entradas: &[EntradaVinculada]) -> u32 {
+    fn da_f5(modelo_id: &str, es: &[EntradaVinculada]) -> bool {
+        modelos::da_f5(modelo_id)
+            || es.iter().any(|e| {
+                matches!(
+                    e.unidade,
+                    Unidade::KnM | Unidade::LbIn | Unidade::NM | Unidade::KnM2 | Unidade::LbIn2 | Unidade::NM2 | Unidade::Kj | Unidade::J
+                ) || matches!(&e.procedencia, Procedencia::Calculo(o) if da_f5(&o.modelo_id, &o.entradas))
+            })
+    }
+    if da_f5(modelo_id, entradas) {
+        3
+    } else {
+        esquema_do_documento(entradas)
+    }
+}
+
 /// O cálculo inteiro. `Err` só para falha que não é do pedido.
 pub fn calcular(pedido: &PedidoCalculo, ctx: &Contexto) -> Result<Calculado> {
     calcular_com(pedido, ctx, modelos::achar, motor::resolver)
@@ -384,10 +403,12 @@ pub fn destaque(r: &ResultadoCalculo, modelo: &DescricaoModelo) -> Option<String
     let base = cenario_base(r)?;
     let s = saida_principal(base, modelo)?;
     let central = formato::com_unidade(&s.central.t, s.unidade);
-    if modelo.conclusao == TipoConclusao::Momentum {
+    if modelo.conclusao == TipoConclusao::Momentum || modelo.conclusao == TipoConclusao::DeltaV {
         // F3 (contrato-f3, (h)): os centrais das principais, na ordem dos itens ("108,7 km/h · 65,6 km/h")
         let partes: Vec<String> = saidas_principais(base, modelo).iter().map(|x| formato::com_unidade(&x.central.t, x.unidade)).collect();
-        return Some(partes.join(" · "));
+        // F5 (contrato-f5, (j)): o ΔV com o prefixo, para não se ler como velocidade de tráfego
+        let prefixo = if modelo.conclusao == TipoConclusao::DeltaV { format!("{DESTAQUE_DELTA_V} ") } else { String::new() };
+        return Some(format!("{prefixo}{}", partes.join(" · ")));
     }
     if modelo.conclusao == TipoConclusao::Evitabilidade {
         let p = base.probabilidades.iter().find(|p| p.chave == CONDICAO_EVITAVEL).filter(|_| s.desvio.v > 0.0);
@@ -395,8 +416,19 @@ pub fn destaque(r: &ResultadoCalculo, modelo: &DescricaoModelo) -> Option<String
     }
     let texto = if s.desvio.v > 0.0 { format!("{central} · {}", formato::faixa_curta(&s.percentis.p2_5.t, &s.percentis.p97_5.t)) } else { central };
     // F4 (crítica): na lista, sob "Qual era a velocidade?", a da curva não se lê como velocidade de veículo
-    Some(if modelo.id == modelos::curva::ID { format!("{DESTAQUE_CURVA} {texto}") } else { texto })
+    Some(if modelo.id == modelos::curva::ID {
+        format!("{DESTAQUE_CURVA} {texto}")
+    } else if modelos::energia::da_energia(&modelo.id) {
+        // F5 (contrato-f5, (j)): a EBS com o prefixo ("EBS 42,6 km/h · 41,8–43,8")
+        format!("{DESTAQUE_EBS} {texto}")
+    } else {
+        texto
+    })
 }
+
+/// F5 (contrato-f5, (j)): os prefixos do destaque da velocidade equivalente de barreira e do ΔV na lista.
+pub const DESTAQUE_EBS: &str = "EBS";
+pub const DESTAQUE_DELTA_V: &str = "ΔV";
 
 /// F4 (crítica): o prefixo do destaque da velocidade crítica da curva na lista ("crítica 63,2 km/h · 60,1–66,4").
 pub const DESTAQUE_CURVA: &str = "crítica";
@@ -489,6 +521,12 @@ pub(super) fn validar_com(pedido: &PedidoCalculo, achar: Achar) -> Vec<Aviso> {
     for (chave, item) in forma.entradas() {
         if !pedido.entradas.iter().any(|e| &e.chave == chave && e.item == *item) {
             problemas.push(avisos::aviso_da_entrada(codigo::FALTA_ENTRADA, chave, *item));
+        }
+    }
+    // F5 (contrato-f5, (d)): A e B dados só entram sem incerteza (sorteados em separado, o par se desfaria)
+    for e in pedido.entradas.iter().filter(|e| modelo.entradas_sem_incerteza().contains(&e.chave.as_str())) {
+        if !matches!(e.distribuicao, Distribuicao::Fixo { .. }) && !problemas.iter().any(|p| p.chave.as_deref() == Some(e.chave.as_str()) && p.item == Some(e.item)) {
+            problemas.push(avisos::aviso_da_entrada(codigo::ENTRADA_INVALIDA, &e.chave, e.item));
         }
     }
     problemas

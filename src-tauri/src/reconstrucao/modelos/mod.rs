@@ -8,6 +8,9 @@ pub mod guinada;
 pub mod momentum_colinear;
 pub mod momentum_plano;
 pub mod trechos;
+// F5 (contrato-f5): energia de deformação (dois modelos) e ΔV
+pub mod delta_v;
+pub mod energia;
 
 use super::modelo::Modelo;
 use crate::models::reconstrucao::MedidaCroqui;
@@ -22,7 +25,16 @@ static REGISTRO: &[&dyn Modelo] = &[
     // F4: guinada e velocidade crítica da curva no fim, sob "Qual era a velocidade?"
     &guinada::GuinadaV1,
     &curva::CurvaV1,
+    // F5: energia de deformação e ΔV no fim, sob "Qual foi a severidade do impacto?"
+    &energia::EnergiaV1,
+    &energia::EnergiaEnsaioV1,
+    &delta_v::DeltaVV1,
 ];
+
+/// F5 (contrato-f5, (g)): modelo da F5 (o documento dele grava `esquema` 3).
+pub fn da_f5(modelo_id: &str) -> bool {
+    energia::da_energia(modelo_id) || modelo_id == delta_v::ID
+}
 
 /// F4 (contrato-f4, (e)): a medida do croqui que a entrada `chave` do modelo `modelo_id` aceita. Corda e flecha só nas
 /// entradas `c` e `m` da guinada, e essas só aceitam a sua; toda outra entrada de croqui, o traçado ou o descontado.

@@ -52,6 +52,8 @@ pub mod codigo {
     pub const FLECHA_PEQUENA: &str = "flecha_pequena";
     /// F4: guinada, raio de uma estação maior que o da anterior além da incerteza das duas.
     pub const RAIOS_NAO_DECRESCEM: &str = "raios_nao_decrescem";
+    /// F5: energia com A e B dados (biblioteca ou informados), que entram sem incerteza.
+    pub const RIGIDEZ_SEM_INCERTEZA: &str = "rigidez_sem_incerteza";
     // periciais de estado (não entram no resultado gravado: `CalculoAberto.avisos`)
     pub const ORIGEM_DESATUALIZADA: &str = "origem_desatualizada";
     pub const ORIGEM_AUSENTE: &str = "origem_ausente";
@@ -64,6 +66,8 @@ pub mod codigo {
     pub const ARRASTO_CURTO: &str = "arrasto_curto";
     /// F4: guinada, estação com corda central abaixo de `guinada::CORDA_CURTA_M`.
     pub const CORDA_CURTA: &str = "corda_curta";
+    /// F5: perfil de esmagamento com 3 ou 5 estações (o protocolo usa 2, 4 ou 6).
+    pub const PERFIL_FORA_DO_PROTOCOLO: &str = "perfil_fora_do_protocolo";
     // ressalvas (acompanham o resultado)
     pub const ENTRADAS_INDEPENDENTES: &str = "entradas_independentes";
     pub const ENERGIA_ANTES_DA_MARCA: &str = "energia_antes_da_marca";
@@ -100,6 +104,15 @@ pub mod codigo {
     pub const UMA_ESTACAO: &str = "uma_estacao";
     /// F4: velocidade crítica da curva, sempre: veículo como ponto, sem tombamento.
     pub const CURVA_SEM_TOMBAMENTO: &str = "curva_sem_tombamento";
+    /// F5 (contrato-f5, (e) e (k)): ressalvas da energia de deformação e do ΔV.
+    pub const PREMISSAS_DA_ENERGIA: &str = "premissas_da_energia";
+    pub const EBS_NAO_E_VELOCIDADE: &str = "ebs_nao_e_velocidade";
+    pub const RIGIDEZ_DA_FROTA: &str = "rigidez_da_frota";
+    pub const RIGIDEZ_DO_ENSAIO: &str = "rigidez_do_ensaio";
+    pub const FORCA_OBLIQUA: &str = "forca_obliqua";
+    pub const RESTITUICAO_IGNORADA: &str = "restituicao_ignorada";
+    pub const COLISAO_CENTRAL: &str = "colisao_central";
+    pub const DV_NAO_E_VELOCIDADE: &str = "dv_nao_e_velocidade";
 }
 
 /// Falhas de uma iteração (o `codigo` de `ContagemFalha`).
@@ -118,6 +131,10 @@ pub mod falha {
     pub const ADERENCIA_NAO_POSITIVA: &str = "aderencia_nao_positiva";
     /// F4: flecha maior que meia corda (o arco passaria do semicírculo).
     pub const FLECHA_ALEM_DA_MEIA_CORDA: &str = "flecha_alem_da_meia_corda";
+    /// F5: energia pelo ensaio com b₀ igual ou maior que a velocidade do ensaio (b₁ ≤ 0).
+    pub const LIMIAR_ACIMA_DO_ENSAIO: &str = "limiar_acima_do_ensaio";
+    /// F5: ΔV com a soma das energias nula (nada a repartir).
+    pub const ENERGIA_NAO_POSITIVA: &str = "energia_nao_positiva";
 }
 
 /// (código, nível, texto de tela, texto do PDF). Tela: curto, sem ponto final, sem explicar a tela. PDF: frase
@@ -210,6 +227,12 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         "O raio de uma estação é maior que o da estação anterior além da incerteza das duas (diferença acima de 1,96 vez a incerteza-padrão combinada). Na marca de guinada de um veículo no limite de aderência o raio diminui ao longo da marca; raio que cresce indica marca que pode não ser de guinada, estações fora de ordem (a estação 1 é a do início da marca) ou erro de medida.",
     ),
     (
+        codigo::RIGIDEZ_SEM_INCERTEZA,
+        Nivel::Pericial,
+        "Rigidez sem incerteza",
+        "Os coeficientes de rigidez A e B entraram como exatos: o intervalo não inclui a incerteza deles, que costuma ser a que mais pesa. A e B dependem da velocidade sem deformação permanente (b₀) admitida para os ensaios de origem, e, quando o esmagamento do caso se afasta muito do dos ensaios, o resultado pode depender muito dessa escolha (Hicks, 1993, p. 55). O cálculo pelo ensaio de barreira sorteia b₀ e deriva A e B juntos.",
+    ),
+    (
         codigo::ORIGEM_DESATUALIZADA,
         Nivel::Pericial,
         "Origem alterada depois da leitura",
@@ -246,6 +269,12 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         Nivel::Aviso,
         "Corda curta",
         "Corda inferior a 15 m numa estação. Nos ensaios publicados, a corda de cerca de 10 m não deu resultado confiável e as de 15 a 20 m deram (Lambourn et al., 2007, p. 38); com corda de 10 m a velocidade calculada saiu 13 % acima da medida, e com cerca de 15 m, dentro de ±10 % (Zębala et al., 2018).",
+    ),
+    (
+        codigo::PERFIL_FORA_DO_PROTOCOLO,
+        Nivel::Aviso,
+        "Perfil fora de 2, 4 ou 6 estações",
+        "Perfil de esmagamento medido em 3 ou 5 estações. O CRASH3 define o perfil por 2, 4 ou 6 estações igualmente espaçadas na largura do dano (NHTSA, 1986, p. 2.28 a 2.30); a conta do programa, que integra o perfil reta a reta, vale para qualquer número de estações igualmente espaçadas.",
     ),
     (
         codigo::ENTRADAS_INDEPENDENTES,
@@ -374,6 +403,54 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         // fecho F4 (pendência 5): a velocidade é da curva, não do veículo do caso
         "A velocidade crítica é da curva, não de um veículo do caso: a conta trata um veículo qualquer como ponto material no limite de aderência lateral, com o atrito disponível adotado (não o atrito de projeto da via, que é de conforto: NCHRP 774, p. 11), e não examina o tombamento, que em veículo alto pode ocorrer antes da derrapagem.",
     ),
+    (
+        codigo::PREMISSAS_DA_ENERGIA,
+        Nivel::Ressalva,
+        "Premissas do método da energia de deformação",
+        "A conta admite a força de deformação por unidade de largura linear no esmagamento residual (F = A + B·C), a rigidez uniforme ao longo da largura do dano e na altura, o esmagamento medido na perpendicular à superfície original em estações igualmente espaçadas, unidas por retas, e inclui a energia elástica do limiar (G = A²/2B por unidade de largura) (NHTSA, 1986, p. 2.21 a 2.30; Hicks, 1993, p. 56). Estruturas reais não são lineares nem uniformes: rodas, longarinas e colunas são mais rígidas que a lataria, e o dano por cima ou por baixo da estrutura (encaixe) foge do modelo (NHTSA, 1986, p. 2.22 e 2.25).",
+    ),
+    (
+        codigo::EBS_NAO_E_VELOCIDADE,
+        Nivel::Ressalva,
+        "EBS não é velocidade de tráfego nem de impacto",
+        "A velocidade equivalente de barreira é aquela com que o veículo, de frente contra uma barreira rígida e fixa, absorveria a mesma energia de deformação. Não é a velocidade do veículo no tráfego nem a de impacto, e não é a variação de velocidade na colisão (NHTSA, 1986, p. 2.31).",
+    ),
+    (
+        codigo::RIGIDEZ_DA_FROTA,
+        Nivel::Ressalva,
+        "Coeficientes de veículos americanos de 1970 a 1984",
+        "Os coeficientes A e B da biblioteca são médias por classe de entre-eixos de ensaios de veículos americanos de 1970 a 1984, com a velocidade sem deformação permanente admitida em 5 mph, cerca de 8 km/h (Hicks, 1993, p. 54 e 57 a 59); nas tabelas de pesquisa A e B foram promediados em separado, \"there is no particular technical basis for averaging them independently\" (Hicks, 1993, p. 54). Não representam a frota brasileira nem os veículos de hoje, e a média da classe esconde a dispersão entre modelos.",
+    ),
+    (
+        codigo::RIGIDEZ_DO_ENSAIO,
+        Nivel::Ressalva,
+        "Rigidez de um ensaio de barreira",
+        "A e B saem de um ensaio contra barreira rígida e fixa e da velocidade sem deformação permanente (b₀) admitida (Hicks, 1993, p. 55 e 60 a 64). Se o esmagamento do caso é próximo do esmagamento do ensaio, b₀ pesa pouco; se é muito diferente, o resultado pode depender muito dele (Hicks, 1993, p. 55). O ensaio vale para a face ensaiada do mesmo modelo de veículo.",
+    ),
+    (
+        codigo::FORCA_OBLIQUA,
+        Nivel::Ressalva,
+        "Energia corrigida pela força oblíqua",
+        "A energia foi multiplicada por (1 + tan²α), com α o ângulo entre a força principal e a normal à superfície danificada (NHTSA, 1986, eq. 2.58), aceito até 45°, quando o fator chega a 2 (NHTSA, 1986, p. 2.38). O próprio manual registra a crítica de que o fator é grande demais (p. 2.37); com ângulo mal estimado, a energia erra no mesmo sentido do fator.",
+    ),
+    (
+        codigo::RESTITUICAO_IGNORADA,
+        Nivel::Ressalva,
+        "Restituição desconsiderada",
+        "A conta trata a energia de deformação como toda absorvida, sem o retorno elástico das estruturas (restituição). Por isso o método tende a subestimar a variação de velocidade nas colisões de baixa velocidade, em que a deformação elástica é parte grande da energia (NHTSA, 1986, p. 2.31).",
+    ),
+    (
+        codigo::COLISAO_CENTRAL,
+        Nivel::Ressalva,
+        "Colisão central, sem massa efetiva",
+        "A conta admite a força da colisão passando pelos centros de massa dos dois veículos e a velocidade comum no fim da aproximação (colisão central; NHTSA, 1986, eqs. 2.18 e 2.19). Numa colisão excêntrica parte da energia vai para a rotação e a variação de velocidade do centro de massa é menor que a calculada (NHTSA, 1986, p. 2.16 a 2.21).",
+    ),
+    (
+        codigo::DV_NAO_E_VELOCIDADE,
+        Nivel::Ressalva,
+        "ΔV não é velocidade de tráfego nem de impacto",
+        "A variação de velocidade é a mudança de velocidade de cada veículo durante a colisão. Não é a velocidade do veículo no tráfego nem a de impacto: chegar a elas exige outra informação, como a velocidade de um dos veículos depois da colisão. As duas variações saem da mesma energia total, iteração a iteração, e não se combinam como se fossem independentes.",
+    ),
 ];
 
 /// Texto de cada falha de iteração (PDF e detalhe do aviso `simulacoes_fora_do_dominio`).
@@ -387,6 +464,8 @@ pub const FALHAS: &[(&str, &str)] = &[
     (falha::SEM_APROXIMACAO, "veículo 1 sem velocidade para alcançar o veículo 2"),
     (falha::ADERENCIA_NAO_POSITIVA, "sem limite de aderência lateral"),
     (falha::FLECHA_ALEM_DA_MEIA_CORDA, "flecha maior que meia corda"),
+    (falha::LIMIAR_ACIMA_DO_ENSAIO, "velocidade sem deformação permanente não menor que a do ensaio"),
+    (falha::ENERGIA_NAO_POSITIVA, "energia total não positiva"),
 ];
 
 fn achar(codigo: &str) -> Option<&'static (&'static str, Nivel, &'static str, &'static str)> {

@@ -62,6 +62,11 @@ export const fixtures = {
   /** F4: guinada com duas estações (a 1 lida do croqui: corda e flecha do vestígio "D1"), resultado do motor (fecho F4, L6). */
   guinada: () => lerFixture<CalculoDoc>("f4-guinada-forma.json"),
   abertoGuinada: (): CalculoAberto => ({ doc: fixtures.guinada(), origens: [], avisos: [] }),
+  /** F5: energia (A e B dados, 6 estações em cm), energia pelo ensaio (b₀ em faixa, 4 estações) e ΔV; sem resultado
+   *  (o fecho da F5 regrava com o motor). */
+  energia: () => lerFixture<CalculoDoc>("f5-energia-forma.json"),
+  energiaEnsaio: () => lerFixture<CalculoDoc>("f5-energia-ensaio-forma.json"),
+  deltaV: () => lerFixture<CalculoDoc>("f5-delta-v-forma.json"),
   /** F1: cálculo gravado pelo código da F0 (`f796d80`), com resultado de verdade. */
   gravadoF0: () => lerFixture<CalculoDoc>("f0-gravado-frenagem.json"),
 };

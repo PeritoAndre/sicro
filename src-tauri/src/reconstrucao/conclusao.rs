@@ -7,7 +7,7 @@ use crate::models::reconstrucao::{
 
 use super::calculo;
 use super::formato;
-use super::modelos::{curva, guinada, momentum_colinear};
+use super::modelos::{curva, energia, guinada, momentum_colinear};
 
 /// Frase da conclusão do cenário `r` (que traz as válidas). `entradas` = as do documento: a de procedência
 /// `padrao` com `premissa` na descrição põe a premissa na frase. `n` = iterações pedidas.
@@ -57,6 +57,9 @@ pub fn frase_com_sentido(
     if modelo.conclusao == TipoConclusao::Momentum {
         return frase_momentum_com(modelo, entradas, r, n, incertas, marcadas, indeterminado);
     }
+    if modelo.conclusao == TipoConclusao::DeltaV {
+        return frase_delta_v(modelo, entradas, r, n, incertas);
+    }
     let (Some(s), Some(d)) = (calculo::saida_principal(r, modelo), modelo.saidas.iter().find(|s| s.papel == PapelSaida::Principal)) else {
         return String::new();
     };
@@ -79,6 +82,10 @@ pub fn frase_com_sentido(
     }
     if modelo.id == curva::ID {
         premissas.push_str(&format!(", {PREMISSA_CURVA}"));
+    }
+    // F5 (contrato-f5, (i)): a premissa do método da energia, nos dois modelos de energia
+    if energia::da_energia(&modelo.id) {
+        premissas.push_str(&format!(", {PREMISSA_ENERGIA}"));
     }
     // fecho F4 (pendência 2): na curva a frase da saída termina em "com esse atrito": a vírgula separa o valor
     let em = if modelo.id == curva::ID { ", em" } else { " em" };
@@ -138,6 +145,16 @@ pub const PREMISSA_GUINADA: &str =
     "e admitidos a marca como de guinada por esterçamento e o veículo no limite de aderência lateral ao longo dela, sem frenagem nem aceleração relevantes";
 // fecho F4 (pendência 4): "adotado" (o μ pode vir da biblioteca)
 pub const PREMISSA_CURVA: &str = "e admitido o atrito pneu–pavimento adotado como o disponível na curva";
+/// F5 (contrato-f5, (i)): as premissas do método da energia de deformação e do ΔV.
+pub const PREMISSA_ENERGIA: &str = "e admitidas a força de deformação linear no esmagamento e a rigidez uniforme na largura do dano";
+pub const PREMISSA_DELTA_V: &str = "e admitida a colisão central, sem restituição";
+/// F5: a oração final da frase do ΔV, que não deixa ler o número como velocidade de tráfego.
+pub const DELTA_V_NAO_E_VELOCIDADE: &str = " Nenhuma das duas é a velocidade de um veículo no tráfego ou no impacto.";
+
+/// F5 (contrato-f5, (i)): a frase do ΔV de dois veículos (formas 3 e 4 com as duas principais). Pacote M8.
+pub fn frase_delta_v(_modelo: &DescricaoModelo, _entradas: &[EntradaVinculada], _r: &ResultadoCenario, _n: u32, _incertas: usize) -> String {
+    String::new()
+}
 
 /// A premissa do método do momentum, nas frases dos dois modelos (contrato-f3, (i); fecho F3, pendência 3).
 const CONSERVACAO: &str = "e admitida a conservação da quantidade de movimento no impacto";

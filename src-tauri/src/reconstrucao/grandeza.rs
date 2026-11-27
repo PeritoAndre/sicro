@@ -15,8 +15,15 @@ pub fn si_de(g: Grandeza) -> Unidade {
         Grandeza::Angulo | Grandeza::Inclinacao => Unidade::Rad,
         Grandeza::Tempo => Unidade::S,
         Grandeza::Massa => Unidade::Kg,
+        Grandeza::RigidezA => Unidade::NM,
+        Grandeza::RigidezB => Unidade::NM2,
+        Grandeza::Energia => Unidade::J,
     }
 }
+
+/// F5 (contrato-f5, (c)): libra-força em newtons (0,45359237 kg × 9,80665 m/s², exato) e polegada em metros.
+pub const LBF_N: f64 = 4.448_221_615_260_5;
+pub const IN_M: f64 = 0.0254;
 
 /// Unidades aceitas para a grandeza; a primeira é a de exibição.
 pub fn unidades_de(g: Grandeza) -> &'static [Unidade] {
@@ -30,6 +37,9 @@ pub fn unidades_de(g: Grandeza) -> &'static [Unidade] {
         Grandeza::Inclinacao => &[Unidade::RampaPct, Unidade::Grau, Unidade::Rad],
         Grandeza::Tempo => &[Unidade::S],
         Grandeza::Massa => &[Unidade::Kg],
+        Grandeza::RigidezA => &[Unidade::KnM, Unidade::LbIn, Unidade::NM],
+        Grandeza::RigidezB => &[Unidade::KnM2, Unidade::LbIn2, Unidade::NM2],
+        Grandeza::Energia => &[Unidade::Kj, Unidade::J],
     }
 }
 
@@ -46,6 +56,10 @@ pub fn para_si(u: Unidade, x: f64) -> f64 {
         Unidade::Grau => x * mat::PI / 180.0,
         Unidade::RampaPct => mat::atan(x / 100.0),
         Unidade::Cm => x / 100.0,
+        Unidade::NM | Unidade::NM2 | Unidade::J => x,
+        Unidade::KnM | Unidade::KnM2 | Unidade::Kj => x * 1000.0,
+        Unidade::LbIn => x * LBF_N / IN_M,
+        Unidade::LbIn2 => x * LBF_N / IN_M / IN_M,
     }
 }
 
@@ -58,6 +72,10 @@ pub fn de_si(u: Unidade, x: f64) -> f64 {
         Unidade::Grau => x * 180.0 / mat::PI,
         Unidade::RampaPct => mat::tan(x) * 100.0,
         Unidade::Cm => x * 100.0,
+        Unidade::NM | Unidade::NM2 | Unidade::J => x,
+        Unidade::KnM | Unidade::KnM2 | Unidade::Kj => x / 1000.0,
+        Unidade::LbIn => x * IN_M / LBF_N,
+        Unidade::LbIn2 => x * IN_M * IN_M / LBF_N,
     }
 }
 
@@ -80,6 +98,14 @@ pub fn simbolo(u: Unidade) -> &'static str {
         Unidade::S => "s",
         Unidade::Kg => "kg",
         Unidade::Cm => "cm",
+        Unidade::KnM => "kN/m",
+        Unidade::LbIn => "lb/in",
+        Unidade::NM => "N/m",
+        Unidade::KnM2 => "kN/m²",
+        Unidade::LbIn2 => "lb/in²",
+        Unidade::NM2 => "N/m²",
+        Unidade::Kj => "kJ",
+        Unidade::J => "J",
     }
 }
 
@@ -87,8 +113,9 @@ pub fn simbolo(u: Unidade) -> &'static str {
 /// exibição, de projeto; o espelho para a tela está em `rotulos.ts` (`CASAS`).
 pub fn casas(u: Unidade) -> i32 {
     match u {
-        Unidade::Kg => 0,
-        Unidade::KmH | Unidade::Pct | Unidade::RampaPct | Unidade::Cm => 1,
+        Unidade::Kg | Unidade::NM | Unidade::NM2 | Unidade::J => 0,
+        Unidade::KmH | Unidade::Pct | Unidade::RampaPct | Unidade::Cm | Unidade::LbIn | Unidade::LbIn2 | Unidade::KnM2 => 1,
+        Unidade::KnM | Unidade::Kj => 2,
         Unidade::M | Unidade::MS | Unidade::MS2 | Unidade::Grau | Unidade::S => 2,
         Unidade::Adim => 3,
         Unidade::Rad => 4,
