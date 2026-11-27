@@ -190,13 +190,921 @@
     "correlacoes": []
   },
   "ciencias": [],
-  "estado": "incompleto",
-  "resultado": null,
+  "estado": "calculado",
+  "resultado": {
+    "n": 200000,
+    "cenarios": [
+      {
+        "chave": "base",
+        "validas": 200000,
+        "falhas": [],
+        "entradas": [
+          {
+            "chave": "l",
+            "item": 0,
+            "unidade": "m",
+            "central": {
+              "v": 1.4,
+              "t": "1,400"
+            },
+            "faixa": "u = 0,020",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 0.02,
+              "t": "0,020"
+            }
+          },
+          {
+            "chave": "alfa",
+            "item": 0,
+            "unidade": "grau",
+            "central": {
+              "v": 0.0,
+              "t": "0"
+            },
+            "faixa": "fixo",
+            "incerteza": "nenhuma",
+            "incerteza_padrao": {
+              "v": 0.0,
+              "t": "0"
+            }
+          },
+          {
+            "chave": "m",
+            "item": 0,
+            "unidade": "kg",
+            "central": {
+              "v": 1250.0,
+              "t": "1250"
+            },
+            "faixa": "u = 20",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 20.0,
+              "t": "20"
+            }
+          },
+          {
+            "chave": "v_t",
+            "item": 0,
+            "unidade": "km_h",
+            "central": {
+              "v": 56.0,
+              "t": "56"
+            },
+            "faixa": "fixo",
+            "incerteza": "nenhuma",
+            "incerteza_padrao": {
+              "v": 0.0,
+              "t": "0"
+            }
+          },
+          {
+            "chave": "m_t",
+            "item": 0,
+            "unidade": "kg",
+            "central": {
+              "v": 1400.0,
+              "t": "1400"
+            },
+            "faixa": "fixo",
+            "incerteza": "nenhuma",
+            "incerteza_padrao": {
+              "v": 0.0,
+              "t": "0"
+            }
+          },
+          {
+            "chave": "c_t",
+            "item": 0,
+            "unidade": "cm",
+            "central": {
+              "v": 50.0,
+              "t": "50"
+            },
+            "faixa": "fixo",
+            "incerteza": "nenhuma",
+            "incerteza_padrao": {
+              "v": 0.0,
+              "t": "0"
+            }
+          },
+          {
+            "chave": "l_t",
+            "item": 0,
+            "unidade": "m",
+            "central": {
+              "v": 1.5,
+              "t": "1,5"
+            },
+            "faixa": "fixo",
+            "incerteza": "nenhuma",
+            "incerteza_padrao": {
+              "v": 0.0,
+              "t": "0"
+            }
+          },
+          {
+            "chave": "b0",
+            "item": 0,
+            "unidade": "km_h",
+            "central": {
+              "v": 8.5,
+              "t": "8,5"
+            },
+            "faixa": "5 – 12",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 2.0207259421636903,
+              "t": "2,0"
+            }
+          },
+          {
+            "chave": "c",
+            "item": 0,
+            "unidade": "cm",
+            "central": {
+              "v": 30.0,
+              "t": "30,0"
+            },
+            "faixa": "u = 1,0",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 1.0,
+              "t": "1,0"
+            }
+          },
+          {
+            "chave": "c",
+            "item": 1,
+            "unidade": "cm",
+            "central": {
+              "v": 35.0,
+              "t": "35,0"
+            },
+            "faixa": "u = 1,0",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 1.0,
+              "t": "1,0"
+            }
+          },
+          {
+            "chave": "c",
+            "item": 2,
+            "unidade": "cm",
+            "central": {
+              "v": 40.0,
+              "t": "40,0"
+            },
+            "faixa": "u = 1,0",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 1.0,
+              "t": "1,0"
+            }
+          },
+          {
+            "chave": "c",
+            "item": 3,
+            "unidade": "cm",
+            "central": {
+              "v": 30.0,
+              "t": "30,0"
+            },
+            "faixa": "u = 1,0",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 1.0,
+              "t": "1,0"
+            }
+          }
+        ],
+        "saidas": [
+          {
+            "chave": "ebs",
+            "item": 0,
+            "unidade": "km_h",
+            "central": {
+              "v": 42.77783434339695,
+              "t": "42,78"
+            },
+            "media": {
+              "v": 42.78303123562683,
+              "t": "42,78"
+            },
+            "desvio": {
+              "v": 0.9230421393789996,
+              "t": "0,92"
+            },
+            "minimo": {
+              "v": 38.98213856950651,
+              "t": "38,98"
+            },
+            "maximo": {
+              "v": 46.35886943134182,
+              "t": "46,36"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 40.990605689743326,
+                "t": "40,99"
+              },
+              "p5": {
+                "v": 41.261963041232704,
+                "t": "41,26"
+              },
+              "p25": {
+                "v": 42.14228347465519,
+                "t": "42,14"
+              },
+              "p50": {
+                "v": 42.78930106082381,
+                "t": "42,79"
+              },
+              "p75": {
+                "v": 43.42822233777461,
+                "t": "43,43"
+              },
+              "p95": {
+                "v": 44.29002978053653,
+                "t": "44,29"
+              },
+              "p97_5": {
+                "v": 44.556525820055484,
+                "t": "44,56"
+              }
+            },
+            "histograma": {
+              "min": 38.98213856950651,
+              "max": 46.35886943134182,
+              "contagens": [
+                2,
+                1,
+                4,
+                8,
+                20,
+                54,
+                80,
+                142,
+                254,
+                415,
+                668,
+                939,
+                1328,
+                1912,
+                2674,
+                3515,
+                4635,
+                5592,
+                6840,
+                7885,
+                8985,
+                9982,
+                10783,
+                11520,
+                11953,
+                12170,
+                12275,
+                11902,
+                11322,
+                10728,
+                9829,
+                8718,
+                7480,
+                6344,
+                5119,
+                4016,
+                3097,
+                2249,
+                1601,
+                1168,
+                709,
+                431,
+                276,
+                179,
+                105,
+                53,
+                19,
+                11,
+                6,
+                2
+              ]
+            },
+            "gum": {
+              "incerteza_combinada": {
+                "v": 0.9223881339412751,
+                "t": "0,92"
+              },
+              "intervalo_min": {
+                "v": 40.96998682110494,
+                "t": "40,97"
+              },
+              "intervalo_max": {
+                "v": 44.585681865688954,
+                "t": "44,59"
+              }
+            },
+            "balanco": [
+              {
+                "chave": "l",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 0.02,
+                  "t": "0,020"
+                },
+                "sensibilidade": 15.278187754331451,
+                "sensibilidade_texto": "15,3 km/h por m",
+                "contribuicao": {
+                  "v": 0.30556375508662903,
+                  "t": "0,31"
+                },
+                "fracao": 0.1097428569924726,
+                "fracao_texto": "11 %"
+              },
+              {
+                "chave": "alfa",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 0.0,
+                  "t": "0"
+                },
+                "sensibilidade": null,
+                "sensibilidade_texto": null,
+                "contribuicao": {
+                  "v": 0.0,
+                  "t": "0,00"
+                },
+                "fracao": 0.0,
+                "fracao_texto": "0 %"
+              },
+              {
+                "chave": "m",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 20.0,
+                  "t": "20"
+                },
+                "sensibilidade": -0.017113872070813763,
+                "sensibilidade_texto": "−0,0171 km/h por kg",
+                "contribuicao": {
+                  "v": 0.34227744141627525,
+                  "t": "0,34"
+                },
+                "fracao": 0.13769847773089075,
+                "fracao_texto": "14 %"
+              },
+              {
+                "chave": "v_t",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 0.0,
+                  "t": "0"
+                },
+                "sensibilidade": null,
+                "sensibilidade_texto": null,
+                "contribuicao": {
+                  "v": 0.0,
+                  "t": "0,00"
+                },
+                "fracao": 0.0,
+                "fracao_texto": "0 %"
+              },
+              {
+                "chave": "m_t",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 0.0,
+                  "t": "0"
+                },
+                "sensibilidade": null,
+                "sensibilidade_texto": null,
+                "contribuicao": {
+                  "v": 0.0,
+                  "t": "0,00"
+                },
+                "fracao": 0.0,
+                "fracao_texto": "0 %"
+              },
+              {
+                "chave": "c_t",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 0.0,
+                  "t": "0"
+                },
+                "sensibilidade": null,
+                "sensibilidade_texto": null,
+                "contribuicao": {
+                  "v": 0.0,
+                  "t": "0,00"
+                },
+                "fracao": 0.0,
+                "fracao_texto": "0 %"
+              },
+              {
+                "chave": "l_t",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 0.0,
+                  "t": "0"
+                },
+                "sensibilidade": null,
+                "sensibilidade_texto": null,
+                "contribuicao": {
+                  "v": 0.0,
+                  "t": "0,00"
+                },
+                "fracao": 0.0,
+                "fracao_texto": "0 %"
+              },
+              {
+                "chave": "b0",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 2.0207259421636903,
+                  "t": "2,0"
+                },
+                "sensibilidade": 0.3021938590648942,
+                "sensibilidade_texto": "0,302 km/h por km/h",
+                "contribuicao": {
+                  "v": 0.6106509705749897,
+                  "t": "0,61"
+                },
+                "fracao": 0.43828710037750607,
+                "fracao_texto": "44 %"
+              },
+              {
+                "chave": "c",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 1.0,
+                  "t": "1,0"
+                },
+                "sensibilidade": 0.14927886027341764,
+                "sensibilidade_texto": "0,149 km/h por cm",
+                "contribuicao": {
+                  "v": 0.14927886027341764,
+                  "t": "0,15"
+                },
+                "fracao": 0.02619203283854892,
+                "fracao_texto": "3 %"
+              },
+              {
+                "chave": "c",
+                "item": 1,
+                "incerteza_padrao": {
+                  "v": 1.0,
+                  "t": "1,0"
+                },
+                "sensibilidade": 0.32305937073982777,
+                "sensibilidade_texto": "0,323 km/h por cm",
+                "contribuicao": {
+                  "v": 0.32305937073982777,
+                  "t": "0,32"
+                },
+                "fracao": 0.12266969089629269,
+                "fracao_texto": "12 %"
+              },
+              {
+                "chave": "c",
+                "item": 2,
+                "incerteza_padrao": {
+                  "v": 1.0,
+                  "t": "1,0"
+                },
+                "sensibilidade": 0.34143813889285823,
+                "sensibilidade_texto": "0,341 km/h por cm",
+                "contribuicao": {
+                  "v": 0.34143813889285823,
+                  "t": "0,34"
+                },
+                "fracao": 0.13702400159104516,
+                "fracao_texto": "14 %"
+              },
+              {
+                "chave": "c",
+                "item": 3,
+                "incerteza_padrao": {
+                  "v": 1.0,
+                  "t": "1,0"
+                },
+                "sensibilidade": 0.1554048538766235,
+                "sensibilidade_texto": "0,155 km/h por cm",
+                "contribuicao": {
+                  "v": 0.1554048538766235,
+                  "t": "0,16"
+                },
+                "fracao": 0.028385839573243685,
+                "fracao_texto": "3 %"
+              }
+            ]
+          },
+          {
+            "chave": "e",
+            "item": 0,
+            "unidade": "kj",
+            "central": {
+              "v": 88.24957133058986,
+              "t": "88,2"
+            },
+            "media": {
+              "v": 88.2921133010894,
+              "t": "88,3"
+            },
+            "desvio": {
+              "v": 3.530745269770415,
+              "t": "3,5"
+            },
+            "minimo": {
+              "v": 73.70234180845982,
+              "t": "73,7"
+            },
+            "maximo": {
+              "v": 103.44967246929957,
+              "t": "103,4"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 81.50129444857818,
+                "t": "81,5"
+              },
+              "p5": {
+                "v": 82.49913570844046,
+                "t": "82,5"
+              },
+              "p25": {
+                "v": 85.7923409583262,
+                "t": "85,8"
+              },
+              "p50": {
+                "v": 88.31222303387959,
+                "t": "88,3"
+              },
+              "p75": {
+                "v": 90.79830548844008,
+                "t": "90,8"
+              },
+              "p95": {
+                "v": 94.03599655926922,
+                "t": "94,0"
+              },
+              "p97_5": {
+                "v": 95.04420885622153,
+                "t": "95,0"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          },
+          {
+            "chave": "a",
+            "item": 0,
+            "unidade": "kn_m",
+            "central": {
+              "v": 58.153292181069965,
+              "t": "58"
+            },
+            "media": {
+              "v": 57.54918559177742,
+              "t": "58"
+            },
+            "desvio": {
+              "v": 11.365124236627265,
+              "t": "11"
+            },
+            "minimo": {
+              "v": 36.72849507179848,
+              "t": "37"
+            },
+            "maximo": {
+              "v": 76.04930099386266,
+              "t": "76"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 37.87935923581891,
+                "t": "38"
+              },
+              "p5": {
+                "v": 39.02008925854711,
+                "t": "39"
+              },
+              "p25": {
+                "v": 47.88301509684761,
+                "t": "48"
+              },
+              "p50": {
+                "v": 58.139599386855,
+                "t": "58"
+              },
+              "p75": {
+                "v": 67.49744362739463,
+                "t": "67"
+              },
+              "p95": {
+                "v": 74.4101627901252,
+                "t": "74"
+              },
+              "p97_5": {
+                "v": 75.2247458693924,
+                "t": "75"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          },
+          {
+            "chave": "b",
+            "item": 0,
+            "unidade": "kn_m2",
+            "central": {
+              "v": 649.948559670782,
+              "t": "650"
+            },
+            "media": {
+              "v": 651.2028299468001,
+              "t": "651"
+            },
+            "desvio": {
+              "v": 55.311832432747515,
+              "t": "55"
+            },
+            "minimo": {
+              "v": 557.6959227228972,
+              "t": "558"
+            },
+            "maximo": {
+              "v": 749.2588157362597,
+              "t": "749"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 562.2102401137778,
+                "t": "562"
+              },
+              "p5": {
+                "v": 566.648674404912,
+                "t": "567"
+              },
+              "p25": {
+                "v": 603.1716045182085,
+                "t": "603"
+              },
+              "p50": {
+                "v": 650.0150382847903,
+                "t": "650"
+              },
+              "p75": {
+                "v": 698.7158837329953,
+                "t": "699"
+              },
+              "p95": {
+                "v": 739.0532939993454,
+                "t": "739"
+              },
+              "p97_5": {
+                "v": 744.1428107902951,
+                "t": "744"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          }
+        ],
+        "probabilidades": [],
+        "viradas": [],
+        "memoria": [
+          {
+            "simbolo": "v_t",
+            "descricao": "Velocidade do ensaio",
+            "expressao": "v_t [m/s] = v_t [km/h] ÷ 3,6",
+            "substituido": "v_t = 56 ÷ 3,6",
+            "resultado": "15,5556 m/s",
+            "typst": "v_t = \"56\" div \"3,6\" = \"15,5556 m/s\""
+          },
+          {
+            "simbolo": "C_t",
+            "descricao": "Esmagamento médio do ensaio",
+            "expressao": "C_t [m] = C_t [cm] ÷ 100",
+            "substituido": "C_t = 50 ÷ 100",
+            "resultado": "0,5 m",
+            "typst": "C_t = \"50\" div 100 = \"0,5 m\""
+          },
+          {
+            "simbolo": "b_0",
+            "descricao": "Velocidade sem deformação permanente",
+            "expressao": "b_0 = (mín + máx)/2",
+            "substituido": "b_0 = (5 + 12)/2",
+            "resultado": "8,5 km/h",
+            "typst": "b_0 = (\"5\" + \"12\") / 2 = \"8,5 km/h\""
+          },
+          {
+            "simbolo": "b_0",
+            "descricao": "Velocidade sem deformação permanente",
+            "expressao": "b_0 [m/s] = b_0 [km/h] ÷ 3,6",
+            "substituido": "b_0 = 8,5 ÷ 3,6",
+            "resultado": "2,36111 m/s",
+            "typst": "b_0 = \"8,5\" div \"3,6\" = \"2,36111 m/s\""
+          },
+          {
+            "simbolo": "C₁",
+            "descricao": "Esmagamento · Estação 1",
+            "expressao": "C₁ [m] = C₁ [cm] ÷ 100",
+            "substituido": "C₁ = 30 ÷ 100",
+            "resultado": "0,3 m",
+            "typst": "C_1 = \"30\" div 100 = \"0,3 m\""
+          },
+          {
+            "simbolo": "C₂",
+            "descricao": "Esmagamento · Estação 2",
+            "expressao": "C₂ [m] = C₂ [cm] ÷ 100",
+            "substituido": "C₂ = 35 ÷ 100",
+            "resultado": "0,35 m",
+            "typst": "C_2 = \"35\" div 100 = \"0,35 m\""
+          },
+          {
+            "simbolo": "C₃",
+            "descricao": "Esmagamento · Estação 3",
+            "expressao": "C₃ [m] = C₃ [cm] ÷ 100",
+            "substituido": "C₃ = 40 ÷ 100",
+            "resultado": "0,4 m",
+            "typst": "C_3 = \"40\" div 100 = \"0,4 m\""
+          },
+          {
+            "simbolo": "C₄",
+            "descricao": "Esmagamento · Estação 4",
+            "expressao": "C₄ [m] = C₄ [cm] ÷ 100",
+            "substituido": "C₄ = 30 ÷ 100",
+            "resultado": "0,3 m",
+            "typst": "C_4 = \"30\" div 100 = \"0,3 m\""
+          },
+          {
+            "simbolo": "b₁",
+            "descricao": "Coeficiente b₁ do ensaio",
+            "expressao": "b₁ = (v_t − b₀)/C_t",
+            "substituido": "b₁ = (15,5556 − 2,36111)/0,5",
+            "resultado": "26,3889 1/s",
+            "typst": "b_1 &= (v_t - b_0) / C_t \\ &= (\"15,5556\" - \"2,36111\") / \"0,5\" \\ &= \"26,3889 1/s\""
+          },
+          {
+            "simbolo": "A",
+            "descricao": "Rigidez A",
+            "expressao": "A = m_t·b₀·b₁/L_t",
+            "substituido": "A = 1400 × 2,36111 × 26,3889/1,5",
+            "resultado": "58153,3 N/m",
+            "typst": "A &= m_t b_0 b_1 / L_t \\ &= \"1400\" times \"2,36111\" times \"26,3889\" / \"1,5\" \\ &= \"58153,3 N/m\""
+          },
+          {
+            "simbolo": "B",
+            "descricao": "Rigidez B",
+            "expressao": "B = m_t·b₁²/L_t",
+            "substituido": "B = 1400 × 26,3889²/1,5",
+            "resultado": "649949 N/m²",
+            "typst": "B &= m_t b_1^2 / L_t \\ &= \"1400\" times \"26,3889\"^2 / \"1,5\" \\ &= \"649949 N/m²\""
+          },
+          {
+            "simbolo": "Δw",
+            "descricao": "Espaçamento entre estações",
+            "expressao": "Δw = L/(n − 1)",
+            "substituido": "Δw = 1,4/(4 − 1)",
+            "resultado": "0,466667 m",
+            "typst": "Delta w &= L / (n - 1) \\ &= \"1,4\" / (4 - 1) \\ &= \"0,466667 m\""
+          },
+          {
+            "simbolo": "G",
+            "descricao": "Energia sem deformação permanente por largura",
+            "expressao": "G = A²/(2B)",
+            "substituido": "G = 58153,3²/(2 × 649949)",
+            "resultado": "2601,59 J/m",
+            "typst": "G &= A^2 / (2 B) \\ &= \"58153,3\"^2 / (2 times \"649949\") \\ &= \"2601,59 J/m\""
+          },
+          {
+            "simbolo": "E₁₂",
+            "descricao": "Energia de deformação · Estação 1 a 2",
+            "expressao": "E₁₂ = Δw·[A·(C₁ + C₂)/2 + B·(C₁² + C₁·C₂ + C₂²)/6 + G]",
+            "substituido": "E₁₂ = 0,466667 × [58153,3 × (0,3 + 0,35)/2 + 649949 × (0,3² + 0,3 × 0,35 + 0,35²)/6 + 2601,59]",
+            "resultado": "26084,1 J",
+            "typst": "E_(12) &= Delta w [A (C_1 + C_2) / 2 + B (C_1^2 + C_1 C_2 + C_2^2) / 6 + G] \\ &= \"0,466667\" times [\"58153,3\" times (\"0,3\" + \"0,35\") / 2 + \"649949\" times (\"0,3\"^2 + \"0,3\" times \"0,35\" + \"0,35\"^2) / 6 + \"2601,59\"] \\ &= \"26084,1 J\""
+          },
+          {
+            "simbolo": "E₂₃",
+            "descricao": "Energia de deformação · Estação 2 a 3",
+            "expressao": "E₂₃ = Δw·[A·(C₂ + C₃)/2 + B·(C₂² + C₂·C₃ + C₃²)/6 + G]",
+            "substituido": "E₂₃ = 0,466667 × [58153,3 × (0,35 + 0,4)/2 + 649949 × (0,35² + 0,35 × 0,4 + 0,4²)/6 + 2601,59]",
+            "resultado": "32748,9 J",
+            "typst": "E_(23) &= Delta w [A (C_2 + C_3) / 2 + B (C_2^2 + C_2 C_3 + C_3^2) / 6 + G] \\ &= \"0,466667\" times [\"58153,3\" times (\"0,35\" + \"0,4\") / 2 + \"649949\" times (\"0,35\"^2 + \"0,35\" times \"0,4\" + \"0,4\"^2) / 6 + \"2601,59\"] \\ &= \"32748,9 J\""
+          },
+          {
+            "simbolo": "E₃₄",
+            "descricao": "Energia de deformação · Estação 3 a 4",
+            "expressao": "E₃₄ = Δw·[A·(C₃ + C₄)/2 + B·(C₃² + C₃·C₄ + C₄²)/6 + G]",
+            "substituido": "E₃₄ = 0,466667 × [58153,3 × (0,4 + 0,3)/2 + 649949 × (0,4² + 0,4 × 0,3 + 0,3²)/6 + 2601,59]",
+            "resultado": "29416,5 J",
+            "typst": "E_(34) &= Delta w [A (C_3 + C_4) / 2 + B (C_3^2 + C_3 C_4 + C_4^2) / 6 + G] \\ &= \"0,466667\" times [\"58153,3\" times (\"0,4\" + \"0,3\") / 2 + \"649949\" times (\"0,4\"^2 + \"0,4\" times \"0,3\" + \"0,3\"^2) / 6 + \"2601,59\"] \\ &= \"29416,5 J\""
+          },
+          {
+            "simbolo": "E",
+            "descricao": "Energia de deformação",
+            "expressao": "E = E₁₂ + E₂₃ + E₃₄",
+            "substituido": "E = 26084,1 + 32748,9 + 29416,5",
+            "resultado": "88249,6 J",
+            "typst": "E &= E_(12) + E_(23) + E_(34) \\ &= \"26084,1\" + \"32748,9\" + \"29416,5\" \\ &= \"88249,6 J\""
+          },
+          {
+            "simbolo": "E",
+            "descricao": "Energia de deformação",
+            "expressao": "E [kJ] = E [J] ÷ 1000",
+            "substituido": "E = 88249,6 ÷ 1000",
+            "resultado": "88,2 kJ",
+            "typst": "E &= \"88249,6\" div 1000 \\ &= \"88,2 kJ\""
+          },
+          {
+            "simbolo": "v_EBS",
+            "descricao": "Velocidade equivalente de barreira (EBS)",
+            "expressao": "v_EBS = √(2E/m)",
+            "substituido": "v_EBS = √(2 × 88249,6/1250)",
+            "resultado": "11,8827 m/s",
+            "typst": "v_\"EBS\" &= sqrt(2 E / m) \\ &= sqrt(2 times \"88249,6\" / \"1250\") \\ &= \"11,8827 m/s\""
+          },
+          {
+            "simbolo": "v_EBS",
+            "descricao": "Velocidade equivalente de barreira (EBS)",
+            "expressao": "v_EBS [km/h] = 3,6·v_EBS [m/s]",
+            "substituido": "v_EBS = 3,6 × 11,8827",
+            "resultado": "42,78 km/h",
+            "typst": "v_\"EBS\" &= \"3,6\" times \"11,8827\" \\ &= \"42,78 km/h\""
+          }
+        ],
+        "falhas_texto": "0"
+      }
+    ],
+    "avisos": [
+      {
+        "nivel": "ressalva",
+        "codigo": "entradas_independentes",
+        "mensagem": "Entradas tratadas como independentes",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "premissas_da_energia",
+        "mensagem": "Premissas do método da energia de deformação",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "ebs_nao_e_velocidade",
+        "mensagem": "EBS não é velocidade de tráfego nem de impacto",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "rigidez_do_ensaio",
+        "mensagem": "Rigidez de um ensaio de barreira",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "restituicao_ignorada",
+        "mensagem": "Restituição não modelada",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "exatidao_do_metodo",
+        "mensagem": "Exatidão do método em colisões encenadas",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      }
+    ],
+    "conclusao": "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a força principal perpendicular à superfície danificada, e admitidas a força de deformação linear no esmagamento e a rigidez uniforme na largura do dano, estima-se a velocidade equivalente de barreira do veículo (a de um choque contra barreira rígida e fixa, na face danificada, com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto) em 42,78 km/h, com intervalo de abrangência de 95 % de 40,99 km/h a 44,56 km/h (simulação de Monte Carlo, 200.000 iterações). O resultado não inclui a incerteza dos dados do ensaio de barreira, tomados como exatos, nem o erro do próprio método."
+  },
   "problemas": [],
   "versoes": {
     "sicro": "6.4.0",
     "motor": 1,
-    "biblioteca": "2027.01"
+    "biblioteca": "2027.02"
   },
   "autor": {
     "nome": "Fulano de Tal",
