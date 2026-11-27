@@ -116,8 +116,8 @@ dali, sem voltar). Em **Módulos**:
 - **Croquis** — viário, corporal e planta baixa.
 - **Vídeo e Áudio** — análise de vídeo e de áudio, em duas abas.
 - **Imagens** — editor de imagem pericial.
-- **Reconstrução** — cálculo de velocidade com incerteza, a partir das medidas
-  do caso.
+- **Reconstrução** — cálculo de velocidade e de evitabilidade com incerteza, a
+  partir das medidas do caso.
 
 Abaixo, separados: **Configurações** e **Ajuda** (este manual).
 
@@ -1260,7 +1260,8 @@ Vídeo).
 ## 9. Reconstrução
 
 Calcula a velocidade de um veículo pelas marcas de frenagem e pelo deslizamento
-(veículo tombado, moto deitada), com a incerteza de cada medida levada até o
+(veículo tombado, moto deitada) e se, na velocidade regulamentar, ele pararia
+antes do ponto de impacto (9.10), com a incerteza de cada medida levada até o
 resultado. As medidas vêm do próprio caso (croqui, vídeo) ou são informadas por
 você, com a fonte. O resultado sai como valor, intervalo de 95 % e relatório de
 cálculo em PDF para anexar ao laudo.
@@ -1271,7 +1272,8 @@ resultado são do perito.
 ### 9.1 A tela
 
 - **À esquerda**, a lista de cálculos do caso, agrupada pela pergunta (**Qual era
-  a velocidade?**), com o valor e o intervalo de cada um. O ícone mostra o
+  a velocidade?**, **Seria evitável no limite da via?**), com o valor e o
+  intervalo de cada um. O ícone mostra o
   estado: ✓ calculado, círculo tracejado = incompleto, ✕ = inválido, triângulo =
   aviso pericial sem ciência, cadeado = gravado por versão mais nova do SICRO.
 - **No meio**, **O que entra**: uma linha por entrada, com o valor, a origem e a
@@ -1384,10 +1386,14 @@ As abas do editor mostram só as origens que a entrada aceita e que o caso tem.
 |---|---|---|
 | **Croqui** | Distância | Lista as cotas, vestígios e linhas dos croquis viários **com escala**. Clique numa medida: o valor fica travado e vem do croqui. |
 | **Vídeo** | Distância, velocidade no fim da marca | Lista as medidas de distância ou velocidade feitas no vídeo (7.4). |
-| **Biblioteca** | Atrito, fator de arrasto, gravidade | Lista os coeficientes com a faixa e a referência; embaixo de cada um, a condição da fonte. Clique num: a observação da fonte aparece embaixo da lista. **Aplicar**: o valor e a faixa vêm da fonte citada. No relatório, a entrada leva **Condição** e **Observação**. |
+| **Biblioteca** | Atrito, fator de arrasto, tempo de percepção-reação, gravidade | Lista os coeficientes com a faixa e a referência; embaixo de cada um, a condição da fonte. Clique num: a observação da fonte aparece embaixo da lista. **Aplicar**: o valor e a faixa vêm da fonte citada. No relatório, a entrada leva **Condição** e **Observação**. |
 | **Outro cálculo** | Velocidade no fim da marca (ou do último trecho) | Lista as velocidades no início da marca de outros cálculos do caso. |
 | **Informar** | Todas | Você digita o valor e a **Fonte**. |
 | **Padrão** | Eficiência, inclinação, velocidade final, gravidade | O valor de fábrica. |
+
+Lista e observação longas rolam dentro do editor: **Cancelar** e **Aplicar**
+ficam sempre à vista, no pé. Uma linha no pé da coluna, ao abrir, rola o editor
+para dentro da vista.
 
 **Incerteza.** Onde o editor pede, escolha a forma:
 
@@ -1447,6 +1453,8 @@ O editor reaberto mostra a escolha gravada (objeto, **Traçado** ou
 - **Limite** — digite um valor (a velocidade máxima da via, por exemplo) e
   tecle Enter. Aparece **Acima do limite**: a parte das simulações acima dele
   (**> 99 %**, **< 1 %** nas pontas). O limite também aparece no histograma.
+  Um limite gravado com outro sentido aparece com o rótulo dele: **No limite ou
+  acima**, **Abaixo do limite** ou **No limite ou abaixo**.
 - **O que mais pesa** — quanto cada entrada responde pela incerteza do
   resultado. Entrada fixa não aparece. Para estreitar o intervalo, melhore a
   entrada do topo.
@@ -1497,6 +1505,9 @@ ele pede **Ciente** de novo.
   - **Não comparável** — o cálculo foi gravado por outra versão do motor de
     cálculo.
 
+Cálculos e relatórios feitos nas versões anteriores do módulo abrem iguais, e o
+**Refazer** responde **Igual**.
+
 ### 9.9 Quando a origem muda
 
 O cálculo guarda o valor lido. Se depois você muda o croqui, a medida do vídeo
@@ -1517,6 +1528,116 @@ ou o outro cálculo de onde a entrada veio:
 Se a origem é outro cálculo que também está com a origem alterada, resolva
 primeiro nele (**Ler de novo** ou **Ciente**). Antes disso, **Ler de novo** aqui
 responde **Há aviso pericial sem ciência · <título do cálculo de origem>**.
+
+### 9.10 Seria evitável no limite da via?
+
+Responde se o veículo, na velocidade regulamentar, pararia antes do ponto de
+impacto, percebendo o perigo no mesmo ponto, com o mesmo tempo de
+percepção-reação e no mesmo pavimento.
+
+**A conta.** Compara duas distâncias:
+
+- **Distância retroagida** (DR): da posição do veículo no instante em que o
+  perigo se tornou perceptível até o ponto de impacto. É uma medida do caso:
+  croqui, vídeo ou informada.
+- **Distância de não escapada** (DNE): o que o veículo percorre na velocidade
+  regulamentar até parar, reação mais frenagem:
+  DNE = v_reg·t_PR + v_reg²/(2·a), com a = g·(μ·η·cos θ + sen θ).
+
+**Margem (DR − DNE)** positiva: pararia antes do ponto de impacto, com essa
+folga. Negativa: chegaria ao ponto de impacto ainda em movimento.
+
+**Criar.**
+
+1. **Novo cálculo** → **Evitabilidade · DR × DNE**, sob **Seria evitável no
+   limite da via?**.
+2. **Distância retroagida**: **Croqui** (a medida que vai da posição na
+   percepção ao ponto de impacto), **Vídeo** (com medida de vídeo no caso) ou
+   **Informar**.
+3. **Velocidade regulamentar**: só **Informar**, com a **Fonte** (placa,
+   regulamentação da via).
+4. **Tempo de percepção-reação**: **Biblioteca** ou **Informar**.
+5. **Atrito pneu–pavimento**: **Biblioteca** ou **Informar**, como na frenagem.
+6. **Eficiência de frenagem**, **Inclinação da via** e **Gravidade** vêm no
+   padrão (100 %, 0 %, 9,81 m/s²).
+
+Distância retroagida, tempo e atrito em **Fixo** pedem **Ciente** (**Entrada
+sem incerteza**, 9.4). Se a DR veio do croqui e o croqui muda, vale 9.9.
+
+**Tempo de percepção-reação na biblioteca.** Uma entrada, de Lerner et al.
+(1995):
+
+| Entrada | Valor | Condição da fonte |
+|---|---|---|
+| **Surpresa · objeto na via · dia** | 1,51 s · u = 0,39 s | barril amarelo que surge de trás da vegetação rolando em direção à pista, cerca de 61 m à frente; surpresa; dia, pista seca; cerca de 64 km/h; medido do surgimento do objeto até o pé no freio; 56 condutores que frearam: 14 de 20 a 40 anos, 18 de 65 a 69, 24 de 70 ou mais |
+
+Na conta, entra em distribuição normal cortada em média ± 3,5 desvios (0,145 s a
+2,875 s). Um tempo informado entre 0,75 s e 2,27 s não dá aviso; fora disso
+(2,5 s, por exemplo), a linha mostra **Valor fora das faixas da biblioteca**
+(só na tela).
+
+O tempo pesa muito. No caso da fonte do método (DR 38 m, 60 km/h), com 1,0 s a
+probabilidade passa de 99 %; com o tempo de Lerner cai para 28 %
+(**Inconclusivo**), e o **Ponto de virada** mostra a partir de quanto o tempo
+muda o lado (1,28 s).
+
+**Ler o resultado.**
+
+- **Parada antes do impacto**: a probabilidade de, na velocidade regulamentar,
+  parar antes do ponto de impacto (a parte das simulações com margem igual ou
+  maior que zero). O ícone dá o lado:
+  - ✓ **Pararia antes do impacto**: 97,5 % ou mais;
+  - ✕ **Não pararia antes do impacto**: 2,5 % ou menos;
+  - ? **Inconclusivo**: entre os dois, quando o intervalo de 95 % da margem
+    contém o zero.
+
+  Sem incerteza nas entradas, o cartão não mostra probabilidade e o lado é o
+  sinal da margem; margem exatamente zero é **Inconclusivo**.
+- **Margem (DR − DNE)**: o valor central, o **Intervalo de abrangência de 95 %**
+  e a **Incerteza-padrão**, com o histograma das simulações.
+- **DR × DNE**: as duas distâncias numa régua que começa em 0 m, cada uma com o
+  intervalo de 95 % e o valor central. A DNE leva a cor do lado.
+- **O que mais pesa**: como em 9.6, para a margem.
+- **Ponto de virada**: para cada entrada, com as outras paradas, o valor em que
+  a margem central muda de sinal: **vira acima de**, **vira abaixo de** ou
+  **não vira**. Triângulo = vira dentro da faixa que você deu: o lado depende
+  dessa entrada.
+- Este cálculo não tem **Limite**.
+
+Em **Avisos** vêm sempre as ressalvas **Percepção no mesmo ponto na velocidade
+regulamentar** e **Só a parada antes do ponto de impacto**. Na lista, a linha
+mostra a probabilidade e a margem (**> 99 % · 4,7 m**); sem incerteza, só a
+margem.
+
+**A conclusão.** A frase diz as premissas (percepção no mesmo ponto, mesmo
+tempo, mesmo pavimento), a margem com o intervalo de abrangência de 95 % e a
+probabilidade de parar antes de alcançar o ponto de impacto (k de M
+iterações). Quando o lado é **Inconclusivo**, acrescenta que o resultado não
+permite afirmar que pararia nem que não pararia. Quando é **Inconclusivo** ou
+**Não pararia antes do impacto**, acrescenta que a conta não examina o desvio
+da trajetória nem se, chegando mais tarde ao ponto de impacto, o veículo
+deixaria de encontrar a outra parte.
+
+**O que a conta não afirma.** Examina só a parada antes do ponto de impacto.
+Não examina desvio nem a chegada mais tarde; não diz que o condutor de fato
+percebeu o perigo naquele ponto (a DR é a adotada); não diz nada da conduta da
+outra parte. A frase nunca diz "inevitável".
+
+**No relatório (PDF).** Na seção 1, depois da pergunta: o lado (**Pararia antes
+do impacto**, **Não pararia antes do impacto** ou **Inconclusivo**);
+**Probabilidade de parar antes do impacto, na velocidade regulamentar: P (k de
+M iterações)**, só com incerteza; e **Margem (DR − DNE): c, intervalo de
+abrangência de 95 % de lo a hi**. A memória de cálculo traz cada passo:
+desaceleração, distância percorrida no tempo de percepção-reação, distância de
+frenagem até parar, DNE e margem.
+
+**Fonte do método.** Silva e Fernandes (2026), equação (2): preprint (SciELO
+Preprints), sem revisão por pares. A mesma estrutura está no NCHRP 400 (Fambro
+et al., 1997). O SICRO reproduz o caso do artigo: a 60 km/h, DNE 33,3 m [31,3;
+35,4] e margem 4,7 m [2,3; 7,0], probabilidade superior a 99 %; a 70 km/h,
+margem −4,1 m, probabilidade inferior a 1 %. A DNE a 70 km/h publicada (45 ±
+3 m) não sai da equação do próprio artigo (dá 42,1 m); o sinal da margem é o
+mesmo. Reproduz também a Tabela 57 do NCHRP 400 (82,5 m, 182,9 m e 31,0 m).
 
 ---
 
