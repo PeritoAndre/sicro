@@ -261,9 +261,11 @@ impl Modelo for EvitabilidadeV1 {
         let (v, t, dr) = (fator(m(x[X_VR])), fator(m(x[X_TR])), fator(m(x[X_DR])));
         let metros = |t: &str| formato::com_unidade(t, Unidade::M);
         let a_res = formato::com_unidade(&a_t, Unidade::MS2);
-        // CONTRATO: o último passo com `casas[Y_MARGEM]` (D-R). Sem incerteza e com a margem perto de zero, as casas
-        // de 4 significativos passam das da D_NE impressa e a subtração refeita não fecha a ±1 (relato do M2).
-        let margem_res = metros(&formato::arredondar(c.margem, casas[Y_MARGEM]));
+        // CONTRATO: o último passo com `casas[Y_MARGEM]` (D-R), mas sem passar das casas de seis significativos da D_R e
+        // da D_NE impressas: com a margem perto de zero, as casas do destaque passariam delas e "33,33 − 33,323" daria
+        // "0,006994", que a calculadora não refaz. Aí a memória mostra o mesmo número com menos casas ("0,0070").
+        let casas_m = casas[Y_MARGEM].min(formato::casas_significativas(c.dne, 6)).min(formato::casas_significativas(x[X_DR], 6));
+        let margem_res = metros(&formato::arredondar(c.margem, casas_m));
         let saidas = self.descricao().saidas;
         let passo = |simbolo: &str, descricao: &str, expressao: &str, substituido: String, resultado: &str, typst: String| PassoMemoria {
             simbolo: simbolo.to_string(),
