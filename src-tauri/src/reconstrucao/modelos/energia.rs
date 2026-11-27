@@ -453,7 +453,9 @@ fn avisos_comuns(forma: &Forma, ctx: &ContextoAvisos, i_alfa: usize) -> Vec<Avis
     if n == 3 || n == 5 {
         lista.push(avisos::aviso(codigo::PERFIL_FORA_DO_PROTOCOLO));
     }
-    if ctx.centrais.get(forma.comum(i_alfa)).is_some_and(|a| *a != 0.0) {
+    // revisão M7: α sorteado em torno de 0 também multiplica cada iteração por 1 + tan²α ≥ 1
+    let i = forma.comum(i_alfa);
+    if ctx.centrais.get(i).is_some_and(|a| *a != 0.0) || ctx.sem_incerteza.get(i).is_some_and(|fixa| !fixa) {
         lista.push(avisos::aviso(codigo::FORCA_OBLIQUA));
     }
     for r in [codigo::PREMISSAS_DA_ENERGIA, codigo::EBS_NAO_E_VELOCIDADE, codigo::RESTITUICAO_IGNORADA, codigo::EXATIDAO_DO_METODO] {

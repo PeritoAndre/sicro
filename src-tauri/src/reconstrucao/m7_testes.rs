@@ -202,8 +202,8 @@ fn estacoes_na_ordem_inversa() {
 
 /// AM (NHTSA 1986, fig. 1.35, p. 1.180, amostra 1, veículo 2; Hicks 1993 Tab. 1, lateral, classe 2): A 140,4 lb/in,
 /// B 66,7 lb/in², L 95 in, C 0/5/10/7/5/3 in, α 40° (PDOF 50°) → 40 805,43 J = 30 096,5 ft·lb, contra 30 100,4
-/// impressos (−0,013 %). Só aritmética e unidade: das quatro energias impressas nas amostras 1 e 4, só esta se
-/// reproduz (contrato-f5, M-F5-5 e M-F5-16).
+/// impressos (−0,013 %). Revisão M7: o veículo 1 da mesma amostra também se reproduz com a categoria de rigidez que a
+/// entrada declara (9, não 4): `amostra_1_os_dois_veiculos_com_a_categoria_declarada`.
 #[test]
 fn am_amostra_do_manual_em_unidades_da_fonte() {
     let pol = |v: f64| v * IN_M;
@@ -335,8 +335,9 @@ fn so_tan_e_raiz() {
 // Avisos do modelo
 
 fn codigos_de(modelo: &dyn Modelo, f: &Forma, xx: &[f64]) -> Vec<(String, Option<String>)> {
-    let falsos = vec![false; xx.len()];
-    modelo.avisos(f, &ContextoAvisos { centrais: xx, sem_incerteza: &falsos, no_padrao: &falsos }).into_iter().map(|a| (a.codigo, a.chave)).collect()
+    // todas fixas (revisão M7: α com incerteza também dá `forca_obliqua`)
+    let (fixas, falsos) = (vec![true; xx.len()], vec![false; xx.len()]);
+    modelo.avisos(f, &ContextoAvisos { centrais: xx, sem_incerteza: &fixas, no_padrao: &falsos }).into_iter().map(|a| (a.codigo, a.chave)).collect()
 }
 
 /// `rigidez_sem_incerteza` só no modelo dos A e B dados (na entrada `a`); `rigidez_do_ensaio` só no do ensaio;
@@ -893,4 +894,112 @@ fn rigidez_em_lb_in_e_passo_de_entrada() {
         }
     }
     assert_eq!(n, 22);
+}
+
+// ---------------------------------------------------------------------------
+// Revisão M7
+
+/// NHTSA 1986, amostra 1 (fig. 1.35): as entradas (p. 1.173 a 1.177) declaram a categoria de rigidez "9 2" (pergunta 5;
+/// o "4 3300 2 2560" da pergunta 2 é a classe de tamanho, que a abertura leu como categoria). Com a Tab. 1.2 (p. 1.56 e
+/// 1.57), A e B inteiros: veículo 1, frente, cat. 9 (373 lb/in, 38 lb/in²), L 70 in, C 15/12/10/7/3/2 in, PDOF −40°;
+/// veículo 2, lateral, cat. 2 (140, 67), L 95 in, C 0/5/10/7/5/3 in, PDOF 50° (α 40°). As energias impressas (p. 1.180:
+/// 63 792,5 e 30 100,4 ft·lb) ficam dentro da faixa que o arredondamento de A e B ao inteiro (±0,5) permite. Com a eq.
+/// 2.48 como impressa (C₅² sem o 2) a do veículo 2 sai da faixa: o programa usa a forma com o 2 (M-F5-4). Sem o fator
+/// 1 + tan²α, as duas saem da faixa: valida a força oblíqua em duas energias.
+#[test]
+fn amostra_1_os_dois_veiculos_com_a_categoria_declarada() {
+    let pol = |v: f64| v * IN_M;
+    let ft_lb = LBF_N * 12.0 * IN_M;
+    let e_ftlb = |a: f64, b: f64, l: f64, cs: &[f64], alfa: f64| {
+        let cs: Vec<f64> = cs.iter().map(|c| pol(*c)).collect();
+        avaliar(&x(pol(l), grandeza::para_si(Unidade::LbIn, a), grandeza::para_si(Unidade::LbIn2, b), alfa, 1500.0, &cs)).unwrap()[Y_E] / ft_lb
+    };
+    // C₅² com coeficiente 1 (eq. 2.48 impressa): tira Δw·B·C₅²/6 da soma, × (1 + tan²α)
+    let impressa = |a: f64, b: f64, l: f64, cs: &[f64], alfa: f64| {
+        let t = (alfa * std::f64::consts::PI / 180.0).tan();
+        e_ftlb(a, b, l, cs, alfa) - (1.0 + t * t) * (l / 5.0) * b * cs[4] * cs[4] / 6.0 / 12.0
+    };
+    let casos: [(f64, f64, f64, [f64; 6], f64); 2] = [(373.0, 38.0, 70.0, [15.0, 12.0, 10.0, 7.0, 3.0, 2.0], 63_792.5), (140.0, 67.0, 95.0, [0.0, 5.0, 10.0, 7.0, 5.0, 3.0], 30_100.4)];
+    for (k, (a, b, l, cs, impresso)) in casos.into_iter().enumerate() {
+        let faixa = |f: &dyn Fn(f64, f64) -> f64| {
+            let mut v = Vec::new();
+            for i in 0..=10 {
+                for j in 0..=10 {
+                    v.push(f(a - 0.5 + i as f64 / 10.0, b - 0.5 + j as f64 / 10.0));
+                }
+            }
+            (v.iter().copied().fold(f64::INFINITY, f64::min), v.iter().copied().fold(f64::NEG_INFINITY, f64::max))
+        };
+        let (lo, hi) = faixa(&|a, b| e_ftlb(a, b, l, &cs, 40.0));
+        assert!(lo <= impresso && impresso <= hi, "veículo {}: {impresso} fora de [{lo}, {hi}]", k + 1);
+        // centro (A e B inteiros): 63 718,1 (−0,12 %) e 30 123,4 (+0,08 %)
+        assert!(perto(e_ftlb(a, b, l, &cs, 40.0), impresso, 2e-3));
+        let (lo0, hi0) = faixa(&|a, b| e_ftlb(a, b, l, &cs, 0.0));
+        assert!(hi0 < impresso || lo0 > impresso, "sem o fator, veículo {}", k + 1);
+        if k == 1 {
+            let (lo2, hi2) = faixa(&|a, b| impressa(a, b, l, &cs, 40.0));
+            assert!(hi2 < impresso, "eq. 2.48 impressa: [{lo2}, {hi2}]");
+        }
+    }
+}
+
+/// Modelo do ensaio com o caso de perfil uniforme C (largura L, massa m): A + B·C = (m_t·b₁/L_t)·(b₀ + b₁·C) e
+/// E = L·(A + B·C)²/(2B), logo EBS = √(L·m_t/(L_t·m))·(v_t·C/C_t + b₀·(1 − C/C_t)): linear em b₀, de inclinação nula
+/// quando C = C_t (o perfil do ensaio) e de sinal trocado quando C > C_t. A incerteza de b₀ passa ao resultado por essa
+/// reta; com b₀ uniforme, a EBS é uniforme entre as imagens das pontas.
+#[test]
+fn ensaio_ebs_linear_em_b0() {
+    let (vt, mt, ct, lt): (f64, f64, f64, f64) = (56.0 / 3.6, 1400.0, 0.5, 1.5);
+    for (l, m, c) in [(1.4_f64, 1250.0_f64, 0.30_f64), (1.5, 1400.0, 0.5), (1.2, 1000.0, 0.8), (0.7, 2000.0, 0.05)] {
+        let k = (l * mt / (lt * m)).sqrt();
+        for b0k in [0.0, 2.5, 8.0, 12.0, 16.0, 30.0] {
+            let b0 = b0k / 3.6;
+            for n in [2, 4, 6] {
+                let y = avaliar_e(&xe(l, 0.0, m, vt, mt, ct, lt, b0, &vec![c; n])).unwrap();
+                let reta = k * (vt * c / ct + b0 * (1.0 - c / ct));
+                assert!(perto(y[Y_EBS], reta, 1e-12), "L {l} m {m} C {c} b₀ {b0k} n {n}: {} × {reta}", y[Y_EBS]);
+            }
+        }
+    }
+    // pelo cálculo: b₀ ~ U(5; 12) km/h, o resto fixo, caso uniforme de 30 cm em 1,4 m (1250 kg): os percentis da EBS são
+    // a reta nos percentis de b₀ (erro-padrão do percentil de 2,5 % com N = 20 000: ~0,008 km/h de b₀)
+    let mut d = doc("f5-energia-ensaio-forma.json");
+    for e in d.entradas.iter_mut() {
+        match e.chave.as_str() {
+            "l" => e.distribuicao = fixo(1.4),
+            "m" => e.distribuicao = fixo(1250.0),
+            "c" => e.distribuicao = fixo(30.0),
+            _ => {}
+        }
+    }
+    let r = calcular(energia::ID_ENSAIO, &d.entradas, 20_000, 7);
+    let base = calculo::cenario_base(&r).unwrap();
+    let s = calculo::saida_principal(base, &EnergiaEnsaioV1.descricao()).unwrap();
+    let k = (1.4 * 1400.0 / (1.5 * 1250.0_f64)).sqrt();
+    let reta = |b0_kmh: f64| k * (56.0 * 0.6 + b0_kmh * (1.0 - 0.6));
+    let inclinacao = k * 0.4;
+    for (obtido, p) in [(s.percentis.p2_5.v, 0.025), (s.percentis.p97_5.v, 0.975)] {
+        let esperado = reta(5.0 + 7.0 * p);
+        assert!((obtido - esperado).abs() < 4.0 * 0.008 * inclinacao + 1e-9, "p {p}: {obtido} × {esperado}");
+    }
+    assert!(perto(s.central.v, reta(8.5), 1e-10));
+}
+
+/// α sorteado em torno de 0° multiplica cada iteração por 1 + tan²α ≥ 1: a ressalva `forca_obliqua` aparece mesmo com
+/// o central em 0 (a premissa da força perpendicular já sai da frase, porque α não está no padrão), e a média da
+/// energia passa a do centro.
+#[test]
+fn forca_obliqua_com_alfa_sorteado_em_torno_de_zero() {
+    let a = ev("a", 0, Unidade::KnM, fixo(50.0), informado());
+    let b = ev("b", 0, Unidade::KnM2, fixo(500.0), informado());
+    let mut v = en1_fixo(a, b, 0.0);
+    let i = v.iter().position(|e| e.chave == "alfa").unwrap();
+    v[i] = ev("alfa", 0, Unidade::Grau, Distribuicao::Normal { media: 0.0, desvio: 10.0, min: None, max: None }, informado());
+    let r = calcular(energia::ID, &v, 20_000, 3);
+    assert!(tem(&r, codigo::FORCA_OBLIQUA) && !r.conclusao.contains(PREMISSA_NORMAL), "{:?}", r.avisos);
+    let e = calculo::cenario_base(&r).unwrap().saidas.iter().find(|s| s.chave == "e").unwrap().clone();
+    assert!(perto(e.central.v, 36.733_333_333_3, 1e-11) && e.media.v > e.central.v, "{} {}", e.central.v, e.media.v);
+    // α informado fixo em 0: sem a ressalva (fator 1)
+    let r = calcular(energia::ID, &en1_fixo(ev("a", 0, Unidade::KnM, fixo(50.0), informado()), ev("b", 0, Unidade::KnM2, fixo(500.0), informado()), 0.0), 1000, 1);
+    assert!(!tem(&r, codigo::FORCA_OBLIQUA));
 }
