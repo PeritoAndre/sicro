@@ -66,6 +66,13 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
   const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const pedido = useRef(0);
+  const raiz = useRef<HTMLDivElement>(null);
+  const carregando = rascunho == null && croquis == null;
+
+  // fecho da F2: com a linha no pé da coluna o editor abria fora da vista; ao aparecer, ele rola para dentro dela
+  useEffect(() => {
+    if (!carregando) raiz.current?.scrollIntoView?.({ block: "nearest" });
+  }, [carregando]);
 
   useEffect(() => {
     if (!querCroqui) return;
@@ -133,7 +140,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
   };
 
   // a origem inicial depende de haver croqui: sem esperar a leitura, a aba trocaria sob o perito
-  if (rascunho == null && croquis == null) return <div className={styles.editor} aria-busy="true" onKeyDown={tecla} />;
+  if (carregando) return <div className={styles.editor} aria-busy="true" onKeyDown={tecla} />;
 
   // a escolha da entrada gravada: o seletor reabre com ela realçada (o objeto do croqui, a medida da marca de 4 rodas)
   const p = atual?.procedencia;
@@ -153,7 +160,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
   })();
 
   return (
-    <div className={styles.editor} onKeyDown={tecla}>
+    <div ref={raiz} className={styles.editor} onKeyDown={tecla}>
       <div className={styles.abas} role="group">
         {origens.map((o) => (
           <button key={o} type="button" className={styles.aba} aria-pressed={o === r.origem} onClick={() => o !== r.origem && trocarOrigem(o)}>
