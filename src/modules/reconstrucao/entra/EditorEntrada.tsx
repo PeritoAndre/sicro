@@ -4,12 +4,14 @@
  * escolher no caso (nenhum croqui com escala, nenhuma medida de vídeo, nenhuma entrada conferida da biblioteca,
  * nenhum outro cálculo) não aparece. Sem texto de exemplo nos campos. "Aplicar" devolve a `EntradaVinculada`.
  * A medida lida (croqui, vídeo, biblioteca, outro cálculo) é a que o Rust devolve (`store.lerOrigem`): o valor lido
- * trava o centro, e a incerteza do perito vai em volta dele. Dono: T2.
+ * trava o centro, e a incerteza do perito vai em volta dele. Dono: T2. F4 (T10): na corda e na flecha da guinada a
+ * aba "Croqui" lista só a derrapagem e lê a medida de `documento.medidaPedida`.
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CircleAlert } from "lucide-react";
 import type { DescricaoEntrada, Distribuicao, EntradaLida, EntradaVinculada, PedidoLeitura, TipoProcedencia, Unidade } from "@domain/reconstrucao";
+import { medidaPedida } from "../documento";
 import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { CampoDistribuicao } from "./CampoDistribuicao";
@@ -62,6 +64,10 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
   const medidas = useReconstrucaoStore((s) => s.medidas);
   const lerOrigem = useReconstrucaoStore((s) => s.lerOrigem);
   const querCroqui = descricao.procedencias.includes("croqui");
+  const modeloId = useReconstrucaoStore((s) => s.aberto?.doc.modelo_id ?? "");
+  // o tipo (texto) nas dependências: o objeto de `medidaPedida` é novo a cada desenho
+  const tipoPedido = medidaPedida(modeloId, descricao.chave)?.tipo ?? null;
+  const pedida = tipoPedido ? { tipo: tipoPedido } : null;
   const [croquis, setCroquis] = useState<readonly CroquiLido[] | null>(querCroqui ? null : []);
   const [rascunho, setRascunho] = useState<Rascunho | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -77,14 +83,14 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
   useEffect(() => {
     if (!querCroqui) return;
     let vivo = true;
-    croquisComMedidas(workspacePath).then(
+    croquisComMedidas(workspacePath, tipoPedido ? { tipo: tipoPedido } : null).then(
       (l) => vivo && setCroquis(l),
       () => vivo && setCroquis([]),
     );
     return () => {
       vivo = false;
     };
-  }, [workspacePath, querCroqui]);
+  }, [workspacePath, querCroqui, tipoPedido]);
 
   const atualTipo = atual?.procedencia.tipo ?? null;
   const origens = origensDisponiveis(descricao, { croquis, medidas, biblioteca }, atualTipo);
@@ -150,7 +156,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
   const seletor = (() => {
     switch (r.origem) {
       case "croqui":
-        return <SeletorCroqui workspacePath={workspacePath} croquis={croquis} atual={p?.tipo === "croqui" ? p : null} onEscolher={escolher} onLimpar={limpar} />;
+        return <SeletorCroqui workspacePath={workspacePath} croquis={croquis} atual={p?.tipo === "croqui" ? p : null} pedida={pedida} onEscolher={escolher} onLimpar={limpar} />;
       case "video":
         return <SeletorVideo medidas={medidas} grandeza={descricao.grandeza} atual={p?.tipo === "video" ? p.id : null} onEscolher={escolher} />;
       case "biblioteca":
