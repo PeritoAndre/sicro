@@ -88,6 +88,22 @@ export function resultadoPrincipal(modelo: DescricaoModelo, doc: CalculoDoc): { 
   return descricao && saida ? { descricao, saida } : null;
 }
 
+/** F3: momentum em 2D (conclusão `momentum`): duas saídas principais, a velocidade de cada veículo no impacto. */
+export const ehMomentum = (modelo: DescricaoModelo): boolean => modelo.conclusao === "momentum";
+
+/** F3: todas as saídas principais do cenário base, de todos os itens, na ordem do resultado (a canônica), com a
+ *  descrição: o espelho de `calculo::saidas_principais`. Na F0 à F2, uma só (a de `resultadoPrincipal`). */
+export function resultadosPrincipais(modelo: DescricaoModelo, doc: CalculoDoc): { descricao: DescricaoSaida; saida: ResultadoSaida }[] {
+  const base = cenarioBase(doc);
+  if (!base) return [];
+  const lista: { descricao: DescricaoSaida; saida: ResultadoSaida }[] = [];
+  for (const saida of base.saidas) {
+    const descricao = modelo.saidas.find((d) => d.chave === saida.chave && d.papel === "principal");
+    if (descricao) lista.push({ descricao, saida });
+  }
+  return lista;
+}
+
 /** F2: o modelo responde "Seria evitável na velocidade regulamentar?" (conclusão `evitabilidade`). */
 export const ehEvitabilidade = (modelo: DescricaoModelo): boolean => modelo.conclusao === "evitabilidade";
 

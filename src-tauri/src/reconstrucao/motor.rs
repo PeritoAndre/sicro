@@ -2,12 +2,12 @@
 //! `resolver` = Monte Carlo + resumo + probabilidades + GUM + pontos de virada. Contrato, (c) e (d). Dono: N1.
 
 use crate::error::Result;
-use crate::models::reconstrucao::{Distribuicao, Dominio, EstadoVirada, Operador, Unidade, CLASSES_HISTOGRAMA, ENTRADAS_MAX, PROFUNDIDADE_MAX};
+use crate::models::reconstrucao::{Distribuicao, Dominio, EstadoVirada, Grandeza, Operador, Unidade, CLASSES_HISTOGRAMA, ENTRADAS_MAX, PROFUNDIDADE_MAX};
 
 use super::avisos::{self, codigo, falha};
 use super::estatistica::{self, Resumo};
 use super::modelo::{Falha, Forma, Modelo};
-use super::{distribuicao, gum, montecarlo, virada};
+use super::{distribuicao, gum, mat, montecarlo, virada};
 
 /// De onde saem as amostras de uma entrada. `Encadeada`: a saída `saida` (posição na forma da origem) de outro
 /// problema, reavaliado nos subfluxos dele (a semente e as chaves da origem).
@@ -42,8 +42,8 @@ pub struct CondicaoSi {
 }
 
 /// `principal` = saída (posição na forma) do balanço de incerteza (`gum`). O ponto de virada é procurado na
-/// saída de cada condição. Modelo com mais de uma saída principal (F3) alarga este campo para uma lista: é tipo
-/// interno do motor, não de fio.
+/// saída de cada condição. F3 (contrato-f3, (f)): o balanço das outras saídas principais sai de `gum_das_saidas`,
+/// à parte; este campo continua a primeira principal (e os bits de quem tem uma só não mudam).
 pub struct Pedido<'a> {
     pub problema: &'a Problema,
     pub n: u32,
@@ -174,6 +174,30 @@ fn conferir_nivel(p: &Problema, nivel: u32, entradas: &mut usize, sementes: &mut
     Ok(())
 }
 
+/// F3: cada ângulo `y` (rad) trocado pelo representante em [c − π, c + π] (`c` = caso central): `c + (d − 2π·⌊d/2π⌉)`,
+/// `d = y − c`. Resumo, percentis e histograma da saída ficam contínuos em torno do central, mesmo com o central
+/// perto de ±180°. Operações exatas e `round`: nenhum bit muda em saída que não é ângulo.
+pub(crate) fn desenrolar(ys: &mut [f64], c: f64) {
+    let volta = 2.0 * mat::PI;
+    for y in ys.iter_mut() {
+        let d = *y - c;
+        *y = c + (d - volta * (d / volta).round());
+    }
+}
+
+/// F3 (contrato-f3, (f)): o balanço (GUM) de cada saída de `saidas` (posições na forma), em torno do mesmo caso
+/// central de `resolver`. Erro `centro_fora_do_dominio` como em `resolver`; `config_invalida` com posição fora da forma.
+pub fn gum_das_saidas(p: &Problema, saidas: &[usize]) -> Result<Vec<GumBruto>> {
+    if saidas.iter().any(|j| *j >= p.forma.saidas().len()) {
+        return Err(avisos::erro(codigo::CONFIG_INVALIDA, "saída principal"));
+    }
+    if saidas.is_empty() {
+        return Ok(Vec::new());
+    }
+    let centro = gum::centro(p)?;
+    Ok(saidas.iter().map(|j| gum::propagar_no_centro(p, &centro, *j)).collect())
+}
+
 /// Resolve o pedido. Erros, nesta ordem: `config_invalida` (N, saída principal, condição), `entrada_invalida`,
 /// `encadeamento`, `semente_repetida`, `memoria`, `centro_fora_do_dominio`, `amostras_insuficientes`.
 pub fn resolver(pedido: &Pedido) -> Result<Bruto> {
@@ -191,6 +215,13 @@ pub fn resolver(pedido: &Pedido) -> Result<Bruto> {
     let centro = gum::centro(p)?;
     let gum = gum::propagar_no_centro(p, &centro, pedido.principal);
     let mut amostras = montecarlo::simular_em_blocos(p, pedido.n, montecarlo::BLOCO)?;
+    // F3: saída de ângulo (grandeza `angulo`) desenrolada em torno do caso central antes do resumo (contrato-f3, (d))
+    let desc = p.modelo.descricao();
+    for (j, (chave, _)) in p.forma.saidas().iter().enumerate() {
+        if desc.saidas.iter().any(|s| &s.chave == chave && s.grandeza == Grandeza::Angulo) {
+            desenrolar(&mut amostras.saidas[j], centro.y[j]);
+        }
+    }
 
     // probabilidades: só sobre as válidas (a ordem das amostras não importa na contagem)
     let probabilidades = pedido
