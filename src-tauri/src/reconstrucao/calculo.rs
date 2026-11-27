@@ -232,14 +232,18 @@ pub fn montar_com(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, ou
     Ok(ResultadoCalculo { n: bruto.n, cenarios: vec![cenario], avisos, conclusao })
 }
 
-/// F4 (contrato-f4, (k)): o `esquema` com que o documento se grava = o menor leitor que o entende. 2 se alguma
-/// entrada (também nas cópias de origem, em qualquer nível) é de croqui com medida `corda` ou `flecha`; senão 1.
+/// F4 (contrato-f4, (g)): o `esquema` com que o documento se grava = o menor leitor que o entende. 2 se alguma
+/// entrada (também nas cópias de origem, em qualquer nível) é de croqui com medida `corda` ou `flecha`, ou está em
+/// `cm` (crítica da F4); senão 1.
 pub fn esquema_do_documento(entradas: &[EntradaVinculada]) -> u32 {
     fn usa(es: &[EntradaVinculada]) -> bool {
-        es.iter().any(|e| match &e.procedencia {
-            Procedencia::Croqui(c) => matches!(c.medida, MedidaCroqui::Corda | MedidaCroqui::Flecha),
-            Procedencia::Calculo(o) => usa(&o.entradas),
-            _ => false,
+        es.iter().any(|e| {
+            e.unidade == Unidade::Cm
+                || match &e.procedencia {
+                    Procedencia::Croqui(c) => matches!(c.medida, MedidaCroqui::Corda | MedidaCroqui::Flecha),
+                    Procedencia::Calculo(o) => usa(&o.entradas),
+                    _ => false,
+                }
         })
     }
     if usa(entradas) {
@@ -389,8 +393,13 @@ pub fn destaque(r: &ResultadoCalculo, modelo: &DescricaoModelo) -> Option<String
         let p = base.probabilidades.iter().find(|p| p.chave == CONDICAO_EVITAVEL).filter(|_| s.desvio.v > 0.0);
         return Some(p.map_or_else(|| central.clone(), |p| format!("{} · {central}", p.texto)));
     }
-    Some(if s.desvio.v > 0.0 { format!("{central} · {}", formato::faixa_curta(&s.percentis.p2_5.t, &s.percentis.p97_5.t)) } else { central })
+    let texto = if s.desvio.v > 0.0 { format!("{central} · {}", formato::faixa_curta(&s.percentis.p2_5.t, &s.percentis.p97_5.t)) } else { central };
+    // F4 (crítica): na lista, sob "Qual era a velocidade?", a da curva não se lê como velocidade de veículo
+    Some(if modelo.id == modelos::curva::ID { format!("{DESTAQUE_CURVA} {texto}") } else { texto })
 }
+
+/// F4 (crítica): o prefixo do destaque da velocidade crítica da curva na lista ("crítica 63,2 km/h · 60,1–66,4").
+pub const DESTAQUE_CURVA: &str = "crítica";
 
 /// A ciência cobre o aviso: mesmo código, mesma entrada (chave e item) e, se o aviso conta alguma coisa (`n`),
 /// a contagem não passa da que o perito viu.
@@ -924,6 +933,12 @@ impl<'a> Linha<'a> {
                 let r = graus();
                 let typst = format!("{st} = {} times 180 div pi = {}", aspas(&xt), aspas(&r));
                 passos.push(passo(format!("{s} [°] = {s} [rad] × 180 ÷ π"), format!("{s} = {xt} × 180 ÷ π"), &r, typst));
+            }
+            // F4 (crítica): a flecha em cm
+            Unidade::Cm => {
+                let r = formato::com_unidade(&formato::memoria(self.x_si), Unidade::M);
+                let typst = format!("{st} = {} div 100 = {}", aspas(&xt), aspas(&r));
+                passos.push(passo(format!("{s} [m] = {s} [cm] ÷ 100"), format!("{s} = {xt} ÷ 100"), &r, typst));
             }
             _ => {}
         }

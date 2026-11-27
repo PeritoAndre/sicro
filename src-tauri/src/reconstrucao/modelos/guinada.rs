@@ -156,7 +156,7 @@ impl Modelo for GuinadaV1 {
         let comprimento = |max: f64| Dominio { min: 0.0, max, min_aberto: true, max_aberto: false };
         let mut entradas = vec![
             entrada("c", "C", "Corda", Grandeza::Comprimento, &[Unidade::M], comprimento(100.0), None, &[], &[Croqui, Informado], IncertezaEsperada::Sempre, est),
-            entrada("m", "M", "Flecha", Grandeza::Comprimento, &[Unidade::M], comprimento(10.0), None, &[], &[Croqui, Informado], IncertezaEsperada::Sempre, est),
+            entrada("m", "M", "Flecha", Grandeza::Comprimento, &[Unidade::Cm, Unidade::M], comprimento(10.0), None, &[], &[Croqui, Informado], IncertezaEsperada::Sempre, est),
         ];
         entradas.extend(entradas_da_pista());
         DescricaoModelo {
@@ -177,7 +177,7 @@ impl Modelo for GuinadaV1 {
                     unidade: Unidade::KmH,
                     papel: PapelSaida::Principal,
                     natureza: NaturezaSaida::Estimativa,
-                    frase: "a velocidade do veículo no início da marca de guinada".into(),
+                    frase: "a velocidade do veículo no início da marca".into(),
                     grupo: None,
                 },
                 DescricaoSaida {

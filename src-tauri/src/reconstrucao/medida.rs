@@ -308,10 +308,25 @@ mod testes {
         let c = distancia_do_croqui(&bez, 20.0, V, None, &MedidaCroqui::Corda).unwrap();
         let f = distancia_do_croqui(&bez, 20.0, V, None, &MedidaCroqui::Flecha).unwrap();
         assert!((c.distancia_m - 25.0).abs() < 1e-12 && (f.distancia_m - bend).abs() < 1e-9, "{c:?} {f:?}");
-        // com n ímpar o meio cai entre dois pontos: a interpolação fica a menos de 0,1 mm
-        let impar: Vec<PontoPx> = bez.iter().step_by(1).take(400).copied().chain(std::iter::once(p(300.0, 400.0))).collect();
-        let f2 = distancia_do_croqui(&impar, 20.0, V, None, &MedidaCroqui::Flecha).unwrap();
-        assert!((f2.distancia_m - bend).abs() < 1e-4, "{f2:?}");
+        // CONTRATO: crítica F4: com n ímpar o meio cai entre dois pontos e a interpolação linear fica abaixo do `bend`
+        // por bend/n² (a Bézier é uma parábola na direção da corda); o `traceGeom` em px usa
+        // n = max(24, min(400, ⌈4·C_px⌉)), então n = 400 (par, exato) para corda de 100 px ou mais
+        let amostra = |n: u32, ctl: (f64, f64), p1: (f64, f64)| -> Vec<PontoPx> {
+            (0..=n)
+                .map(|i| {
+                    let t = f64::from(i) / f64::from(n);
+                    let u = 1.0 - t;
+                    p(2.0 * u * t * ctl.0 + t * t * p1.0, 2.0 * u * t * ctl.1 + t * t * p1.1)
+                })
+                .collect()
+        };
+        for n in [25_u32, 99, 399] {
+            let f = distancia_do_croqui(&amostra(n, ctl, p1), 20.0, V, None, &MedidaCroqui::Flecha).unwrap().distancia_m;
+            let erro = bend / f64::from(n * n);
+            assert!((bend - f - erro).abs() < 1e-9, "n {n}: {f} {erro}");
+        }
+        let n_do_croqui = |c_px: f64| (4.0 * c_px).ceil().clamp(24.0, 400.0) as u32;
+        assert_eq!((n_do_croqui(99.8), n_do_croqui(500.0), n_do_croqui(6.1)), (400, 400, 25));
     }
 
     #[test]

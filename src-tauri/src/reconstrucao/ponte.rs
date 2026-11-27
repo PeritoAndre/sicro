@@ -247,6 +247,8 @@ pub fn encadeavel(modelo_id: &str, saida: &str) -> bool {
     !((modelo_id == modelos::momentum_plano::ID || modelo_id == modelos::momentum_colinear::ID) && saida == SAIDA_DV)
         // F4 (contrato-f4, (d)): o raio da guinada não é distância percorrida; as velocidades seguem encadeáveis
         && !(modelo_id == modelos::guinada::ID && saida == modelos::guinada::SAIDA_RAIO)
+        // F4 (crítica): a velocidade crítica da curva é da via, não de veículo
+        && modelo_id != modelos::curva::ID
 }
 
 /// A chave da saída ΔV nos dois modelos de momentum.

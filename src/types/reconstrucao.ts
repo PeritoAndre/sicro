@@ -18,7 +18,8 @@ export const ENTRE_EIXOS_PADRAO_M = 2.6;
 
 // ----- Grandezas e unidades -----
 
-export type Unidade = "m" | "m_s" | "km_h" | "m_s2" | "adim" | "pct" | "rad" | "grau" | "rampa_pct" | "s" | "kg";
+/** F4 (crítica): `cm` = a flecha da guinada em centímetros (documento com `cm` grava esquema 2). */
+export type Unidade = "m" | "m_s" | "km_h" | "m_s2" | "adim" | "pct" | "rad" | "grau" | "rampa_pct" | "s" | "kg" | "cm";
 
 export type Grandeza =
   | "comprimento"
