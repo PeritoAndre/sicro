@@ -5,7 +5,9 @@
 // cabeçalho por item nas entradas e uma tabela por saída de grupo, uma linha por item. Evitabilidade (contrato-f2
 // (k) R3): o lado, a probabilidade e a margem no lugar do destaque, e DR e DNE juntas. Momentum (contrato-f3 (k) R4):
 // as duas velocidades, cada uma com o seu bloco, e a figura de direções. Guinada e curva (contrato-f4 (k) R5): o caminho
-// da F1, com as palavras de hífen inteiras. Dono: R1 (F0), R2 (F1), R3 (F2), R4 (F3), R5 (F4).
+// da F1, com as palavras de hífen inteiras. Energia de deformação e ΔV (contrato-f5 (k) R6): o nome da saída por extenso
+// na seção 1 (o ΔV com as duas principais do momentum, sem direções). Dono: R1 (F0), R2 (F1), R3 (F2), R4 (F3), R5 (F4),
+// R6 (F5).
 #let d = json("dados.json")
 #assert(d.esquema == "sicro.relatorio_reconstrucao/1", message: "dados de outro contrato: " + str(d.esquema))
 // Sem "pergunta": só equações e barras soltas (a prova do gerador da abertura, teste casca_do_relatorio_compila).
@@ -16,6 +18,8 @@
 #let principais = if completo { d.incerteza.at("principais", default: none) } else { none }
 // F4: guinada e curva (nos outros modelos nada muda: os mesmos bytes)
 #let f4 = completo and d.modelo.id in ("velocidade_guinada", "velocidade_critica_curva")
+// F5: energia de deformação e ΔV (nos outros modelos nada muda: os mesmos bytes)
+#let f5 = completo and d.modelo.id in ("energia_deformacao", "energia_deformacao_ensaio", "delta_v_energia")
 
 // Identidade do SICRO, a mesma do relatório do júri: marinho, filetes dourados e o logotipo em vetor.
 #let marinho = rgb("#111f35")
@@ -88,6 +92,13 @@
 // Símbolo e fórmula do modelo: matemática Typst escrita pelo Rust, com o texto alternativo.
 #let simb(s, alt) = math.equation(block: false, alt: alt, eval(s, mode: "math"))
 #let formula(e) = math.equation(block: true, alt: e.alt, eval(e.typst, mode: "math"))
+// F5: passo da memória mais largo que a linha (os números do perfil, entre aspas, numa equação só) sai reduzido até caber,
+// em vez de passar da margem (nos outros modelos nada muda: os mesmos bytes)
+#let formula-que-cabe(e) = layout(t => {
+  let f = formula(e)
+  let w = measure(f).width
+  if w > t.width { scale(x: t.width / w * 100%, y: t.width / w * 100%, reflow: true, f) } else { f }
+})
 
 #let caso = if completo { juntar((d.caso.numero, d.caso.referencia)) } else { "" }
 #set document(
@@ -228,8 +239,8 @@
 }
 
 #let tabela-mc(s) = {
-  // evitabilidade: "Margem (DR − DNE), em m", não "Margem (DR − DNE) (m)"
-  let rotulo-u = if s.unidade == "" { "" } else if resposta != none and s.rotulo.ends-with(")") { ", em " + s.unidade } else { " (" + s.unidade + ")" }
+  // evitabilidade: "Margem (DR − DNE), em m", não "Margem (DR − DNE) (m)"; F5: "Velocidade equivalente de barreira (EBS), em km/h"
+  let rotulo-u = if s.unidade == "" { "" } else if (resposta != none or f5) and s.rotulo.ends-with(")") { ", em " + s.unidade } else { " (" + s.unidade + ")" }
   block(breakable: false, width: 100%, {
     heading(level: 2, "Monte Carlo · " + s.rotulo + rotulo-u)
     par[Caso central: #s.central]
@@ -328,7 +339,10 @@
   // evitabilidade: palavra com hífen não se parte no hífen (o pt-BR do Typst repete o hífen na linha de baixo,
   // "percepção-" / "-reação", e num laudo isso parece erro); nos outros modelos nada muda (os mesmos bytes)
   // F4: também na guinada e na curva (o endereço da Royal Society saía "science-" / "-and-law")
-  #show: c => if resposta != none or principais != none or f4 { show regex("\\p{L}{1,40}(?:-\\p{L}{1,40}){1,4}"): box; c } else { c }
+  #show: c => if resposta != none or principais != none or f4 or f5 { show regex("\\p{L}{1,40}(?:-\\p{L}{1,40}){1,4}"): box; c } else { c }
+  // F5: o número e a unidade não se separam ("28,43 km/" e "h" na linha de baixo), com o sinal, o parêntese e a pontuação
+  // colados (no texto copiado do PDF não entra espaço); nos outros modelos nada muda
+  #show: c => if f5 { show regex("[−(]?[0-9](?:[0-9.,]*[0-9])? (?:kN/m²|lb/in²|N/m²|(?:km/h|m/s|kJ|kN/m|lb/in|N/m|cm|kg|J)\\b)[),.;:]?"): box; c } else { c }
   #let quem =(d.perito.nome, d.perito.cargo, if d.perito.matricula != "" { "matrícula " + d.perito.matricula } else { "" }).filter(x => x != "")
 
   // ---------- Abertura ----------
@@ -369,6 +383,9 @@
     // guinada e curva: o nome da saída e o intervalo por extenso (no tamanho das linhas do momentum)
     // o último número e "km/h" quebram juntos (sem "km/h" sozinho na linha; só no fim, para o texto extraído não mudar)
     block(below: 0.8em, text(size: 11pt, weight: "bold", { show regex("[^ ]+ km/h$"): box; cabe(d.destaque) }))
+  } else if f5 {
+    // energia (F5): o nome da saída e o intervalo por extenso; número e unidade já presos pela regra da F5
+    block(below: 0.8em, text(size: 11pt, weight: "bold", cabe(d.destaque)))
   } else if d.destaque != "" { block(below: 0.8em, text(size: 15pt, weight: "bold", d.destaque)) }
   #caixa(cabe(d.conclusao))
 
@@ -382,12 +399,15 @@
   #for o in d.origens {
     block(width: 100%, above: 1.2em, inset: (left: 8pt), stroke: (left: 1.2pt + ouro), {
       par(justify: false)[#rotulo[Cálculo de origem · nível #o.nivel] \ #cabe-linha(o.titulo) (revisão #o.revisao), saída #o.saida]
-      tabela((24%, 13%, 13%, 1fr), ([Entrada], [Valor central (esperança)], [Incerteza-padrão], [Faixa · distribuição · procedência · fonte]),
+      // F5: coluna do valor mais larga ("66,3 lb/in² (457,1 kN/m²)" não cabia em 13 % e partia "kN/" / "m²)")
+      tabela(if f5 { (22%, 17%, 11%, 1fr) } else { (24%, 13%, 13%, 1fr) }, ([Entrada], [Valor central (esperança)], [Incerteza-padrão], [Faixa · distribuição · procedência · fonte]),
         ..o.entradas.map(l => {
           // origem de trechos: a linha "Trecho k · <tipo>" antes das entradas do item
-          let titulo = if l.cabecalho != none { (table.cell(colspan: 4, breakable: false, rotulo(l.cabecalho)),) } else { () }
+          // F5: o "Estação k" dentro da primeira linha da estação (numa linha própria ficava sozinho no pé da página)
+          let junto = f5 and l.cabecalho != none
+          let titulo = if l.cabecalho != none and not junto { (table.cell(colspan: 4, breakable: false, rotulo(l.cabecalho)),) } else { () }
           titulo + inteira((
-            [#l.rotulo (#simb(l.simbolo, l.simbolo_texto))],
+            if junto { stack(spacing: 0.5em, rotulo(l.cabecalho), [#l.rotulo (#simb(l.simbolo, l.simbolo_texto))]) } else [#l.rotulo (#simb(l.simbolo, l.simbolo_texto))],
             l.valor,
             l.incerteza_padrao,
             pilha(l.faixa, l.distribuicao, l.procedencia, l.fonte, l.condicao, l.observacao, if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
@@ -405,21 +425,23 @@
     #ficha((("Modelo", d.metodo.modelo),))
     #formula(d.metodo.formula)
   ]
-  #if principais != none {
+  // a convenção das direções só no momentum (o ΔV também tem `principais`, sem direções)
+  #if principais != none and "direcoes" in d {
     par[Direções medidas a partir da direção de aproximação do veículo 1, positivas no sentido anti-horário (vista de cima). PDOF: direção de onde vem a força sobre o veículo, a partir da direção de aproximação dele, positiva para a direita, como no relógio (0° de frente, 90° pela direita, −90° pela esquerda; 30° por hora).]
   }
   #par[Propagação de distribuições pelo método de Monte Carlo (JCGM 101:2008); conferência pela lei de propagação de incertezas (JCGM 100:2008).]
   #if d.metodo.referencias.len() > 0 [
-    #par(rotulo[Referências do modelo])
-    #for r in d.metodo.referencias [- #if f4 { com-link(r) } else { cabe(r) }]
+    // F5: o título preso à primeira referência (sozinho no pé da página na energia com 6 estações)
+    #if f5 { block(sticky: true, par(rotulo[Referências do modelo])) } else { par(rotulo[Referências do modelo]) }
+    #for r in d.metodo.referencias [- #if f4 or f5 { com-link(r) } else { cabe(r) }]
   ]
 
   = Memória de cálculo
   #for p in d.memoria {
     block(breakable: false, width: 100%, above: 0.9em, {
       // fecho F4 (leve 10): na F4 o "v_c" da curva sai com o índice composto, como os símbolos com item ("v₁")
-      par(justify: false)[*#p.descricao* #h(0.4em) #if f4 { show "v_c": [v#sub[c]]; text(fill: cinza, p.expressao) } else { text(fill: cinza, p.expressao) }]
-      formula(p)
+      par(justify: false)[*#p.descricao* #h(0.4em) #if f4 { show "v_c": [v#sub[c]]; text(fill: cinza, p.expressao) } else if f5 { show "v_EBS": [v#sub[EBS]]; text(fill: cinza, p.expressao) } else { text(fill: cinza, p.expressao) }]
+      if f5 { formula-que-cabe(p) } else { formula(p) }
     })
   }
   #par(text(fill: cinza)[Os valores aparecem com seis algarismos significativos; a conta foi feita com a precisão inteira.])
