@@ -282,8 +282,16 @@ fn frase_momentum_com(
         f.push_str(PREFIXO_MESMA_GRANDEZA);
         f.push_str(&o);
     }
+    // fecho F3 (pendência 4): a dependência entre os dois intervalos vai com a frase ("Copiar conclusão"), não só na
+    // ressalva do PDF
+    if com_incerteza(s1) && com_incerteza(s2) {
+        f.push_str(INTERVALOS_DEPENDENTES);
+    }
     f
 }
+
+/// Fecho F3 (pendência 4): fim da frase M-A quando as duas velocidades têm incerteza.
+pub const INTERVALOS_DEPENDENTES: &str = " Os dois intervalos decorrem das mesmas medidas e não são independentes entre si.";
 
 /// F3: para onde o sorteio separado da mesma grandeza nas origens leva o intervalo de uma saída.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
