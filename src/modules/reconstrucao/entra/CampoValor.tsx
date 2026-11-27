@@ -8,7 +8,9 @@
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
 import styles from "./Entra.module.css";
+import veiculos from "./Veiculos.module.css";
 
 export interface CampoValorProps {
   rotulo: ReactNode;
@@ -22,6 +24,11 @@ export interface CampoValorProps {
   travado?: boolean;
   /** Travado: o texto do valor lido que o Rust formatou (`EntradaLida.valor_texto`), mostrado no lugar do número cru. */
   textoTravado?: string;
+  // CONTRATO: F3 (T8), dois opcionais a mais; ausentes, o campo é o de antes.
+  /** Valor fora do domínio: o nome acessível do ícone de estado ao lado do campo. */
+  invalido?: string;
+  /** Ícone depois da unidade (o sentido positivo do ângulo). */
+  sufixo?: ReactNode;
 }
 
 /** O número como digitado: "0,725", "9,80665", "100". */
@@ -38,7 +45,7 @@ export function valorDoTexto(texto: string): number | null {
 
 const finitoOuNulo = (v: number | null) => (v != null && Number.isFinite(v) ? v : null);
 
-export function CampoValor({ rotulo, valor, onChange, unidade, travado = false, textoTravado }: CampoValorProps) {
+export function CampoValor({ rotulo, valor, onChange, unidade, travado = false, textoTravado, invalido, sufixo }: CampoValorProps) {
   const [texto, setTexto] = useState(() => textoDoValor(valor));
   const editando = useRef(false);
   // valor novo de fora (outra leitura, outra forma) só entra quando o perito não está digitando
@@ -81,6 +88,7 @@ export function CampoValor({ rotulo, valor, onChange, unidade, travado = false, 
           value={travado && textoTravado ? textoTravado : texto}
           readOnly={travado}
           aria-readonly={travado || undefined}
+          aria-invalid={invalido ? true : undefined}
           onChange={(e) => {
             if (travado) return;
             editando.current = true;
@@ -90,6 +98,12 @@ export function CampoValor({ rotulo, valor, onChange, unidade, travado = false, 
           onKeyDown={tecla}
         />
         {unidade ? <span className={styles.unidade}>{unidade}</span> : null}
+        {sufixo}
+        {invalido ? (
+          <span className={`${styles.icone} ${styles.i_erro} ${veiculos.campoIcone}`} role="img" aria-label={invalido} title={invalido} data-fora="">
+            <CircleAlert size={14} aria-hidden />
+          </span>
+        ) : null}
       </span>
     </label>
   );

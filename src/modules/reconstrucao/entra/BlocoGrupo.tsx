@@ -3,17 +3,19 @@
  * o tipo em botões segmentados, "Subir", "Descer", "Tirar trecho") e as linhas das entradas do tipo dele. No fim,
  * "Acrescentar trecho" com o menu dos tipos. Toda mudança é uma gravação só, por `store.definirItens` com as funções
  * de `documento.ts` (calculadas sobre o documento aberto na hora de gravar). Perda de valor pede confirmação.
- * Dono: T4.
+ * F3: grupo com `min == max` (os veículos) = blocos fixos, cada um com a marca do número e a cor dele.
+ * Dono: T4; F3: T8.
  */
 
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@components/Dialog/ConfirmDialog";
 import type { CalculoDoc, DescricaoEntrada, DescricaoGrupo, DescricaoModelo } from "@domain/reconstrucao";
 import { comItemNovo, comTipoDoItem, contagemDeItens, entradasDoTipo, perdidasNaTroca, semItem, tipoDoItem, trocarItens, type MudancaDeItens } from "../documento";
 import { TRECHOS } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import styles from "./Entra.module.css";
+import fixos from "./Veiculos.module.css";
 
 export interface BlocoGrupoProps {
   workspacePath: string;
@@ -131,6 +133,31 @@ export function BlocoGrupo({ workspacePath, modelo, doc, grupo, linha, onMudar }
       itens[(i + passo + itens.length) % itens.length]?.focus();
     }
   };
+
+  // F3: grupo de itens fixos (min = max: os dois veículos): sem acrescentar, tirar nem mudar a ordem
+  if (grupo.min === grupo.max) {
+    return (
+      <div className={styles.grupoItens} ref={raiz} data-grupo={g} data-fixo="">
+        <ol className={styles.lista}>
+          {Array.from({ length: n }, (_, item) => (
+            <li key={item} className={`${styles.trecho} ${fixos.bloco} ${fixos[`v${item}`] ?? ""}`} data-item-grupo={item}>
+              <div className={`${styles.trechoCabecalho} ${fixos.cabecalho}`}>
+                <span className={fixos.marca} aria-hidden data-marca={item + 1}>
+                  {item + 1}
+                </span>
+                <h4 className={styles.trechoTitulo} tabIndex={-1}>
+                  {titulo(item)}
+                </h4>
+                {/* o 1 é a referência das direções (0°, a seta para a direita da figura) */}
+                {item === 0 ? <ArrowRight size={14} className={fixos.referencia} aria-hidden data-referencia="" /> : null}
+              </div>
+              <ul className={styles.lista}>{entradasDoTipo(modelo, g, tipoDoItem(modelo, doc.entradas, g, item)).map((d) => linha(d, item))}</ul>
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.grupoItens} ref={raiz} data-grupo={g}>

@@ -31,7 +31,7 @@ import type {
   RelatorioGerado,
   ResumoCalculo,
 } from "@domain/reconstrucao";
-import { cienciaDe, codigoDoErro, comEntrada, modeloDe, pedidoSalvar, semEntrada, type ErroReconstrucao, type MudancaDeItens } from "../documento";
+import { cienciaDe, codigoDoErro, comEntrada, modeloDe, pedidoSalvar, periciaisPendentes, semEntrada, type ErroReconstrucao, type MudancaDeItens } from "../documento";
 
 export interface ReconstrucaoState {
   modelos: DescricaoModelo[];
@@ -96,6 +96,9 @@ export const ESTADO_INICIAL = {
 const falha = (codigo: string): SicroError => ({ kind: "validation", message: `validation error: ${codigo}` });
 
 const textoDoErro = (e: ErroReconstrucao) => (e.detalhe ? `${e.codigo}: ${e.detalhe}` : e.codigo);
+
+/** As pendências que a linha da lista deveria contar (como `listar_com_estado_impl`: as de estado só no calculado). */
+const pendentesDaLinha = ({ doc, avisos }: CalculoAberto) => periciaisPendentes(doc, doc.estado === "calculado" ? avisos : []).length;
 
 export const useReconstrucaoStore = create<ReconstrucaoState>((set, get) => {
   /** Abre o cálculo que o comando devolveu, com as medidas do caso para ele. */
@@ -179,7 +182,14 @@ export const useReconstrucaoStore = create<ReconstrucaoState>((set, get) => {
         await recarregarLista(ws);
       }),
 
-    abrir: (ws, id) => executar(ws, async () => mostrar(ws, await commands.reconstrucaoAbrir(ws, id))),
+    abrir: (ws, id) =>
+      executar(ws, async () => {
+        const aberto = await commands.reconstrucaoAbrir(ws, id);
+        await mostrar(ws, aberto);
+        // F3, P-2: origem alterada ou restaurada por fora; a linha da lista conta outras pendências: recarrega
+        const linha = get().lista.find((r) => r.id === aberto.doc.id);
+        if (linha && linha.pendentes !== pendentesDaLinha(aberto)) await recarregarLista(ws);
+      }),
 
     fechar: () => set({ aberto: null, medidas: null, refeito: null }),
 

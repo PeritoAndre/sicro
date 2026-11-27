@@ -7,10 +7,12 @@
  */
 
 import type { Distribuicao, Unidade } from "@domain/reconstrucao";
-import { ENTRA, UNIDADE } from "../rotulos";
+import { RotateCcw } from "lucide-react";
+import { ENTRA, mensagemDe, UNIDADE } from "../rotulos";
 import { CampoValor } from "./CampoValor";
-import { FORMAS, trocarForma, type FormaIncerteza } from "./entrada";
+import { FORMAS, trocarForma, type CampoDaDistribuicao, type FormaIncerteza } from "./entrada";
 import styles from "./Entra.module.css";
+import veiculos from "./Veiculos.module.css";
 
 export interface CampoDistribuicaoProps {
   valor: Distribuicao;
@@ -21,6 +23,11 @@ export interface CampoDistribuicaoProps {
   /** O texto do valor lido, formatado pelo Rust (`EntradaLida.valor_texto`). */
   textoTravado?: string;
   onMudar(valor: Distribuicao, unidade: Unidade): void;
+  // CONTRATO: F3 (T8), dois opcionais a mais; ausentes, os campos são os de antes.
+  /** Campos com o valor fora do domínio (`entrada.angulosForaDoDominio`): ícone de estado em cada um. */
+  fora?: readonly CampoDaDistribuicao[];
+  /** Entrada de ângulo: o ícone do sentido positivo (anti-horário) depois da unidade. */
+  angulo?: boolean;
 }
 
 const NAN = Number.NaN;
@@ -32,7 +39,12 @@ const obrigatorio = (v: number | null) => v ?? NAN;
 export const SEM_UNIDADE = "—";
 const simbolo = (u: Unidade) => UNIDADE[u] || SEM_UNIDADE;
 
-export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTravado, onMudar }: CampoDistribuicaoProps) {
+export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTravado, onMudar, fora = [], angulo = false }: CampoDistribuicaoProps) {
+  // F3: estado do campo do ângulo (o texto do ícone é o do catálogo) e o sentido positivo
+  const est = (c: CampoDaDistribuicao) => ({
+    ...(fora.includes(c) ? { invalido: mensagemDe("entrada_invalida") } : {}),
+    ...(angulo ? { sufixo: <RotateCcw size={13} className={veiculos.sentido} aria-hidden data-sentido="" /> } : {}),
+  });
   const forma: FormaIncerteza = valor.tipo === "encadeada" ? "fixo" : valor.tipo;
   const mudar = (d: Distribuicao) => onMudar(d, unidade);
   const u = UNIDADE[unidade];
@@ -41,29 +53,29 @@ export function CampoDistribuicao({ valor, unidade, unidades, travado, textoTrav
   const campos = (() => {
     switch (valor.tipo) {
       case "fixo":
-        return <CampoValor rotulo={ENTRA.campo.valor} valor={valor.valor} unidade={u} travado={travar} textoTravado={textoTravado} onChange={(v) => mudar({ ...valor, valor: obrigatorio(v) })} />;
+        return <CampoValor rotulo={ENTRA.campo.valor} {...est("valor")} valor={valor.valor} unidade={u} travado={travar} textoTravado={textoTravado} onChange={(v) => mudar({ ...valor, valor: obrigatorio(v) })} />;
       case "uniforme":
         return (
           <>
-            <CampoValor rotulo={ENTRA.campo.min} valor={valor.min} unidade={u} onChange={(v) => mudar({ ...valor, min: obrigatorio(v) })} />
-            <CampoValor rotulo={ENTRA.campo.max} valor={valor.max} unidade={u} onChange={(v) => mudar({ ...valor, max: obrigatorio(v) })} />
+            <CampoValor rotulo={ENTRA.campo.min} {...est("min")} valor={valor.min} unidade={u} onChange={(v) => mudar({ ...valor, min: obrigatorio(v) })} />
+            <CampoValor rotulo={ENTRA.campo.max} {...est("max")} valor={valor.max} unidade={u} onChange={(v) => mudar({ ...valor, max: obrigatorio(v) })} />
           </>
         );
       case "normal":
         return (
           <>
-            <CampoValor rotulo={ENTRA.campo.valor} valor={valor.media} unidade={u} travado={travar} textoTravado={textoTravado} onChange={(v) => mudar({ ...valor, media: obrigatorio(v) })} />
+            <CampoValor rotulo={ENTRA.campo.valor} {...est("media")} valor={valor.media} unidade={u} travado={travar} textoTravado={textoTravado} onChange={(v) => mudar({ ...valor, media: obrigatorio(v) })} />
             <CampoValor rotulo={ENTRA.campo.desvio} valor={valor.desvio} unidade={u} onChange={(v) => mudar({ ...valor, desvio: obrigatorio(v) })} />
-            <CampoValor rotulo={ENTRA.campo.min} valor={valor.min ?? null} unidade={u} onChange={(v) => mudar({ ...valor, min: v })} />
-            <CampoValor rotulo={ENTRA.campo.max} valor={valor.max ?? null} unidade={u} onChange={(v) => mudar({ ...valor, max: v })} />
+            <CampoValor rotulo={ENTRA.campo.min} {...est("min")} valor={valor.min ?? null} unidade={u} onChange={(v) => mudar({ ...valor, min: v })} />
+            <CampoValor rotulo={ENTRA.campo.max} {...est("max")} valor={valor.max ?? null} unidade={u} onChange={(v) => mudar({ ...valor, max: v })} />
           </>
         );
       case "triangular":
         return (
           <>
-            <CampoValor rotulo={ENTRA.campo.min} valor={valor.min} unidade={u} onChange={(v) => mudar({ ...valor, min: obrigatorio(v) })} />
-            <CampoValor rotulo={ENTRA.campo.moda} valor={valor.moda} unidade={u} travado={travar} textoTravado={textoTravado} onChange={(v) => mudar({ ...valor, moda: obrigatorio(v) })} />
-            <CampoValor rotulo={ENTRA.campo.max} valor={valor.max} unidade={u} onChange={(v) => mudar({ ...valor, max: obrigatorio(v) })} />
+            <CampoValor rotulo={ENTRA.campo.min} {...est("min")} valor={valor.min} unidade={u} onChange={(v) => mudar({ ...valor, min: obrigatorio(v) })} />
+            <CampoValor rotulo={ENTRA.campo.moda} {...est("moda")} valor={valor.moda} unidade={u} travado={travar} textoTravado={textoTravado} onChange={(v) => mudar({ ...valor, moda: obrigatorio(v) })} />
+            <CampoValor rotulo={ENTRA.campo.max} {...est("max")} valor={valor.max} unidade={u} onChange={(v) => mudar({ ...valor, max: obrigatorio(v) })} />
           </>
         );
       case "encadeada":
