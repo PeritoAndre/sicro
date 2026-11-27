@@ -244,24 +244,24 @@ describe("evitabilidade: DR × DNE", () => {
     expect(texto(sel(raiz, '[data-testid="dr-dne"] h4'))).toBe(EVITABILIDADE.distancias);
     expect(texto(linhas[0]!)).toMatch(/^Distância retroagida /);
     expect(texto(linhas[1]!)).toMatch(/^Distância de não escapada /);
-    // fixture: DR 37,049984884220144–38,95026626029316 (central 38); DNE 31,27004564786903–35,42487254742102
-    // (central 33,323006402697004). Régua de 0 a 38,95026626029316 (revisão, T6-2: origem sempre no 0).
-    const fim = 38.95026626029316;
+    // fixture (regravada pelo motor, L6): DR 37,04916025244718–38,94995310386375 (central 38); DNE
+    // 31,273046758216815–35,42831794733356 (central 33,323006402697). Régua de 0 a 38,94995310386375 (T6-2: origem no 0).
+    const fim = 38.94995310386375;
     const f = (v: number) => (v / fim) * 100;
     const dr = pos(raiz, "faixa", "dr");
-    expect(dr.left).toBeCloseTo(f(37.049984884220144), 9);
-    expect(dr.width).toBeCloseTo(100 - f(37.049984884220144), 9);
+    expect(dr.left).toBeCloseTo(f(37.04916025244718), 9);
+    expect(dr.width).toBeCloseTo(100 - f(37.04916025244718), 9);
     expect(pos(raiz, "central", "dr").left).toBeCloseTo(f(38), 9);
     const dne = pos(raiz, "faixa", "dne");
-    expect(dne.left).toBeCloseTo(f(31.27004564786903), 9);
-    expect(dne.width).toBeCloseTo(f(35.42487254742102) - f(31.27004564786903), 9);
-    expect(pos(raiz, "central", "dne").left).toBeCloseTo(f(33.323006402697004), 9);
-    // conta independente (python3, revisão): 95,121262 % (início da DR), 97,560309 % (central da DR),
-    // 80,281982 % (início da DNE), 85,552705 % (central da DNE)
-    expect(dr.left).toBeCloseTo(95.121262, 4);
-    expect(pos(raiz, "central", "dr").left).toBeCloseTo(97.560309, 4);
-    expect(dne.left).toBeCloseTo(80.281982, 4);
-    expect(pos(raiz, "central", "dne").left).toBeCloseTo(85.552705, 4);
+    expect(dne.left).toBeCloseTo(f(31.273046758216815), 9);
+    expect(dne.width).toBeCloseTo(f(35.42831794733356) - f(31.273046758216815), 9);
+    expect(pos(raiz, "central", "dne").left).toBeCloseTo(f(33.323006402697), 9);
+    // conta independente (python3, refeita no fecho com a fixture do motor): 95,119910 % (início da DR), 97,561093 %
+    // (central da DR), 80,290332 % (início da DNE), 85,553393 % (central da DNE)
+    expect(dr.left).toBeCloseTo(95.11991, 4);
+    expect(pos(raiz, "central", "dr").left).toBeCloseTo(97.561093, 4);
+    expect(dne.left).toBeCloseTo(80.290332, 4);
+    expect(pos(raiz, "central", "dne").left).toBeCloseTo(85.553393, 4);
   });
 
   it("a régua começa sempre no 0 m: a razão entre as posições é a razão entre as distâncias", () => {
@@ -294,9 +294,9 @@ describe("evitabilidade: ponto de virada", () => {
     const { raiz } = await abrir(aberto(doc));
     const modelo = modeloEvit();
     const linha = (c: string) => texto(sel(raiz, `[data-testid="pontos-de-virada"] [data-chave="${c}"]`));
-    // fixture: v_reg 65,4497 > 60; t_PR 1,28 > 1; μ 0,664 < 0,85; DR 33,32 < 38; η 78,08 < 100; θ −19,3 < 0
-    expect(linha("v_reg")).toBe(`${rotuloDaEntrada(modelo, "v_reg")} ${EVITABILIDADE.viraAcima} 65,4497 km/h`);
-    expect(linha("t_pr")).toBe(`${rotuloDaEntrada(modelo, "t_pr")} ${EVITABILIDADE.viraAcima} 1,28 s`);
+    // fixture (regravada pelo motor no fecho): v_reg 65,45 > 60; t_PR 1,281 > 1; μ 0,664 < 0,85; DR 33,32 < 38; η 78,08 < 100; θ −17,61 < 0
+    expect(linha("v_reg")).toBe(`${rotuloDaEntrada(modelo, "v_reg")} ${EVITABILIDADE.viraAcima} 65,45 km/h`);
+    expect(linha("t_pr")).toBe(`${rotuloDaEntrada(modelo, "t_pr")} ${EVITABILIDADE.viraAcima} 1,281 s`);
     expect(linha("mu")).toBe(`${rotuloDaEntrada(modelo, "mu")} ${EVITABILIDADE.viraAbaixo} 0,664`);
     expect(linha("dr")).toBe(`${rotuloDaEntrada(modelo, "dr")} ${EVITABILIDADE.viraAbaixo} 33,32 m`);
     expect(linha("eta")).toContain(EVITABILIDADE.viraAbaixo);

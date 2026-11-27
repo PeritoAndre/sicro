@@ -150,3 +150,33 @@ fn lado_da_evitabilidade_pela_regra_dos_inteiros() {
     assert_eq!(lado(&p(u32::MAX, u32::MAX)), Para);
     assert_eq!(lado(&doc().resultado.unwrap().cenarios[0].probabilidades[0]), Para);
 }
+
+/// Fecho da F2 (L6): a fixture é o documento de E6 com o resultado que o motor dá para ele (números de verdade,
+/// passo d_f com `v_reg²`, θ de virada −17,6133 %) e a cópia de verdade da entrada de Silva & Fernandes, na versão
+/// atual da biblioteca. Para regravar depois de uma mudança aprovada: `SICRO_RECONSTRUCAO_GRAVAR=1`.
+#[test]
+fn fixture_da_evitabilidade_com_o_resultado_do_motor() {
+    let mut d = doc();
+    if std::env::var("SICRO_RECONSTRUCAO_GRAVAR").is_ok() {
+        let Procedencia::Biblioteca(b) = &mut d.entradas[evitabilidade::X_MU].procedencia else { panic!() };
+        b.entrada = biblioteca::achar(&b.entrada.id).unwrap().clone();
+        b.versao = biblioteca::biblioteca().versao.clone();
+        let p = PedidoCalculo { modelo_id: &d.modelo_id, modelo_versao: d.modelo_versao, entradas: &d.entradas, cenarios: &d.cenarios, config: &d.config };
+        d.resultado = calculo::calcular(&p, &ctx()).unwrap().resultado;
+        std::fs::write(raiz().join("f2-evitabilidade-forma.json"), serde_json::to_string_pretty(&d).unwrap() + "\n").unwrap();
+        d = doc();
+    }
+    let mu = &d.entradas[evitabilidade::X_MU];
+    let Procedencia::Biblioteca(b) = &mu.procedencia else { panic!() };
+    assert_eq!((&b.entrada, b.versao.as_str()), (biblioteca::achar(&b.entrada.id).unwrap(), biblioteca::biblioteca().versao.as_str()));
+    assert_eq!(mu.distribuicao, b.entrada.distribuicao);
+    let p = PedidoCalculo { modelo_id: &d.modelo_id, modelo_versao: d.modelo_versao, entradas: &d.entradas, cenarios: &d.cenarios, config: &d.config };
+    let r = calculo::calcular(&p, &ctx()).unwrap().resultado.unwrap();
+    assert_eq!(d.resultado.as_ref(), Some(&r));
+    let base = &r.cenarios[0];
+    let df = base.memoria.iter().find(|m| m.simbolo == "d_f").unwrap();
+    assert_eq!(df.expressao, "d_f = v_reg²/(2·a)");
+    let theta = base.viradas.iter().find(|v| v.chave == "theta").unwrap();
+    let x = theta.valor.as_ref().unwrap();
+    assert!((x.v - -17.613_337_613_541).abs() < 1e-9 && x.t == "−17,61", "{x:?}");
+}
