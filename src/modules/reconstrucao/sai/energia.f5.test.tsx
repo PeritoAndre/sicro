@@ -226,9 +226,6 @@ describe("O que sai do ΔV", () => {
   });
 });
 
-describe("fecho F5", () => {
-  it.skip("fecho F5: fumaça", () => {
-    // no app real (broadwayd): energia do veículo 2 com o par da biblioteca e do 1 pelo ensaio → ΔV → "O que sai"
-    // com os números do motor (M7, M8), a marca da rigidez junto do número, nada cortado a 1366×768.
-  });
-});
+// Fecho F5, a fumaça: feita na verificação final no app inteiro (broadwayd, 1366×768, temas claro e escuro), com
+// capturas e medidas no relato: energia do veículo 1 pelo par da biblioteca e do 2 pelo ensaio → ΔV → "O que sai" com
+// os números do motor, a marca da rigidez junto do número, PDF, Refazer = Igual, nada cortado.

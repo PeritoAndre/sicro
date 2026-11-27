@@ -440,5 +440,6 @@ describe("só rótulos do contrato", () => {
   // fecho F5 (leve 10): o teste "a 370 px" só fazia contas com constantes (não podia falhar); a medida de verdade é a do
   // Brave sem tela (adendos/f5/T11-medida) e a da verificação final.
 
-  it.skip("fecho F5: fumaça", () => {});
+  // Fecho F5, a fumaça: feita na verificação final no app inteiro (broadwayd, 1366×768): par da biblioteca escolhido
+  // (as duas linhas), B trocado à mão ("Par A/B desfeito" nas duas), estações acrescentadas e tiradas (renumeradas).
 });
