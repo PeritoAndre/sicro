@@ -14,7 +14,7 @@ use crate::models::reconstrucao::*;
 use crate::reconstrucao::avisos::{codigo, falha};
 use crate::reconstrucao::biblioteca;
 use crate::reconstrucao::calculo::{self, Calculado, Contexto, PedidoCalculo};
-use crate::reconstrucao::conclusao::{DELTA_V_NAO_E_VELOCIDADE, INTERVALOS_DEPENDENTES, PREMISSA_DELTA_V, RESULTADOS_SEM_METODO};
+use crate::reconstrucao::conclusao::{DELTA_V_NAO_E_VELOCIDADE, INTERVALOS_DEPENDENTES, PREMISSA_DELTA_V, RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO, RESULTADOS_SO_METODO};
 use crate::reconstrucao::formato;
 use crate::reconstrucao::grandeza;
 use crate::reconstrucao::mat;
@@ -447,11 +447,11 @@ fn ponta_a_ponta_com_a_fixture() {
     assert_eq!(
         r.conclusao,
         format!(
-            "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a colisão central, estima-se a variação de velocidade do veículo 1 na colisão em {} km/h, com intervalo de abrangência de 95 % de {} km/h a {} km/h, e a do veículo 2 em {} km/h, com intervalo de {} km/h a {} km/h (simulação de Monte Carlo, 200.000 iterações).{DELTA_V_NAO_E_VELOCIDADE}{INTERVALOS_DEPENDENTES}{RESULTADOS_SEM_METODO}",
+            "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitida a colisão central, estima-se a variação de velocidade do veículo 1 na colisão em {} km/h, com intervalo de abrangência de 95 % de {} km/h a {} km/h, e a do veículo 2 em {} km/h, com intervalo de {} km/h a {} km/h (simulação de Monte Carlo, 200.000 iterações).{DELTA_V_NAO_E_VELOCIDADE}{INTERVALOS_DEPENDENTES}{RESULTADOS_SO_METODO}",
             v1.central.t, v1.percentis.p2_5.t, v1.percentis.p97_5.t, v2.central.t, v2.percentis.p2_5.t, v2.percentis.p97_5.t
         )
     );
-    assert!(r.conclusao.contains(PREMISSA_DELTA_V) && r.conclusao.ends_with(RESULTADOS_SEM_METODO));
+    assert!(r.conclusao.contains(PREMISSA_DELTA_V) && r.conclusao.ends_with(RESULTADOS_SO_METODO));
     sem_proibidas(&r.conclusao);
     let codigos: Vec<&str> = r.avisos.iter().map(|a| a.codigo.as_str()).collect();
     assert_eq!(codigos, [&[codigo::ENTRADAS_INDEPENDENTES][..], &RESSALVAS].concat());
@@ -488,7 +488,7 @@ fn frase_nas_formas_3_e_4() {
     assert_eq!(
         r.conclusao,
         format!(
-            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e admitida a colisão central, calcula-se a variação de velocidade do veículo 1 na colisão em {} km/h, e a do veículo 2 em {} km/h.{DELTA_V_NAO_E_VELOCIDADE}{RESULTADOS_SEM_METODO}",
+            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, e admitida a colisão central, calcula-se a variação de velocidade do veículo 1 na colisão em {} km/h, e a do veículo 2 em {} km/h.{DELTA_V_NAO_E_VELOCIDADE}{RESULTADOS_SO_METODO}",
             s1.central.t, s2.central.t
         )
     );
@@ -498,7 +498,7 @@ fn frase_nas_formas_3_e_4() {
     d.entradas[0].distribuicao = Distribuicao::Normal { media: 87.6, desvio: 4.0, min: None, max: None };
     let r = calcular(&d).resultado.unwrap();
     assert!(r.conclusao.starts_with("Admitidas as entradas e as distribuições do relatório de cálculo anexo, e admitida a colisão central, estima-se"), "{}", r.conclusao);
-    assert!(r.conclusao.ends_with(&format!("iterações).{DELTA_V_NAO_E_VELOCIDADE}{INTERVALOS_DEPENDENTES}{RESULTADOS_SEM_METODO}")), "{}", r.conclusao);
+    assert!(r.conclusao.ends_with(&format!("iterações).{DELTA_V_NAO_E_VELOCIDADE}{INTERVALOS_DEPENDENTES}{RESULTADOS_SO_METODO}")), "{}", r.conclusao);
     sem_proibidas(&r.conclusao);
 }
 
@@ -636,7 +636,7 @@ mod pelos_comandos {
             assert!(perto(saida(&d, "dv", k).central.v, kmh(y[k as usize]), 1e-12), "{k}");
         }
         let r = d.doc.resultado.as_ref().unwrap();
-        assert!(r.conclusao.ends_with(&format!("{DELTA_V_NAO_E_VELOCIDADE}{INTERVALOS_DEPENDENTES}{RESULTADOS_SEM_METODO}")), "{}", r.conclusao);
+        assert!(r.conclusao.ends_with(&format!("{DELTA_V_NAO_E_VELOCIDADE}{INTERVALOS_DEPENDENTES}{RESULTADOS_SEM_RIGIDEZ_NEM_ENSAIO}")), "{}", r.conclusao);
         let destaque = listar_impl(&c.conn, &c.occ).unwrap().into_iter().find(|l| l.id == d.doc.id).unwrap().destaque;
         // fecho F5 (pendência 1): a lista diz o veículo por extenso
         assert_eq!(destaque, Some(format!("ΔV Veículo 1 {} km/h · Veículo 2 {} km/h", saida(&d, "dv", 0).central.t, saida(&d, "dv", 1).central.t)));
