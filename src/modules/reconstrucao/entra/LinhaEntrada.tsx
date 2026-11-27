@@ -115,7 +115,7 @@ export function LinhaEntrada({ descricao, entrada, resumo, origem, textoLido = "
           <>
             {ehSuperelevacao(descricao) ? (
               <span className={sup.celula}>
-                <Superelevacao distribuicao={entrada.distribuicao} />
+                <Superelevacao distribuicao={entrada.distribuicao} central={resumo?.central.v} />
                 <span className={styles.valor} data-dado>
                   {texto?.valor ?? ""}
                 </span>

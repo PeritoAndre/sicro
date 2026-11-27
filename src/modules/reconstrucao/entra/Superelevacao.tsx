@@ -1,9 +1,9 @@
 /**
- * F4 (contrato-f4, (j)): o lado da superelevação junto do valor da linha "Superelevação" da guinada e da curva. Pelo
- * sinal do centro informado (valor, média ou mais provável): > 0 → ícone com nome `GUINADA.paraDentro` e o texto
- * `GUINADA.dentro`; < 0 → `GUINADA.paraFora` / `GUINADA.fora`; 0 ou vazio → nada. Sem conta: só o sinal do que o
- * perito digitou (e = tan φ, positiva com a pista caída para o centro da curva; o sinal é o mesmo em % e em grau).
- * Dono: T9.
+ * F4 (contrato-f4, (j)): o lado da superelevação junto do valor da linha "Superelevação" da guinada e da curva, pelo
+ * sinal do central da linha: com resultado, o do Rust (`EntradaResumo.central`, o mesmo número da linha e do PDF);
+ * sem resultado, o do digitado. > 0 → ícone com nome `GUINADA.paraDentro` e o texto `GUINADA.dentro`; < 0 →
+ * `GUINADA.paraFora` / `GUINADA.fora`; 0 ou vazio → nada (e = tan φ, positiva com a pista caída para o centro da
+ * curva; o sinal é o mesmo em % e em grau). Dono: T9.
  */
 
 import type { DescricaoEntrada, Distribuicao } from "@domain/reconstrucao";
@@ -12,6 +12,8 @@ import styles from "./Superelevacao.module.css";
 
 export interface SuperelevacaoProps {
   distribuicao: Distribuicao | null;
+  /** CONTRATO: F4 (revisão do T9). O central do resumo da entrada (`EntradaResumo.central.v`); manda sobre a distribuição. */
+  central?: number | null;
 }
 
 /** A entrada que leva o sentido: a superelevação (`e`, inclinação) da guinada e da curva. */
@@ -19,23 +21,24 @@ export function ehSuperelevacao(d: DescricaoEntrada): boolean {
   return d.chave === "e" && d.grandeza === "inclinacao";
 }
 
+const sinal = (v: number | null | undefined): -1 | 0 | 1 => (v != null && Number.isFinite(v) ? (v > 0 ? 1 : v < 0 ? -1 : 0) : 0);
+
 /**
- * Sinal do centro: valor, média, mais provável. CONTRATO: a faixa (uniforme) não tem centro digitado; com os dois
- * limites do mesmo lado de zero o lado é certo e sai o sinal deles; com a faixa cruzando zero, nada (o lado não é
- * um só).
+ * Sinal do central da distribuição, o mesmo lado do central que o Rust imprime (`distribuicao::media`): fixo, média,
+ * e na faixa e na triangular o da soma dos parâmetros (o meio da faixa; (mín + moda + máx)/3). CONTRATO: a moda e os
+ * limites da faixa dariam lado diferente do número da linha e do PDF (triangular −5/0,5/1: −1,2 %).
  */
 export function sinalDaSuperelevacao(d: Distribuicao | null): -1 | 0 | 1 {
   if (!d) return 0;
-  const s = (v: number) => (Number.isFinite(v) ? (v > 0 ? 1 : v < 0 ? -1 : 0) : 0);
   switch (d.tipo) {
     case "fixo":
-      return s(d.valor);
+      return sinal(d.valor);
     case "normal":
-      return s(d.media);
+      return sinal(d.media);
     case "triangular":
-      return s(d.moda);
+      return sinal(d.min + d.moda + d.max);
     case "uniforme":
-      return s(d.min) === s(d.max) ? s(d.min) : 0;
+      return sinal(d.min + d.max);
     default:
       return 0;
   }
@@ -54,10 +57,10 @@ function Desenho({ dentro }: { dentro: boolean }) {
   );
 }
 
-export function Superelevacao({ distribuicao }: SuperelevacaoProps) {
-  const sinal = sinalDaSuperelevacao(distribuicao);
-  if (sinal === 0) return null;
-  const dentro = sinal > 0;
+export function Superelevacao({ distribuicao, central }: SuperelevacaoProps) {
+  const lado = central != null && Number.isFinite(central) ? sinal(central) : sinalDaSuperelevacao(distribuicao);
+  if (lado === 0) return null;
+  const dentro = lado > 0;
   const nome = dentro ? GUINADA.paraDentro : GUINADA.paraFora;
   return (
     <span className={styles.sentido} data-superelevacao={dentro ? "dentro" : "fora"}>
