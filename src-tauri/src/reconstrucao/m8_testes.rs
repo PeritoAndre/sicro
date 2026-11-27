@@ -610,7 +610,6 @@ mod pelos_comandos {
     /// Igual → o esmagamento da energia 1 muda → o ΔV reaberto acusa `origem_desatualizada` na `e` do veículo 1 e não na
     /// do 2. A EBS não é oferecida ao ΔV (só a energia é encadeável).
     #[test]
-    #[ignore = "fecho F5: M7 (os dois modelos de energia calculando)"]
     fn energias_de_dois_calculos_e_a_origem_desatualizada() {
         let c = caso();
         let m = meio();

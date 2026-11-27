@@ -4130,7 +4130,6 @@ fn r6_gravar_pdfs_para_olhar() {
 /// de número, cada passo da memória, nada fora da margem; a seção 1 com o nome por extenso e a frase inteira, com a
 /// oração do que o resultado não inclui; as ressalvas do catálogo; "tráfego" só negado.
 #[test]
-#[ignore = "fecho F5: M7/M8 (números, memória, frase e avisos de verdade)"]
 fn fecho_f5_numeros_de_um_resultado_de_verdade() {
     for (doc, oracao) in [
         (en_bib_doc(6, 0.0), conclusao::RESULTADO_SEM_RIGIDEZ),
