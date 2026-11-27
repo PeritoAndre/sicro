@@ -93,7 +93,6 @@ fn cv3_raio_da_gg1() {
 
 /// CV3 contra a guinada de verdade: o `v` da GG1 (uma estação, C 20 m, M 0,5 m) e a `v_c` com R 100,25 m, nos bits.
 #[test]
-#[ignore = "fecho F4: M5 (avaliar da guinada)"]
 fn cv3_bit_a_bit_com_a_guinada() {
     let d = guinada::GuinadaV1.descricao();
     let f = Forma::nova(&d, &[(guinada::GRUPO, 1)]).unwrap();
@@ -680,7 +679,6 @@ fn sentido_com_guinada_e_frenagem_nas_origens() {
 }
 
 #[test]
-#[ignore = "fecho F4: M5 (avaliar da guinada)"]
 fn sentido_com_a_guinada_de_verdade() {
     sentido_com_guinada_e_frenagem(modelos::achar);
 }
