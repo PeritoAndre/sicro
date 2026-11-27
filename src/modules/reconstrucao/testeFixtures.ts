@@ -56,7 +56,7 @@ export const fixtures = {
   /** F2: evitabilidade (o caso de Silva e Fernandes com a DR dada, E6), com o resultado do motor (L6 do fecho). */
   evitabilidade: () => lerFixture<CalculoDoc>("f2-evitabilidade-forma.json"),
   abertoEvitabilidade: (): CalculoAberto => ({ doc: fixtures.evitabilidade(), origens: [], avisos: [] }),
-  /** F3: momentum em 2D (o caso de Gloekler 2022 com incerteza), números ilustrativos até o fecho regravar. */
+  /** F3: momentum em 2D (o caso de Gloekler 2022 com incerteza), resultado do motor (fecho F3, L6). */
   momentum: () => lerFixture<CalculoDoc>("f3-momentum-forma.json"),
   abertoMomentum: (): CalculoAberto => ({ doc: fixtures.momentum(), origens: [], avisos: [] }),
   /** F1: cálculo gravado pelo código da F0 (`f796d80`), com resultado de verdade. */
