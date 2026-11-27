@@ -2600,3 +2600,552 @@ fn p1_ponto_de_virada_inteiro_sem_histograma() {
     }
     assert_eq!(partidos, vec![]);
 }
+
+// ---------- F4: guinada e velocidade crítica da curva (R5); fixture `f4-guinada-forma.json` (ilustrativa: o fecho a
+// regrava com o motor, L6) ----------
+
+fn modelo_guin() -> DescricaoModelo {
+    fixture::<Vec<DescricaoModelo>>("modelos.json").into_iter().find(|d| d.id == modelos::guinada::ID).unwrap()
+}
+
+fn modelo_curva() -> DescricaoModelo {
+    fixture::<Vec<DescricaoModelo>>("modelos.json").into_iter().find(|d| d.id == modelos::curva::ID).unwrap()
+}
+
+fn aberto_guin() -> CalculoAberto {
+    CalculoAberto { doc: fixture("f4-guinada-forma.json"), origens: vec![], avisos: vec![] }
+}
+
+fn entrada_g(a: &CalculoAberto, m: &DescricaoModelo) -> Entrada {
+    entrada(a, m, &ident(), momento(), false).unwrap()
+}
+
+fn texto_g(a: &CalculoAberto) -> String {
+    relatorio_pdf::texto(&entrada_g(a, &modelo_guin())).unwrap()
+}
+
+/// O resumo de uma entrada do cenário base.
+fn resumo_mut<'a>(a: &'a mut CalculoAberto, chave: &str, item: u32) -> &'a mut EntradaResumo {
+    a.doc.resultado.as_mut().unwrap().cenarios[0].entradas.iter_mut().find(|e| e.chave == chave && e.item == item).unwrap()
+}
+
+/// A superelevação do cenário base com outro central (valor e texto) e outra unidade.
+fn com_superelevacao(mut a: CalculoAberto, unidade: Unidade, v: f64, t: &str) -> CalculoAberto {
+    let r = resumo_mut(&mut a, "e", 0);
+    (r.unidade, r.central.v, r.central.t) = (unidade, v, t.into());
+    let e = a.doc.entradas.iter_mut().find(|e| e.chave == "e").unwrap();
+    e.unidade = unidade;
+    a
+}
+
+/// Passos da memória na forma de (d) (uma linha por passo, números entre aspas), por estação: (C, M, R, v em m/s).
+/// A memória de verdade é do M5; esta serve para ver o tamanho dos passos na página.
+fn memoria_guin(estacoes: &[(&str, &str, &str, &str)], v_kmh: &str) -> Vec<crate::models::reconstrucao::PassoMemoria> {
+    use crate::models::reconstrucao::PassoMemoria;
+    let sub = |k: usize| char::from_u32(0x2080 + k as u32).unwrap();
+    let mut v = Vec::new();
+    for (i, (c, m, r, vel)) in estacoes.iter().enumerate() {
+        let k = i + 1;
+        let s = sub(k);
+        v.push(PassoMemoria {
+            simbolo: format!("R{s}"),
+            descricao: format!("Raio da trajetória · Estação {k}"),
+            expressao: format!("R{s} = C{s}²/(8·M{s}) + M{s}/2"),
+            substituido: format!("R{s} = {c}² / (8 × {m}) + {m}/2"),
+            resultado: format!("{r} m"),
+            typst: format!("R_{k} = C_{k}^2 / (8 M_{k}) + M_{k} / 2 = \"{c}\"^2 / (8 times \"{m}\") + \"{m}\" / 2 = \"{r} m\""),
+        });
+        v.push(PassoMemoria {
+            simbolo: format!("v{s}"),
+            descricao: format!("Velocidade na estação · Estação {k}"),
+            expressao: format!("v{s} = √(g·R{s}·(μ + e)/(1 − μ·e))"),
+            substituido: format!("v{s} = √(9,81 × {r} × (0,75 + 0,04) / (1 − 0,75 × 0,04))"),
+            resultado: format!("{vel} m/s"),
+            typst: format!(
+                "v_{k} = sqrt(g R_{k} (mu + e) / (1 - mu e)) = sqrt(\"9,81\" times \"{r}\" times (\"0,75\" + \"0,04\") / (1 - \"0,75\" times \"0,04\")) = \"{vel} m/s\""
+            ),
+        });
+    }
+    let v1 = estacoes[0].3;
+    v.push(PassoMemoria {
+        simbolo: "v".into(),
+        descricao: "Velocidade no início da marca".into(),
+        expressao: "v [km/h] = 3,6·v₁ [m/s]".into(),
+        substituido: format!("v = 3,6 × {v1}"),
+        resultado: format!("{v_kmh} km/h"),
+        typst: format!("v = \"3,6\" times \"{v1}\" = \"{v_kmh} km/h\""),
+    });
+    v
+}
+
+/// A fixture com a memória das duas estações.
+fn guin_com_memoria() -> CalculoAberto {
+    let mut a = aberto_guin();
+    a.doc.resultado.as_mut().unwrap().cenarios[0].memoria = memoria_guin(&[("30", "1,2", "94,35", "27,4557"), ("20", "0,6", "83,6333", "25,8495")], "98,8");
+    a
+}
+
+/// `n` estações (1 a 6) montadas da fixture: entradas, resumos, saídas, balanço e memória com textos distintos por
+/// estação; a estação 1 do croqui, as outras informadas.
+fn guin_estacoes(n: u32) -> CalculoAberto {
+    let mut a = guin_com_memoria();
+    let doc = &mut a.doc;
+    let modelo_e = doc.entradas.clone();
+    let r = doc.resultado.as_mut().unwrap();
+    let base = &mut r.cenarios[0];
+    let modelo_r = base.entradas.clone();
+    let fora = |chave: &str| chave != "c" && chave != "m";
+    let (mut es, mut rs): (Vec<_>, Vec<_>) = (modelo_e.iter().filter(|e| fora(&e.chave)).cloned().collect(), modelo_r.iter().filter(|e| fora(&e.chave)).cloned().collect());
+    let mut estacoes = Vec::new();
+    for k in 0..n {
+        let de = k.min(1);
+        let (c, m) = (30.0 - 2.0 * f64::from(k), 1.2 - 0.1 * f64::from(k));
+        for chave in ["c", "m"] {
+            let mut e = modelo_e.iter().find(|e| e.chave == chave && e.item == de).unwrap().clone();
+            let mut x = modelo_r.iter().find(|e| e.chave == chave && e.item == de).unwrap().clone();
+            (e.item, x.item) = (k, k);
+            let valor = if chave == "c" { c } else { m };
+            if k > 0 {
+                e.distribuicao = Distribuicao::Normal { media: valor, desvio: if chave == "c" { 0.05 } else { 0.013 }, min: None, max: None };
+            }
+            x.central.v = valor;
+            x.central.t = if chave == "c" { formato::arredondar(valor, 2) } else { formato::arredondar(valor, 3) };
+            es.push(e);
+            rs.push(x);
+        }
+        estacoes.push((formato::curto(c), formato::arredondar(m, 1), format!("{},{}", 94 - 3 * k, 35 + k), format!("{},{}", 27 - k, 4557 + k)));
+    }
+    let saidas = base.saidas.clone();
+    let mut novas = vec![saidas[0].clone()];
+    for k in 0..n {
+        for chave in ["r", "v_e"] {
+            let mut s = saidas.iter().find(|s| s.chave == chave && s.item == k.min(1)).unwrap().clone();
+            s.item = k;
+            s.central.t = format!("{},{}", if chave == "r" { 94 - 3 * k } else { 98 - 2 * k }, k);
+            s.media.t = format!("{},{}", if chave == "r" { 194 - 3 * k } else { 198 - 2 * k }, k);
+            s.maximo.t = format!("{},{}", if chave == "r" { 294 - 3 * k } else { 298 - 2 * k }, k);
+            s.percentis.p2_5.t = format!("{},{}", if chave == "r" { 394 - 3 * k } else { 398 - 2 * k }, k);
+            novas.push(s);
+        }
+    }
+    let bal0 = novas[0].balanco.clone();
+    novas[0].balanco = rs
+        .iter()
+        .enumerate()
+        .filter_map(|(i, x)| {
+            let mut b = bal0.iter().find(|b| b.chave == x.chave)?.clone();
+            b.item = x.item;
+            b.fracao_texto = format!("{} %", 40 + i);
+            Some(b)
+        })
+        .collect();
+    let refs: Vec<(&str, &str, &str, &str)> = estacoes.iter().map(|(a, b, c, d)| (a.as_str(), b.as_str(), c.as_str(), d.as_str())).collect();
+    base.memoria = memoria_guin(&refs, "98,8");
+    base.entradas = rs;
+    base.saidas = novas;
+    if n == 1 {
+        let c = codigo::UMA_ESTACAO;
+        r.avisos.push(Aviso { nivel: Nivel::Ressalva, codigo: c.into(), mensagem: avisos::mensagem(c).into(), chave: None, item: None, n: None, origem: None });
+    }
+    doc.entradas = es;
+    a
+}
+
+/// A velocidade crítica da curva montada da fixture da guinada: raio informado (100 ± 2 m), a mesma pista, uma saída.
+fn aberto_curva() -> CalculoAberto {
+    use crate::models::reconstrucao::{PassoMemoria, ProcInformado};
+    let mut a = aberto_guin();
+    let doc = &mut a.doc;
+    doc.modelo_id = modelos::curva::ID.into();
+    doc.titulo = "Curva do km 12".into();
+    let mut r_e = doc.entradas.iter().find(|e| e.chave == "c" && e.item == 1).unwrap().clone();
+    (r_e.chave, r_e.item, r_e.distribuicao) = ("r".into(), 0, Distribuicao::Normal { media: 100.0, desvio: 2.0, min: None, max: None });
+    r_e.procedencia = Procedencia::Informado(ProcInformado { fonte: "projeto geométrico da via, folha 3".into() });
+    let pista: Vec<EntradaVinculada> = doc.entradas.iter().filter(|e| ["mu", "e", "g"].contains(&e.chave.as_str())).cloned().collect();
+    doc.entradas = std::iter::once(r_e).chain(pista).collect();
+    let res = doc.resultado.as_mut().unwrap();
+    let base = &mut res.cenarios[0];
+    let mut r_r = base.entradas.iter().find(|e| e.chave == "c" && e.item == 1).unwrap().clone();
+    (r_r.chave, r_r.item, r_r.central.v, r_r.central.t, r_r.incerteza_padrao.t) = ("r".into(), 0, 100.0, "100,0".into(), "2,0".into());
+    let pista_r: Vec<EntradaResumo> = base.entradas.iter().filter(|e| ["mu", "e", "g"].contains(&e.chave.as_str())).cloned().collect();
+    base.entradas = std::iter::once(r_r).chain(pista_r).collect();
+    let mut v_c = base.saidas[0].clone();
+    v_c.chave = "v_c".into();
+    v_c.balanco.retain(|b| ["mu", "e", "g"].contains(&b.chave.as_str()));
+    base.saidas = vec![v_c];
+    base.memoria = vec![
+        PassoMemoria {
+            simbolo: "v_c".into(),
+            descricao: "Velocidade crítica da curva".into(),
+            expressao: "v_c = √(g·R·(μ + e)/(1 − μ·e))".into(),
+            substituido: "v_c = √(9,81 × 100 × (0,75 + 0,04) / (1 − 0,75 × 0,04))".into(),
+            resultado: "28,2627 m/s".into(),
+            typst: "v_c = sqrt(g R (mu + e) / (1 - mu e)) = sqrt(\"9,81\" times \"100\" times (\"0,75\" + \"0,04\") / (1 - \"0,75\" times \"0,04\")) = \"28,2627 m/s\"".into(),
+        },
+        PassoMemoria {
+            simbolo: "v_c".into(),
+            descricao: "Velocidade crítica da curva".into(),
+            expressao: "v_c [km/h] = 3,6·v_c [m/s]".into(),
+            substituido: "v_c = 3,6 × 28,2627".into(),
+            resultado: "101,7 km/h".into(),
+            typst: "v_c = \"3,6\" times \"28,2627\" = \"101,7 km/h\"".into(),
+        },
+    ];
+    let c = codigo::CURVA_SEM_TOMBAMENTO;
+    res.avisos = vec![
+        res.avisos[0].clone(),
+        Aviso { nivel: Nivel::Ressalva, codigo: c.into(), mensagem: avisos::mensagem(c).into(), chave: None, item: None, n: None, origem: None },
+    ];
+    res.conclusao = "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitido o atrito pneu–pavimento informado como o disponível na curva, estima-se a velocidade crítica da curva, a maior com que ela é percorrida sem derrapagem com esse atrito, em 98,8 km/h, com intervalo de abrangência de 95 % de 95,3 km/h a 102,4 km/h (simulação de Monte Carlo, 200.000 iterações).".into();
+    a
+}
+
+/// Seção 2: "Estação k" antes das linhas de cada estação, a 1 com "início da marca" (o texto de
+/// `rotulos.ESTACOES.inicio`); título sem número; os trechos seguem sem o "início".
+#[test]
+fn guin_cabecalho_por_estacao() {
+    let a = aberto_guin();
+    let d = dados(&a, &modelo_guin(), &ident(), momento()).unwrap();
+    let com: Vec<(String, String)> = d["entradas"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|l| Some((l["rotulo"].as_str()?.to_string(), l["cabecalho"].as_str()?.to_string())))
+        .collect();
+    assert_eq!(com, [("Corda · Estação 1".to_string(), "Estação 1 · início da marca".to_string()), ("Corda · Estação 2".into(), "Estação 2".into())]);
+    let texto = texto_g(&a);
+    secoes_em_ordem(&texto);
+    let pos = |t: &str| {
+        assert_eq!(texto.matches(t).count(), 1, "{t}");
+        texto.find(t).unwrap()
+    };
+    let (e1, e2) = (pos("Estação 1 · início da marca Entrada Corda · Estação 1"), pos("Estação 2 Entrada Corda · Estação 2"));
+    let entrada = |r: &str| texto.find(&format!("Entrada {r} (")).unwrap_or_else(|| panic!("{r}"));
+    assert!(entrada("Gravidade") < e1 && entrada("Flecha · Estação 1") < e2 && e2 < texto.find(" 3 Método ").unwrap());
+    assert!(!texto.contains("2.1 Estação"));
+    // 6 estações: só a 1 com o "início"
+    let seis = dados(&guin_estacoes(6), &modelo_guin(), &ident(), momento()).unwrap();
+    let cab: Vec<&str> = seis["entradas"].as_array().unwrap().iter().filter_map(|l| l["cabecalho"].as_str()).collect();
+    assert_eq!(cab, ["Estação 1 · início da marca", "Estação 2", "Estação 3", "Estação 4", "Estação 5", "Estação 6"]);
+    // trechos e grupo sem modelo conhecido: sem o "início"
+    for t in cabecalhos(&modelo_trechos(), &aberto_trechos().doc.entradas) {
+        assert!(!t.2.contains(INICIO_DA_MARCA), "{t:?}");
+    }
+}
+
+/// Seção 2: a flecha em cm sai em cm ("120,0 cm", a unidade da entrada); em m, em m.
+#[test]
+fn guin_flecha_na_unidade_informada() {
+    let texto = sem_espacos(&texto_g(&aberto_guin()));
+    assert!(texto.contains(&sem_espacos("Valor central (esperança) 1,200 m Incerteza-padrão 0,0130 m")), "{texto}");
+    let mut a = aberto_guin();
+    for k in 0..2u32 {
+        let r = resumo_mut(&mut a, "m", k);
+        let cm = r.central.v * 100.0;
+        (r.unidade, r.central.v, r.central.t, r.incerteza_padrao.t) = (Unidade::Cm, cm, formato::arredondar(cm, 1), "1,3".into());
+        let e = a.doc.entradas.iter_mut().find(|e| e.chave == "m" && e.item == k).unwrap();
+        e.unidade = Unidade::Cm;
+        if k == 1 {
+            e.distribuicao = Distribuicao::Normal { media: 60.0, desvio: 1.3, min: None, max: None };
+        }
+    }
+    let texto = sem_espacos(&texto_g(&a));
+    for t in ["Flecha · Estação 1 ( 𝑀 1 ) Valor central (esperança) 120,0 cm Incerteza-padrão 1,3 cm", "Flecha · Estação 2 ( 𝑀 2 ) Valor central (esperança) 60,0 cm Incerteza-padrão 1,3 cm"] {
+        assert!(texto.contains(&sem_espacos(t)), "{t}: {texto}");
+    }
+    // a corda continua em m
+    assert!(texto.contains(&sem_espacos("Corda · Estação 2 ( 𝐶 2 ) Valor central (esperança) 20,00 m")), "{texto}");
+}
+
+/// Seção 2: a superelevação com o sentido, pelo sinal do central ("4,0 % (caída para dentro da curva)"; negativa,
+/// "para fora"; zero, nada), em % e em grau, na guinada e na curva; nenhum outro modelo nem outra entrada.
+#[test]
+fn guin_sentido_da_superelevacao() {
+    let linha = |a: &CalculoAberto, m: &DescricaoModelo| {
+        let d = dados(a, m, &ident(), momento()).unwrap();
+        d["entradas"].as_array().unwrap().iter().find(|l| l["rotulo"] == "Superelevação").unwrap()["valor"].as_str().unwrap().to_string()
+    };
+    let (g, c) = (modelo_guin(), modelo_curva());
+    for (a, m) in [(aberto_guin(), &g), (aberto_curva(), &c)] {
+        assert_eq!(linha(&a, m), "4,0 % (caída para dentro da curva)");
+        let menos = com_superelevacao(a.clone(), Unidade::RampaPct, -4.0, "−4,0");
+        assert_eq!(linha(&menos, m), "−4,0 % (caída para fora da curva)");
+        assert_eq!(linha(&com_superelevacao(a.clone(), Unidade::RampaPct, 0.0, "0"), m), "0 %");
+        assert_eq!(linha(&com_superelevacao(a.clone(), Unidade::Grau, 2.0, "2,0"), m), "2,0° (caída para dentro da curva)");
+        assert_eq!(linha(&com_superelevacao(a.clone(), Unidade::Grau, -2.0, "−2,0"), m), "−2,0° (caída para fora da curva)");
+        let texto = relatorio_pdf::texto(&entrada_g(&menos, m)).unwrap();
+        assert!(texto.contains("Superelevação ( 𝑒 ) Valor central (esperança) −4,0 % (caída para fora da curva) Incerteza-padrão"), "{texto}");
+        assert_eq!(texto.matches("caída para").count(), 1);
+    }
+    // só a superelevação: nenhuma outra linha nem outro modelo
+    let d = dados(&aberto_guin(), &g, &ident(), momento()).unwrap();
+    assert_eq!(d["entradas"].as_array().unwrap().iter().filter(|l| l["valor"].as_str().unwrap().contains("caída")).count(), 1);
+    for t in [texto_de(&aberto()), texto_t(&aberto_trechos()), texto_e(&aberto_evit()), texto_m(&aberto_mom())] {
+        assert!(!t.contains("caída para"));
+    }
+}
+
+/// Seção 2: as linhas do croqui com corda e flecha (conferidas à parte nos pontos da fixture: 30,00 m e 1,20 m).
+#[test]
+fn guin_linhas_do_croqui() {
+    let texto = texto_g(&aberto_guin());
+    let dois = sem_espacos(secao(&texto, " 2 Entradas ", " 3 Método "));
+    for t in [
+        "Procedência croqui Croqui do local, vestígio D1: corda 30,00 m (reta entre as pontas do traçado), lido em",
+        "Procedência croqui Croqui do local, vestígio D1: flecha 1,20 m (ordenada média da corda de 30,00 m), lido em",
+    ] {
+        assert_eq!(dois.matches(&sem_espacos(t)).count(), 1, "{t}: {dois}");
+    }
+}
+
+/// Seção 3: o modelo e a fórmula em duas linhas juntos; as referências completas, com "Acesso em". Curva: uma linha.
+#[test]
+fn guin_metodo_formula_e_referencias() {
+    for (a, m, inicio) in [(aberto_guin(), modelo_guin(), " 3 Método Modelo Guinada · marca de pneu, versão 1 𝑅 𝑘 ="), (aberto_curva(), modelo_curva(), " 3 Método Modelo Velocidade crítica da curva, versão 1 𝑣 𝑐 =")] {
+        let texto = relatorio_pdf::texto(&entrada_g(&a, &m)).unwrap();
+        let tres = secao(&texto, " 3 Método ", " 4 Memória de cálculo ");
+        assert!(tres.starts_with(inicio), "{tres}");
+        let linhas = m.formula_typst.matches(" \\ ").count() + 1;
+        assert_eq!((m.id == modelos::guinada::ID, linhas), (m.id == modelos::guinada::ID, if m.id == modelos::guinada::ID { 2 } else { 1 }));
+        assert_eq!(tres.matches(" = ").count(), if linhas == 2 { 3 } else { 1 }, "{tres}");
+        for r in m.referencias.iter().map(referencia) {
+            assert!(r.contains("Acesso em 27/11/2026") && sem_espacos(&sem_moldura(&texto, &a)).contains(&sem_espacos(&r)), "{r}");
+        }
+    }
+}
+
+/// Seção 5: a tabela da principal (F0) e os blocos por item da F1, "Monte Carlo · Raio da trajetória (m)" e
+/// "Monte Carlo · Velocidade na estação (km/h)", uma linha por estação; a principal não se repete.
+#[test]
+fn guin_secao_5_blocos_por_estacao() {
+    let a = aberto_guin();
+    let texto = texto_g(&a);
+    let cinco = secao(&texto, " 5 Incerteza ", " 6 Avisos e ressalvas ");
+    let mut antes = 0;
+    for t in ["Monte Carlo · Velocidade no início da marca (km/h) Caso central: 98,8 km/h", "Monte Carlo · Raio da trajetória (m)", "Monte Carlo · Velocidade na estação (km/h)"] {
+        assert_eq!(cinco.matches(t).count(), 1, "{t}: {cinco}");
+        let p = cinco.find(t).unwrap();
+        assert!(p > antes, "{t}");
+        antes = p;
+    }
+    let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+    for s in base.saidas.iter().filter(|s| s.chave != "v") {
+        let r = format!("{} · Estação {}", if s.chave == "r" { "Raio da trajetória" } else { "Velocidade na estação" }, s.item + 1);
+        let p = &s.percentis;
+        let a1 = format!("{r} {} {} {} {} {} {}", formato::com_unidade(&s.central.t, s.unidade), s.media.t, s.desvio.t, p.p50.t, s.minimo.t, s.maximo.t);
+        let a2 = format!("{r} {} {} {} {} {} {}", p.p2_5.t, p.p5.t, p.p25.t, p.p75.t, p.p95.t, p.p97_5.t);
+        assert!(cinco.contains(&a1) && cinco.contains(&a2), "{a1:?} / {a2:?}: {cinco}");
+    }
+    assert!(!cinco.contains("Monte Carlo · Velocidade no início da marca (km/h) Caso central: 98,8 km/h Média 98,8 P2,5 95,3 Monte Carlo"));
+    let barra = 2.6 * 72.0 / 25.4;
+    assert_eq!(formas(&entrada_g(&a, &modelo_guin())).iter().filter(|(_, l, _)| (l - barra).abs() < 0.01).count(), CLASSES_HISTOGRAMA);
+}
+
+/// `dados.json`: nada novo além do grupo da F1 (as chaves do topo, da incerteza e de cada linha de entrada e de
+/// saída de grupo são as de um cálculo de trechos).
+#[test]
+fn guin_dados_com_as_chaves_dos_trechos() {
+    let chaves = |v: &Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
+    let g = dados(&aberto_guin(), &modelo_guin(), &ident(), momento()).unwrap();
+    let t = dados(&aberto_trechos(), &modelo_trechos(), &ident(), momento()).unwrap();
+    let c = dados(&aberto_curva(), &modelo_curva(), &ident(), momento()).unwrap();
+    for d in [&g, &c] {
+        assert_eq!(chaves(d), chaves(&t));
+        assert_eq!(chaves(&d["incerteza"]), chaves(&t["incerteza"]));
+        assert_eq!(chaves(&d["entradas"][0]), chaves(&t["entradas"][0]));
+        assert_eq!(chaves(&d["incerteza"]["saidas"][0]), chaves(&t["incerteza"]["saidas"][0]));
+    }
+    assert_eq!(chaves(&g["incerteza"]["grupos_de_saidas"][0]), chaves(&t["incerteza"]["grupos_de_saidas"][0]));
+    assert_eq!(chaves(&g["incerteza"]["grupos_de_saidas"][0]["linhas"][0]), chaves(&t["incerteza"]["grupos_de_saidas"][0]["linhas"][0]));
+    let grupos: Vec<&str> = g["incerteza"]["grupos_de_saidas"].as_array().unwrap().iter().map(|x| x["rotulo"].as_str().unwrap()).collect();
+    assert_eq!(grupos, ["Raio da trajetória", "Velocidade na estação"]);
+    assert!(c["incerteza"]["grupos_de_saidas"].as_array().unwrap().is_empty());
+}
+
+/// PDF/A-2b + PDF/UA-1 sem aviso (guinada e curva), sete seções, nada fora da margem nem da folha, cada texto de
+/// número do resultado, as ressalvas do catálogo na seção 6, nenhuma palavra de culpa.
+#[test]
+fn guin_pdf_a_secoes_e_numeros() {
+    for (nome, a, m, codigos) in [
+        ("guinada", guin_com_memoria(), modelo_guin(), vec![codigo::PREMISSAS_DA_GUINADA, codigo::RAIO_DA_MARCA, codigo::ATRITO_TRANSVERSAL]),
+        ("curva", aberto_curva(), modelo_curva(), vec![codigo::CURVA_SEM_TOMBAMENTO]),
+    ] {
+        let s = gerar(&a, &m, &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{nome}: {:?}", s.avisos);
+        assert!(contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>") && contem(&s.pdf, b"<pdfaid:conformance>B</pdfaid:conformance>") && contem(&s.pdf, b"<pdfuaid:part>1</pdfuaid:part>"), "{nome}");
+        let e = entrada_g(&a, &m);
+        assert_eq!(transbordos(&e), vec![], "{nome}");
+        so_o_rodape(&e);
+        let texto = relatorio_pdf::texto(&e).unwrap();
+        secoes_em_ordem(&texto);
+        let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+        let mut todos = Vec::new();
+        textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+        assert!(todos.len() > 30, "{nome}: {}", todos.len());
+        for (c, t) in &todos {
+            assert!(nao_sai_t(c, &a.doc) || aparece(&texto, t), "{nome}: {c} = {t:?} não aparece");
+        }
+        let seis = sem_espacos_nem_hifen(secao(&texto, " 6 Avisos e ressalvas ", " 7 Identificação "));
+        for c in codigos {
+            assert!(seis.contains(&sem_espacos_nem_hifen(avisos::texto_pdf(c))), "{nome}: {c}");
+        }
+        for p in &a.doc.resultado.as_ref().unwrap().cenarios[0].memoria {
+            assert!(sem_espacos(&texto).contains(&sem_espacos(&format!("{} {}", p.descricao, p.expressao))), "{nome}: {}", p.descricao);
+        }
+        assert!(texto.contains(&a.doc.resultado.as_ref().unwrap().conclusao));
+        for p in PROIBIDAS.iter().chain(&["culpado", "comprovado", "causou"]) {
+            assert!(!tem_palavra(&texto, p), "{nome}: {p}");
+        }
+    }
+    // a curva: o destaque da lista (com "crítica") na seção 1, sem tabela por estação
+    let texto = relatorio_pdf::texto(&entrada_g(&aberto_curva(), &modelo_curva())).unwrap();
+    assert!(secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas ").starts_with(" 1 Pergunta e conclusão Qual era a velocidade? crítica 98,8 km/h · 95,3–102,4 Admitidas"), "{texto}");
+    assert!(!texto.contains("Estação"));
+}
+
+/// Página, com 1 e com 6 estações, em toda altura (a conclusão mais longa empurra tudo): nada fora da margem nem da
+/// folha; cada cabeçalho de estação na página da primeira entrada dela (nenhum título sozinho no pé da página); as
+/// duas tabelas por estação inteiras na página do título; cada passo da memória com a descrição e a fórmula juntas.
+#[test]
+fn guin_uma_e_seis_estacoes_sem_nada_partido() {
+    let m = modelo_guin();
+    let mut partidos = Vec::new();
+    for n in [1u32, 6] {
+        let a = guin_estacoes(n);
+        let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+        assert_eq!(base.saidas.len(), 1 + 2 * n as usize);
+        let cab = |k: u32| if k == 1 { "Estação 1 · início da marca".to_string() } else { format!("Estação {k}") };
+        let mut juntos: Vec<Vec<String>> = (1..=n).map(|k| vec![cab(k), format!("Entrada Corda · Estação {k} (")]).collect();
+        for (rotulo, chave) in [("Raio da trajetória", "r"), ("Velocidade na estação", "v_e")] {
+            let mut t = vec![format!("Monte Carlo · {rotulo} ("), "P2,5 P5 P25 P75 P95 P97,5".to_string()];
+            for s in base.saidas.iter().filter(|s| s.chave == chave) {
+                t.push(format!("{rotulo} · Estação {} {}", s.item + 1, formato::com_unidade(&s.central.t, s.unidade)));
+                t.push(format!("{rotulo} · Estação {} {}", s.item + 1, s.percentis.p2_5.t));
+            }
+            juntos.push(t);
+        }
+        juntos.push(vec![" 3 Método ".into(), "Guinada · marca de pneu, versão 1".into(), "𝑣 = 𝑣 1".into()]);
+        let s = gerar(&a, &m, &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{n}: {:?}", s.avisos);
+        let texto = relatorio_pdf::texto(&entrada_g(&a, &m)).unwrap();
+        assert_eq!(texto.matches("Estação 1 · início da marca").count(), 1);
+        if n == 1 {
+            assert!(sem_espacos_nem_hifen(&texto).contains(&sem_espacos_nem_hifen(avisos::texto_pdf(codigo::UMA_ESTACAO))));
+        }
+        for i in 0..=12 {
+            let mut b = a.clone();
+            let r = b.doc.resultado.as_mut().unwrap();
+            r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(25 * i));
+            let e = entrada_g(&b, &m);
+            let pags: Vec<String> = paginas(&relatorio_pdf::texto(&e).unwrap()).iter().map(|p| sem_espacos(p)).collect();
+            for j in &juntos {
+                if !pags.iter().any(|p| j.iter().all(|x| p.contains(&sem_espacos(x)))) {
+                    partidos.push((n, i, j[0].clone()));
+                }
+            }
+            for p in &base.memoria {
+                let alvo = sem_espacos(&format!("{} {}", p.descricao, p.expressao));
+                if !pags.iter().any(|x| x.contains(&alvo)) {
+                    partidos.push((n, i, p.descricao.clone()));
+                }
+            }
+            if i % 4 == 0 {
+                assert_eq!(transbordos(&e), vec![], "{n} estações, {i}");
+                so_o_rodape(&e);
+            }
+        }
+    }
+    assert_eq!(partidos, vec![]);
+}
+
+/// Grava os PDFs da F4 para olhar (só com `SICRO_R5_PDFS=<pasta>`; sem ela, nada).
+#[test]
+fn guin_gravar_pdfs_para_olhar() {
+    let Ok(pasta) = std::env::var("SICRO_R5_PDFS") else { return };
+    let pasta = Path::new(&pasta);
+    std::fs::create_dir_all(pasta).unwrap();
+    let mut cm = guin_com_memoria();
+    let r = resumo_mut(&mut cm, "m", 1);
+    (r.unidade, r.central.v, r.central.t, r.incerteza_padrao.t) = (Unidade::Cm, 60.0, "60,0".into(), "1,3".into());
+    cm.doc.entradas.iter_mut().find(|e| e.chave == "m" && e.item == 1).unwrap().unidade = Unidade::Cm;
+    let casos: Vec<(&str, CalculoAberto, DescricaoModelo)> = vec![
+        ("guin-fixture", guin_com_memoria(), modelo_guin()),
+        ("guin-1-estacao", guin_estacoes(1), modelo_guin()),
+        ("guin-6-estacoes", guin_estacoes(6), modelo_guin()),
+        ("guin-flecha-cm-para-fora", com_superelevacao(cm, Unidade::RampaPct, -4.0, "−4,0"), modelo_guin()),
+        ("curva", aberto_curva(), modelo_curva()),
+    ];
+    for (nome, a, m) in casos {
+        let s = gerar(&a, &m, &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{nome}: {:?}", s.avisos);
+        std::fs::write(pasta.join(format!("{nome}.pdf")), &s.pdf).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.txt")), relatorio_pdf::texto(&entrada_g(&a, &m)).unwrap()).unwrap();
+    }
+}
+
+/// Fecho F4 (L3): a fixture pelo motor de verdade (M5): PDF/A sem aviso, seções, cada texto de número, cada passo da
+/// memória (descrição e resultado) e nada fora da margem; os cabeçalhos das estações e os dois blocos por estação.
+#[test]
+#[ignore = "fecho F4: M5 (números e memória de verdade da guinada)"]
+fn fecho_guinada_numeros_de_um_resultado_de_verdade() {
+    fecho_f4_pelo_motor(aberto_guin(), &["Estação 1 · início da marca", "Estação 2", "Monte Carlo · Raio da trajetória (m)", "Monte Carlo · Velocidade na estação (km/h)"]);
+}
+
+/// Fecho F4 (L3): a curva montada da fixture pelo motor de verdade (M6), com o mesmo conferido.
+#[test]
+#[ignore = "fecho F4: M6 (números e memória de verdade da curva)"]
+fn fecho_curva_numeros_de_um_resultado_de_verdade() {
+    fecho_f4_pelo_motor(aberto_curva(), &["Velocidade crítica da curva"]);
+}
+
+fn fecho_f4_pelo_motor(mut a: CalculoAberto, uma_vez: &[&str]) {
+    use crate::models::reconstrucao::Biblioteca;
+    let bib = Biblioteca { versao: "teste".into(), entradas: vec![] };
+    let ctx = calculo::Contexto { biblioteca: &bib, versao_sicro: "6.4.0" };
+    let pedido = calculo::PedidoCalculo { modelo_id: &a.doc.modelo_id, modelo_versao: 1, entradas: &a.doc.entradas, cenarios: &[], config: &a.doc.config };
+    let c = calculo::calcular(&pedido, &ctx).unwrap();
+    assert_eq!(c.estado, EstadoCalculo::Calculado);
+    a.doc.resultado = c.resultado;
+    let desc = modelos::atual(&a.doc.modelo_id).unwrap().descricao();
+    let s = gerar(&a, &desc, &ident(), momento()).unwrap();
+    assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+    let e = entrada(&a, &desc, &ident(), momento(), false).unwrap();
+    let texto = relatorio_pdf::texto(&e).unwrap();
+    secoes_em_ordem(&texto);
+    let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+    let mut todos = Vec::new();
+    textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+    for (caminho, t) in &todos {
+        assert!(nao_sai_t(caminho, &a.doc) || aparece(&texto, t), "{caminho} = {t:?}");
+    }
+    let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+    assert!(!base.memoria.is_empty());
+    for p in &base.memoria {
+        assert!(sem_espacos(&texto).contains(&sem_espacos(&p.descricao)), "{}", p.descricao);
+        assert!(sem_espacos(&texto).contains(&sem_espacos(&p.resultado)), "{}", p.resultado);
+    }
+    assert_eq!(transbordos(&e), vec![]);
+    so_o_rodape(&e);
+    for k in uma_vez {
+        assert!(texto.contains(k), "{k}");
+    }
+    assert!(texto.contains("(caída para dentro da curva)"));
+}
+
+/// Seção 5: o rótulo da linha das tabelas por estação cabe numa linha (com a folga de 6 pt da F1, "Velocidade na
+/// estação · Estação" e o "1" na linha de baixo). Prova pela página: com os rótulos das saídas de grupo trocados por
+/// um curto, as linhas de texto ficam nas mesmas alturas (nenhuma linha a mais), com 1, 2 e 6 estações.
+#[test]
+fn guin_rotulo_da_estacao_inteiro_nas_tabelas() {
+    let m = modelo_guin();
+    let mut curto = m.clone();
+    for s in curto.saidas.iter_mut().filter(|s| s.grupo.is_some()) {
+        s.rotulo = "X".into();
+    }
+    let alturas = |a: &CalculoAberto, m: &DescricaoModelo| abaixo_da_margem(&entrada_g(a, m), typst::layout::Abs::cm(29.0));
+    for (n, a) in [(1, guin_estacoes(1)), (2, guin_com_memoria()), (6, guin_estacoes(6))] {
+        let texto = relatorio_pdf::texto(&entrada_g(&a, &curto)).unwrap();
+        assert!(texto.contains("X · Estação 1 ") && !texto.contains("Monte Carlo · Velocidade na estação"), "{n}");
+        assert_eq!(alturas(&a, &m), alturas(&a, &curto), "{n} estações");
+    }
+}
