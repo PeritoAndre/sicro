@@ -1,0 +1,785 @@
+{
+  "esquema": 2,
+  "id": "9a3d1f20-4c5b-4e7a-8b2c-1d0e9f8a7b64",
+  "occurrence_id": "6f1c2a52-0d5e-4c1b-9a43-2f7d0c1e9b10",
+  "revisao": 3,
+  "titulo": "Guinada na curva da ponte",
+  "modelo_id": "velocidade_guinada",
+  "modelo_versao": 1,
+  "entradas": [
+    {
+      "chave": "mu",
+      "item": 0,
+      "unidade": "adim",
+      "distribuicao": {
+        "tipo": "uniforme",
+        "min": 0.7,
+        "max": 0.8
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "ensaio de frenagem com rodas travadas no local"
+      }
+    },
+    {
+      "chave": "e",
+      "item": 0,
+      "unidade": "rampa_pct",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 4.0,
+        "desvio": 0.5,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "nível digital"
+      }
+    },
+    {
+      "chave": "g",
+      "item": 0,
+      "unidade": "m_s2",
+      "distribuicao": {
+        "tipo": "fixo",
+        "valor": 9.81
+      },
+      "procedencia": {
+        "tipo": "padrao"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 0,
+      "unidade": "m",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 30.0,
+        "desvio": 0.05,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "croqui",
+        "croqui_id": "2d8c6c74-9f20-4b83-ae3d-5c7f1a4b3e03",
+        "croqui_titulo": "Croqui do local",
+        "objeto_id": "obj-derrapagem-1",
+        "objeto_rotulo": "D1",
+        "objeto_tipo": "vestigio",
+        "pontos": [
+          {
+            "x": 100.0,
+            "y": 300.0
+          },
+          {
+            "x": 400.0,
+            "y": 324.0
+          },
+          {
+            "x": 700.0,
+            "y": 300.0
+          }
+        ],
+        "px_por_m": 20.0,
+        "marcas": null,
+        "medida": {
+          "tipo": "corda"
+        },
+        "tracado_m": 30.095846889562686,
+        "carimbo": "sha256:4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d",
+        "lido_em": "2026-11-27T10:00:00Z"
+      }
+    },
+    {
+      "chave": "m",
+      "item": 0,
+      "unidade": "m",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 1.2,
+        "desvio": 0.013,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "croqui",
+        "croqui_id": "2d8c6c74-9f20-4b83-ae3d-5c7f1a4b3e03",
+        "croqui_titulo": "Croqui do local",
+        "objeto_id": "obj-derrapagem-1",
+        "objeto_rotulo": "D1",
+        "objeto_tipo": "vestigio",
+        "pontos": [
+          {
+            "x": 100.0,
+            "y": 300.0
+          },
+          {
+            "x": 400.0,
+            "y": 324.0
+          },
+          {
+            "x": 700.0,
+            "y": 300.0
+          }
+        ],
+        "px_por_m": 20.0,
+        "marcas": null,
+        "medida": {
+          "tipo": "flecha"
+        },
+        "tracado_m": 30.095846889562686,
+        "carimbo": "sha256:4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d",
+        "lido_em": "2026-11-27T10:00:00Z"
+      }
+    },
+    {
+      "chave": "c",
+      "item": 1,
+      "unidade": "m",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 20.0,
+        "desvio": 0.05,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "trena"
+      }
+    },
+    {
+      "chave": "m",
+      "item": 1,
+      "unidade": "m",
+      "distribuicao": {
+        "tipo": "normal",
+        "media": 0.6,
+        "desvio": 0.013,
+        "min": null,
+        "max": null
+      },
+      "procedencia": {
+        "tipo": "informado",
+        "fonte": "trena"
+      }
+    }
+  ],
+  "cenarios": [],
+  "config": {
+    "n": 200000,
+    "semente": 20261127,
+    "condicoes": [],
+    "correlacoes": []
+  },
+  "ciencias": [],
+  "estado": "calculado",
+  "resultado": {
+    "n": 200000,
+    "cenarios": [
+      {
+        "chave": "base",
+        "validas": 200000,
+        "falhas": [],
+        "entradas": [
+          {
+            "chave": "mu",
+            "item": 0,
+            "unidade": "adim",
+            "central": {
+              "v": 0.75,
+              "t": "0,750"
+            },
+            "faixa": "0,7 – 0,8",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 0.0289,
+              "t": "0,0289"
+            }
+          },
+          {
+            "chave": "e",
+            "item": 0,
+            "unidade": "rampa_pct",
+            "central": {
+              "v": 4.0,
+              "t": "4,0"
+            },
+            "faixa": "u = 0,5",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 0.5,
+              "t": "0,50"
+            }
+          },
+          {
+            "chave": "g",
+            "item": 0,
+            "unidade": "m_s2",
+            "central": {
+              "v": 9.81,
+              "t": "9,81"
+            },
+            "faixa": "fixo",
+            "incerteza": "nenhuma",
+            "incerteza_padrao": {
+              "v": 0.0,
+              "t": "0,000"
+            }
+          },
+          {
+            "chave": "c",
+            "item": 0,
+            "unidade": "m",
+            "central": {
+              "v": 30.0,
+              "t": "30,00"
+            },
+            "faixa": "u = 0,05",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 0.05,
+              "t": "0,050"
+            }
+          },
+          {
+            "chave": "m",
+            "item": 0,
+            "unidade": "m",
+            "central": {
+              "v": 1.2,
+              "t": "1,200"
+            },
+            "faixa": "u = 0,013",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 0.013,
+              "t": "0,0130"
+            }
+          },
+          {
+            "chave": "c",
+            "item": 1,
+            "unidade": "m",
+            "central": {
+              "v": 20.0,
+              "t": "20,00"
+            },
+            "faixa": "u = 0,05",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 0.05,
+              "t": "0,050"
+            }
+          },
+          {
+            "chave": "m",
+            "item": 1,
+            "unidade": "m",
+            "central": {
+              "v": 0.6,
+              "t": "0,600"
+            },
+            "faixa": "u = 0,013",
+            "incerteza": "informada",
+            "incerteza_padrao": {
+              "v": 0.013,
+              "t": "0,0130"
+            }
+          }
+        ],
+        "saidas": [
+          {
+            "chave": "v",
+            "item": 0,
+            "unidade": "km_h",
+            "central": {
+              "v": 98.84065966227779,
+              "t": "98,8"
+            },
+            "media": {
+              "v": 98.83102446853273,
+              "t": "98,8"
+            },
+            "desvio": {
+              "v": 2.009553479784425,
+              "t": "2,01"
+            },
+            "minimo": {
+              "v": 93.03258898245448,
+              "t": "93,0"
+            },
+            "maximo": {
+              "v": 104.53553546868132,
+              "t": "104,5"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 95.27224459848452,
+                "t": "95,3"
+              },
+              "p5": {
+                "v": 95.65075998282379,
+                "t": "95,7"
+              },
+              "p25": {
+                "v": 97.20563778872102,
+                "t": "97,2"
+              },
+              "p50": {
+                "v": 98.8418359387676,
+                "t": "98,8"
+              },
+              "p75": {
+                "v": 100.45125544637355,
+                "t": "100,5"
+              },
+              "p95": {
+                "v": 102.00427860159009,
+                "t": "102,0"
+              },
+              "p97_5": {
+                "v": 102.39068088901635,
+                "t": "102,4"
+              }
+            },
+            "histograma": {
+              "min": 93.03258898245448,
+              "max": 104.53553546868132,
+              "contagens": [
+                5,
+                9,
+                23,
+                68,
+                134,
+                281,
+                534,
+                927,
+                1458,
+                2188,
+                3032,
+                3919,
+                4864,
+                5495,
+                6104,
+                6430,
+                6756,
+                6771,
+                6953,
+                6976,
+                6957,
+                6968,
+                7081,
+                7096,
+                7189,
+                7195,
+                7116,
+                7271,
+                7148,
+                7098,
+                7114,
+                7017,
+                7078,
+                6994,
+                6762,
+                6166,
+                5696,
+                5059,
+                4075,
+                3261,
+                2418,
+                1710,
+                1113,
+                738,
+                367,
+                204,
+                96,
+                55,
+                22,
+                9
+              ]
+            },
+            "gum": {
+              "incerteza_combinada": {
+                "v": 2.009553479784425,
+                "t": "2,01"
+              },
+              "intervalo_min": {
+                "v": 94.90193484190031,
+                "t": "94,9"
+              },
+              "intervalo_max": {
+                "v": 102.77938448265526,
+                "t": "102,8"
+              }
+            },
+            "balanco": [
+              {
+                "chave": "mu",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 0.0289,
+                  "t": "0,029"
+                },
+                "sensibilidade": 63.3,
+                "sensibilidade_texto": "63,3 km/h",
+                "contribuicao": {
+                  "v": 1.83,
+                  "t": "1,83"
+                },
+                "fracao": 0.86,
+                "fracao_texto": "86 %"
+              },
+              {
+                "chave": "e",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 0.5,
+                  "t": "0,500"
+                },
+                "sensibilidade": 0.45,
+                "sensibilidade_texto": "0,45 km/h por %",
+                "contribuicao": {
+                  "v": 0.22,
+                  "t": "0,22"
+                },
+                "fracao": 0.01,
+                "fracao_texto": "1 %"
+              },
+              {
+                "chave": "m",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 0.013,
+                  "t": "0,013"
+                },
+                "sensibilidade": -45.0,
+                "sensibilidade_texto": "−45,0 km/h por m",
+                "contribuicao": {
+                  "v": 0.59,
+                  "t": "0,59"
+                },
+                "fracao": 0.09,
+                "fracao_texto": "9 %"
+              },
+              {
+                "chave": "c",
+                "item": 0,
+                "incerteza_padrao": {
+                  "v": 0.05,
+                  "t": "0,050"
+                },
+                "sensibilidade": 3.2,
+                "sensibilidade_texto": "3,2 km/h por m",
+                "contribuicao": {
+                  "v": 0.16,
+                  "t": "0,16"
+                },
+                "fracao": 0.01,
+                "fracao_texto": "1 %"
+              }
+            ]
+          },
+          {
+            "chave": "r",
+            "item": 0,
+            "unidade": "m",
+            "central": {
+              "v": 94.35,
+              "t": "94,3"
+            },
+            "media": {
+              "v": 94.36011193260491,
+              "t": "94,4"
+            },
+            "desvio": {
+              "v": 1.0535856575435094,
+              "t": "1,05"
+            },
+            "minimo": {
+              "v": 90.03756922158725,
+              "t": "90,0"
+            },
+            "maximo": {
+              "v": 99.37832175777699,
+              "t": "99,4"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 92.3182388587479,
+                "t": "92,3"
+              },
+              "p5": {
+                "v": 92.63561684541554,
+                "t": "92,6"
+              },
+              "p25": {
+                "v": 93.64467789956338,
+                "t": "93,6"
+              },
+              "p50": {
+                "v": 94.35104477032309,
+                "t": "94,4"
+              },
+              "p75": {
+                "v": 95.06557762645363,
+                "t": "95,1"
+              },
+              "p95": {
+                "v": 96.11295726292511,
+                "t": "96,1"
+              },
+              "p97_5": {
+                "v": 96.45310089453884,
+                "t": "96,5"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          },
+          {
+            "chave": "v_e",
+            "item": 0,
+            "unidade": "km_h",
+            "central": {
+              "v": 98.84065966227779,
+              "t": "98,8"
+            },
+            "media": {
+              "v": 98.83102446853273,
+              "t": "98,8"
+            },
+            "desvio": {
+              "v": 2.009553479784425,
+              "t": "2,01"
+            },
+            "minimo": {
+              "v": 93.03258898245448,
+              "t": "93,0"
+            },
+            "maximo": {
+              "v": 104.53553546868132,
+              "t": "104,5"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 95.27224459848452,
+                "t": "95,3"
+              },
+              "p5": {
+                "v": 95.65075998282379,
+                "t": "95,7"
+              },
+              "p25": {
+                "v": 97.20563778872102,
+                "t": "97,2"
+              },
+              "p50": {
+                "v": 98.8418359387676,
+                "t": "98,8"
+              },
+              "p75": {
+                "v": 100.45125544637355,
+                "t": "100,5"
+              },
+              "p95": {
+                "v": 102.00427860159009,
+                "t": "102,0"
+              },
+              "p97_5": {
+                "v": 102.39068088901635,
+                "t": "102,4"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          },
+          {
+            "chave": "r",
+            "item": 1,
+            "unidade": "m",
+            "central": {
+              "v": 83.63333333333334,
+              "t": "83,6"
+            },
+            "media": {
+              "v": 83.67458874026377,
+              "t": "83,7"
+            },
+            "desvio": {
+              "v": 1.8517766801918099,
+              "t": "1,85"
+            },
+            "minimo": {
+              "v": 75.87422605729495,
+              "t": "75,9"
+            },
+            "maximo": {
+              "v": 92.44708588044233,
+              "t": "92,4"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 80.15548987069624,
+                "t": "80,2"
+              },
+              "p5": {
+                "v": 80.69918766594103,
+                "t": "80,7"
+              },
+              "p25": {
+                "v": 82.41351977002756,
+                "t": "82,4"
+              },
+              "p50": {
+                "v": 83.6369674020963,
+                "t": "83,6"
+              },
+              "p75": {
+                "v": 84.89790223564093,
+                "t": "84,9"
+              },
+              "p95": {
+                "v": 86.78120516418957,
+                "t": "86,8"
+              },
+              "p97_5": {
+                "v": 87.42063811686877,
+                "t": "87,4"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          },
+          {
+            "chave": "v_e",
+            "item": 1,
+            "unidade": "km_h",
+            "central": {
+              "v": 93.05814395245743,
+              "t": "93,1"
+            },
+            "media": {
+              "v": 93.06278218715923,
+              "t": "93,1"
+            },
+            "desvio": {
+              "v": 2.0902918260704157,
+              "t": "2,09"
+            },
+            "minimo": {
+              "v": 85.70248985830627,
+              "t": "85,7"
+            },
+            "maximo": {
+              "v": 101.12360297854448,
+              "t": "101,1"
+            },
+            "percentis": {
+              "p2_5": {
+                "v": 89.22905037574263,
+                "t": "89,2"
+              },
+              "p5": {
+                "v": 89.70488677992611,
+                "t": "89,7"
+              },
+              "p25": {
+                "v": 91.48215386756345,
+                "t": "91,5"
+              },
+              "p50": {
+                "v": 93.05292202822153,
+                "t": "93,1"
+              },
+              "p75": {
+                "v": 94.62823337177193,
+                "t": "94,6"
+              },
+              "p95": {
+                "v": 96.46068788183342,
+                "t": "96,5"
+              },
+              "p97_5": {
+                "v": 96.98142662863445,
+                "t": "97,0"
+              }
+            },
+            "histograma": null,
+            "gum": null,
+            "balanco": []
+          }
+        ],
+        "probabilidades": [],
+        "viradas": [],
+        "memoria": [
+          {
+            "simbolo": "R₁",
+            "descricao": "Raio da trajetória · Estação 1",
+            "expressao": "R₁ = C₁²/(8·M₁) + M₁/2",
+            "substituido": "R₁ = 30² / (8 × 1,2) + 1,2/2",
+            "resultado": "94,35 m",
+            "typst": "R_1 = C_1^2 / (8 M_1) + M_1 / 2 = \"30\"^2 / (8 times \"1,2\") + \"1,2\" / 2 = \"94,35 m\""
+          }
+        ],
+        "falhas_texto": "0"
+      }
+    ],
+    "avisos": [
+      {
+        "nivel": "ressalva",
+        "codigo": "entradas_independentes",
+        "mensagem": "Entradas tratadas como independentes",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "premissas_da_guinada",
+        "mensagem": "Premissas do método da guinada",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "raio_da_marca",
+        "mensagem": "Raio da marca tomado como o do centro de massa",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      },
+      {
+        "nivel": "ressalva",
+        "codigo": "atrito_transversal",
+        "mensagem": "Atrito na direção transversal",
+        "chave": null,
+        "item": null,
+        "n": null,
+        "origem": null
+      }
+    ],
+    "conclusao": "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitido o veículo no limite de aderência lateral ao longo da marca, sem frenagem nem aceleração relevantes, estima-se a velocidade do veículo no início da marca de guinada em 98,8 km/h, com intervalo de abrangência de 95 % de 95,3 km/h a 102,4 km/h (simulação de Monte Carlo, 200.000 iterações)."
+  },
+  "problemas": [],
+  "versoes": {
+    "sicro": "6.4.0",
+    "motor": 1,
+    "biblioteca": "2026.12"
+  },
+  "autor": {
+    "nome": "Fulano de Tal",
+    "matricula": "12345",
+    "cargo": "Perito Criminal"
+  },
+  "criado_em": "2026-11-25T14:00:00Z",
+  "atualizado_em": "2026-11-25T14:30:00Z"
+}

@@ -224,6 +224,12 @@ pub trait Modelo: Sync {
 
     /// Avisos periciais, avisos e ressalvas do modelo para o caso central (códigos do catálogo).
     fn avisos(&self, forma: &Forma, ctx: &ContextoAvisos) -> Vec<Aviso>;
+
+    /// F4 (contrato-f4, (d)): regras que pedem a incerteza das saídas. `centrais` e `desvios` em SI, na ordem das
+    /// saídas da `forma` (o caso central e o desvio do Monte Carlo). Nada por padrão: os modelos da F0 à F3 não mudam.
+    fn avisos_das_saidas(&self, _forma: &Forma, _ctx: &ContextoAvisos, _centrais: &[f64], _desvios: &[f64]) -> Vec<Aviso> {
+        Vec::new()
+    }
 }
 
 #[cfg(test)]

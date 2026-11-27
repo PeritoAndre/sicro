@@ -7,8 +7,9 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-/// Maior `esquema` que este programa lê. Documento com esquema maior não abre (erro `esquema`).
-pub const ESQUEMA: u32 = 1;
+/// Maior `esquema` que este programa lê. Documento com esquema maior não abre (erro `esquema`). F4: 2 = documento
+/// com medida de croqui `corda` ou `flecha` (`calculo::esquema_do_documento`); o resto continua gravado com 1.
+pub const ESQUEMA: u32 = 2;
 /// Versão dos algoritmos fixados do motor de incerteza (contrato, (d)). Muda = número pode mudar.
 pub const VERSAO_MOTOR: u32 = 1;
 /// Iterações do Monte Carlo: padrão e limites (JCGM 101:2008, 7.2.2: M ≥ 10⁴/(1 − p); p = 0,95 → 200 000).
@@ -149,11 +150,16 @@ pub struct PontoPx {
 
 /// Qual distância sai do traçado: o comprimento dele, ou o traçado menos o entre-eixos do veículo (marca de 4
 /// rodas: traseiras e dianteiras sobrepostas). `padrao` = o entre-eixos é o padrão do programa, não o do veículo.
+/// F4 (contrato-f4, (e)): `corda` = a distância reta entre as pontas do traçado; `flecha` = a distância do meio da
+/// corda ao traçado, na perpendicular à corda (ordenada média). Só em vestígio sem `marcas`; o documento que usa
+/// uma das duas grava `esquema` 2.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 #[serde(tag = "tipo", rename_all = "snake_case")]
 pub enum MedidaCroqui {
     Tracado,
     Descontado { entre_eixos_m: f64, padrao: bool },
+    Corda,
+    Flecha,
 }
 
 /// Medida lida do croqui. `tracado_m` = Σ|pᵢ₊₁ − pᵢ| / `px_por_m`, calculado no Rust; a distância que vale é a de

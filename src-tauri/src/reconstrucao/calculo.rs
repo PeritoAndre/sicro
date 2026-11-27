@@ -232,6 +232,23 @@ pub fn montar_com(pedido: &PedidoCalculo, problema: &Problema, bruto: &Bruto, ou
     Ok(ResultadoCalculo { n: bruto.n, cenarios: vec![cenario], avisos, conclusao })
 }
 
+/// F4 (contrato-f4, (k)): o `esquema` com que o documento se grava = o menor leitor que o entende. 2 se alguma
+/// entrada (também nas cópias de origem, em qualquer nível) é de croqui com medida `corda` ou `flecha`; senão 1.
+pub fn esquema_do_documento(entradas: &[EntradaVinculada]) -> u32 {
+    fn usa(es: &[EntradaVinculada]) -> bool {
+        es.iter().any(|e| match &e.procedencia {
+            Procedencia::Croqui(c) => matches!(c.medida, MedidaCroqui::Corda | MedidaCroqui::Flecha),
+            Procedencia::Calculo(o) => usa(&o.entradas),
+            _ => false,
+        })
+    }
+    if usa(entradas) {
+        2
+    } else {
+        1
+    }
+}
+
 /// O cálculo inteiro. `Err` só para falha que não é do pedido.
 pub fn calcular(pedido: &PedidoCalculo, ctx: &Contexto) -> Result<Calculado> {
     calcular_com(pedido, ctx, modelos::achar, motor::resolver)
@@ -571,6 +588,8 @@ fn erro_da_entrada(
             // a da cópia; ou, sobre um valor fixo da fonte, a incerteza do perito em torno dele
             e.distribuicao == b.entrada.distribuicao || matches!(b.entrada.distribuicao, Distribuicao::Fixo { valor } if em_torno(&e.distribuicao, valor))
         }
+        // F4 (contrato-f4, (e)): corda e flecha só na entrada que as pede; a que pede uma delas não aceita outra medida
+        Procedencia::Croqui(c) if !modelos::medida_aceita(&desc.id, &e.chave, &c.medida) => return Some(codigo::ORIGEM_INVALIDA),
         Procedencia::Croqui(c) => match medida::distancia_da_copia(c) {
             Err(_) => return Some(codigo::ORIGEM_INVALIDA),
             Ok(m) => c.tracado_m == m.tracado_m && fixo_ou_em_torno(&e.distribuicao, m.distancia_m),
@@ -1093,6 +1112,10 @@ fn avisos_do_resultado(problema: &Problema, bruto: &Bruto, linhas: &[Linha], pri
     let no_padrao: Vec<bool> = linhas.iter().map(|l| matches!(l.e.procedencia, Procedencia::Padrao)).collect();
     let ctx = ContextoAvisos { centrais: &bruto.centrais_si, sem_incerteza: &sem_incerteza, no_padrao: &no_padrao };
     lista.extend(problema.modelo.avisos(&problema.forma, &ctx));
+    // F4 (contrato-f4, (d)): regras que olham a incerteza das saídas (raios por estação); vazio nos modelos antigos
+    let centrais_saidas: Vec<f64> = bruto.saidas.iter().map(|s| s.central).collect();
+    let desvios_saidas: Vec<f64> = bruto.saidas.iter().map(|s| s.resumo.desvio).collect();
+    lista.extend(problema.modelo.avisos_das_saidas(&problema.forma, &ctx, &centrais_saidas, &desvios_saidas));
     ordenar(&mut lista, &problema.forma);
     for l in linhas {
         if let Procedencia::Calculo(c) = &l.e.procedencia {

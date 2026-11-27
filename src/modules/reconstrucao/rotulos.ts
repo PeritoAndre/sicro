@@ -71,6 +71,9 @@ export const ENTRA = {
   medidaCroqui: {
     tracado: "Traçado",
     descontado: "Descontado o entre-eixos",
+    /** F4: a medida que a entrada "Corda"/"Flecha" da guinada lê do vestígio (rótulo da linha da lista). */
+    corda: "Corda",
+    flecha: "Flecha",
   } satisfies Record<MedidaCroqui["tipo"], string>,
   entreEixos: "Entre-eixos",
 } as const;
@@ -88,6 +91,26 @@ export const TRECHOS = {
   trocarTitulo: "Trocar o tipo do trecho?",
   trocarConfirma: "Trocar",
   cancelar: "Cancelar",
+} as const;
+
+/** F4: grupo de estações da guinada em "O que entra" (o `BlocoGrupo` escolhe pelo grupo; o título "Estação k" vem
+ *  do modelo). Mesmas ações dos trechos, sem tipo. */
+export const ESTACOES = {
+  acrescentar: "Acrescentar estação",
+  tirar: "Tirar estação",
+  tirarTitulo: "Tirar estação?",
+  tirarConfirma: "Tirar",
+  subir: "Subir",
+  descer: "Descer",
+  cancelar: "Cancelar",
+} as const;
+
+/** F4: o lado da superelevação junto do campo (ícone com nome; o texto curto é o estado do sinal informado). */
+export const GUINADA = {
+  paraDentro: "Caída para dentro da curva",
+  paraFora: "Caída para fora da curva",
+  dentro: "para dentro",
+  fora: "para fora",
 } as const;
 
 /** Chip de procedência de cada entrada. */
@@ -266,6 +289,14 @@ export const MENSAGEM: Record<string, string> = {
   pdof_pela_aproximacao: "PDOF medida pela direção de aproximação",
   intervalos_dependentes: "Intervalos dependentes entre si",
   saida_no_sentido_do_veiculo_um: "Saídas no sentido de marcha do veículo 1",
+  flecha_pequena: "Flecha pequena para a medida",
+  raios_nao_decrescem: "Raios não decrescem ao longo da marca",
+  corda_curta: "Corda curta",
+  premissas_da_guinada: "Premissas do método da guinada",
+  raio_da_marca: "Raio da marca tomado como o do centro de massa",
+  atrito_transversal: "Atrito na direção transversal",
+  uma_estacao: "Uma estação só",
+  curva_sem_tombamento: "Curva pelo atrito, sem tombamento",
 };
 
 /** Texto do código; fora do catálogo, o próprio código. */

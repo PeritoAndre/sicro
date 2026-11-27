@@ -54,7 +54,9 @@ function todasAsEntradas(es: readonly EntradaVinculada[]): EntradaVinculada[] {
 describe("fixtures de forma", () => {
   it("o documento completo traz cada procedência, com rótulo e unidade conhecidos", () => {
     const doc = fixtures.calculo();
-    expect(doc.esquema).toBe(ESQUEMA);
+    // CONTRATO: M-F4-6: a fixture da F0 é esquema 1; o programa lê até ESQUEMA (2 na F4)
+    expect(doc.esquema).toBe(1);
+    expect(doc.esquema).toBeLessThanOrEqual(ESQUEMA);
     const entradas = [...todasAsEntradas(doc.entradas), ...fixtures.lidas().map((l) => ({ chave: "", ...l }))];
     const tipos = new Set<Procedencia["tipo"]>(entradas.map((e) => e.procedencia.tipo));
     expect([...tipos].sort()).toEqual(Object.keys(PROCEDENCIA).sort());
@@ -78,8 +80,8 @@ describe("fixtures de forma", () => {
 
   it("modelos, lista e avisos têm rótulo", () => {
     const modelos = fixtures.modelos();
-    // CONTRATO: F1 acrescenta o modelo de vários trechos (contrato-f1, (a)); M-F2-6: e a F2, o de evitabilidade; M-F3-7: e a F3, os dois de momentum
-    expect(modelos.map((m) => m.id)).toEqual(["frenagem_trecho_unico", "velocidade_trechos", "evitabilidade_parada", "momentum_plano", "momentum_colinear"]);
+    // CONTRATO: F1 acrescenta o modelo de vários trechos (contrato-f1, (a)); M-F2-6: e a F2, o de evitabilidade; M-F3-7: e a F3, os dois de momentum; M-F4-6: e a F4, a guinada e a curva
+    expect(modelos.map((m) => m.id)).toEqual(["frenagem_trecho_unico", "velocidade_trechos", "evitabilidade_parada", "momentum_plano", "momentum_colinear", "velocidade_guinada", "velocidade_critica_curva"]);
     for (const m of modelos) expect(PERGUNTA[m.pergunta]).toBeTypeOf("string");
     expect(ORDEM_DAS_PERGUNTAS.every((p) => PERGUNTA[p])).toBe(true);
     const todos = [...avisosDe(fixtures.calculo(), fixtures.avisosDeEstado()), ...avisosDe(fixtures.incompleto())];

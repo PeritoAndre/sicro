@@ -1,0 +1,181 @@
+// Testes da abertura da F4 (contrato-f4): a fixture da guinada, os dois modelos novos no registro, a corda e a flecha
+// do croqui como procedência (a regra da entrada e o esquema do documento), e o que prova que F0 a F3 não mudam.
+// Dono: abertura da F4.
+use std::path::Path;
+
+use crate::models::reconstrucao::*;
+use crate::reconstrucao::avisos::{self, codigo};
+use crate::reconstrucao::biblioteca;
+use crate::reconstrucao::calculo::{self, Contexto, PedidoCalculo};
+use crate::reconstrucao::formato;
+use crate::reconstrucao::modelo::{ContextoAvisos, Forma, Modelo};
+use crate::reconstrucao::modelos::{self, curva, frenagem, guinada};
+use crate::reconstrucao::ponte;
+
+fn raiz() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/reconstrucao")
+}
+
+fn ler(nome: &str) -> serde_json::Value {
+    serde_json::from_str(&std::fs::read_to_string(raiz().join(nome)).unwrap()).unwrap()
+}
+
+fn ctx() -> Contexto<'static> {
+    Contexto { biblioteca: biblioteca::biblioteca(), versao_sicro: "6.4.0" }
+}
+
+fn doc() -> CalculoDoc {
+    serde_json::from_value(ler("f4-guinada-forma.json")).unwrap()
+}
+
+fn validar(d: &CalculoDoc) -> Vec<Aviso> {
+    let p = PedidoCalculo { modelo_id: &d.modelo_id, modelo_versao: d.modelo_versao, entradas: &d.entradas, cenarios: &d.cenarios, config: &d.config };
+    calculo::validar(&p, &ctx())
+}
+
+/// A fixture de forma da F4: ida e volta igual, ordem canônica, histograma/GUM/balanço só na principal, documento
+/// válido para o modelo (a cópia do croqui refeita bate: corda 30 m e flecha 1,2 m do mesmo vestígio) e esquema 2.
+#[test]
+fn fixture_da_guinada_ida_e_volta() {
+    let v = ler("f4-guinada-forma.json");
+    let d: CalculoDoc = serde_json::from_value(v.clone()).unwrap();
+    assert_eq!(serde_json::to_value(&d).unwrap(), v);
+    assert_eq!((d.esquema, d.modelo_id.as_str(), d.modelo_versao), (2, guinada::ID, 1));
+    assert_eq!(calculo::esquema_do_documento(&d.entradas), 2);
+    let desc = guinada::GuinadaV1.descricao();
+    let forma = Forma::nova(&desc, &[(guinada::GRUPO, 2)]).unwrap();
+    let base = &d.resultado.as_ref().unwrap().cenarios[0];
+    let pares = |v: &[(String, u32)]| v.to_vec();
+    assert_eq!(base.entradas.iter().map(|e| (e.chave.clone(), e.item)).collect::<Vec<_>>(), pares(forma.entradas()));
+    assert_eq!(base.saidas.iter().map(|s| (s.chave.clone(), s.item)).collect::<Vec<_>>(), pares(forma.saidas()));
+    for (j, s) in base.saidas.iter().enumerate() {
+        let principal = j == guinada::Y_V;
+        assert_eq!((s.histograma.is_some(), s.gum.is_some(), !s.balanco.is_empty()), (principal, principal, principal), "{} {}", s.chave, s.item);
+    }
+    assert!(validar(&d).is_empty(), "{:?}", validar(&d));
+}
+
+/// Os dois modelos no fim do registro, com a pergunta da velocidade e a conclusão da F0; os publicados na versão 1.
+#[test]
+fn modelos_registrados() {
+    let ids: Vec<String> = modelos::registro().iter().map(|m| m.descricao().id).collect();
+    assert_eq!(ids[ids.len() - 2..], [guinada::ID, curva::ID]);
+    for m in [&guinada::GuinadaV1 as &dyn Modelo, &curva::CurvaV1] {
+        let d = m.descricao();
+        assert_eq!((d.versao, d.pergunta.as_str(), d.conclusao), (1, "velocidade", TipoConclusao::ValorComIntervalo));
+        assert_eq!(d.saidas.iter().filter(|s| s.papel == PapelSaida::Principal).count(), 1);
+        assert!(d.referencias.iter().all(|r| r.acesso == Acesso::Aberto && r.acessado_em.is_some()));
+    }
+    let g = guinada::GuinadaV1.descricao();
+    assert_eq!((g.grupos[0].chave.as_str(), g.grupos[0].min, g.grupos[0].max), (guinada::GRUPO, 1, guinada::ESTACOES_MAX));
+    // a mesma pista nos dois modelos (μ, e, g com o mesmo domínio e padrão)
+    let c = curva::CurvaV1.descricao();
+    for k in ["mu", "e", "g"] {
+        assert_eq!(g.entradas.iter().find(|e| e.chave == k), c.entradas.iter().find(|e| e.chave == k), "{k}");
+    }
+    let f = Forma::nova(&c, &[]).unwrap();
+    assert_eq!((f.entrada("r", 0), f.entrada("mu", 0), f.entrada("e", 0), f.entrada("g", 0), f.saida("v_c", 0)), (Some(curva::X_R), Some(curva::X_MU), Some(curva::X_E), Some(curva::X_G), Some(curva::Y_V)));
+}
+
+/// Corda e flecha só nas entradas `c` e `m` da guinada, e essas só aceitam a sua (contrato-f4, (e)).
+#[test]
+fn medida_do_croqui_pela_entrada() {
+    use MedidaCroqui::{Corda, Flecha, Tracado};
+    let desc = MedidaCroqui::Descontado { entre_eixos_m: 2.6, padrao: true };
+    assert!(modelos::medida_aceita(guinada::ID, "c", &Corda) && modelos::medida_aceita(guinada::ID, "m", &Flecha));
+    for (chave, m) in [("c", Flecha), ("c", Tracado), ("m", Corda), ("m", desc)] {
+        assert!(!modelos::medida_aceita(guinada::ID, chave, &m), "{chave} {m:?}");
+    }
+    for m in [Corda, Flecha] {
+        assert!(!modelos::medida_aceita(frenagem::ID, "d", &m));
+    }
+    assert!(modelos::medida_aceita(frenagem::ID, "d", &Tracado) && modelos::medida_aceita(frenagem::ID, "d", &desc));
+    // na validação: corda no lugar da flecha → origem_invalida
+    let mut d = doc();
+    let k = d.entradas.iter().position(|e| e.chave == "m" && e.item == 0).unwrap();
+    if let Procedencia::Croqui(c) = &mut d.entradas[k].procedencia {
+        c.medida = Corda;
+    }
+    let p = validar(&d);
+    assert_eq!(p.iter().map(|a| (a.codigo.as_str(), a.chave.as_deref(), a.item)).collect::<Vec<_>>(), [(codigo::ORIGEM_INVALIDA, Some("m"), Some(0))]);
+}
+
+/// Esquema 2 só com corda ou flecha em alguma entrada, também na cópia de uma origem; as fixtures da F0 à F3, 1.
+#[test]
+fn esquema_pela_corda_e_flecha() {
+    for nome in ["calculo-forma.json", "f0-gravado-frenagem.json", "f1-trechos-forma.json", "f1-gravado-trechos.json", "f2-evitabilidade-forma.json", "f3-momentum-forma.json"] {
+        let d: CalculoDoc = serde_json::from_value(ler(nome)).unwrap();
+        assert_eq!((d.esquema, calculo::esquema_do_documento(&d.entradas)), (1, 1), "{nome}");
+    }
+    let g = doc();
+    let informado: Vec<EntradaVinculada> =
+        g.entradas.iter().map(|e| if matches!(e.procedencia, Procedencia::Croqui(_)) { EntradaVinculada { procedencia: Procedencia::Informado(ProcInformado { fonte: "trena".into() }), ..e.clone() } } else { e.clone() }).collect();
+    assert_eq!(calculo::esquema_do_documento(&informado), 1);
+    // um cálculo que lê a guinada como origem leva a cópia com a corda: esquema 2
+    let mut topo: CalculoDoc = serde_json::from_value(ler("f1-trechos-forma.json")).unwrap();
+    let origem = ProcCalculo {
+        calculo_id: g.id,
+        titulo: g.titulo.clone(),
+        saida: "v".into(),
+        item: 0,
+        revisao: g.revisao,
+        modelo_id: g.modelo_id.clone(),
+        modelo_versao: 1,
+        semente: g.config.semente,
+        entradas: g.entradas.clone(),
+        resumo: vec![],
+        avisos: vec![],
+        ciencias: vec![],
+        lido_em: g.criado_em,
+    };
+    let k = topo.entradas.iter().position(|e| e.chave == "v_f").unwrap();
+    topo.entradas[k].procedencia = Procedencia::Calculo(origem);
+    assert_eq!(calculo::esquema_do_documento(&topo.entradas), 2);
+    assert!(ESQUEMA >= 2);
+}
+
+/// O raio não se encadeia; as velocidades sim (`ponte::encadeavel`).
+#[test]
+fn raio_nao_encadeia() {
+    assert!(!ponte::encadeavel(guinada::ID, guinada::SAIDA_RAIO));
+    assert!(ponte::encadeavel(guinada::ID, "v") && ponte::encadeavel(guinada::ID, "v_e") && ponte::encadeavel(curva::ID, "v_c"));
+    assert!(ponte::encadeavel(frenagem::ID, "v"));
+}
+
+/// Os modelos da F0 à F3 não têm regra sobre as saídas (o gancho novo devolve vazio neles).
+#[test]
+fn modelos_antigos_sem_aviso_das_saidas() {
+    for m in modelos::registro().iter().filter(|m| ![guinada::ID, curva::ID].contains(&m.descricao().id.as_str())) {
+        let d = m.descricao();
+        let itens: Vec<(&str, u32)> = d.grupos.iter().map(|g| (g.chave.as_str(), g.max)).collect();
+        let f = Forma::nova(&d, &itens).unwrap();
+        let (ne, ns) = (f.entradas().len(), f.saidas().len());
+        let (c, b) = (vec![1.0; ne], vec![false; ne]);
+        let ctx = ContextoAvisos { centrais: &c, sem_incerteza: &b, no_padrao: &b };
+        assert!(m.avisos_das_saidas(&f, &ctx, &vec![1.0; ns], &vec![1.0; ns]).is_empty(), "{}", d.id);
+    }
+}
+
+/// Catálogo: os textos do PDF citam as constantes; códigos novos nos níveis do contrato; falhas com texto.
+#[test]
+fn catalogo_da_f4() {
+    use avisos::falha;
+    assert!(avisos::texto_pdf(codigo::CORDA_CURTA).contains(&format!("inferior a {} m", formato::curto(guinada::CORDA_CURTA_M))));
+    assert!(avisos::texto_pdf(codigo::FLECHA_PEQUENA).contains("1 cm") && avisos::texto_pdf(codigo::FLECHA_PEQUENA).contains("10 %"));
+    assert!(avisos::texto_pdf(codigo::RAIOS_NAO_DECRESCEM).contains("1,96"));
+    assert!((guinada::RAIO_CRESCE_Z - 1.959_963_984_540_054).abs() < 1e-15 && guinada::ERRO_FLECHA_M == 0.01 && guinada::SENSIBILIDADE_FLECHA_AVISO == 0.10);
+    for (c, n) in [
+        (codigo::FLECHA_PEQUENA, Nivel::Pericial),
+        (codigo::RAIOS_NAO_DECRESCEM, Nivel::Pericial),
+        (codigo::CORDA_CURTA, Nivel::Aviso),
+        (codigo::PREMISSAS_DA_GUINADA, Nivel::Ressalva),
+        (codigo::RAIO_DA_MARCA, Nivel::Ressalva),
+        (codigo::ATRITO_TRANSVERSAL, Nivel::Ressalva),
+        (codigo::UMA_ESTACAO, Nivel::Ressalva),
+        (codigo::CURVA_SEM_TOMBAMENTO, Nivel::Ressalva),
+    ] {
+        assert_eq!(avisos::nivel(c), n, "{c}");
+    }
+    assert_eq!(avisos::texto_da_falha(falha::ADERENCIA_NAO_POSITIVA), "sem limite de aderência lateral");
+    assert_eq!(avisos::texto_da_falha(falha::FLECHA_ALEM_DA_MEIA_CORDA), "flecha maior que meia corda");
+}

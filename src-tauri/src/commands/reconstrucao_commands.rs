@@ -100,6 +100,8 @@ fn conta(doc: &CalculoDoc, meio: &Meio) -> Result<calculo::Calculado> {
 
 fn calcular(doc: &mut CalculoDoc, meio: &Meio) -> Result<()> {
     let c = conta(doc, meio)?;
+    // F4: o documento com corda ou flecha do croqui grava esquema 2; os outros seguem com 1 (contrato-f4, (k))
+    doc.esquema = calculo::esquema_do_documento(&doc.entradas);
     doc.estado = c.estado;
     doc.resultado = c.resultado;
     doc.problemas = c.problemas;
@@ -1066,8 +1068,8 @@ mod testes {
         tauri::async_runtime::block_on(async {
             assert!(reconstrucao_listar(ws.clone()).await.unwrap().is_empty());
             let ms = reconstrucao_modelos().await.unwrap();
-            // CONTRATO: F1 acrescenta o modelo de vários trechos ao registro (contrato-f1, (a) M-F1-2); M-F2-6: e a F2, o de evitabilidade; M-F3-7: e a F3, os dois de momentum
-            assert_eq!(ms.iter().map(|m| (m.id.as_str(), m.versao)).collect::<Vec<_>>(), [(frenagem::ID, 1), (crate::reconstrucao::modelos::trechos::ID, 1), (crate::reconstrucao::modelos::evitabilidade::ID, 1), (crate::reconstrucao::modelos::momentum_plano::ID, 1), (crate::reconstrucao::modelos::momentum_colinear::ID, 1)]);
+            // CONTRATO: F1 acrescenta o modelo de vários trechos ao registro (contrato-f1, (a) M-F1-2); M-F2-6: e a F2, o de evitabilidade; M-F3-7: e a F3, os dois de momentum; M-F4-6: e a F4, a guinada e a curva
+            assert_eq!(ms.iter().map(|m| (m.id.as_str(), m.versao)).collect::<Vec<_>>(), [(frenagem::ID, 1), (crate::reconstrucao::modelos::trechos::ID, 1), (crate::reconstrucao::modelos::evitabilidade::ID, 1), (crate::reconstrucao::modelos::momentum_plano::ID, 1), (crate::reconstrucao::modelos::momentum_colinear::ID, 1), (crate::reconstrucao::modelos::guinada::ID, 1), (crate::reconstrucao::modelos::curva::ID, 1)]);
             assert_eq!(&reconstrucao_biblioteca().await.unwrap(), biblioteca::biblioteca());
             assert_eq!(erro_de(reconstrucao_abrir(ws.clone(), "x".into()).await), "validation error: calculo_ausente");
             assert_eq!(erro_de(reconstrucao_excluir(ws.clone(), Uuid::new_v4().to_string()).await), "validation error: calculo_ausente");
@@ -1444,7 +1446,8 @@ mod testes {
         let mut dd = fixture_doc();
         dd.id = Uuid::new_v4();
         gravar(&c, dd.clone());
-        c.conn.execute("UPDATE reconstrucao_calculos SET esquema = 2 WHERE id = ?1", [dd.id.to_string()]).unwrap();
+        // CONTRATO: M-F4-6: "mais novo" = ESQUEMA + 1 (a F4 lê o esquema 2)
+        c.conn.execute("UPDATE reconstrucao_calculos SET esquema = ?1 WHERE id = ?2", rusqlite::params![ESQUEMA + 1, dd.id.to_string()]).unwrap();
 
         let md = medidas_impl(&c.conn, &c.occ, &c.ws, &a.id.to_string()).unwrap();
         let forma: MedidasDisponiveis = fixture("medidas-forma.json");

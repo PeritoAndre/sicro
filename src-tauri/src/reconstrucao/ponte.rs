@@ -245,6 +245,8 @@ fn destaque_da_saida(s: &ResultadoSaida) -> String {
 /// de veículo e não pode; as velocidades no impacto podem (colisões em sequência).
 pub fn encadeavel(modelo_id: &str, saida: &str) -> bool {
     !((modelo_id == modelos::momentum_plano::ID || modelo_id == modelos::momentum_colinear::ID) && saida == SAIDA_DV)
+        // F4 (contrato-f4, (d)): o raio da guinada não é distância percorrida; as velocidades seguem encadeáveis
+        && !(modelo_id == modelos::guinada::ID && saida == modelos::guinada::SAIDA_RAIO)
 }
 
 /// A chave da saída ΔV nos dois modelos de momentum.

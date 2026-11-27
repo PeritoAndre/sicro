@@ -59,6 +59,9 @@ export const fixtures = {
   /** F3: momentum em 2D (o caso de Gloekler 2022 com incerteza), resultado do motor (fecho F3, L6). */
   momentum: () => lerFixture<CalculoDoc>("f3-momentum-forma.json"),
   abertoMomentum: (): CalculoAberto => ({ doc: fixtures.momentum(), origens: [], avisos: [] }),
+  /** F4: guinada com duas estações (a 1 lida do croqui: corda e flecha do vestígio "D1"), resultado ilustrativo. */
+  guinada: () => lerFixture<CalculoDoc>("f4-guinada-forma.json"),
+  abertoGuinada: (): CalculoAberto => ({ doc: fixtures.guinada(), origens: [], avisos: [] }),
   /** F1: cálculo gravado pelo código da F0 (`f796d80`), com resultado de verdade. */
   gravadoF0: () => lerFixture<CalculoDoc>("f0-gravado-frenagem.json"),
 };

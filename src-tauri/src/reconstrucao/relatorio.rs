@@ -463,6 +463,16 @@ fn texto_do_croqui(c: &ProcCroqui) -> String {
     let conta = match &c.medida {
         MedidaCroqui::Tracado if quatro => format!("traçado {tracado} m, sem desconto do entre-eixos"),
         MedidaCroqui::Tracado => format!("traçado {tracado} m"),
+        // F4 (contrato-f4, (e) e (m)): só em documento novo; nenhum PDF antigo muda
+        MedidaCroqui::Corda | MedidaCroqui::Flecha => {
+            let l = medida::distancia_da_copia(c).map_or_else(|_| "—".to_string(), |x| m2(x.distancia_m));
+            let corda = medida::corda_e_flecha_px(&c.pontos).map_or_else(|_| "—".to_string(), |(k, _)| m2(k / c.px_por_m));
+            if c.medida == MedidaCroqui::Corda {
+                format!("corda {l} m (reta entre as pontas do traçado)")
+            } else {
+                format!("flecha {l} m (ordenada média da corda de {corda} m)")
+            }
+        }
         MedidaCroqui::Descontado { entre_eixos_m, padrao } => {
             let l = medida::distancia_da_copia(c).map_or_else(|_| "—".to_string(), |x| m2(x.distancia_m));
             let de_quem = if *padrao { "padrão" } else { "informado" };
