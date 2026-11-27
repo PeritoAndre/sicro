@@ -2796,7 +2796,7 @@ fn aberto_curva() -> CalculoAberto {
         res.avisos[0].clone(),
         Aviso { nivel: Nivel::Ressalva, codigo: c.into(), mensagem: avisos::mensagem(c).into(), chave: None, item: None, n: None, origem: None },
     ];
-    res.conclusao = "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitido o atrito pneu–pavimento informado como o disponível na curva, estima-se a velocidade crítica da curva, a maior com que ela pode ser percorrida sem derrapagem com esse atrito, em 98,8 km/h, com intervalo de abrangência de 95 % de 95,3 km/h a 102,4 km/h (simulação de Monte Carlo, 200.000 iterações).".into();
+    res.conclusao = "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e admitido o atrito pneu–pavimento adotado como o disponível na curva, estima-se a velocidade crítica da curva, a maior com que ela pode ser percorrida sem derrapagem com esse atrito, em 98,8 km/h, com intervalo de abrangência de 95 % de 95,3 km/h a 102,4 km/h (simulação de Monte Carlo, 200.000 iterações).".into();
     a
 }
 
