@@ -260,3 +260,31 @@ fn fixture_de_trechos_com_a_memoria_do_motor() {
     let fim: Vec<&str> = gravada.iter().rev().take(3).map(|x| x.resultado.as_str()).collect();
     assert_eq!(fim, ["72,1 km/h", "20,0301 m/s", "11,2483 m/s"]);
 }
+
+/// Verificação final da F1: a conclusão só diz "tratadas como independentes" quando há duas grandezas incertas
+/// de fato. O mesmo μ incerto em três trechos (distâncias fixas) é uma grandeza só (coeficiente comum): a frase
+/// não pode afirmar independência que a ressalva `coeficiente_comum` desmente, e a ressalva de independência
+/// também não sai. Com fontes diferentes (três grandezas), as duas saem.
+#[test]
+fn conclusao_nao_diz_independentes_com_uma_grandeza_comum() {
+    let mu = |k: u32, fonte: &str| e("mu", k, Unidade::Adim, Distribuicao::Uniforme { min: 0.55, max: 0.7 }, Procedencia::Informado(ProcInformado { fonte: fonte.into() }));
+    let entradas = |fontes: [&str; 3]| {
+        let mut v = vec![padrao("v_f", 0), padrao("g", 0)];
+        for k in 0..3u32 {
+            v.extend([inf("d", k, 20.0), mu(k, fontes[k as usize]), padrao("eta", k), padrao("theta", k)]);
+        }
+        v
+    };
+    let calc = |ents: &[EntradaVinculada]| {
+        let config = ConfigCalculo { n: 20_000, semente: 7, condicoes: vec![], correlacoes: vec![] };
+        let p = PedidoCalculo { modelo_id: trechos::ID, modelo_versao: 1, entradas: ents, cenarios: &[], config: &config };
+        calculo::calcular(&p, &ctx()).unwrap().resultado.unwrap()
+    };
+    let tem = |r: &ResultadoCalculo, c: &str| r.avisos.iter().any(|a| a.codigo == c);
+    let comum = calc(&entradas(["ensaio", "ensaio", "ensaio"]));
+    assert!(tem(&comum, codigo::COEFICIENTE_COMUM) && !tem(&comum, codigo::ENTRADAS_INDEPENDENTES));
+    assert!(!comum.conclusao.contains("tratadas como independentes"), "{}", comum.conclusao);
+    let separados = calc(&entradas(["a", "b", "c"]));
+    assert!(!tem(&separados, codigo::COEFICIENTE_COMUM) && tem(&separados, codigo::ENTRADAS_INDEPENDENTES));
+    assert!(separados.conclusao.contains(", tratadas como independentes,"), "{}", separados.conclusao);
+}
