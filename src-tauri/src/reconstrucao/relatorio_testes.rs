@@ -3140,14 +3140,12 @@ fn guin_gravar_pdfs_para_olhar() {
 /// Fecho F4 (L3): a fixture pelo motor de verdade (M5): PDF/A sem aviso, seções, cada texto de número, cada passo da
 /// memória (descrição e resultado) e nada fora da margem; os cabeçalhos das estações e os dois blocos por estação.
 #[test]
-#[ignore = "fecho F4: M5 (números e memória de verdade da guinada)"]
 fn fecho_guinada_numeros_de_um_resultado_de_verdade() {
     fecho_f4_pelo_motor(aberto_guin(), &["Estação 1 · início da marca", "Estação 2", "Monte Carlo · Raio da trajetória (m)", "Monte Carlo · Velocidade na estação (km/h)"]);
 }
 
 /// Fecho F4 (L3): a curva montada da fixture pelo motor de verdade (M6), com o mesmo conferido.
 #[test]
-#[ignore = "fecho F4: M6 (números e memória de verdade da curva)"]
 fn fecho_curva_numeros_de_um_resultado_de_verdade() {
     fecho_f4_pelo_motor(aberto_curva(), &["Velocidade crítica da curva"]);
 }
