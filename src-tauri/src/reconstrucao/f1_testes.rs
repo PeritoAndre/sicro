@@ -218,3 +218,28 @@ fn simbolo_no_item_texto_e_typst() {
     assert_eq!(simbolo_no_item("v", Some(5)), ("v₆".into(), "v_6".into()));
     assert_eq!(simbolo_no_item("v_f", None), ("v_f".into(), "v_f".into()));
 }
+
+/// Fecho da F1, item 2: a moto deitada de Peck (pista, normal 0,45 / 0,09) truncada em média ± 4 desvios. Com a
+/// normal sem corte, P(f_a ≤ 0) = 2,87·10⁻⁷ por amostra: em 2 000 sementes de 20 000 iterações esperam-se ~11
+/// sementes com `simulacoes_fora_do_dominio` (aviso pericial nascido de uma cauda sem sentido físico). Com o corte,
+/// nenhuma.
+#[test]
+fn moto_deitada_sem_falha_de_dominio_em_2000_sementes() {
+    let id = "arrasto_motocicleta_pista_protetor_peck_2014";
+    let bib = biblioteca::achar(id).unwrap().clone();
+    let fa = e("fa", 0, bib.unidade, bib.distribuicao.clone(), Procedencia::Biblioteca(ProcBiblioteca { versao: biblioteca::biblioteca().versao.clone(), entrada: bib }));
+    let entradas = vec![padrao("v_f", 0), padrao("g", 0), inf("d", 0, 15.0), fa, padrao("theta", 0)];
+    let n = 20_000;
+    let mut com_falha = Vec::new();
+    for semente in 1..=2_000u64 {
+        let config = ConfigCalculo { n, semente, condicoes: vec![], correlacoes: vec![] };
+        let p = PedidoCalculo { modelo_id: trechos::ID, modelo_versao: 1, entradas: &entradas, cenarios: &[], config: &config };
+        let c = calculo::calcular(&p, &ctx()).unwrap();
+        assert_eq!(c.estado, EstadoCalculo::Calculado, "{:?}", c.problemas);
+        let r = c.resultado.unwrap();
+        if r.cenarios[0].validas < n || r.avisos.iter().any(|a| a.codigo == codigo::SIMULACOES_FORA_DO_DOMINIO) {
+            com_falha.push(semente);
+        }
+    }
+    assert!(com_falha.is_empty(), "{} sementes com falha de domínio: {com_falha:?}", com_falha.len());
+}
