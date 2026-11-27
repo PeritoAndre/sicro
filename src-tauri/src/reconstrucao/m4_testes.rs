@@ -214,6 +214,37 @@ fn avisos_do_modelo() {
     assert!(lista.windows(2).all(|w| avisos::ordem(&w[0].codigo) < avisos::ordem(&w[1].codigo)));
 }
 
+/// Fecho F3 (pendência 2): `saida_do_veiculo_um_maior` (pericial, pelo caso central) quando o veículo 1, que alcança, sai mais
+/// rápido que o 2 (estrito). 1000 × 1000 kg, o 2 parado: saídas 10 e 5 m/s avisam; 5 e 10, não; iguais (plástica), não.
+/// Não é falha por iteração: o cálculo sai, com o aviso no resultado e o texto do PDF do catálogo.
+#[test]
+fn fecho_saida_do_veiculo_um_maior() {
+    let ressalvas = [codigo::MOMENTUM_SEM_FORCAS_EXTERNAS, codigo::VELOCIDADE_NO_IMPACTO, codigo::SAIDA_NO_SENTIDO_DO_VEICULO_UM];
+    let trocadas = x(0.0, 1000.0, 10.0, 1000.0, 5.0);
+    assert!(avaliar(&trocadas).is_ok());
+    assert_eq!(codigos_do_modelo(&trocadas), [&[codigo::SAIDA_DO_VEICULO_UM_MAIOR][..], &ressalvas].concat());
+    assert_eq!(codigos_do_modelo(&x(0.0, 1000.0, 5.0, 1000.0, 10.0)), ressalvas);
+    assert_eq!(codigos_do_modelo(&x(0.0, 1000.0, 7.5, 1000.0, 7.5)), ressalvas);
+    assert_eq!(avisos::nivel(codigo::SAIDA_DO_VEICULO_UM_MAIOR), Nivel::Pericial);
+    assert_eq!(avisos::mensagem(codigo::SAIDA_DO_VEICULO_UM_MAIOR), "Veículo 1 sai mais rápido que o veículo 2");
+    assert!(avisos::texto_pdf(codigo::SAIDA_DO_VEICULO_UM_MAIOR).contains("as velocidades de saída podem estar trocadas"));
+    // de ponta a ponta, com incerteza (iterações dos dois lados): calcula e avisa pelo centro, sem entrada citada
+    let doc = |vs1: f64, vs2: f64| {
+        vec![
+            parado(),
+            ev("m", 0, Unidade::Kg, normal(1000.0, 10.0), informado("Documento do veículo")),
+            ev("v_s", 0, Unidade::MS, normal(vs1, 0.5), informado("Vídeo")),
+            ev("m", 1, Unidade::Kg, normal(1000.0, 10.0), informado("Documento do veículo")),
+            ev("v_s", 1, Unidade::MS, normal(vs2, 0.5), informado("Vídeo")),
+        ]
+    };
+    let r = calcular(col::ID, &doc(10.0, 5.0), 2000, 7);
+    let a = r.avisos.iter().find(|a| a.codigo == codigo::SAIDA_DO_VEICULO_UM_MAIOR).expect("aviso");
+    assert_eq!((a.nivel, a.chave.as_deref(), a.origem.as_deref()), (Nivel::Pericial, None, None));
+    let r = calcular(col::ID, &doc(5.0, 10.0), 2000, 7);
+    assert!(r.avisos.iter().all(|a| a.codigo != codigo::SAIDA_DO_VEICULO_UM_MAIOR));
+}
+
 // ---------------------------------------------------------------------------
 // Memória
 

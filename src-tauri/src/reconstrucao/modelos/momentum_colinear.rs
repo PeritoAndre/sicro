@@ -166,12 +166,16 @@ impl Modelo for MomentumColinearV1 {
         ])
     }
 
-    /// Contrato-f3, (d): `energia_cresce` pelo caso central; as três ressalvas sempre.
+    /// Contrato-f3, (d): `energia_cresce` e (fecho) `saida_do_veiculo_um_maior` pelo caso central; as três ressalvas sempre.
     fn avisos(&self, forma: &Forma, ctx: &ContextoAvisos) -> Vec<Aviso> {
         let mut lista = Vec::with_capacity(4);
         // centro fora do domínio: o cálculo é recusado na memória; nada a avisar aqui
         if conta(forma, ctx.centrais).is_ok_and(|c| c.ec > 1.0) {
             lista.push(avisos::aviso(codigo::ENERGIA_CRESCE));
+        }
+        // fecho F3 (pendência 2): o 1, que alcança, não passa através do 2; iguais (plástica) não avisa
+        if ctx.centrais[forma.comum(X_VS1)] > ctx.centrais[forma.comum(X_VS2)] {
+            lista.push(avisos::aviso(codigo::SAIDA_DO_VEICULO_UM_MAIOR));
         }
         for r in [codigo::MOMENTUM_SEM_FORCAS_EXTERNAS, codigo::VELOCIDADE_NO_IMPACTO, codigo::SAIDA_NO_SENTIDO_DO_VEICULO_UM] {
             lista.push(avisos::aviso(r));
