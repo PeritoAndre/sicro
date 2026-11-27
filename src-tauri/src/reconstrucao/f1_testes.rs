@@ -251,7 +251,8 @@ fn fixture_de_trechos_com_a_memoria_do_motor() {
     let doc: CalculoDoc = serde_json::from_value(ler("f1-trechos-forma.json")).unwrap();
     let fa = doc.entradas.iter().find(|e| e.chave == "fa").unwrap();
     let Procedencia::Biblioteca(b) = &fa.procedencia else { panic!() };
-    assert_eq!((&b.entrada, b.versao.as_str()), (biblioteca::achar(&b.entrada.id).unwrap(), biblioteca::biblioteca().versao.as_str()));
+    // CONTRATO: M-F2-6 (inventário): a fixture fica gravada na 2026.12; a entrada segue igual à da biblioteca atual
+    assert_eq!((&b.entrada, b.versao.as_str()), (biblioteca::achar(&b.entrada.id).unwrap(), "2026.12"));
     assert_eq!(fa.distribuicao, b.entrada.distribuicao);
     let p = PedidoCalculo { modelo_id: &doc.modelo_id, modelo_versao: 1, entradas: &doc.entradas, cenarios: &doc.cenarios, config: &doc.config };
     let r = calculo::calcular(&p, &ctx()).unwrap().resultado.unwrap();

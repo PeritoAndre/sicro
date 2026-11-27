@@ -601,6 +601,12 @@ mod testes {
         // refeito em Python (statistics.NormalDist): 4,6526·10⁻⁴
         assert!((cortada - 4.652_581_580_7e-4).abs() < 1e-12, "{cortada}");
         assert!(obs.contains(&format!("Normal truncada em média ± 3,5 desvios ({} s a {} s; corta {} % da massa)", com_virgula(lo, 3), com_virgula(hi, 3), com_virgula(100.0 * cortada, 2))), "{obs}");
+        // revisão B3: o corte de baixo fica bem abaixo do mais rápido observado (Figura 5, p. 38, ≈ 0,68 s no
+        // gráfico); a massa da truncada abaixo de 0,7 s, refeita em Python: 1,868·10⁻²
+        let abaixo = (distribuicao::phi((0.7 - media) / desvio) - distribuicao::phi(-K_CORTE)) / (1.0 - cortada);
+        assert!((abaixo - 1.868_039_186e-2).abs() < 1e-9, "{abaixo}");
+        assert!(obs.contains("o mais rápido, cerca de 0,7 s (Figura 5, p. 38, lido no gráfico)"), "{obs}");
+        assert!(obs.contains(&format!("abaixo de 0,7 s fica {} % da massa sorteada", com_virgula(100.0 * abaixo, 1))), "{obs}");
         // a condição traz a amostra da tabela
         let [a, b, c] = TABELA_7_IDADES;
         assert_eq!(a + b + c, n);
@@ -650,7 +656,7 @@ mod testes {
             fonte: lerner_fonte(),
             conferencia: NivelConferencia::PrimariaAberta,
             conferido_em: "“All (n=56) 1.51 (.39) 1.44 1.91” (Tabela 7, p. 37: média (desvio), mediana e percentil 85); “All sessions for the SSD PRT study were conducted in daytime” (p. 34)".into(),
-            observacao: "Só quem freou: dos 116 com registro válido (de 253 testados), 59 frearam (os outros só desviaram ou não reagiram) e 56 tiveram o tempo medido. Mediana 1,44 s e percentil 85 1,91 s publicados (a normal dá 1,51 e 1,91); o mais lento, 2,54 s; sem diferença significativa por idade nem sexo; distribuição bimodal no grupo de 20 a 40 anos (p. 36–37). Normal truncada em média ± 3,5 desvios (0,145 s a 2,875 s; corta 0,05 % da massa).".into(),
+            observacao: "Só quem freou: dos 116 com registro válido (de 253 testados), 59 frearam (os outros só desviaram ou não fizeram manobra visível) e 56 tiveram o tempo medido. Os condutores julgavam que o estudo avaliava a qualidade da via (p. 34). Mediana 1,44 s e percentil 85 1,91 s publicados (a normal dá 1,51 e 1,91); o mais lento, 2,54 s; o mais rápido, cerca de 0,7 s (Figura 5, p. 38, lido no gráfico); sem diferença significativa por idade nem sexo; distribuição bimodal no grupo de 20 a 40 anos (p. 36–37). Normal truncada em média ± 3,5 desvios (0,145 s a 2,875 s; corta 0,05 % da massa); abaixo de 0,7 s fica 1,9 % da massa sorteada.".into(),
             conjunto: None,
         };
         assert_eq!(achar(LERNER), Some(&esperada));
@@ -688,6 +694,25 @@ mod testes {
         assert_eq!(g, evitabilidade::BIB_TPR);
         // por fora (Python): 1,51 ∓ 1,959963984540054 × 0,39
         assert!((min - 0.745_614_046_0).abs() < 1e-9 && (max - 2.274_385_954_0).abs() < 1e-9, "{min} {max}");
+    }
+
+    /// Revisão B3: entrada publicada não muda, campo nenhum (rótulo, condição e observação inclusive; o teste da
+    /// F0 só prende número, referência e trecho). SHA-256 do JSON compacto de cada versão publicada, na ordem; o
+    /// mesmo que o Python dá (`json.dumps(…, ensure_ascii=False, separators=(",", ":"))`) sobre o arquivo de `f3f8547`.
+    #[test]
+    fn entradas_publicadas_nao_mudam() {
+        use sha2::{Digest, Sha256};
+        let e = &biblioteca().entradas;
+        let hash = |r: std::ops::Range<usize>| format!("{:x}", Sha256::digest(serde_json::to_vec(&e[r]).unwrap()));
+        let publicadas = [
+            ("2026.11", 0..18, "dc5285608120161b59c8efaa84a62cf937d3f62806a9ed4120e1aaa707b2d5c0"),
+            ("2026.12", 18..20, "d1db4d3114e725965318045b7135c5953bd08f23012cdc3f6a42207b4f3f0488"),
+            ("2027.01", 20..21, "2e9e44c8522b43831cdc5116d3775e704313b96d1363aa73fd79b85efa09d9ad"),
+        ];
+        assert_eq!(e.len(), 21);
+        for (versao, r, esperado) in publicadas {
+            assert_eq!(hash(r.clone()), esperado, "{versao}");
+        }
     }
 
     #[test]
