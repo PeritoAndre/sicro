@@ -437,26 +437,8 @@ describe("só rótulos do contrato", () => {
     });
   }
 
-  // O happy-dom não faz layout: larguras pelos rótulos (0,62 em por caractere, acima do Inter seminegrito), como no
-  // T9. A medida real (Brave sem tela, 1366×768 e 370 px) está em adendos/f5/T11-medida.
-  it("a 370 px: o cabeçalho da estação, a linha mais longa e o resumo do par cabem (o resumo quebra antes de rolar)", () => {
-    const EM = 0.62;
-    const COLUNA = 370 - 2;
-    expect(15 + 10 + "Estação 6".length * 12.5 * EM + 8 + 3 * 26 + 2 * 4).toBeLessThan(COLUNA);
-    // linha: padding 30, rótulo 12,5 px, gap 12, valor a 15 px mono (0,6 em), coluna dos ícones 25
-    for (const [rotulo, valor] of [
-      ["Velocidade sem deformação permanente", "30,0 km/h"],
-      ["Ângulo da força com a normal", "−45,00°"],
-      ["Esmagamento médio do ensaio", "200,0 cm"],
-      ["Rigidez B", "6894,8 kN/m²"],
-    ] as const) {
-      // o rótulo encolhe com reticências (minmax(0, 1fr)); o valor não pode passar da coluna sozinho
-      expect(30 + valor.length * 15 * 0.6 + 12 + 25).toBeLessThan(COLUNA / 2);
-      expect(rotulo.length).toBeGreaterThan(0);
-    }
-    // item da biblioteca: rótulo e resumo do par em flex-wrap; o resumo sozinho cabe numa linha do editor
-    expect(20 + "A 383,0 lb/in · B 125,0 lb/in²".length * 11.5 * 0.6).toBeLessThan(COLUNA - 2 * 14);
-  });
+  // fecho F5 (leve 10): o teste "a 370 px" só fazia contas com constantes (não podia falhar); a medida de verdade é a do
+  // Brave sem tela (adendos/f5/T11-medida) e a da verificação final.
 
   it.skip("fecho F5: fumaça", () => {});
 });
