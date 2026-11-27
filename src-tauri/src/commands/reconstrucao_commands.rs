@@ -291,7 +291,12 @@ pub(crate) fn modelos_impl() -> Vec<DescricaoModelo> {
 }
 
 pub(crate) fn listar_impl(conn: &Connection, occ: &Uuid) -> Result<Vec<ResumoCalculo>> {
-    repo::listar(conn, occ)
+    // fecho F5 (pendência 1): "Veículo 1 … · Veículo 2 …" só na leitura (a coluna gravada não muda)
+    let mut lista = repo::listar(conn, occ)?;
+    for r in &mut lista {
+        r.destaque = calculo::destaque_na_lista(&r.modelo_id, r.destaque.take());
+    }
+    Ok(lista)
 }
 
 /// A lista com o estado das origens (D11): a linha de um cálculo `calculado` e legível soma em `pendentes` uma por
@@ -1063,6 +1068,11 @@ mod testes {
     /// Ligações do fecho da F4 (contrato-f4, (o)).
     mod fecho_f4 {
         include!("reconstrucao_fecho_f4_testes.rs");
+    }
+
+    /// Ligações do fecho da F5 (contrato-f5, (o)).
+    mod fecho_f5 {
+        include!("reconstrucao_fecho_f5_testes.rs");
     }
 
     // ------------------------------------------------------------------ testes

@@ -130,6 +130,11 @@
   overflow-wrap: anywhere;
 }
 
+/* fecho F5 (pendência 1): "Veículo k <número>" não se parte */
+.veiculo {
+  white-space: nowrap;
+}
+
 /* "Novo cálculo" */
 .modelos {
   display: grid;
