@@ -1,0 +1,20 @@
+/* F5 (T12): "O que sai" da severidade. O aviso pericial da rigidez sem incerteza junto do número; a linha das intermediárias quebra entre o
+   central e a faixa, não dentro de um número */
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--sicro-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.marca > svg {
+  flex: none;
+}
+
+.semQuebra {
+  white-space: nowrap;
+}

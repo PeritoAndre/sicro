@@ -13,6 +13,9 @@
  *
  * F3 (T7): o momentum em ângulo troca o bloco por `Momentum` (duas principais, sem "Limite"); o alinhado fica com o
  * painel da F0 e ganha "Por veículo" abaixo, no lugar da saída por item do ΔV.
+ *
+ * F5 (T12): a energia de deformação troca o bloco por `Energia` (sem "Limite"); o ΔV de dois veículos usa o bloco do
+ * momentum (as duas principais), não o do alinhado. O aviso da rigidez sem incerteza vai junto de cada número.
  */
 
 import { useRef, useState } from "react";
@@ -35,6 +38,7 @@ import { OQueMaisPesa } from "./OQueMaisPesa";
 import { PontosDeVirada } from "./PontosDeVirada";
 import { grupoPorVeiculo, PorVeiculo, SAIDA_DV } from "./PorVeiculo";
 import { PorTrecho, saidasPorItem } from "./PorTrecho";
+import { avisoSemRigidez, ehDeltaV, ehEnergia, Energia, MarcaSemRigidez } from "./Severidade";
 import { Simulacao } from "./Simulacao";
 import styles from "./Sai.module.css";
 
@@ -86,7 +90,12 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
   // F3: bloco próprio do momentum em ângulo; "Por veículo" no alinhado (o ΔV sai dele, não da saída por item)
   // CONTRATO: (j) no alinhado, "Por veículo" vai depois do painel da F0 e a saída por item do ΔV (F1) não aparece.
   const momentum = ehMomentum(modelo);
-  const porVeiculo = !momentum && grupoPorVeiculo(modelo) != null;
+  // F5: o ΔV tem as duas principais (nenhuma é "o" resultado) e o grupo `veiculo`; sem isso cairia no alinhado
+  const duas = momentum || ehDeltaV(modelo);
+  const energia = ehEnergia(modelo);
+  const porVeiculo = !duas && !energia && grupoPorVeiculo(modelo) != null;
+  const avisos = avisosDe(doc, aberto.avisos);
+  const semRigidez = duas || energia ? avisoSemRigidez(avisos) : null;
 
   const mudarLimite = (c: Condicao | null) => acao().definirCondicao(ws, CONDICAO_LIMITE, c);
   const darCiencia = (a: Aviso) => void engolir(acao().darCiencia(ws, a));
@@ -117,8 +126,9 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
     <div className={styles.painel} data-testid="painel-resultado">
       <h3 className={styles.titulo}>{SAI.titulo}</h3>
       {principal && doc.resultado && ehEvitabilidade(modelo) && <Evitabilidade modelo={modelo} doc={doc} />}
-      {principal && doc.resultado && momentum && <Momentum modelo={modelo} doc={doc} />}
-      {principal && doc.resultado && !ehEvitabilidade(modelo) && !momentum && (
+      {principal && doc.resultado && duas && <Momentum modelo={modelo} doc={doc} marca={semRigidez && <MarcaSemRigidez aviso={semRigidez} />} />}
+      {principal && doc.resultado && energia && <Energia modelo={modelo} doc={doc} principal={principal} semRigidez={semRigidez} />}
+      {principal && doc.resultado && !ehEvitabilidade(modelo) && !duas && !energia && (
         <>
           <Destaque descricao={principal.descricao} saida={principal.saida} />
           <Histograma saida={principal.saida} limite={condicao?.valor ?? null} />
@@ -133,7 +143,7 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
           {porVeiculo && base && <PorVeiculo modelo={modelo} base={base} />}
         </>
       )}
-      <Avisos avisos={avisosDe(doc, aberto.avisos)} ciencias={doc.ciencias ?? []} onCiente={darCiencia} modelo={modelo} ocupado={ocupado} entradas={doc.entradas} modelos={modelos} />
+      <Avisos avisos={avisos} ciencias={doc.ciencias ?? []} onCiente={darCiencia} modelo={modelo} ocupado={ocupado} entradas={doc.entradas} modelos={modelos} />
       {principal && doc.resultado && (
         <Acoes
           podeEmitir={podeEmitir(aberto)}
