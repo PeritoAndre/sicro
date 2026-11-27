@@ -335,3 +335,35 @@ fn p7c_rigidez_sem_incerteza_so_o_fato() {
     assert!(t.starts_with("Os coeficientes de rigidez A e B entraram como exatos: o intervalo não inclui a incerteza deles. A e B dependem"), "{t}");
     assert!(!t.contains("costuma") && !t.contains("mais pesa"), "{t}");
 }
+
+// ------------------------------------------------------------------ pendência 7d
+
+fn ident_de_teste() -> Identificacao {
+    Identificacao {
+        perito: AutorCalculo { nome: "Fulano de Tal".into(), matricula: "12345".into(), cargo: "Perito Criminal".into() },
+        caso: CasoCalculo { numero: "BO 1/2026".into(), referencia: "Teste".into(), orgao: "Polícia Científica".into(), requisitante: "Delegacia".into() },
+        sicro_versao: "teste".into(),
+        sicro_commit: String::new(),
+    }
+}
+
+/// Pendência 7d: no balanço do PDF, A e B dados (o modelo manda entrar sem incerteza) saem com "—" na contribuição e na
+/// fração, e não "0 %"; as outras entradas, com os números. Uma entrada que o perito informou fixa num modelo antigo
+/// segue como antes (os bytes da F0 à F4: os testes de hash de `relatorio::testes`).
+#[test]
+fn p7d_balanco_sem_zero_para_a_e_b_dados() {
+    let c = caso();
+    let m = verdade();
+    let a = energia_de(&c, "f5-energia-forma.json", "Energia", 20_261_381, vec![], &m);
+    let aberto = abrir_impl(&c.conn, &c.occ, &c.ws, &a.doc.id.to_string(), &m).unwrap();
+    let d = relatorio::dados(&aberto, &modelo_do(&a.doc).unwrap(), &ident_de_teste(), m.agora).unwrap();
+    let linhas = d["incerteza"]["balanco"].as_array().unwrap();
+    let de = |rotulo: &str| linhas.iter().find(|b| b["rotulo"] == rotulo).unwrap_or_else(|| panic!("{rotulo}: {linhas:?}"));
+    for r in ["Rigidez A", "Rigidez B"] {
+        assert_eq!((de(r)["contribuicao"].as_str(), de(r)["fracao"].as_str()), (Some("—"), Some("—")), "{r}");
+    }
+    let l = de("Largura do dano");
+    assert!(l["contribuicao"].as_str().unwrap().ends_with("km/h") && l["fracao"].as_str().unwrap().ends_with('%'), "{l}");
+    // nos modelos sem `entradas_sem_incerteza` nada muda: os hashes dos PDFs da F0 à F4 (`relatorio::testes`)
+    assert!(modelos::atual("frenagem_trecho_unico").unwrap().entradas_sem_incerteza().is_empty());
+}
