@@ -1388,7 +1388,7 @@ fn origem_de_trechos_com_cabecalho_por_trecho() {
     assert!(d["origens"][0]["entradas"].as_array().unwrap().iter().all(|l| l["cabecalho"].is_null()));
 }
 
-// ---------- F2: evitabilidade (contrato-f2 (k) R3); fixture `f2-evitabilidade-forma.json` (números ilustrativos) ----------
+// ---------- F2: evitabilidade (contrato-f2 (k) R3); fixture `f2-evitabilidade-forma.json` (E6, regravada pelo motor no fecho, L6) ----------
 
 fn modelo_evit() -> DescricaoModelo {
     fixture::<Vec<DescricaoModelo>>("modelos.json").into_iter().find(|d| d.id == "evitabilidade_parada").unwrap()
@@ -1612,11 +1612,11 @@ fn evit_ponto_de_virada_com_lado() {
         linhas,
         [
             ("D_R", "37 – 39 m", "abaixo de 33,32 m (fora da faixa)"),
-            ("v_reg", "fixo", "acima de 65,4497 km/h (fora da faixa)"),
-            ("t_PR", "0,9 – 1,1 s", "acima de 1,28 s (fora da faixa)"),
+            ("v_reg", "fixo", "acima de 65,45 km/h (fora da faixa)"),
+            ("t_PR", "0,9 – 1,1 s", "acima de 1,281 s (fora da faixa)"),
             ("μ", "0,8 – 0,9", "abaixo de 0,664 (fora da faixa)"),
-            ("η", "fixo", "abaixo de 78,0766 % (fora da faixa)"),
-            ("θ", "fixo", "abaixo de −19,300 % (fora da faixa)"),
+            ("η", "fixo", "abaixo de 78,08 % (fora da faixa)"),
+            ("θ", "fixo", "abaixo de −17,61 % (fora da faixa)"),
             ("g", "fixo", "não vira"),
         ]
     );
@@ -1629,9 +1629,10 @@ fn evit_ponto_de_virada_com_lado() {
     let base = &mut b.doc.resultado.as_mut().unwrap().cenarios[0];
     base.viradas[2].estado = EstadoVirada::NaFaixa;
     base.viradas[2].valor.as_mut().unwrap().v = 1.05;
-    base.viradas[3].valor.as_mut().unwrap().v = 0.85;
+    // o central de μ que o motor grava é (0,8 + 0,9)/2 = 0,8500000000000001
+    base.viradas[3].valor.as_mut().unwrap().v = base.entradas[3].central.v;
     let d = dados_e(&b);
-    assert_eq!(d["incerteza"]["viradas"][0]["linhas"][2]["vira"], "acima de 1,28 s (dentro da faixa)");
+    assert_eq!(d["incerteza"]["viradas"][0]["linhas"][2]["vira"], "acima de 1,281 s (dentro da faixa)");
     assert_eq!(d["incerteza"]["viradas"][0]["linhas"][3]["vira"], "0,664 (fora da faixa)");
     // F0: a coluna continua "Vira em", sem lado
     let t0 = texto_de(&aberto());
