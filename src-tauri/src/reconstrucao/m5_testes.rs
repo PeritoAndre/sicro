@@ -725,3 +725,77 @@ fn flecha_em_centimetros() {
     assert!(tem(&r, codigo::FLECHA_PEQUENA, Some("m"), Some(0)), "{:?}", r.avisos);
     assert!(!tem(&calcular(&doc(fixo(0.75), Some(4.0), &[(20.0, 0.35)], 0.0), 1000, 7), codigo::FLECHA_PEQUENA, Some("m"), Some(0)));
 }
+
+// ---------------------------------------------------------------------------
+// Revisão (adendos/f4/M5-revisao.md): casos do revisor, refeitos por fora pelo sistema de forças no plano inclinado
+
+/// Casos do revisor: plana com μ 1 e R 10,2 m (g 9,81); ±12 % e ±15° (os dois sinais); flecha igual a meia corda
+/// (semicírculo, R = C/2) e um passo além; corda e flecha em pés (50 ft e 20 in) com a saída em mph.
+#[test]
+fn revisao_casos_do_revisor() {
+    let c = (8.0 * 1.0 * (10.2 - 0.5_f64)).sqrt();
+    assert!(perto(avaliar(&x(1.0, 0.0, G, &[(c, 1.0)])).unwrap()[Y_V], 10.003_099_519_648_9, 1e-12));
+    let v = |e: f64| kmh(avaliar(&x(0.7, e, G, &[(20.0, 0.5)])).unwrap()[Y_V]);
+    assert!(perto(v(12.0), 106.816_510_06, 1e-10) && perto(v(-12.0), 82.580_698_27, 1e-10), "{} {}", v(12.0), v(-12.0));
+    assert!(perto(v(26.79), 123.222_714_89, 1e-10));
+    let mut borda = x(2.0, 0.0, G, &[(20.0, 0.5)]);
+    borda[X_E] = guinada::E_MAX_RAD;
+    assert!(avaliar(&borda).is_ok(), "1 − μ·e ≥ 0,464 em todo o domínio");
+    let y = avaliar(&x(0.7, 0.0, G, &[(20.0, 10.0)])).unwrap();
+    assert_eq!(y[Y_ESTACOES], 10.0);
+    assert_eq!(avaliar(&x(0.7, 0.0, G, &[(20.0, 10.0 + 1e-12)])), Err(Falha(falha::FLECHA_ALEM_DA_MEIA_CORDA)));
+    let y = avaliar(&x(0.7, 0.0, G, &[(50.0 * 0.3048, 20.0 * 0.0254)])).unwrap();
+    assert!(perto(y[Y_ESTACOES] / 0.3048, 188.333_333_333_3, 1e-12) && perto(y[Y_V] / 0.447_04, 44.412_806, 1e-7), "{}", y[Y_V] / 0.447_04);
+}
+
+/// Flecha em normal com desvio grande (em cm, C 20 m fixa, μ 0,7): as iterações com M ≤ 0 saem como fora do domínio,
+/// contadas e avisadas; as pontas do intervalo são as da distribuição sem essas iterações (conta do revisor pela
+/// normal truncada: 10 ± 3 cm, 0,0429 % fora, p2,5 167,4150 e p97,5 327,7928 km/h; 5 ± 2 cm, 0,621 % fora, 223,2945
+/// e 592,1704 km/h, contra 641,87 sem cortar). Tolerâncias de 3 erros-padrão do percentil a N 200 000.
+#[test]
+fn revisao_flecha_pequena_no_monte_carlo() {
+    for (m, u, fora, p_lo, tol_lo, p_hi, tol_hi, pequena) in [
+        (10.0, 3.0, 85.8, 167.4150, 0.3, 327.7928, 2.1, false),
+        (5.0, 2.0, 1242.0, 223.2945, 0.45, 592.1704, 7.0, true),
+    ] {
+        let mut d = doc(fixo(0.7), None, &[(20.0, 0.1)], 0.0);
+        let k = d.iter().position(|e| e.chave == "m").unwrap();
+        (d[k].unidade, d[k].distribuicao) = (Unidade::Cm, normal(m, u));
+        let r = calcular(&d, 200_000, 20_261_127);
+        let base = calculo::cenario_base(&r).unwrap();
+        let n_fora: u32 = base.falhas.iter().map(|f| f.n).sum();
+        assert!(base.falhas.iter().all(|f| f.codigo == falha::ENTRADA_FORA_DO_DOMINIO), "{:?}", base.falhas);
+        assert!((f64::from(n_fora) - fora).abs() < 3.0 * fora.sqrt(), "{m} cm: {n_fora}");
+        assert!(r.avisos.iter().any(|a| a.codigo == codigo::SIMULACOES_FORA_DO_DOMINIO && a.n == Some(u64::from(n_fora))), "{:?}", r.avisos);
+        assert_eq!(tem(&r, codigo::FLECHA_PEQUENA, Some("m"), Some(0)), pequena);
+        let s = calculo::saida_principal(base, &GuinadaV1.descricao()).unwrap();
+        let (lo, hi) = (s.percentis.p2_5.v, s.percentis.p97_5.v);
+        println!("revisao {m} ± {u} cm: fora {n_fora}; p2,5 {lo}; p97,5 {hi}; avisos {:?}", r.avisos.iter().map(|a| &a.codigo).collect::<Vec<_>>());
+        assert!((lo - p_lo).abs() < tol_lo && (hi - p_hi).abs() < tol_hi, "{m} cm: {lo} {hi}");
+    }
+}
+
+/// Estações invertidas (GG2 de trás para a frente, σ(M) 1 cm): o aviso nas estações 2 e 3 (as de raio maior que a
+/// anterior); na ordem, nenhum.
+#[test]
+fn revisao_raios_com_estacoes_invertidas() {
+    let est = [(30.0, 1.2), (20.0, 0.6), (15.0, 0.45)];
+    let inv: Vec<(f64, f64)> = est.iter().rev().copied().collect();
+    let r = calcular(&doc(fixo(0.75), Some(4.0), &inv, 0.01), 20_000, 5);
+    let itens: Vec<Option<u32>> = r.avisos.iter().filter(|a| a.codigo == codigo::RAIOS_NAO_DECRESCEM).map(|a| a.item).collect();
+    assert_eq!(itens, [Some(1), Some(2)]);
+    assert!(r.avisos.iter().all(|a| a.codigo != codigo::RAIOS_NAO_DECRESCEM || a.chave.as_deref() == Some("c")));
+    let r = calcular(&doc(fixo(0.75), Some(4.0), &est, 0.01), 20_000, 5);
+    assert!(!r.avisos.iter().any(|a| a.codigo == codigo::RAIOS_NAO_DECRESCEM));
+}
+
+/// A conclusão lida pela defesa: nada de impacto, excesso, culpa, causa, certeza; diz início da marca e a premissa.
+#[test]
+fn revisao_frase_sem_afirmar_o_que_a_conta_nao_prova() {
+    let r = calcular(&doc(normal(0.7, 0.03), Some(-3.0), &[(20.0, 0.5), (18.0, 0.42)], 0.01), 5000, 3);
+    let f = r.conclusao.to_lowercase();
+    assert!(f.contains("no início da marca") && f.contains("limite de aderência lateral") && f.contains("sem frenagem nem aceleração"), "{f}");
+    for p in ["impacto", "excesso", "culpa", "causa", "confiança", "certeza", "comprovad", "acima", "antes da marca", "deslizamento", "frenagem do veículo"] {
+        assert!(!f.contains(p), "{p}: {f}");
+    }
+}
