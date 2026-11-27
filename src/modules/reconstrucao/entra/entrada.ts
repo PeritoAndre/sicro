@@ -20,7 +20,7 @@ import type {
   TipoProcedencia,
   Unidade,
 } from "@domain/reconstrucao";
-import { codigoDoErro, modeloDe, rotuloDaSaida } from "../documento";
+import { codigoDoErro, grupoDe, modeloDe, rotuloDaSaida } from "../documento";
 import type { CroquiLido } from "./leitorCroqui";
 
 /** Forma da incerteza no editor (as abas "Fixo", "Faixa", "±", "Mais provável"). */
@@ -39,12 +39,17 @@ export function videosPara(medidas: MedidasDisponiveis | null, grandeza: Descric
   return tipo ? (medidas?.video ?? []).filter((v) => v.medida === tipo) : [];
 }
 
-/** Saída de grupo do cálculo de origem, com o item ("Velocidade no impacto · Veículo 2"); fora de grupo, vazio. */
-export function saidaDaOrigem(modelos: readonly DescricaoModelo[], e: EntradaVinculada | null): string {
+/** Saída de grupo do cálculo de origem: o rótulo dela com o item ("Velocidade no impacto · Veículo 2") e o item
+ * sozinho ("Veículo 2"); fora de grupo ou sem a descrição do modelo, vazios. */
+export function saidaDaOrigem(modelos: readonly DescricaoModelo[], e: EntradaVinculada | null): { rotulo: string; item: string } {
   const p = e?.procedencia;
-  if (p?.tipo !== "calculo") return "";
+  const vazio = { rotulo: "", item: "" };
+  if (p?.tipo !== "calculo") return vazio;
   const m = modeloDe(modelos, p);
-  return m?.saidas.some((s) => s.chave === p.saida && s.grupo) ? rotuloDaSaida(m, p.saida, p.item ?? 0) : "";
+  const s = m?.saidas.find((x) => x.chave === p.saida);
+  const g = m && s?.grupo ? grupoDe(m, s.grupo) : null;
+  if (!m || !g) return vazio;
+  return { rotulo: rotuloDaSaida(m, p.saida, p.item ?? 0), item: `${g.rotulo} ${(p.item ?? 0) + 1}` };
 }
 
 export function calculosPara(medidas: MedidasDisponiveis | null, grandeza: DescricaoEntrada["grandeza"]): SaidaDeCalculo[] {
