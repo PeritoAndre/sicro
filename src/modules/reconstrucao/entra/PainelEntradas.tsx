@@ -6,7 +6,8 @@
  * a linha com o erro; nos dois casos a entrada
  * fica como está. Recusa da leitura de outro cálculo leva o título dele ("<mensagem> · <título>").
  * F1: o grupo repetível (trechos) vira um bloco no lugar da primeira entrada dele (`BlocoGrupo`); o estado de cada
- * linha é pela chave e pelo item ("<chave>:<item>"). Dono: T2; F1: T4.
+ * linha é pela chave e pelo item ("<chave>:<item>"). F3: grupo fixo (os veículos) com o rodapé do editor fixo.
+ * Dono: T2; F1: T4; F3: T8.
  */
 
 import { useEffect, useState, type ReactNode } from "react";
@@ -21,6 +22,7 @@ import { aplicarReleitura, codigoDe, comLeitor, pedidoDeReleitura } from "./entr
 import { lerCroqui, releituraOuMotivo } from "./leitorCroqui";
 import { LinhaEntrada } from "./LinhaEntrada";
 import styles from "./Entra.module.css";
+import veiculos from "./Veiculos.module.css";
 
 export interface PainelEntradasProps {
   workspacePath: string;
@@ -143,6 +145,10 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
     setAusentes((x) => new Set([...x].filter((k) => !doGrupo(k))));
   };
 
+  // F3: no modelo de blocos fixos (os veículos) "Cancelar"/"Aplicar" grudam no fim da coluna; os outros, como estão
+  const fixo = modelo.grupos.some((g) => g.min === g.max);
+  const rodapeFixo = (editor: ReactNode) => (fixo ? <div className={veiculos.rodapeFixo}>{editor}</div> : editor);
+
   const linha = (d: DescricaoEntrada, item: number): ReactNode => {
     const k = chaveDe(d.chave, item);
     const entrada = entradaDe(doc, d.chave, item);
@@ -164,7 +170,7 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
           onEditar={() => setEditando(aberta ? null : k)}
           onLerDeNovo={() => entrada && void lerDeNovo(entrada)}
         />
-        {aberta ? (
+        {aberta ? rodapeFixo(
           <EditorEntrada
             workspacePath={workspacePath}
             descricao={d}
@@ -173,7 +179,7 @@ export function PainelEntradas({ workspacePath }: PainelEntradasProps) {
             textoLido={textoLido}
             onAplicar={(e) => void aplicar(e)}
             onCancelar={() => setEditando(null)}
-          />
+          />,
         ) : null}
       </li>
     );

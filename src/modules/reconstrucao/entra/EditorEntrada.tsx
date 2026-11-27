@@ -13,7 +13,7 @@ import type { DescricaoEntrada, Distribuicao, EntradaLida, EntradaVinculada, Ped
 import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { CampoDistribuicao } from "./CampoDistribuicao";
-import { centroLido, codigoDe, comLeitor, distribuicaoCompleta, entradaPadrao, leituraGravada, origensDisponiveis } from "./entrada";
+import { angulosForaDoDominio, centroLido, codigoDe, comLeitor, distribuicaoCompleta, entradaPadrao, leituraGravada, origensDisponiveis } from "./entrada";
 import { croquisComMedidas, type CroquiLido } from "./leitorCroqui";
 import { SeletorBiblioteca, SeletorCalculo, SeletorCroqui, SeletorVideo } from "./Seletores";
 import styles from "./Entra.module.css";
@@ -133,7 +133,10 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
     if (!lida) return null;
     return { ...base, unidade: lida.unidade, distribuicao: editaIncerteza ? r.distribuicao : lida.distribuicao, procedencia: lida.procedencia };
   })();
-  const pronta = entrada != null && distribuicaoCompleta(entrada.distribuicao);
+  // F3: ângulo fora do domínio (contrato-f3, (c)) não se aplica; o campo mostra o estado
+  const angulo = descricao.grandeza === "angulo";
+  const fora = angulo && editaIncerteza ? angulosForaDoDominio(r.distribuicao, lendo && lida ? lida.unidade : r.unidade) : [];
+  const pronta = entrada != null && distribuicaoCompleta(entrada.distribuicao) && fora.length === 0;
 
   const tecla = (e: KeyboardEvent) => {
     if (e.key === "Escape") onCancelar();
@@ -185,6 +188,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
           travado={lendo ? travado : null}
           textoTravado={lendo ? lida?.valor_texto : undefined}
           onMudar={(distribuicao, unidade) => setRascunho({ ...r, distribuicao, unidade })}
+          {...(angulo ? { fora, angulo } : {})}
         />
       ) : null}
 

@@ -1,0 +1,81 @@
+/* F3 (T8): blocos fixos dos veículos em "O que entra" e o rodapé fixo do editor no momentum. Dono: T8. */
+
+/* a cor do veículo: faixa à esquerda do bloco inteiro (cabeçalho, linhas e editor) e contorno da marca; o número
+   diz o mesmo sem a cor */
+.bloco {
+  --veiculo: var(--sicro-border-strong);
+  position: relative;
+}
+.bloco::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  width: 3px;
+  background: var(--veiculo);
+  pointer-events: none;
+}
+.v0 {
+  --veiculo: var(--sicro-mark-r1);
+}
+.v1 {
+  --veiculo: var(--sicro-mark-r2);
+}
+/* tema claro: as marcas são as do escuro; misturadas ao texto para o contraste de 3:1 sobre o branco */
+:global(:root[data-theme="light"]) .v0 {
+  --veiculo: color-mix(in srgb, var(--sicro-mark-r1) 65%, var(--sicro-fg));
+}
+:global(:root[data-theme="light"]) .v1 {
+  --veiculo: color-mix(in srgb, var(--sicro-mark-r2) 65%, var(--sicro-fg));
+}
+
+.cabecalho {
+  padding-left: 12px;
+}
+
+.marca {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--veiculo);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sicro-fg);
+}
+
+.referencia {
+  flex: none;
+  color: var(--veiculo);
+}
+
+/* contrato-f2 (i), revisão do P3: "Cancelar"/"Aplicar" grudam no fim da coluna que rola. O editor é o filho único
+   deste envoltório e o rodapé é o último filho do editor; margem e recuo anulam os 15 px do editor (parado, fica
+   onde estava) e a sombra cobre o vão de 12 px quando o conteúdo passa por trás. */
+.rodapeFixo > * > :last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 -15px -15px;
+  padding: 0 15px 15px;
+  background: var(--sicro-surface-1);
+  box-shadow: 0 -12px 0 var(--sicro-surface-1);
+}
+
+/* ícones dentro da caixa do campo do ângulo: o sentido positivo e o estado fora do domínio */
+.sentido {
+  flex: none;
+  margin-right: 8px;
+  color: var(--sicro-fg-dim);
+}
+.campoIcone {
+  flex: none;
+  margin-right: 8px;
+}

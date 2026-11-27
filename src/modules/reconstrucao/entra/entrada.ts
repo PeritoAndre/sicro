@@ -17,6 +17,7 @@ import type {
   ProcVideo,
   SaidaDeCalculo,
   TipoProcedencia,
+  Unidade,
 } from "@domain/reconstrucao";
 import { codigoDoErro } from "../documento";
 import type { CroquiLido } from "./leitorCroqui";
@@ -142,6 +143,51 @@ export function distribuicaoCompleta(d: Distribuicao): boolean {
 /** A entrada no padrão do modelo ("Voltar ao padrão"). */
 export function entradaPadrao(d: DescricaoEntrada, item = 0): EntradaVinculada | null {
   return d.padrao ? { chave: d.chave, item, unidade: d.padrao.unidade, distribuicao: d.padrao.distribuicao, procedencia: { tipo: "padrao" } } : null;
+}
+
+/** Campo de uma distribuição no editor. */
+export type CampoDaDistribuicao = "valor" | "media" | "moda" | "min" | "max";
+
+/** Meia volta e volta inteira por unidade de ângulo (contrato-f3, (c) e (d)). */
+const VOLTA: Partial<Record<Unidade, [number, number]>> = { grau: [180, 360], rad: [Math.PI, 2 * Math.PI] };
+
+/**
+ * F3: campos de um ângulo fora do domínio (contrato-f3, (c)). O centro digitado (valor, média, mais provável) em
+ * (−180°, 180°]; os limites (faixa, truncamento) no domínio do modelo, [−360°, 360°]. Só comparações; campo vazio
+ * não conta (o editor já não aplica). Outra unidade: nenhum.
+ */
+export function angulosForaDoDominio(d: Distribuicao, unidade: Unidade): CampoDaDistribuicao[] {
+  const v = VOLTA[unidade];
+  if (!v) return [];
+  const [meia, volta] = v;
+  const centro = (x: number) => Number.isFinite(x) && !(x > -meia && x <= meia);
+  const limite = (x: number | null | undefined) => x != null && Number.isFinite(x) && !(x >= -volta && x <= volta);
+  const fora: CampoDaDistribuicao[] = [];
+  const marcar = (c: CampoDaDistribuicao, f: boolean) => {
+    if (f) fora.push(c);
+  };
+  switch (d.tipo) {
+    case "fixo":
+      marcar("valor", centro(d.valor));
+      break;
+    case "normal":
+      marcar("media", centro(d.media));
+      marcar("min", limite(d.min));
+      marcar("max", limite(d.max));
+      break;
+    case "triangular":
+      marcar("min", limite(d.min));
+      marcar("moda", centro(d.moda));
+      marcar("max", limite(d.max));
+      break;
+    case "uniforme":
+      marcar("min", limite(d.min));
+      marcar("max", limite(d.max));
+      break;
+    case "encadeada":
+      break;
+  }
+  return fora;
 }
 
 /** O pedido de outro cálculo leva quem lê e a entrada que recebe a leitura (o Rust conta o teto de entradas como na validação). */
