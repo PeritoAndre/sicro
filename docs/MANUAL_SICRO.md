@@ -1259,10 +1259,11 @@ Vídeo).
 
 ## 9. Reconstrução
 
-Calcula a velocidade de um veículo pelas marcas de frenagem, com a incerteza de
-cada medida levada até o resultado. As medidas vêm do próprio caso (croqui,
-vídeo) ou são informadas por você, com a fonte. O resultado sai como valor,
-intervalo de 95 % e relatório de cálculo em PDF para anexar ao laudo.
+Calcula a velocidade de um veículo pelas marcas de frenagem e pelo deslizamento
+(veículo tombado, moto deitada), com a incerteza de cada medida levada até o
+resultado. As medidas vêm do próprio caso (croqui, vídeo) ou são informadas por
+você, com a fonte. O resultado sai como valor, intervalo de 95 % e relatório de
+cálculo em PDF para anexar ao laudo.
 
 O cálculo vale o que valem as entradas: a escolha de cada uma e a leitura do
 resultado são do perito.
@@ -1289,7 +1290,7 @@ variante (outro atrito, outra leitura da marca) sem perder a primeira.
 3. Em **O que entra**, as entradas que faltam mostram **Escolher**:
    **Distância de frenagem** e **Atrito pneu–pavimento**.
 4. Clique na linha. O editor abre logo abaixo, com uma aba para cada origem que
-   o caso tem (9.3).
+   o caso tem (9.4).
 5. Escolha a medida, a incerteza e clique **Aplicar** (Esc cancela).
 6. Com as duas entradas aplicadas, o resultado aparece em **O que sai**.
 
@@ -1298,7 +1299,84 @@ As outras entradas já vêm no padrão, sem incerteza: **Eficiência de frenagem
 **Gravidade** 9,81 m/s². Para mudar, clique na linha. **Voltar ao padrão**
 desfaz.
 
-### 9.3 De onde vem cada entrada
+### 9.3 Frenagem e arrasto em trechos
+
+Para quando o veículo passa por mais de um pavimento ou desliza de mais de um
+jeito até parar: asfalto e depois acostamento; frenagem e depois a moto
+deitada.
+
+1. **Novo cálculo** → **Frenagem e arrasto · trechos**. Vem o **Trecho 1**, de
+   frenagem.
+2. Preencha as entradas do trecho, como em 9.2.
+3. **Acrescentar trecho** → **Frenagem** ou **Arrasto**. O trecho novo entra no
+   fim.
+4. Repita até o último trecho. O máximo é 6; no sexto, **Acrescentar trecho** se
+   desliga.
+5. **Velocidade no fim do último trecho** e **Gravidade** valem para o cálculo
+   inteiro.
+
+**Ordem.** O **Trecho 1** é o primeiro no caminho do veículo; o último é onde
+ele parou (ou chegou à velocidade final).
+
+**Os dois tipos.**
+
+| Tipo | Entradas | Quando |
+|---|---|---|
+| **Frenagem** | **Distância**, **Atrito pneu–pavimento**, **Eficiência de frenagem**, **Inclinação da via** | Marca de pneu freando. |
+| **Arrasto** | **Distância**, **Fator de arrasto**, **Inclinação da via** | O veículo desliza sem ser pelos pneus: veículo tombado, moto deitada. O fator de arrasto entra direto, da **Biblioteca** ou por **Informar**. |
+
+Trecho de arrasto com menos de 5 m dá o aviso **Trecho de arrasto curto**.
+
+**Mudar os trechos.** No cabeçalho de cada trecho:
+
+- **Frenagem** / **Arrasto** troca o tipo. Se o trecho perde valores na troca,
+  pergunta **Trocar o tipo do trecho?** (**Cancelar** · **Trocar**).
+- **Subir** e **Descer** (setas) mudam o trecho de lugar. O **Ciente** dado a
+  um aviso do trecho vai junto com ele.
+- **Tirar trecho** (lixeira). Se o trecho tem algum valor fora do padrão,
+  pergunta **Tirar trecho?** (**Cancelar** · **Tirar**).
+
+Em **Avisos**, **O que mais pesa** e **Ponto de virada**, o nome da entrada
+leva o trecho: **Distância · Trecho 2**.
+
+**Moto deitada na biblioteca.** Fator de arrasto de Peck, Focha e Gloekler
+(2014):
+
+| Entrada | Valor | Condição da fonte |
+|---|---|---|
+| **Motocicleta deitada · asfalto de pista · esportiva com protetor** | 0,45 · u = 0,09 | motocicleta esportiva com protetor de quadro de plástico; asfalto de pista de corrida; de 36 a 148 km/h no início do deslizamento |
+| **Motocicleta deitada · asfalto · ensaio de queda** | 0,48 · u = 0,08 | 14 motocicletas de tipos variados sem protetor de quadro (uma é ciclomotor; duas, esportivas carenadas); asfalto; de 34 a 81 km/h na queda |
+
+Na conta, as duas entram em distribuição normal cortada em média ± 4 desvios:
+de 0,09 a 0,81 (pista) e de 0,16 a 0,80 (ensaio). Ao escolher uma, a
+observação da fonte aparece embaixo da lista.
+
+**O resultado.**
+
+- **Velocidade no início do primeiro trecho**: o valor central, em destaque. O
+  resto se lê como em 9.6.
+- **Velocidade no início do trecho** (com 2 trechos ou mais): o valor e o
+  intervalo de 95 % no início de cada trecho. Mudar a ordem dos trechos muda
+  esses valores, não a velocidade no início do primeiro.
+- Com um trecho só, de frenagem, o resultado é o mesmo de **Frenagem · trecho
+  único** com as mesmas entradas e a mesma semente.
+- **Velocidade no fim do último trecho** no padrão (0 km/h) dá a ressalva
+  **Velocidade nula admitida no fim do último trecho**.
+- Com 6 trechos, **Iterações** vai até cerca de 570 000. Acima disso, o cálculo
+  responde **Simulação acima do teto de memória**.
+
+**Mesmo coeficiente em dois trechos.** A mesma entrada da biblioteca, ou o mesmo
+valor com a mesma fonte e a mesma incerteza (mesma forma, mesmos números), em
+mais de um trecho conta como uma grandeza só: o mesmo sorteio vale para todos
+esses trechos. Vem a ressalva **Mesmo coeficiente em mais de um trecho**. Em
+**O que mais pesa** e **Ponto de virada**, o efeito do coeficiente aparece no
+primeiro desses trechos.
+
+**No relatório (PDF):** as entradas de cada trecho sob **Trecho 1 · Frenagem**,
+**Trecho 2 · Arrasto**…; na memória de cálculo, uma linha por trecho; e as
+tabelas **Monte Carlo · Velocidade no início do trecho (km/h)**.
+
+### 9.4 De onde vem cada entrada
 
 As abas do editor mostram só as origens que a entrada aceita e que o caso tem.
 
@@ -1306,8 +1384,8 @@ As abas do editor mostram só as origens que a entrada aceita e que o caso tem.
 |---|---|---|
 | **Croqui** | Distância | Lista as cotas, vestígios e linhas dos croquis viários **com escala**. Clique numa medida: o valor fica travado e vem do croqui. |
 | **Vídeo** | Distância, velocidade no fim da marca | Lista as medidas de distância ou velocidade feitas no vídeo (7.4). |
-| **Biblioteca** | Atrito, gravidade | Lista os coeficientes com a referência. Clique num: o valor e a faixa vêm da fonte citada. |
-| **Outro cálculo** | Velocidade no fim da marca | Lista as velocidades no início da marca de outros cálculos do caso. |
+| **Biblioteca** | Atrito, fator de arrasto, gravidade | Lista os coeficientes com a faixa e a referência; embaixo de cada um, a condição da fonte. Clique num: a observação da fonte aparece embaixo da lista. **Aplicar**: o valor e a faixa vêm da fonte citada. No relatório, a entrada leva **Condição** e **Observação**. |
+| **Outro cálculo** | Velocidade no fim da marca (ou do último trecho) | Lista as velocidades no início da marca de outros cálculos do caso. |
 | **Informar** | Todas | Você digita o valor e a **Fonte**. |
 | **Padrão** | Eficiência, inclinação, velocidade final, gravidade | O valor de fábrica. |
 
@@ -1322,7 +1400,7 @@ As abas do editor mostram só as origens que a entrada aceita e que o caso tem.
 **Sem incerteza.** Distância e atrito em **Fixo** (e eficiência, inclinação e
 velocidade final fora do padrão) geram o aviso pericial **Entrada sem
 incerteza**: a medida entra na conta como exata e o intervalo fica mais estreito
-que o real. Para seguir assim, dê **Ciente** (9.6). Gravidade e valores no
+que o real. Para seguir assim, dê **Ciente** (9.7). Gravidade e valores no
 padrão não pedem.
 
 **Vídeo.** Medida com intervalo de 95 % entra com esse intervalo (ressalva
@@ -1335,12 +1413,13 @@ vídeo vêm junto.
 **Outro cálculo.** Use quando a frenagem passa por dois pavimentos: calcule
 primeiro o trecho final; no trecho inicial, a **Velocidade no fim da marca** vem
 de **Outro cálculo**. Entra o resultado inteiro do outro cálculo, com a
-incerteza dele.
+incerteza dele. Os dois pavimentos também cabem num cálculo só, em trechos
+(9.3).
 
 **Informar.** Sem **Fonte**, vem o aviso pericial **Entrada informada sem
 fonte**.
 
-### 9.4 Marca de 4 rodas
+### 9.5 Marca de 4 rodas
 
 Ao clicar num vestígio de frenagem de 4 rodas, no croqui, aparecem duas opções:
 
@@ -1358,7 +1437,7 @@ de 2,6 m sem trocar, vem a ressalva **Entre-eixos no valor padrão**.
 O editor reaberto mostra a escolha gravada (objeto, **Traçado** ou
 **Descontado**, entre-eixos).
 
-### 9.5 Ler o resultado
+### 9.6 Ler o resultado
 
 - **Velocidade no início da marca** — o valor central, em destaque.
 - **Intervalo de abrangência de 95 %** — a faixa em que caem 95 % das
@@ -1379,12 +1458,13 @@ O editor reaberto mostra a escolha gravada (objeto, **Traçado** ou
   - círculo cortado = não vira.
 - **Iterações** e **Semente** — o número de simulações (vem 200 000; de 1 000 a
   1 000 000) e o ponto de partida do sorteio. A mesma semente dá o mesmo
-  resultado; a do relatório refaz o cálculo.
+  resultado; a do relatório refaz o cálculo. Enquanto o cálculo roda, os dois
+  ficam travados.
 
 Exemplo: marca de 63 m, atrito 0,8, o resto no padrão →
 √(2 × 9,81 × 63 × 0,8) × 3,6 = **113,2 km/h**.
 
-### 9.6 Avisos e Ciente
+### 9.7 Avisos e Ciente
 
 Os avisos ficam em **O que sai**, cada um com o ícone do nível:
 
@@ -1398,7 +1478,7 @@ Os avisos ficam em **O que sai**, cada um com o ícone do nível:
 imprime "ciente em …". Se você muda uma entrada e nasce um aviso pericial novo,
 ele pede **Ciente** de novo.
 
-### 9.7 Relatório, conclusão, memória e Refazer
+### 9.8 Relatório, conclusão, memória e Refazer
 
 - **Relatório (PDF)** — grava o relatório de cálculo em
   `Exportações/Reconstrução/` do caso. Aparece **Relatório gerado** com **Abrir
@@ -1406,7 +1486,8 @@ ele pede **Ciente** de novo.
   Incerteza, Avisos e ressalvas, Identificação. Sem nome do perito no caso nem
   no **Perfil do perito** (10), responde **Caso sem perito**.
 - **Copiar conclusão** — copia a frase da conclusão, a mesma do PDF, para colar
-  no laudo. Aparece **Conclusão copiada**.
+  no laudo. Aparece **Conclusão copiada**. Se não copiou: **Conclusão não
+  copiada**, com o ícone no botão.
 - **Memória de cálculo** — a fórmula e cada passo com os números do cálculo.
   **Fechar** ou Esc.
 - **Refazer** — recalcula com as entradas e a semente gravadas e compara os
@@ -1416,7 +1497,7 @@ ele pede **Ciente** de novo.
   - **Não comparável** — o cálculo foi gravado por outra versão do motor de
     cálculo.
 
-### 9.8 Quando a origem muda
+### 9.9 Quando a origem muda
 
 O cálculo guarda o valor lido. Se depois você muda o croqui, a medida do vídeo
 ou o outro cálculo de onde a entrada veio:
@@ -1425,6 +1506,8 @@ ou o outro cálculo de onde a entrada veio:
    amarelo (**Origem alterada**). Se a origem foi apagada: **Origem não
    encontrada**.
 2. Em **Avisos** aparece o aviso pericial **Origem alterada depois da leitura**.
+   Na lista de cálculos, o cálculo passa ao triângulo (aviso pericial sem
+   ciência).
 3. Escolha um caminho:
    - **Ler de novo** (setas em círculo, na linha) — lê o valor de agora e
      recalcula. O ✓ volta.
@@ -1433,7 +1516,7 @@ ou o outro cálculo de onde a entrada veio:
 
 Se a origem é outro cálculo que também está com a origem alterada, resolva
 primeiro nele (**Ler de novo** ou **Ciente**). Antes disso, **Ler de novo** aqui
-responde **Há aviso pericial sem ciência**.
+responde **Há aviso pericial sem ciência · <título do cálculo de origem>**.
 
 ---
 
