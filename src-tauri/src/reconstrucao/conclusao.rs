@@ -185,8 +185,67 @@ pub fn frase_evitabilidade(modelo: &DescricaoModelo, entradas: &[EntradaVinculad
 /// F3 (contrato-f3, (i)): a frase do momentum em duas dimensões, com as duas velocidades no impacto (formas M-A,
 /// com incerteza, e M-B, sem); `incertas` e as premissas pela regra da F0; `marcadas` como em `frase_com_marcadas`
 /// (a oração do sentido, contrato-f3 (i)). Dono: M3.
-pub fn frase_momentum(_modelo: &DescricaoModelo, _entradas: &[EntradaVinculada], _r: &ResultadoCenario, _n: u32, _incertas: usize, _marcadas: &[(String, u32)]) -> String {
-    String::new()
+pub fn frase_momentum(modelo: &DescricaoModelo, entradas: &[EntradaVinculada], r: &ResultadoCenario, n: u32, incertas: usize, marcadas: &[(String, u32)]) -> String {
+    let ps = calculo::saidas_principais(r, modelo);
+    let (Some(s1), Some(s2)) = (ps.iter().find(|s| s.item == 0), ps.iter().find(|s| s.item == 1)) else {
+        return String::new();
+    };
+    let com = |s: &ResultadoSaida, t: &str| formato::com_unidade(t, s.unidade);
+    // ", e <premissa>" de cada entrada que ficou no padrão, na ordem canônica (a regra da F0)
+    let mut premissas = String::new();
+    for x in &r.entradas {
+        let no_padrao = entradas.iter().any(|e| e.chave == x.chave && e.item == x.item && matches!(e.procedencia, Procedencia::Padrao));
+        if let Some(p) = modelo.entradas.iter().find(|d| d.chave == x.chave).and_then(|d| d.premissa.as_deref()).filter(|_| no_padrao) {
+            premissas.push_str(&format!(", e {p}"));
+        }
+    }
+    const CONSERVACAO: &str = "e admitida a conservação da quantidade de movimento no impacto";
+    let com_incerteza = |s: &ResultadoSaida| s.desvio.v > 0.0;
+    if !com_incerteza(s1) && !com_incerteza(s2) {
+        // M-B
+        return format!(
+            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada{premissas}, {CONSERVACAO}, calcula-se a velocidade do veículo 1 no impacto em {} e a do veículo 2 em {}.",
+            com(s1, &s1.central.t),
+            com(s2, &s2.central.t)
+        );
+    }
+    // M-A; a velocidade de desvio 0 (caso degenerado) sai sem o intervalo
+    let intervalo = |s: &ResultadoSaida| {
+        if com_incerteza(s) {
+            format!(", com intervalo de abrangência de 95 % de {} a {}", com(s, &s.percentis.p2_5.t), com(s, &s.percentis.p97_5.t))
+        } else {
+            String::new()
+        }
+    };
+    let independentes = if incertas >= 2 { ", tratadas como independentes" } else { "" };
+    let validas = if r.falhas.is_empty() { String::new() } else { format!(", {} válidas", formato::inteiro(u64::from(r.validas))) };
+    let mut f = format!(
+        "Admitidas as entradas e as distribuições do relatório de cálculo anexo{independentes}{premissas}, {CONSERVACAO}, estima-se a velocidade do veículo 1 no impacto em {}{}, e a do veículo 2 em {}{} (simulação de Monte Carlo, {} iterações{validas}).",
+        com(s1, &s1.central.t),
+        intervalo(s1),
+        com(s2, &s2.central.t),
+        intervalo(s2),
+        formato::inteiro(u64::from(n))
+    );
+    // a oração do sentido da mesma grandeza (contrato-f3, (i)): só a velocidade com intervalo
+    let sentido = |s: &ResultadoSaida| if com_incerteza(s) { sentido_mesma_grandeza(s, marcadas) } else { None };
+    let plural = |t: Sentido| match t {
+        Sentido::Estreito => "ficam mais estreitos que o correto (incerteza subestimada)",
+        Sentido::Largo => "ficam mais largos que o correto",
+        Sentido::Indeterminado => "podem ficar mais estreitos ou mais largos que o correto",
+    };
+    let oracao = match (sentido(s1), sentido(s2)) {
+        (Some(a), Some(b)) if a == b => Some(format!("os dois intervalos {}.", plural(a))),
+        (Some(a), Some(b)) => Some(format!("o intervalo do veículo 1 {} e o do veículo 2 {}.", texto_do_sentido(a), texto_do_sentido(b))),
+        (Some(a), None) => Some(format!("o intervalo do veículo 1 {}.", texto_do_sentido(a))),
+        (None, Some(b)) => Some(format!("o intervalo do veículo 2 {}.", texto_do_sentido(b))),
+        (None, None) => None,
+    };
+    if let Some(o) = oracao {
+        f.push_str(PREFIXO_MESMA_GRANDEZA);
+        f.push_str(&o);
+    }
+    f
 }
 
 /// F3: para onde o sorteio separado da mesma grandeza nas origens leva o intervalo de uma saída.

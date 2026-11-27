@@ -13,8 +13,9 @@ use crate::models::reconstrucao::{
     NaturezaSaida, PapelSaida, PassoMemoria, TipoConclusao, TipoProcedencia, Unidade,
 };
 
-use crate::reconstrucao::avisos::codigo;
-use crate::reconstrucao::modelo::{ContextoAvisos, Falha, Forma, Modelo};
+use crate::reconstrucao::avisos::{self, codigo, falha};
+use crate::reconstrucao::modelo::{rotulo_da_saida, simbolo_no_item, ContextoAvisos, Falha, Forma, Modelo};
+use crate::reconstrucao::{formato, grandeza, mat};
 
 pub const ID: &str = "momentum_plano";
 /// A mesma pergunta da frenagem: "Qual era a velocidade?" (contrato-f3, (a) M-F3-2).
@@ -216,18 +217,322 @@ impl Modelo for MomentumPlanoV1 {
     }
 
     /// Contrato-f3, (d): `y[Y_V*]`, `y[Y_DV*]`, `y[Y_PDOF*]` e `y[Y_EC]` pela ordem de operações escrita lá.
-    fn avaliar(&self, _forma: &Forma, _x: &[f64], _y: &mut [f64]) -> Result<(), Falha> {
-        Err(Falha(codigo::NAO_IMPLEMENTADO))
+    fn avaliar(&self, forma: &Forma, x: &[f64], y: &mut [f64]) -> Result<(), Falha> {
+        let c = conta(&ler(forma, x))?;
+        y[Y_EC] = c.ec;
+        y[Y_V1] = c.v1;
+        y[Y_DV1] = c.dv1;
+        y[Y_PDOF1] = c.pdof1;
+        y[Y_V2] = c.v2;
+        y[Y_DV2] = c.dv2;
+        y[Y_PDOF2] = c.pdof2;
+        Ok(())
     }
 
-    /// Contrato-f3, (d), passos da memória.
-    fn memoria(&self, _forma: &Forma, _x: &[f64], _casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
-        Err(Falha(codigo::NAO_IMPLEMENTADO))
+    /// Contrato-f3, (d), os sete passos: v₁ e v₂ em m/s, os dois em km/h (casas da saída), ΔV₁, ΔV₂ e r_K.
+    fn memoria(&self, forma: &Forma, x: &[f64], casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
+        let x = ler(forma, x);
+        let c = conta(&x)?;
+        let m = formato::memoria;
+        let graus = |v: f64| m(grandeza::de_si(Unidade::Grau, v));
+        // operandos impressos: o texto e o valor que a calculadora lê
+        let (m1, m2, vs1, vs2) = (m(x[X_M1]), m(x[X_M2]), m(x[X_VS1]), m(x[X_VS2]));
+        let (th, p1, p2) = (graus(x[X_THETA2]), graus(x[X_PHI1]), graus(x[X_PHI2]));
+        let [m1v, m2v, vs1v, vs2v, thv, p1v, p2v] = [&m1, &m2, &vs1, &vs2, &th, &p1, &p2].map(|t| le(t));
+        let sen = |g: f64| mat::sen(g * mat::PI / 180.0);
+        let cos = |g: f64| mat::cos(g * mat::PI / 180.0);
+
+        // CONTRATO: teto de casas (contrato-f3 (d), regra do M2-R1/Fecho-5 da F2): cada resultado sai com seis
+        // significativos (o km/h, com as casas da saída), menos as casas em que o refeito pelos operandos impressos não
+        // fecha a ±1 na última casa (cancelamento entre as parcelas, razão de massas grande).
+        let v1_e = c.v1;
+        let v1_r = (m1v * vs1v * sen(thv - p1v) + m2v * vs2v * sen(thv - p2v)) / (m1v * sen(thv));
+        let v1_t = arredondado(v1_e, fecham(v1_e, v1_r, formato::casas_significativas(v1_e, 6)));
+        let v2_e = c.v2;
+        let v2_r = (m1v * vs1v * sen(p1v) + m2v * vs2v * sen(p2v)) / (m2v * sen(thv));
+        let v2_t = arredondado(v2_e, fecham(v2_e, v2_r, formato::casas_significativas(v2_e, 6)));
+        let (v1v, v2v) = (le(&v1_t), le(&v2_t));
+        let kmh = |e: f64, t: &str, j: usize| {
+            let e = grandeza::de_si(Unidade::KmH, e);
+            formato::arredondar(e, fecham(e, 3.6 * le(t), casas[j]))
+        };
+        let (v1_k, v2_k) = (kmh(v1_e, &v1_t, Y_V1), kmh(v2_e, &v2_t, Y_V2));
+        let dv1_e = grandeza::de_si(Unidade::KmH, c.dv1);
+        let (a, b) = (vs1v * cos(p1v) - v1v, vs1v * sen(p1v));
+        let dv1_t = arredondado(dv1_e, fecham(dv1_e, 3.6 * mat::raiz(a * a + b * b), formato::casas_significativas(dv1_e, 6)));
+        let dv2_e = grandeza::de_si(Unidade::KmH, c.dv2);
+        let (a, b) = (vs2v * cos(p2v) - v2v * cos(thv), vs2v * sen(p2v) - v2v * sen(thv));
+        let dv2_t = arredondado(dv2_e, fecham(dv2_e, 3.6 * mat::raiz(a * a + b * b), formato::casas_significativas(dv2_e, 6)));
+        let ec_e = grandeza::de_si(Unidade::Pct, c.ec);
+        let ec_r = 100.0 * (m1v * vs1v * vs1v + m2v * vs2v * vs2v) / (m1v * v1v * v1v + m2v * v2v * v2v);
+        let ec_t = arredondado(ec_e, fecham(ec_e, ec_r, formato::casas_significativas(ec_e, 6)));
+
+        let desc = self.descricao();
+        let ms = |t: &str| formato::com_unidade(t, Unidade::MS);
+        let km = |t: &str| formato::com_unidade(t, Unidade::KmH);
+        let passo = |simbolo: (String, String), descricao: String, expressao: &str, substituido: String, resultado: String, typst: String| PassoMemoria {
+            typst: format!("{} = {typst} = \"{resultado}\"", simbolo.1),
+            simbolo: simbolo.0,
+            descricao,
+            expressao: expressao.to_string(),
+            substituido,
+            resultado,
+        };
+        let v = |i: u32| simbolo_no_item("v", Some(i));
+        let dv = |i: u32| (format!("ΔV{}", simbolo_no_item("v", Some(i)).0.trim_start_matches('v')), format!("Δ V_{}", i + 1));
+        let rotulo = |chave: &str, i: u32| rotulo_da_saida(&desc, chave, i);
+        let q = |t: &str| format!("\"{t}\"");
+        Ok(vec![
+            passo(
+                v(0),
+                rotulo("v", 0),
+                "v₁ = [m₁·v_s₁·sen(θ₂ − φ₁) + m₂·v_s₂·sen(θ₂ − φ₂)] / (m₁·sen θ₂)",
+                format!("v₁ = [{m1} × {vs1} × sen{} + {m2} × {vs2} × sen{}] / ({m1} × {})", dif(&th, &p1), dif(&th, &p2), trig("sen", &th)),
+                ms(&v1_t),
+                format!(
+                    r#"[m_1 v_(s,1) op("sen")(theta_2 - phi_1) + m_2 v_(s,2) op("sen")(theta_2 - phi_2)] / (m_1 op("sen") theta_2) = [{} times {} times op("sen"){} + {} times {} times op("sen"){}] / ({} times op("sen")({}))"#,
+                    q(&m1),
+                    q(&vs1),
+                    dif_typst(&th, &p1),
+                    q(&m2),
+                    q(&vs2),
+                    dif_typst(&th, &p2),
+                    q(&m1),
+                    grau_typst(&th)
+                ),
+            ),
+            passo(
+                v(1),
+                rotulo("v", 1),
+                "v₂ = (m₁·v_s₁·sen φ₁ + m₂·v_s₂·sen φ₂) / (m₂·sen θ₂)",
+                format!("v₂ = ({m1} × {vs1} × {} + {m2} × {vs2} × {}) / ({m2} × {})", trig("sen", &p1), trig("sen", &p2), trig("sen", &th)),
+                ms(&v2_t),
+                format!(
+                    r#"(m_1 v_(s,1) op("sen") phi_1 + m_2 v_(s,2) op("sen") phi_2) / (m_2 op("sen") theta_2) = ({} times {} times op("sen")({}) + {} times {} times op("sen")({})) / ({} times op("sen")({}))"#,
+                    q(&m1),
+                    q(&vs1),
+                    grau_typst(&p1),
+                    q(&m2),
+                    q(&vs2),
+                    grau_typst(&p2),
+                    q(&m2),
+                    grau_typst(&th)
+                ),
+            ),
+            passo(v(0), rotulo("v", 0), "v₁ [km/h] = 3,6·v₁ [m/s]", format!("v₁ = 3,6 × {v1_t}"), km(&v1_k), format!(r#""3,6" times {}"#, q(&v1_t))),
+            passo(v(1), rotulo("v", 1), "v₂ [km/h] = 3,6·v₂ [m/s]", format!("v₂ = 3,6 × {v2_t}"), km(&v2_k), format!(r#""3,6" times {}"#, q(&v2_t))),
+            // CONTRATO: o ΔV com "3,6·" na expressão (os operandos estão em m/s e o resultado em km/h, como pede (d)):
+            // sem o fator, a conta da linha não dá o número impresso.
+            passo(
+                dv(0),
+                rotulo("dv", 0),
+                "ΔV₁ [km/h] = 3,6·√[(v_s₁·cos φ₁ − v₁)² + (v_s₁·sen φ₁)²]",
+                format!("ΔV₁ = 3,6 × √[({vs1} × {} − {v1_t})² + ({vs1} × {})²]", trig("cos", &p1), trig("sen", &p1)),
+                km(&dv1_t),
+                format!(
+                    r#""3,6" sqrt((v_(s,1) cos phi_1 - v_1)^2 + (v_(s,1) op("sen") phi_1)^2) = "3,6" times sqrt(({} times cos({}) - {})^2 + ({} times op("sen")({}))^2)"#,
+                    q(&vs1),
+                    grau_typst(&p1),
+                    q(&v1_t),
+                    q(&vs1),
+                    grau_typst(&p1)
+                ),
+            ),
+            passo(
+                dv(1),
+                rotulo("dv", 1),
+                "ΔV₂ [km/h] = 3,6·√[(v_s₂·cos φ₂ − v₂·cos θ₂)² + (v_s₂·sen φ₂ − v₂·sen θ₂)²]",
+                format!(
+                    "ΔV₂ = 3,6 × √[({vs2} × {} − {v2_t} × {})² + ({vs2} × {} − {v2_t} × {})²]",
+                    trig("cos", &p2),
+                    trig("cos", &th),
+                    trig("sen", &p2),
+                    trig("sen", &th)
+                ),
+                km(&dv2_t),
+                format!(
+                    r#""3,6" sqrt((v_(s,2) cos phi_2 - v_2 cos theta_2)^2 + (v_(s,2) op("sen") phi_2 - v_2 op("sen") theta_2)^2) = "3,6" times sqrt(({} times cos({}) - {} times cos({}))^2 + ({} times op("sen")({}) - {} times op("sen")({}))^2)"#,
+                    q(&vs2),
+                    grau_typst(&p2),
+                    q(&v2_t),
+                    grau_typst(&th),
+                    q(&vs2),
+                    grau_typst(&p2),
+                    q(&v2_t),
+                    grau_typst(&th)
+                ),
+            ),
+            passo(
+                simbolo_no_item(&desc.saidas.iter().find(|s| s.chave == "ec").map_or_else(|| "r_K".to_string(), |s| s.simbolo.clone()), None),
+                rotulo("ec", 0),
+                "r_K = (m₁·v_s₁² + m₂·v_s₂²)/(m₁·v₁² + m₂·v₂²)",
+                format!("r_K = ({m1} × {vs1}² + {m2} × {vs2}²)/({m1} × {v1_t}² + {m2} × {v2_t}²)"),
+                formato::com_unidade(&ec_t, Unidade::Pct),
+                format!(
+                    r#"(m_1 v_(s,1)^2 + m_2 v_(s,2)^2) / (m_1 v_1^2 + m_2 v_2^2) = ({} times {}^2 + {} times {}^2) / ({} times {}^2 + {} times {}^2)"#,
+                    q(&m1),
+                    q(&vs1),
+                    q(&m2),
+                    q(&vs2),
+                    q(&m1),
+                    q(&v1_t),
+                    q(&m2),
+                    q(&v2_t)
+                ),
+            ),
+        ])
     }
 
-    /// Contrato-f3, (d): `aproximacao_quase_colinear` e `energia_cresce` pelo caso central; as três ressalvas sempre.
-    fn avisos(&self, _forma: &Forma, _ctx: &ContextoAvisos) -> Vec<Aviso> {
-        Vec::new()
+    /// Contrato-f3, (d), pelo caso central: `aproximacao_quase_colinear` e `energia_cresce` (periciais, sem entrada);
+    /// as quatro ressalvas sempre. Na ordem do catálogo.
+    fn avisos(&self, forma: &Forma, ctx: &ContextoAvisos) -> Vec<Aviso> {
+        let x = ler(forma, ctx.centrais);
+        let mut lista = Vec::new();
+        if mat::sen(x[X_THETA2]).abs() < SEN_DELTA_AVISO {
+            lista.push(avisos::aviso(codigo::APROXIMACAO_QUASE_COLINEAR));
+        }
+        if conta(&x).is_ok_and(|c| c.ec > 1.0) {
+            lista.push(avisos::aviso(codigo::ENERGIA_CRESCE));
+        }
+        for c in [codigo::MOMENTUM_SEM_FORCAS_EXTERNAS, codigo::VELOCIDADE_NO_IMPACTO, codigo::PDOF_PELA_APROXIMACAO, codigo::INTERVALOS_DEPENDENTES] {
+            lista.push(avisos::aviso(c));
+        }
+        lista
+    }
+}
+
+/// Número de entradas do modelo (a forma tem sempre dois veículos).
+pub(crate) const NE: usize = 7;
+
+/// As entradas na ordem `X_*`, cada uma lida por `forma.comum` (o coeficiente comum da F1; aqui nenhuma entrada é de
+/// biblioteca, então é a própria posição).
+fn ler(forma: &Forma, x: &[f64]) -> [f64; NE] {
+    std::array::from_fn(|i| x.get(forma.comum(i)).copied().unwrap_or(f64::NAN))
+}
+
+/// Os números da conta, em SI.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Conta {
+    pub v1: f64,
+    pub v2: f64,
+    pub dv1: f64,
+    pub dv2: f64,
+    pub pdof1: f64,
+    pub pdof2: f64,
+    pub ec: f64,
+}
+
+/// A conta de (d), da esquerda para a direita; transcendentes só pela fachada.
+pub(crate) fn conta(x: &[f64; NE]) -> Result<Conta, Falha> {
+    let (t2, m1, p1, vs1, m2, p2, vs2) = (x[X_THETA2], x[X_M1], x[X_PHI1], x[X_VS1], x[X_M2], x[X_PHI2], x[X_VS2]);
+    let s = mat::sen(t2);
+    if s.abs() < SEN_DELTA_FALHA {
+        return Err(Falha(falha::QUASE_COLINEAR));
+    }
+    let v1 = (m1 * vs1 * mat::sen(t2 - p1) + m2 * vs2 * mat::sen(t2 - p2)) / (m1 * s);
+    let v2 = (m1 * vs1 * mat::sen(p1) + m2 * vs2 * mat::sen(p2)) / (m2 * s);
+    if v1 < 0.0 || v2 < 0.0 {
+        return Err(Falha(falha::VELOCIDADE_NEGATIVA));
+    }
+    let (dx1, dy1) = (vs1 * mat::cos(p1) - v1, vs1 * mat::sen(p1));
+    let (dx2, dy2) = (vs2 * mat::cos(p2) - v2 * mat::cos(t2), vs2 * mat::sen(p2) - v2 * mat::sen(t2));
+    let dv1 = mat::raiz(dx1 * dx1 + dy1 * dy1);
+    let dv2 = mat::raiz(dx2 * dx2 + dy2 * dy2);
+    let pdof1 = pdof(0.0, dx1, dy1);
+    let pdof2 = pdof(t2, dx2, dy2);
+    let antes = m1 * v1 * v1 + m2 * v2 * v2;
+    if antes == 0.0 {
+        return Err(Falha(falha::NAO_FINITO));
+    }
+    let ec = (m1 * vs1 * vs1 + m2 * vs2 * vs2) / antes;
+    let c = Conta { v1, v2, dv1, dv2, pdof1, pdof2, ec };
+    if ![v1, v2, dv1, dv2, pdof1, pdof2, ec].iter().all(|v| v.is_finite()) {
+        return Err(Falha(falha::NAO_FINITO));
+    }
+    Ok(c)
+}
+
+/// PDOF (rad, em (−π, π]): de onde vem a força (−ΔV) a partir da aproximação θ do próprio veículo, positiva para a
+/// direita (Johnson 2011, Fig. 2 e eq. 7). Sem troca de quantidade de movimento, 0.
+fn pdof(theta: f64, dx: f64, dy: f64) -> f64 {
+    if dx == 0.0 && dy == 0.0 {
+        return 0.0;
+    }
+    let volta = 2.0 * mat::PI;
+    let d = theta - mat::atan2(-dy, -dx);
+    let a = d - volta * (d / volta).round();
+    // θ₂ vai a ±2π: uma soma só depois do arredondamento
+    if a <= -mat::PI {
+        a + volta
+    } else {
+        a
+    }
+}
+
+/// Valor de um número da memória ("−20", "1695,53").
+fn le(t: &str) -> f64 {
+    t.replace(formato::MENOS, "-").replace(',', ".").parse().unwrap_or(f64::NAN)
+}
+
+/// `x` com `casas` decimais, sem zeros à direita (como `formato::memoria`).
+fn arredondado(x: f64, casas: i32) -> String {
+    let t = formato::arredondar(x, casas);
+    if t.contains(',') {
+        t.trim_end_matches('0').trim_end_matches(',').to_string()
+    } else {
+        t
+    }
+}
+
+/// De `casas` para baixo (até um algarismo significativo), as primeiras casas em que o exato e o refeito pelos
+/// impressos arredondam a no máximo uma unidade da última casa um do outro.
+fn fecham(exato: f64, refeito: f64, casas: i32) -> i32 {
+    let piso = formato::casas_significativas(exato, 1).min(casas);
+    let mut k = casas;
+    while k > piso && unidades(&formato::arredondar(exato, k), &formato::arredondar(refeito, k), k) > 1 {
+        k -= 1;
+    }
+    k
+}
+
+/// Distância, em unidades da última casa, entre dois textos de `formato::arredondar` com as mesmas `casas`.
+fn unidades(a: &str, b: &str, casas: i32) -> u128 {
+    let inteiro = |t: &str| -> Option<i128> { t.replace(formato::MENOS, "-").replace(',', "").parse().ok() };
+    match (inteiro(a), inteiro(b)) {
+        (Some(x), Some(y)) => x.abs_diff(y) / 10_u128.pow(casas.min(0).unsigned_abs()),
+        _ => u128::MAX,
+    }
+}
+
+/// "sen 31,9°", "sen(−20°)".
+fn trig(f: &str, graus: &str) -> String {
+    if graus.starts_with(formato::MENOS) {
+        format!("{f}({graus}°)")
+    } else {
+        format!("{f} {graus}°")
+    }
+}
+
+/// "(90° − 31,9°)", "(135° − (−20°))".
+fn dif(a: &str, b: &str) -> String {
+    if b.starts_with(formato::MENOS) {
+        format!("({a}° − ({b}°))")
+    } else {
+        format!("({a}° − {b}°)")
+    }
+}
+
+/// O ângulo em Typst, entre aspas: "\"31,9°\"".
+fn grau_typst(graus: &str) -> String {
+    format!("\"{graus}°\"")
+}
+
+/// `(a − b)` em Typst, o negativo entre parênteses.
+fn dif_typst(a: &str, b: &str) -> String {
+    if b.starts_with(formato::MENOS) {
+        format!("({} - ({}))", grau_typst(a), grau_typst(b))
+    } else {
+        format!("({} - {})", grau_typst(a), grau_typst(b))
     }
 }
 
