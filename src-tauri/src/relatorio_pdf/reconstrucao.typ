@@ -309,12 +309,16 @@
     block(width: 100%, above: 1.2em, inset: (left: 8pt), stroke: (left: 1.2pt + ouro), {
       par(justify: false)[#rotulo[Cálculo de origem · nível #o.nivel] \ #cabe-linha(o.titulo) (revisão #o.revisao), saída #o.saida]
       tabela((24%, 13%, 13%, 1fr), ([Entrada], [Valor central (esperança)], [Incerteza-padrão], [Faixa · distribuição · procedência · fonte]),
-        ..o.entradas.map(l => inteira((
-          [#l.rotulo (#simb(l.simbolo, l.simbolo_texto))],
-          l.valor,
-          l.incerteza_padrao,
-          pilha(l.faixa, l.distribuicao, l.procedencia, l.fonte, l.condicao, l.observacao, if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
-        ), (l.procedencia, l.fonte, l.condicao, l.observacao, ..l.ressalvas).map(x => x.len()).sum())).flatten(),
+        ..o.entradas.map(l => {
+          // origem de trechos: a linha "Trecho k · <tipo>" antes das entradas do item
+          let titulo = if l.cabecalho != none { (table.cell(colspan: 4, breakable: false, rotulo(l.cabecalho)),) } else { () }
+          titulo + inteira((
+            [#l.rotulo (#simb(l.simbolo, l.simbolo_texto))],
+            l.valor,
+            l.incerteza_padrao,
+            pilha(l.faixa, l.distribuicao, l.procedencia, l.fonte, l.condicao, l.observacao, if l.ressalvas.len() > 0 { list(..l.ressalvas.map(cabe)) }),
+          ), (l.procedencia, l.fonte, l.condicao, l.observacao, ..l.ressalvas).map(x => x.len()).sum())
+        }).flatten(),
       )
     })
   }

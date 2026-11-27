@@ -218,6 +218,22 @@ fn simbolos(desc: Option<&DescricaoModelo>, chave: &str, item: u32) -> (String, 
     }
 }
 
+/// A primeira linha de cada item de grupo leva o cabeçalho do item; modelo sem grupo (ou desconhecido), nenhuma.
+fn com_cabecalhos<'a>(desc: Option<&DescricaoModelo>, es: &[EntradaVinculada], linhas: impl Iterator<Item = (&'a EntradaVinculada, Linha)>) -> Vec<Linha> {
+    let todos = desc.map(|d| cabecalhos(d, es)).unwrap_or_default();
+    linhas
+        .scan(None, |anterior: &mut Option<(String, u32)>, (e, mut l)| {
+            let atual = descricao_da(desc, &e.chave).and_then(|d| d.grupo).map(|g| (g, e.item));
+            if atual.is_some() && atual != *anterior {
+                let (g, k) = atual.clone().unwrap_or_default();
+                l.cabecalho = todos.iter().find(|(x, i, _)| *x == g && *i == k).map(|(_, _, t)| t.clone());
+            }
+            *anterior = atual;
+            Some(l)
+        })
+        .collect()
+}
+
 /// Cabeçalho de cada item de grupo presente no documento: "<grupo> <k> · <tipo>" (tipo pelo `Forma::tipo`, com a
 /// regra de `modelo::tipo_do_item`); grupo sem tipos ou forma recusada, "<grupo> <k>".
 fn cabecalhos(desc: &DescricaoModelo, es: &[EntradaVinculada]) -> Vec<(String, u32, String)> {
@@ -577,40 +593,33 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
     let rotulo_de = |chave: &str, item: u32| rotulo_da_entrada(Some(modelo), chave, item);
 
     // Entradas, na ordem canônica do resultado
-    let cabecalhos_do_doc = cabecalhos(modelo, &doc.entradas);
     let situacao = |e: &EntradaVinculada| aberto.origens.iter().find(|o| o.chave == e.chave && o.item == e.item).map(|o| o.situacao);
-    let entradas: Vec<Linha> = base
-        .entradas
-        .iter()
-        .filter_map(|r| doc.entradas.iter().find(|e| e.chave == r.chave && e.item == r.item).map(|e| (e, r)))
-        .map(|(e, r)| (e, linha(e, Some(r), Some(modelo), situacao(e))))
-        .chain(
-            // entrada do documento que o resultado não resume (não deveria haver): sai sem números
-            doc.entradas.iter().filter(|e| resumo_de(&e.chave, e.item).is_none()).map(|e| (e, linha(e, None, Some(modelo), situacao(e)))),
-        )
-        .scan(None, |anterior: &mut Option<(String, u32)>, (e, mut l)| {
-            // a primeira linha de cada item de grupo leva o cabeçalho do item
-            let grupo = descricao_da(Some(modelo), &e.chave).and_then(|d| d.grupo);
-            let atual = grupo.map(|g| (g, e.item));
-            if atual.is_some() && atual != *anterior {
-                let (g, k) = atual.clone().unwrap_or_default();
-                l.cabecalho = cabecalhos_do_doc.iter().find(|(x, i, _)| *x == g && *i == k).map(|(_, _, t)| t.clone());
-            }
-            *anterior = atual;
-            Some(l)
-        })
-        .collect();
+    let entradas: Vec<Linha> = com_cabecalhos(
+        Some(modelo),
+        &doc.entradas,
+        base.entradas
+            .iter()
+            .filter_map(|r| doc.entradas.iter().find(|e| e.chave == r.chave && e.item == r.item).map(|e| (e, r)))
+            .map(|(e, r)| (e, linha(e, Some(r), Some(modelo), situacao(e))))
+            .chain(
+                // entrada do documento que o resultado não resume (não deveria haver): sai sem números
+                doc.entradas.iter().filter(|e| resumo_de(&e.chave, e.item).is_none()).map(|e| (e, linha(e, None, Some(modelo), situacao(e)))),
+            ),
+    );
 
     let origens: Vec<OrigemPdf> = origens_da_arvore(&doc.entradas)
         .into_iter()
         .map(|(nivel, p)| {
             let desc = modelo_da_origem(p);
-            let linhas = p
-                .resumo
-                .iter()
-                .filter_map(|r| p.entradas.iter().find(|e| e.chave == r.chave && e.item == r.item).map(|e| (e, r)))
-                .map(|(e, r)| linha(e, Some(r), desc.as_ref(), None))
-                .collect();
+            // origem de trechos: "Trecho k · <tipo>" também na subtabela (fecho F1, item 8)
+            let linhas = com_cabecalhos(
+                desc.as_ref(),
+                &p.entradas,
+                p.resumo
+                    .iter()
+                    .filter_map(|r| p.entradas.iter().find(|e| e.chave == r.chave && e.item == r.item).map(|e| (e, r)))
+                    .map(|(e, r)| (e, linha(e, Some(r), desc.as_ref(), None))),
+            );
             OrigemPdf { nivel, titulo: p.titulo.clone(), revisao: p.revisao.to_string(), saida: rotulo_da_saida(desc.as_ref(), &p.saida, p.item), entradas: linhas }
         })
         .collect();
