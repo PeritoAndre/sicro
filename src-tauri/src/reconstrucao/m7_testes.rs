@@ -763,7 +763,7 @@ fn fixtures_ponta_a_ponta() {
         }
         let destaque = calculo::destaque(&r, &desc).unwrap();
         assert!(destaque.starts_with("EBS ") && destaque.contains(" km/h · "), "{destaque}");
-        let inicio = format!("Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e {PREMISSA_NORMAL}, {PREMISSA_ENERGIA}, estima-se a velocidade equivalente de barreira do veículo (a de um choque de frente contra barreira rígida e fixa com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto) em ");
+        let inicio = format!("Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, e {PREMISSA_NORMAL}, {PREMISSA_ENERGIA}, estima-se a velocidade equivalente de barreira do veículo (a de um choque contra barreira rígida e fixa, na face danificada, com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto) em ");
         assert!(r.conclusao.starts_with(&inicio), "{nome}: {}", r.conclusao);
         assert!(r.conclusao.ends_with(&format!("(simulação de Monte Carlo, 200.000 iterações).{fim}")), "{nome}: {}", r.conclusao);
         // "incerteza" contém "certeza": só a palavra solta conta

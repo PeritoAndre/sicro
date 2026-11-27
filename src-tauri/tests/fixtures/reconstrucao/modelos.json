@@ -1849,7 +1849,7 @@
     "saidas": [
       {
         "chave": "ebs",
-        "frase": "a velocidade equivalente de barreira do veículo (a de um choque de frente contra barreira rígida e fixa com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto)",
+        "frase": "a velocidade equivalente de barreira do veículo (a de um choque contra barreira rígida e fixa, na face danificada, com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto)",
         "grandeza": "velocidade",
         "grupo": null,
         "natureza": "estimativa",
@@ -2160,7 +2160,7 @@
     "saidas": [
       {
         "chave": "ebs",
-        "frase": "a velocidade equivalente de barreira do veículo (a de um choque de frente contra barreira rígida e fixa com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto)",
+        "frase": "a velocidade equivalente de barreira do veículo (a de um choque contra barreira rígida e fixa, na face danificada, com a mesma energia de deformação, que não é a velocidade de tráfego nem a de impacto)",
         "grandeza": "velocidade",
         "grupo": null,
         "natureza": "estimativa",

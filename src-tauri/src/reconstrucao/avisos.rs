@@ -423,7 +423,7 @@ pub const CATALOGO: &[(&str, Nivel, &str, &str)] = &[
         codigo::EBS_NAO_E_VELOCIDADE,
         Nivel::Ressalva,
         "EBS não é velocidade de tráfego nem de impacto",
-        "A velocidade equivalente de barreira é aquela com que o veículo, de frente contra uma barreira rígida e fixa, absorveria a mesma energia de deformação. Não é a velocidade do veículo no tráfego nem a de impacto, e não é a variação de velocidade na colisão (NHTSA, 1986, p. 2.31).",
+        "A velocidade equivalente de barreira é aquela com que o veículo, num choque contra uma barreira rígida e fixa, na face danificada, absorveria a mesma energia de deformação. Não é a velocidade do veículo no tráfego nem a de impacto, e não é a variação de velocidade na colisão (NHTSA, 1986, p. 2.31).",
     ),
     (
         codigo::RIGIDEZ_DA_FROTA,
