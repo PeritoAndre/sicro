@@ -72,7 +72,7 @@ fn pelo_comando(c: &Caso, doc: &CalculoDoc, m: &Meio) -> CalculoAberto {
 
 // ------------------------------------------------------------------ ajudantes da energia e do ΔV
 
-use crate::models::reconstrucao::{LeituraCalculo, RefEntrada};
+use crate::models::reconstrucao::{Condicao, LeituraCalculo, Operador, RefEntrada};
 use crate::reconstrucao::conclusao;
 use crate::reconstrucao::modelos::energia;
 
@@ -266,5 +266,40 @@ fn p4_ressalva_da_frota_verdadeira_para_as_duas_tabelas() {
         if e.id.starts_with("hicks1993_t3_lateral") {
             assert!(o.contains("2½ mph"), "{}", e.id);
         }
+    }
+}
+
+// ------------------------------------------------------------------ pendência 5
+
+/// Pendência 5: o motor recusa condição (limite) nos três modelos da F5 (`config_invalida`, como na evitabilidade),
+/// por qualquer caminho (validar e o comando de salvar); o momentum da F3 e a frenagem seguem aceitando.
+#[test]
+fn p5_sem_condicao_nos_modelos_da_f5() {
+    let c = caso();
+    let m = verdade();
+    let ctx = calculo::Contexto { biblioteca: biblioteca::biblioteca(), versao_sicro: "teste" };
+    let cond = |saida: &str| Condicao { chave: "limite_do_teste".into(), saida: saida.into(), item: 0, operador: Operador::Maior, valor: 30.0, unidade: Unidade::KmH };
+    let problemas = |d: &CalculoDoc| {
+        let p = calculo::PedidoCalculo { modelo_id: &d.modelo_id, modelo_versao: d.modelo_versao, entradas: &d.entradas, cenarios: &d.cenarios, config: &d.config };
+        calculo::validar(&p, &ctx).into_iter().map(|a| a.codigo).collect::<Vec<_>>()
+    };
+    for (nome, saida) in [("f5-energia-forma.json", "ebs"), ("f5-energia-ensaio-forma.json", "ebs"), ("f5-delta-v-forma.json", "dv")] {
+        let mut d: CalculoDoc = fixture(nome);
+        assert!(!problemas(&d).contains(&codigo::CONFIG_INVALIDA.to_string()), "{nome}");
+        d.config.condicoes.push(cond(saida));
+        assert!(problemas(&d).contains(&codigo::CONFIG_INVALIDA.to_string()), "{nome}");
+        // pelo comando: o cálculo sai inválido, com o erro
+        let a = criar_impl(&c.conn, &c.occ, &c.ws, &PedidoCriar { modelo_id: d.modelo_id.clone(), titulo: nome.into() }, &m).unwrap();
+        let mut p = pedido_de(&a.doc);
+        p.entradas = d.entradas.clone();
+        p.config = d.config.clone();
+        let a = salvar_impl(&c.conn, &c.occ, &c.ws, p, &m).unwrap();
+        assert_eq!(a.doc.estado, EstadoCalculo::Invalido, "{nome}");
+        assert!(a.doc.problemas.iter().any(|x| x.codigo == codigo::CONFIG_INVALIDA), "{nome}");
+    }
+    for (nome, saida) in [("f3-momentum-forma.json", "v"), ("calculo-forma.json", "v")] {
+        let mut d: CalculoDoc = fixture(nome);
+        d.config.condicoes.push(cond(saida));
+        assert!(!problemas(&d).contains(&codigo::CONFIG_INVALIDA.to_string()), "{nome}: {:?}", problemas(&d));
     }
 }
