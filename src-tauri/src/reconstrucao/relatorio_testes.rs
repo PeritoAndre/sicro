@@ -1366,3 +1366,24 @@ fn trechos_aviso_de_origem_pelo_modelo_da_origem() {
         assert!(s.avisos.is_empty(), "{:?}", s.avisos);
     }
 }
+
+/// Fecho da F1, item 8: a subtabela de uma origem de trechos leva "Trecho k · <tipo>" antes das entradas de cada
+/// item (o tipo pela regra do modelo da origem); a de uma origem sem grupo, nenhum.
+#[test]
+fn origem_de_trechos_com_cabecalho_por_trecho() {
+    let b = trecho_unico_com_origem_trechos();
+    let d = dados(&b, &modelo(), &ident(), momento()).unwrap();
+    let cab: Vec<Option<String>> = d["origens"][0]["entradas"].as_array().unwrap().iter().map(|l| l["cabecalho"].as_str().map(String::from)).collect();
+    let rot: Vec<String> = d["origens"][0]["entradas"].as_array().unwrap().iter().map(|l| l["rotulo"].as_str().unwrap().to_string()).collect();
+    let i_t1 = rot.iter().position(|r| r.ends_with("· Trecho 1")).unwrap();
+    let i_t2 = rot.iter().position(|r| r.ends_with("· Trecho 2")).unwrap();
+    assert_eq!((cab[i_t1].as_deref(), cab[i_t2].as_deref()), (Some("Trecho 1 · Frenagem"), Some("Trecho 2 · Arrasto")));
+    assert_eq!(cab.iter().filter(|c| c.is_some()).count(), 2);
+    let texto = texto_de(&b);
+    assert!(texto.contains("Trecho 1 · Frenagem") && texto.contains("Trecho 2 · Arrasto"), "{texto}");
+    let s = gerar(&b, &modelo(), &ident(), momento()).unwrap();
+    assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+    // origem sem grupo (a fixture da F0): nenhum cabeçalho na subtabela
+    let d = dados(&aberto(), &modelo(), &ident(), momento()).unwrap();
+    assert!(d["origens"][0]["entradas"].as_array().unwrap().iter().all(|l| l["cabecalho"].is_null()));
+}
