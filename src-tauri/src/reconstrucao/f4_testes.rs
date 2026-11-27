@@ -225,6 +225,11 @@ fn catalogo_da_f4() {
     }
     assert_eq!(avisos::texto_da_falha(falha::ADERENCIA_NAO_POSITIVA), "sem limite de aderência lateral");
     assert_eq!(avisos::texto_da_falha(falha::FLECHA_ALEM_DA_MEIA_CORDA), "flecha maior que meia corda");
+    // fecho F4 (pendência 5): o texto fechado pelo orquestrador
+    assert_eq!(
+        avisos::texto_pdf(codigo::CURVA_SEM_TOMBAMENTO),
+        "A velocidade crítica é da curva, não de um veículo do caso: a conta trata um veículo qualquer como ponto material no limite de aderência lateral, com o atrito disponível adotado (não o atrito de projeto da via, que é de conforto: NCHRP 774, p. 11), e não examina o tombamento, que em veículo alto pode ocorrer antes da derrapagem."
+    );
 }
 
 /// Fecho da F4 (L6): a fixture é o documento de forma (GG2 nas duas primeiras estações, com incerteza) com o resultado
