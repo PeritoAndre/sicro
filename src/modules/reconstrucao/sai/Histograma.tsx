@@ -12,6 +12,8 @@ export interface HistogramaProps {
   saida: ResultadoSaida;
   /** Valor do limite na unidade de exibição da saída, se houver. */
   limite: number | null;
+  /** F2: nome da linha do limite; `null` sem nome (a marca no 0 da margem). */
+  tituloDoLimite?: string | null;
 }
 
 /** Largura e alturas do desenho (unidades do `viewBox`; a coluna tem cerca de 400 px em 1366×768). */
@@ -41,7 +43,7 @@ export function xDoRotulo(px: number, i: number, rotulo: string): number {
   return Math.min(Math.max(px, w / 2), LARGURA - w / 2);
 }
 
-export function Histograma({ saida, limite }: HistogramaProps) {
+export function Histograma({ saida, limite, tituloDoLimite = SAI.limite }: HistogramaProps) {
   const h = saida.histograma;
   // sem incerteza (mín = máx) não há distribuição a desenhar: só o destaque
   if (!h || h.contagens.length === 0 || !(h.max > h.min)) return null;
@@ -70,7 +72,7 @@ export function Histograma({ saida, limite }: HistogramaProps) {
         })}
         {limite != null && Number.isFinite(limite) && (
           <line className={styles.limiteLinha} data-marca="limite" x1={x(limite)} x2={x(limite)} y1={0} y2={base}>
-            <title>{SAI.limite}</title>
+            {tituloDoLimite != null && <title>{tituloDoLimite}</title>}
           </line>
         )}
       </svg>

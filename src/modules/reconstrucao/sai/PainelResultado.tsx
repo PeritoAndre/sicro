@@ -8,6 +8,8 @@
  * F1 (T5): a saída de grupo (velocidade no início de cada trecho) vem depois do limite, para o destaque e o
  * histograma ficarem no lugar; "Copiar conclusão" que falha avisa (toast e ícone no botão até a próxima
  * tentativa, D9); a simulação trava com `ocupado` (D10).
+ *
+ * F2 (T6): o modelo de evitabilidade troca o bloco do resultado por `Evitabilidade` (sem "Limite").
  */
 
 import { useRef, useState } from "react";
@@ -15,12 +17,13 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { pushToast } from "@components/toast/toastStore";
 import { revealExported } from "@core/reveal";
 import type { Aviso, Condicao } from "@domain/reconstrucao";
-import { avisosDe, cenarioBase, CONDICAO_LIMITE, modeloDe, podeEmitir, resultadoPrincipal } from "../documento";
+import { avisosDe, cenarioBase, CONDICAO_LIMITE, ehEvitabilidade, modeloDe, podeEmitir, resultadoPrincipal } from "../documento";
 import { ACOES, SAI } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { Acoes } from "./Acoes";
 import { Avisos } from "./Avisos";
 import { Destaque } from "./Destaque";
+import { Evitabilidade } from "./Evitabilidade";
 import { Histograma } from "./Histograma";
 import { Limite, limiteDaPrincipal } from "./Limite";
 import { Memoria } from "./Memoria";
@@ -104,7 +107,8 @@ export function PainelResultado({ workspacePath: ws }: PainelResultadoProps) {
   return (
     <div className={styles.painel} data-testid="painel-resultado">
       <h3 className={styles.titulo}>{SAI.titulo}</h3>
-      {principal && doc.resultado && (
+      {principal && doc.resultado && ehEvitabilidade(modelo) && <Evitabilidade modelo={modelo} doc={doc} />}
+      {principal && doc.resultado && !ehEvitabilidade(modelo) && (
         <>
           <Destaque descricao={principal.descricao} saida={principal.saida} />
           <Histograma saida={principal.saida} limite={condicao?.valor ?? null} />
