@@ -786,10 +786,21 @@ fn erro_do_percentil(p: f64, n: f64, desvio: f64) -> f64 {
 
 /// O documento da fixture (G1 com incerteza; N 200 000, semente fixa) por `calculo::calcular`: as duas principais com
 /// histograma, GUM e balanço; central = f(x̄); as pontas do intervalo de v₁, v₂, PDOF₁, PDOF₂ e r_K contra a
-/// referência da fixture (outro gerador, `critica-fixture.py`), |z| < 3 com o erro-padrão das duas estimativas; a PDOF
-/// contínua; a frase M-A; as ressalvas; a memória terminando nos números dos destaques.
+/// referência de fora (outro gerador, `critica-fixture.py`; fecho F3: as pontas que ela gravou na fixture antes da L6,
+/// em `REFERENCIA_DE_FORA`), |z| < 3 com o erro-padrão das duas estimativas; a PDOF contínua; a frase M-A; as
+/// ressalvas; a memória terminando nos números dos destaques.
 #[test]
 fn ponta_a_ponta_com_a_fixture() {
+    // (p2,5; p97,5) de ec, v₁, ΔV₁, PDOF₁, v₂, ΔV₂, PDOF₂ pelo Monte Carlo de `critica-fixture.py` (Python, Mersenne)
+    const REFERENCIA_DE_FORA: [(f64, f64); 7] = [
+        (49.289560647547205, 52.43701092555486),
+        (102.73766241545206, 114.60942706713759),
+        (59.7320963252895, 68.3711919472449),
+        (28.911507789361288, 35.12874708086134),
+        (61.4358249105658, 70.14704591217765),
+        (63.95392450667276, 72.04962257734286),
+        (-61.12373265303904, -54.94701959074888),
+    ];
     let d = fixture();
     assert_eq!((d.config.n, d.config.semente), (200_000, 20_261_127));
     let c = calcular(&d);
@@ -805,11 +816,12 @@ fn ponta_a_ponta_com_a_fixture() {
         assert!(perto(s.central.v, grandeza::de_si(un[j], centro[j]), 1e-12), "{j}: {} × {}", s.central.v, centro[j]);
         let rf = &referencia.saidas[j];
         assert_eq!((rf.chave.as_str(), rf.item), (s.chave.as_str(), s.item));
+        let (lo, hi) = REFERENCIA_DE_FORA[j];
         let se = erro_do_percentil(0.025, 200_000.0, s.desvio.v) * 2_f64.sqrt();
-        let (z_lo, z_hi) = ((s.percentis.p2_5.v - rf.percentis.p2_5.v) / se, (s.percentis.p97_5.v - rf.percentis.p97_5.v) / se);
+        let (z_lo, z_hi) = ((s.percentis.p2_5.v - lo) / se, (s.percentis.p97_5.v - hi) / se);
         println!(
-            "fixture {} {}: central {} 95 % [{:.4}; {:.4}] × ref [{:.4}; {:.4}], z {z_lo:.2} {z_hi:.2}",
-            s.chave, s.item, s.central.t, s.percentis.p2_5.v, s.percentis.p97_5.v, rf.percentis.p2_5.v, rf.percentis.p97_5.v
+            "fixture {} {}: central {} 95 % [{:.4}; {:.4}] × ref [{lo:.4}; {hi:.4}], z {z_lo:.2} {z_hi:.2}",
+            s.chave, s.item, s.central.t, s.percentis.p2_5.v, s.percentis.p97_5.v
         );
         assert!(z_lo.abs() < 3.0 && z_hi.abs() < 3.0, "{} {}: z {z_lo} e {z_hi}", s.chave, s.item);
     }

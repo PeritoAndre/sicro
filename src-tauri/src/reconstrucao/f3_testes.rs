@@ -291,3 +291,28 @@ fn sentido_da_mesma_grandeza_e_frase() {
     let tres = [marcadas[0].clone(), marcadas[1].clone(), g];
     assert_eq!(conclusao::sentido_mesma_grandeza(&r.saidas[j], &tres), Some(Sentido::Indeterminado));
 }
+
+/// Fecho da F3 (L6): a fixture é o documento de forma (G1 com incerteza) com o resultado que o motor dá para ele
+/// (números de verdade, memória com os passos de entrada e os sete do modelo). Para regravar depois de uma mudança
+/// aprovada: `SICRO_RECONSTRUCAO_GRAVAR=1`.
+#[test]
+fn fixture_do_momentum_com_o_resultado_do_motor() {
+    let mut d = doc();
+    let calcular = |d: &CalculoDoc| {
+        let p = PedidoCalculo { modelo_id: &d.modelo_id, modelo_versao: d.modelo_versao, entradas: &d.entradas, cenarios: &d.cenarios, config: &d.config };
+        calculo::calcular(&p, &ctx()).unwrap()
+    };
+    if std::env::var("SICRO_RECONSTRUCAO_GRAVAR").is_ok() {
+        d.resultado = calcular(&d).resultado;
+        std::fs::write(raiz().join("f3-momentum-forma.json"), serde_json::to_string_pretty(&d).unwrap() + "\n").unwrap();
+        d = doc();
+    }
+    let c = calcular(&d);
+    assert_eq!(c.estado, EstadoCalculo::Calculado, "{:?}", c.problemas);
+    assert_eq!(d.resultado.as_ref(), c.resultado.as_ref());
+    let base = &d.resultado.as_ref().unwrap().cenarios[0];
+    // dois passos por v_s (normal informada em km/h: central e conversão) e os sete do modelo
+    assert_eq!(base.memoria.len(), 2 * 2 + 7);
+    let simbolos: Vec<&str> = base.memoria.iter().skip(4).map(|p| p.simbolo.as_str()).collect();
+    assert_eq!(simbolos.len(), 7, "{simbolos:?}");
+}

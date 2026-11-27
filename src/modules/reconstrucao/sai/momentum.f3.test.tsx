@@ -184,8 +184,8 @@ describe("momentum em ângulo: por veículo e energia", () => {
     const t = sel(raiz, '[data-testid="por-veiculo"]');
     expect(texto(t.querySelector("h4"))).toBe(MOMENTUM.porVeiculo);
     expect(todos(t, "thead th").map(texto)).toEqual([MOMENTUM.dv, MOMENTUM.pdof]);
-    expect(todos(t, "tbody tr").map(celulas)).toEqual(["Veículo 1 | 64,0 · 59,7–68,4 km/h | 31,9 · 28,9–35,1°", "Veículo 2 | 68,0 · 64,0–72,0 km/h | −58,1 · −61,1 a −54,9°"]);
-    expect(texto(sel(raiz, '[data-testid="energia"]'))).toBe("Energia cinética depois / antes 50,82 · 49,29–52,44 %");
+    expect(todos(t, "tbody tr").map(celulas)).toEqual(["Veículo 1 | 64,0 · 59,7–68,4 km/h | 31,9 · 28,9–35,1°", "Veículo 2 | 68,0 · 64,0–72,1 km/h | −58,1 · −61,1 a −54,9°"]);
+    expect(texto(sel(raiz, '[data-testid="energia"]'))).toBe("Energia cinética depois / antes 50,82 · 49,27–52,44 %");
   });
 });
 
@@ -229,8 +229,8 @@ describe("momentum alinhado", () => {
     expect(texto(sel(raiz, '[data-testid="destaque"]'))).toMatch(/^Velocidade do veículo 1 no impacto 108,6 km\/h/);
     const t = sel(raiz, '[data-testid="por-veiculo"]');
     expect(todos(t, "thead th").map(texto)).toEqual([MOMENTUM.dv]);
-    expect(todos(t, "tbody tr").map(celulas)).toEqual(["Veículo 1 | 64,0 · 59,7–68,4 km/h", "Veículo 2 | 68,0 · 64,0–72,0 km/h"]);
-    expect(texto(sel(raiz, '[data-testid="energia"]'))).toBe("Energia cinética depois / antes 50,82 · 49,29–52,44 %");
+    expect(todos(t, "tbody tr").map(celulas)).toEqual(["Veículo 1 | 64,0 · 59,7–68,4 km/h", "Veículo 2 | 68,0 · 64,0–72,1 km/h"]);
+    expect(texto(sel(raiz, '[data-testid="energia"]'))).toBe("Energia cinética depois / antes 50,82 · 49,27–52,44 %");
     // o ΔV sai do "Por veículo", não repetido na saída por item da F1
     expect(raiz.querySelector('[data-testid="por-item"]')).toBeNull();
     expect(raiz.querySelector('[data-testid="direcoes"]')).toBeNull();

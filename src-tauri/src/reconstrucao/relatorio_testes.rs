@@ -2122,7 +2122,7 @@ fn pdf_sem_incerteza_sem_histograma() {
     assert_eq!(f.iter().filter(|(_, l, _)| (l - barra).abs() < 0.01).count(), CLASSES_HISTOGRAMA);
 }
 
-// ---------- F3: momentum; fixture `f3-momentum-forma.json` (forma: números ilustrativos, sem memória; L6 regrava) ----------
+// ---------- F3: momentum; fixture `f3-momentum-forma.json` (regravada pelo motor no fecho, L6: números e memória de verdade) ----------
 
 fn modelo_mom() -> DescricaoModelo {
     fixture::<Vec<DescricaoModelo>>("modelos.json").into_iter().find(|d| d.id == "momentum_plano").unwrap()
@@ -2216,7 +2216,7 @@ fn mom_secao_5_por_principal() {
     let cinco = secao(&texto, " 5 Incerteza ", " 6 Avisos e ressalvas ");
     let titulos = [
         "Monte Carlo · Velocidade no impacto · Veículo 1 (km/h) Caso central: 108,6 km/h",
-        "probabilisticamente simétrico (JCGM 101:2008, 7.7.2): de 102,7 km/h a 114,6 km/h 2,5 % 50 % 97,5 % 95,9 km/h 121,5 km/h",
+        "probabilisticamente simétrico (JCGM 101:2008, 7.7.2): de 102,7 km/h a 114,6 km/h 2,5 % 50 % 97,5 % 96,2 km/h 122,6 km/h",
         "Balanço de incerteza · Velocidade no impacto · Veículo 1 Entrada",
         "Propagação analítica (GUM) · Velocidade no impacto · Veículo 1 Incerteza-padrão combinada",
         "Monte Carlo · Velocidade no impacto · Veículo 2 (km/h) Caso central: 65,7 km/h",
