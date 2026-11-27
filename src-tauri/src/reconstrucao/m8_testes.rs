@@ -230,6 +230,25 @@ fn avaliar_pura_e_na_ordem_escrita() {
     }
 }
 
+/// Revisão M8 (Q-F5-4): o ΔV só sabe de que veículo é cada número pela massa. Trocar as energias de linha não muda nada
+/// (elas se somam); trocar as massas troca os dois ΔV. Uma energia lida do cálculo do veículo A na linha da massa do B
+/// passa calada (1100 kg contra 16 t: 52,4 e 3,6 km/h viram 3,6 e 52,4).
+#[test]
+fn revisao_o_veiculo_e_dado_pela_massa() {
+    let mut r = Sorteio(20_261_127);
+    for _ in 0..2000 {
+        let (e1, m1, e2, m2) = (r.log(2.0, 6.0), r.log(1.7, 4.78), r.log(2.0, 6.0), r.log(1.7, 4.78));
+        let y = avaliar(&x(e1, m1, e2, m2)).unwrap();
+        assert_eq!(avaliar(&x(e2, m1, e1, m2)).unwrap().map(f64::to_bits), y.map(f64::to_bits));
+        let t = avaliar(&x(e1, m2, e2, m1)).unwrap();
+        assert_eq!((t[Y_DV1].to_bits(), t[Y_DV2].to_bits()), (y[Y_DV2].to_bits(), y[Y_DV1].to_bits()), "{m1} {m2}");
+    }
+    let e = 87_627.325_102_9 + 36_733.333_333_3;
+    let (y, t) = (avaliar(&x(e, 1100.0, 0.0, 16_000.0)).unwrap(), avaliar(&x(e, 16_000.0, 0.0, 1100.0)).unwrap());
+    assert_eq!([formato::arredondar(kmh(y[0]), 1), formato::arredondar(kmh(y[1]), 1)], ["52,4", "3,6"]);
+    assert_eq!([formato::arredondar(kmh(t[0]), 1), formato::arredondar(kmh(t[1]), 1)], ["3,6", "52,4"]);
+}
+
 // ---------------------------------------------------------------------------
 // Memória
 
