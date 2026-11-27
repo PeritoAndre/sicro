@@ -88,13 +88,15 @@ impl Modelo for CurvaV1 {
     /// km/h com `casas[Y_V]`. Cada resultado só com as casas que a conta refeita com os operandos impressos sustenta.
     fn memoria(&self, _forma: &Forma, x: &[f64], casas: &[i32]) -> Result<Vec<PassoMemoria>, Falha> {
         let c = conta(x)?;
+        // como a guinada: sem as casas da saída, falha em vez de pânico
+        let Some(&casas_v) = casas.get(Y_V) else { return Err(Falha(codigo::ENTRADA_INVALIDA)) };
         let m = formato::memoria;
         let (g, r, mu, e) = (m(x[X_G]), m(x[X_R]), m(x[X_MU]), m(c.e));
         let (n_g, n_r, n_mu, n_e) = (le(&g), le(&r), le(&mu), le(&e));
         let refeito = mat::raiz(n_g * n_r * (n_mu + n_e) / (1.0 - n_mu * n_e));
         let v = sem_zeros(ate(c.v, refeito, formato::casas_significativas(c.v, 6)));
         let v_ms = formato::com_unidade(&v, Unidade::MS);
-        let v_kmh = formato::com_unidade(&ate(grandeza::de_si(Unidade::KmH, c.v), 3.6 * le(&v), casas[Y_V]), Unidade::KmH);
+        let v_kmh = formato::com_unidade(&ate(grandeza::de_si(Unidade::KmH, c.v), 3.6 * le(&v), casas_v), Unidade::KmH);
         let fe = fator(&e);
         let s = &self.descricao().saidas[Y_V];
         let passo = |expressao: &str, substituido: String, resultado: &str, typst: String| PassoMemoria {

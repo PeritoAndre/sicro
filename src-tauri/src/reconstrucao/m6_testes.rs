@@ -684,3 +684,79 @@ fn sentido_com_guinada_e_frenagem_nas_origens() {
 fn sentido_com_a_guinada_de_verdade() {
     sentido_com_guinada_e_frenagem(modelos::achar);
 }
+
+// ---------------------------------------------------------------------------
+// Revisão M6
+
+/// Uma frenagem do mesmo μ da biblioteca com a `v_f` dada (padrão 0 ou de outro cálculo).
+fn frenagem_com_vf(d: f64, vf: Option<ProcCalculo>) -> Vec<EntradaVinculada> {
+    let mut f = frenagem_doc(d);
+    if let Some(c) = vf {
+        f[4] = de_calculo("v_f", 0, c);
+    }
+    f
+}
+
+/// Revisão: a `v_c` recusada também dois níveis abaixo (a cópia de uma frenagem cuja `v_f` foi trocada à mão pela
+/// cópia de uma curva) e com o `modelo_id` da cópia trocado para a guinada (a saída `v_c` não existe lá). Controle:
+/// a mesma árvore com a frenagem de verdade no fundo passa.
+#[test]
+fn revisao_vc_recusada_em_qualquer_nivel() {
+    let validar = |f: &[EntradaVinculada]| {
+        let cfg = ConfigCalculo { n: 1000, semente: 31, condicoes: vec![], correlacoes: vec![] };
+        calculo::validar(&PedidoCalculo { modelo_id: frenagem::ID, modelo_versao: 1, entradas: f, cenarios: &[], config: &cfg }, &ctx())
+    };
+    let recusa = |p: &[Aviso]| p.iter().any(|a| a.codigo == codigo::ORIGEM_INVALIDA && a.chave.as_deref() == Some("v_f"));
+    let fundo = copia("Frenagem anterior", frenagem::ID, frenagem_doc(9.0), 32, modelos::achar);
+    let meio = copia("Frenagem do meio", frenagem::ID, frenagem_com_vf(12.0, Some(fundo)), 33, modelos::achar);
+    let topo = frenagem_com_vf(17.0, Some(meio.clone()));
+    assert!(!recusa(&validar(&topo)), "controle");
+    let mut curva_copia = copia("Curva", curva::ID, curva_doc(normal(100.25, 1.0), None), 34, modelos::achar);
+    curva_copia.saida = "v_c".into();
+    let mut adulterado = meio.clone();
+    adulterado.entradas[4] = de_calculo("v_f", 0, curva_copia.clone());
+    assert!(recusa(&validar(&frenagem_com_vf(17.0, Some(adulterado)))));
+    let mut outro_modelo = curva_copia;
+    outro_modelo.modelo_id = guinada::ID.into();
+    assert!(recusa(&validar(&frenagem_com_vf(17.0, Some(outro_modelo)))));
+}
+
+/// Revisão, (f): a guinada no NETO não deixa o sentido indeterminado (a frenagem do 1 com a `v_f` de uma guinada, ao
+/// lado da frenagem do 2, as três com o mesmo μ); um momentum no neto, sim (o teste da F3 com a guinada no outro lado).
+#[test]
+fn revisao_sentido_com_guinada_ou_momentum_no_neto() {
+    let achar = achar_com_guinada_de_teste;
+    let topo = |vs0: ProcCalculo| {
+        vec![
+            ev("v_2", 0, Unidade::KmH, fixo(0.0), Procedencia::Padrao),
+            ev("m", 0, Unidade::Kg, normal(1500.0, 15.0), informado("Documento do veículo")),
+            de_calculo("v_s", 0, vs0),
+            ev("m", 1, Unidade::Kg, normal(1200.0, 12.0), informado("Documento do veículo")),
+            de_calculo("v_s", 1, copia("Frenagem do 2", frenagem::ID, frenagem_doc(17.0), 912, achar)),
+        ]
+    };
+    let estreito = format!("{PREFIXO_MESMA_GRANDEZA}o intervalo fica mais estreito que o correto (incerteza subestimada).");
+    let indeterminado = format!("{PREFIXO_MESMA_GRANDEZA}o intervalo pode ficar mais estreito ou mais largo que o correto.");
+    let guinada = copia("Guinada do 1", guinada::ID, guinada_doc(), 910, achar);
+    let filho = copia("Frenagem do 1 depois da guinada", frenagem::ID, frenagem_com_vf(8.0, Some(guinada)), 911, achar);
+    let r = calcular_com(col::ID, &topo(filho), 20_000, 20_261_130, achar);
+    assert!(r.conclusao.ends_with(&estreito), "{}", r.conclusao);
+    let cl = vec![
+        ev("v_2", 0, Unidade::KmH, fixo(0.0), Procedencia::Padrao),
+        ev("m", 0, Unidade::Kg, normal(1500.0, 15.0), informado("Documento do veículo")),
+        ev("v_s", 0, Unidade::KmH, normal(40.0, 1.0), informado("Vídeo")),
+        ev("m", 1, Unidade::Kg, normal(1000.0, 10.0), informado("Documento do veículo")),
+        ev("v_s", 1, Unidade::KmH, normal(60.0, 1.0), informado("Vídeo")),
+    ];
+    let mut neto = copia("Colisão alinhada anterior", col::ID, cl, 913, achar);
+    neto.saida = "v_1".into();
+    let filho = copia("Frenagem do 1 depois da colisão", frenagem::ID, frenagem_com_vf(8.0, Some(neto)), 914, achar);
+    let r = calcular_com(col::ID, &topo(filho), 20_000, 20_261_130, achar);
+    assert!(r.conclusao.ends_with(&indeterminado), "{}", r.conclusao);
+}
+
+/// Revisão: memória sem as casas da saída falha (como a guinada), não entra em pânico.
+#[test]
+fn revisao_memoria_sem_casas_falha() {
+    assert_eq!(CurvaV1.memoria(&forma(), &x(20.0, 0.7, 0.0, 9.8), &[]), Err(Falha(codigo::ENTRADA_INVALIDA)));
+}
