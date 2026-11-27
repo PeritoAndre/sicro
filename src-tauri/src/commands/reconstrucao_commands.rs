@@ -1052,6 +1052,11 @@ mod testes {
         include!("reconstrucao_fecho_f2_testes.rs");
     }
 
+    /// Ligações do fecho da F3 (contrato-f3, (p)).
+    mod fecho_f3 {
+        include!("reconstrucao_fecho_f3_testes.rs");
+    }
+
     // ------------------------------------------------------------------ testes
 
     #[test]
