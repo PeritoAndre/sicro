@@ -614,7 +614,8 @@ fn config_valida(c: &ConfigCalculo, desc: &DescricaoModelo, forma: &Forma) -> bo
             && !c.condicoes[..k].iter().any(|y| y.chave == x.chave)
     };
     // F2: o modelo de evitabilidade não aceita condição do perito (a dele é o critério)
-    let sem_condicao_do_perito = desc.conclusao != TipoConclusao::Evitabilidade || c.condicoes.is_empty();
+    // fecho F5 (pendência 5): nem os três da F5 (um limite em km/h sobre a EBS ou o ΔV não tem sentido pericial)
+    let sem_condicao_do_perito = (desc.conclusao != TipoConclusao::Evitabilidade && !modelos::da_f5(&desc.id)) || c.condicoes.is_empty();
     (N_MIN..=N_MAX).contains(&c.n)
         && c.semente <= SEMENTE_MAX
         && c.condicoes.len() <= CONDICOES_MAX
