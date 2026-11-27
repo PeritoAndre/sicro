@@ -2246,7 +2246,7 @@ fn mom_secao_5_por_principal() {
         let c = |t: &str| formato::com_unidade(t, s.unidade);
         format!("{}, intervalo de {} a {}", c(&s.central.t), c(&s.percentis.p2_5.t), c(&s.percentis.p97_5.t))
     };
-    let por = format!("Por veículo Veículo ΔV PDOF Veículo 1 {} {} Veículo 2 {} {} Energia cinética depois / antes: 50,82 %, intervalo de abrangência de 95 % de 49,29 % a 52,44 %", celula("dv", 0), celula("pdof", 0), celula("dv", 1), celula("pdof", 1));
+    let por = format!("Por veículo Veículo ΔV PDOF Veículo 1 {} {} Veículo 2 {} {} Energia cinética depois / antes: 50,82 %, intervalo de abrangência de 95 % de 49,27 % a 52,44 %", celula("dv", 0), celula("pdof", 0), celula("dv", 1), celula("pdof", 1));
     assert!(cinco.contains(&sem_espacos(&por)), "{por}\n{cinco}");
     assert!(por.contains("Veículo 2 68,0 km/h, intervalo de") && por.contains("−58,1°, intervalo de −"), "{por}");
     // a principal não se repete nas tabelas de grupo
@@ -2468,9 +2468,8 @@ fn mom_gravar_pdfs_para_olhar() {
 }
 
 /// Fecho F3 (L3): a fixture pelo motor de verdade (M3): PDF/A sem aviso, seções, cada texto de número no PDF, os dois
-/// blocos e cada passo da memória.
+/// blocos e cada passo da memória (descrição e resultado), sem nada fora da margem.
 #[test]
-#[ignore = "fecho F3: M3"]
 fn fecho_momentum_numeros_de_um_resultado_de_verdade() {
     use crate::models::reconstrucao::Biblioteca;
     let mut a = aberto_mom();
@@ -2495,7 +2494,10 @@ fn fecho_momentum_numeros_de_um_resultado_de_verdade() {
     assert!(base.memoria.len() >= 7);
     for p in &base.memoria {
         assert!(sem_espacos(&texto).contains(&sem_espacos(&p.descricao)), "{}", p.descricao);
+        assert!(sem_espacos(&texto).contains(&sem_espacos(&p.resultado)), "{}", p.resultado);
     }
+    let e = entrada(&a, &desc, &ident(), momento(), false).unwrap();
+    assert_eq!(transbordos(&e), vec![]);
     for k in ["Monte Carlo · Velocidade no impacto · Veículo 1 (km/h)", "Monte Carlo · Velocidade no impacto · Veículo 2 (km/h)", "Por veículo", "Direções informadas"] {
         assert_eq!(texto.matches(k).count(), 1, "{k}");
     }

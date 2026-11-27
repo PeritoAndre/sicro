@@ -465,7 +465,7 @@ fn memoria_de_g1_com_os_textos_do_contrato() {
             "v₁ = [m₁·v_s₁·sen(θ₂ − φ₁) + m₂·v_s₂·sen(θ₂ − φ₂)] / (m₁·sen θ₂)",
             "v₁ = [1695,53 × 17,7748 × sen(90° − 31,9°) + 1598,46 × 18,0319 × sen(90° − 27,3°)] / (1695,53 × sen 90°)",
             "30,1965 m/s",
-            r#"v_1 = [m_1 v_(s,1) op("sen")(theta_2 - phi_1) + m_2 v_(s,2) op("sen")(theta_2 - phi_2)] / (m_1 op("sen") theta_2) = ["1695,53" times "17,7748" times op("sen")("90°" - "31,9°") + "1598,46" times "18,0319" times op("sen")("90°" - "27,3°")] / ("1695,53" times op("sen")("90°")) = "30,1965 m/s""#,
+            r#"v_1 &= [m_1 v_(s,1) op("sen")(theta_2 - phi_1) + m_2 v_(s,2) op("sen")(theta_2 - phi_2)] / (m_1 op("sen") theta_2) \ &= ["1695,53" times "17,7748" times op("sen")("90°" - "31,9°") + "1598,46" times "18,0319" times op("sen")("90°" - "27,3°")] / ("1695,53" times op("sen")("90°")) \ &= "30,1965 m/s""#,
         ],
         [
             "v₂",
@@ -473,7 +473,7 @@ fn memoria_de_g1_com_os_textos_do_contrato() {
             "v₂ = (m₁·v_s₁·sen φ₁ + m₂·v_s₂·sen φ₂) / (m₂·sen θ₂)",
             "v₂ = (1695,53 × 17,7748 × sen 31,9° + 1598,46 × 18,0319 × sen 27,3°) / (1598,46 × sen 90°)",
             "18,2336 m/s",
-            r#"v_2 = (m_1 v_(s,1) op("sen") phi_1 + m_2 v_(s,2) op("sen") phi_2) / (m_2 op("sen") theta_2) = ("1695,53" times "17,7748" times op("sen")("31,9°") + "1598,46" times "18,0319" times op("sen")("27,3°")) / ("1598,46" times op("sen")("90°")) = "18,2336 m/s""#,
+            r#"v_2 &= (m_1 v_(s,1) op("sen") phi_1 + m_2 v_(s,2) op("sen") phi_2) / (m_2 op("sen") theta_2) \ &= ("1695,53" times "17,7748" times op("sen")("31,9°") + "1598,46" times "18,0319" times op("sen")("27,3°")) / ("1598,46" times op("sen")("90°")) \ &= "18,2336 m/s""#,
         ],
         ["v₁", "Velocidade no impacto · Veículo 1", "v₁ [km/h] = 3,6·v₁ [m/s]", "v₁ = 3,6 × 30,1965", "108,7 km/h", r#"v_1 = "3,6" times "30,1965" = "108,7 km/h""#],
         ["v₂", "Velocidade no impacto · Veículo 2", "v₂ [km/h] = 3,6·v₂ [m/s]", "v₂ = 3,6 × 18,2336", "65,64 km/h", r#"v_2 = "3,6" times "18,2336" = "65,64 km/h""#],
@@ -483,7 +483,7 @@ fn memoria_de_g1_com_os_textos_do_contrato() {
             "ΔV₁ [km/h] = 3,6·√[(v_s₁·cos φ₁ − v₁)² + (v_s₁·sen φ₁)²]",
             "ΔV₁ = 3,6 × √[(17,7748 × cos 31,9° − 30,1965)² + (17,7748 × sen 31,9°)²]",
             "64,038 km/h",
-            r#"Δ V_1 = "3,6" sqrt((v_(s,1) cos phi_1 - v_1)^2 + (v_(s,1) op("sen") phi_1)^2) = "3,6" times sqrt(("17,7748" times cos("31,9°") - "30,1965")^2 + ("17,7748" times op("sen")("31,9°"))^2) = "64,038 km/h""#,
+            r#"Δ V_1 &= "3,6" sqrt((v_(s,1) cos phi_1 - v_1)^2 + (v_(s,1) op("sen") phi_1)^2) \ &= "3,6" times sqrt(("17,7748" times cos("31,9°") - "30,1965")^2 + ("17,7748" times op("sen")("31,9°"))^2) \ &= "64,038 km/h""#,
         ],
         [
             "ΔV₂",
@@ -491,7 +491,7 @@ fn memoria_de_g1_com_os_textos_do_contrato() {
             "ΔV₂ [km/h] = 3,6·√[(v_s₂·cos φ₂ − v₂·cos θ₂)² + (v_s₂·sen φ₂ − v₂·sen θ₂)²]",
             "ΔV₂ = 3,6 × √[(18,0319 × cos 27,3° − 18,2336 × cos 90°)² + (18,0319 × sen 27,3° − 18,2336 × sen 90°)²]",
             "67,9265 km/h",
-            r#"Δ V_2 = "3,6" sqrt((v_(s,2) cos phi_2 - v_2 cos theta_2)^2 + (v_(s,2) op("sen") phi_2 - v_2 op("sen") theta_2)^2) = "3,6" times sqrt(("18,0319" times cos("27,3°") - "18,2336" times cos("90°"))^2 + ("18,0319" times op("sen")("27,3°") - "18,2336" times op("sen")("90°"))^2) = "67,9265 km/h""#,
+            r#"Δ V_2 &= "3,6" sqrt((v_(s,2) cos phi_2 - v_2 cos theta_2)^2 + (v_(s,2) op("sen") phi_2 - v_2 op("sen") theta_2)^2) \ &= "3,6" times sqrt(("18,0319" times cos("27,3°") - "18,2336" times cos("90°"))^2 + ("18,0319" times op("sen")("27,3°") - "18,2336" times op("sen")("90°"))^2) \ &= "67,9265 km/h""#,
         ],
         [
             "r_K",
@@ -499,7 +499,7 @@ fn memoria_de_g1_com_os_textos_do_contrato() {
             "r_K = (m₁·v_s₁² + m₂·v_s₂²)/(m₁·v₁² + m₂·v₂²)",
             "r_K = (1695,53 × 17,7748² + 1598,46 × 18,0319²)/(1695,53 × 30,1965² + 1598,46 × 18,2336²)",
             "50,804 %",
-            r#"r_K = (m_1 v_(s,1)^2 + m_2 v_(s,2)^2) / (m_1 v_1^2 + m_2 v_2^2) = ("1695,53" times "17,7748"^2 + "1598,46" times "18,0319"^2) / ("1695,53" times "30,1965"^2 + "1598,46" times "18,2336"^2) = "50,804 %""#,
+            r#"r_K &= (m_1 v_(s,1)^2 + m_2 v_(s,2)^2) / (m_1 v_1^2 + m_2 v_2^2) \ &= ("1695,53" times "17,7748"^2 + "1598,46" times "18,0319"^2) / ("1695,53" times "30,1965"^2 + "1598,46" times "18,2336"^2) \ &= "50,804 %""#,
         ],
     ];
     assert_eq!(passos.iter().map(campos).collect::<Vec<_>>(), esperado);

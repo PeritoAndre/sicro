@@ -270,8 +270,14 @@ impl Modelo for MomentumPlanoV1 {
         let desc = self.descricao();
         let ms = |t: &str| formato::com_unidade(t, Unidade::MS);
         let km = |t: &str| formato::com_unidade(t, Unidade::KmH);
+        // fecho F3: com fórmula e substituição, uma linha para cada e outra para o resultado (alinhadas no "="); numa
+        // linha só, os passos do v e do ΔV passavam da margem do PDF
+        let em_linhas = |s: &str, typst: &str, resultado: &str| match typst.split_once(" = ") {
+            Some((formula, substituido)) => format!("{s} &= {formula} \\ &= {substituido} \\ &= \"{resultado}\""),
+            None => format!("{s} = {typst} = \"{resultado}\""),
+        };
         let passo = |simbolo: (String, String), descricao: String, expressao: &str, substituido: String, resultado: String, typst: String| PassoMemoria {
-            typst: format!("{} = {typst} = \"{resultado}\"", simbolo.1),
+            typst: em_linhas(&simbolo.1, &typst, &resultado),
             simbolo: simbolo.0,
             descricao,
             expressao: expressao.to_string(),

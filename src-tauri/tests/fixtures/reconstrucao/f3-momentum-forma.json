@@ -1050,7 +1050,7 @@
             "expressao": "v₁ = [m₁·v_s₁·sen(θ₂ − φ₁) + m₂·v_s₂·sen(θ₂ − φ₂)] / (m₁·sen θ₂)",
             "substituido": "v₁ = [1700 × 17,7778 × sen(90° − 31,9°) + 1600 × 18,0278 × sen(90° − 27,3°)] / (1700 × sen 90°)",
             "resultado": "30,1703 m/s",
-            "typst": "v_1 = [m_1 v_(s,1) op(\"sen\")(theta_2 - phi_1) + m_2 v_(s,2) op(\"sen\")(theta_2 - phi_2)] / (m_1 op(\"sen\") theta_2) = [\"1700\" times \"17,7778\" times op(\"sen\")(\"90°\" - \"31,9°\") + \"1600\" times \"18,0278\" times op(\"sen\")(\"90°\" - \"27,3°\")] / (\"1700\" times op(\"sen\")(\"90°\")) = \"30,1703 m/s\""
+            "typst": "v_1 &= [m_1 v_(s,1) op(\"sen\")(theta_2 - phi_1) + m_2 v_(s,2) op(\"sen\")(theta_2 - phi_2)] / (m_1 op(\"sen\") theta_2) \\ &= [\"1700\" times \"17,7778\" times op(\"sen\")(\"90°\" - \"31,9°\") + \"1600\" times \"18,0278\" times op(\"sen\")(\"90°\" - \"27,3°\")] / (\"1700\" times op(\"sen\")(\"90°\")) \\ &= \"30,1703 m/s\""
           },
           {
             "simbolo": "v₂",
@@ -1058,7 +1058,7 @@
             "expressao": "v₂ = (m₁·v_s₁·sen φ₁ + m₂·v_s₂·sen φ₂) / (m₂·sen θ₂)",
             "substituido": "v₂ = (1700 × 17,7778 × sen 31,9° + 1600 × 18,0278 × sen 27,3°) / (1600 × sen 90°)",
             "resultado": "18,25 m/s",
-            "typst": "v_2 = (m_1 v_(s,1) op(\"sen\") phi_1 + m_2 v_(s,2) op(\"sen\") phi_2) / (m_2 op(\"sen\") theta_2) = (\"1700\" times \"17,7778\" times op(\"sen\")(\"31,9°\") + \"1600\" times \"18,0278\" times op(\"sen\")(\"27,3°\")) / (\"1600\" times op(\"sen\")(\"90°\")) = \"18,25 m/s\""
+            "typst": "v_2 &= (m_1 v_(s,1) op(\"sen\") phi_1 + m_2 v_(s,2) op(\"sen\") phi_2) / (m_2 op(\"sen\") theta_2) \\ &= (\"1700\" times \"17,7778\" times op(\"sen\")(\"31,9°\") + \"1600\" times \"18,0278\" times op(\"sen\")(\"27,3°\")) / (\"1600\" times op(\"sen\")(\"90°\")) \\ &= \"18,25 m/s\""
           },
           {
             "simbolo": "v₁",
@@ -1082,7 +1082,7 @@
             "expressao": "ΔV₁ [km/h] = 3,6·√[(v_s₁·cos φ₁ − v₁)² + (v_s₁·sen φ₁)²]",
             "substituido": "ΔV₁ = 3,6 × √[(17,7778 × cos 31,9° − 30,1703)² + (17,7778 × sen 31,9°)²]",
             "resultado": "63,953 km/h",
-            "typst": "Δ V_1 = \"3,6\" sqrt((v_(s,1) cos phi_1 - v_1)^2 + (v_(s,1) op(\"sen\") phi_1)^2) = \"3,6\" times sqrt((\"17,7778\" times cos(\"31,9°\") - \"30,1703\")^2 + (\"17,7778\" times op(\"sen\")(\"31,9°\"))^2) = \"63,953 km/h\""
+            "typst": "Δ V_1 &= \"3,6\" sqrt((v_(s,1) cos phi_1 - v_1)^2 + (v_(s,1) op(\"sen\") phi_1)^2) \\ &= \"3,6\" times sqrt((\"17,7778\" times cos(\"31,9°\") - \"30,1703\")^2 + (\"17,7778\" times op(\"sen\")(\"31,9°\"))^2) \\ &= \"63,953 km/h\""
           },
           {
             "simbolo": "ΔV₂",
@@ -1090,7 +1090,7 @@
             "expressao": "ΔV₂ [km/h] = 3,6·√[(v_s₂·cos φ₂ − v₂·cos θ₂)² + (v_s₂·sen φ₂ − v₂·sen θ₂)²]",
             "substituido": "ΔV₂ = 3,6 × √[(18,0278 × cos 27,3° − 18,25 × cos 90°)² + (18,0278 × sen 27,3° − 18,25 × sen 90°)²]",
             "resultado": "67,9501 km/h",
-            "typst": "Δ V_2 = \"3,6\" sqrt((v_(s,2) cos phi_2 - v_2 cos theta_2)^2 + (v_(s,2) op(\"sen\") phi_2 - v_2 op(\"sen\") theta_2)^2) = \"3,6\" times sqrt((\"18,0278\" times cos(\"27,3°\") - \"18,25\" times cos(\"90°\"))^2 + (\"18,0278\" times op(\"sen\")(\"27,3°\") - \"18,25\" times op(\"sen\")(\"90°\"))^2) = \"67,9501 km/h\""
+            "typst": "Δ V_2 &= \"3,6\" sqrt((v_(s,2) cos phi_2 - v_2 cos theta_2)^2 + (v_(s,2) op(\"sen\") phi_2 - v_2 op(\"sen\") theta_2)^2) \\ &= \"3,6\" times sqrt((\"18,0278\" times cos(\"27,3°\") - \"18,25\" times cos(\"90°\"))^2 + (\"18,0278\" times op(\"sen\")(\"27,3°\") - \"18,25\" times op(\"sen\")(\"90°\"))^2) \\ &= \"67,9501 km/h\""
           },
           {
             "simbolo": "r_K",
@@ -1098,7 +1098,7 @@
             "expressao": "r_K = (m₁·v_s₁² + m₂·v_s₂²)/(m₁·v₁² + m₂·v₂²)",
             "substituido": "r_K = (1700 × 17,7778² + 1600 × 18,0278²)/(1700 × 30,1703² + 1600 × 18,25²)",
             "resultado": "50,8232 %",
-            "typst": "r_K = (m_1 v_(s,1)^2 + m_2 v_(s,2)^2) / (m_1 v_1^2 + m_2 v_2^2) = (\"1700\" times \"17,7778\"^2 + \"1600\" times \"18,0278\"^2) / (\"1700\" times \"30,1703\"^2 + \"1600\" times \"18,25\"^2) = \"50,8232 %\""
+            "typst": "r_K &= (m_1 v_(s,1)^2 + m_2 v_(s,2)^2) / (m_1 v_1^2 + m_2 v_2^2) \\ &= (\"1700\" times \"17,7778\"^2 + \"1600\" times \"18,0278\"^2) / (\"1700\" times \"30,1703\"^2 + \"1600\" times \"18,25\"^2) \\ &= \"50,8232 %\""
           }
         ],
         "falhas_texto": "0"
