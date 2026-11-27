@@ -2,7 +2,8 @@
 //! documento. Nenhum número é refeito aqui: os textos vêm do `ResultadoCalculo`, e os poucos que não estão nele
 //! (comprimentos do croqui, medida do vídeo) seguem as regras do contrato. O texto do perito entra como dado,
 //! nunca como código Typst. Contrato, (i); com trechos, contrato-f1 (j); evitabilidade, contrato-f2 (k) R3; momentum,
-//! contrato-f3 (k) R4; guinada e curva, contrato-f4 (k) R5. Dono: R1 (F0), R2 (F1), R3 (F2), R4 (F3), R5 (F4).
+//! contrato-f3 (k) R4; guinada e curva, contrato-f4 (k) R5; energia de deformação e ΔV, contrato-f5 (k) R6. Dono: R1 (F0),
+//! R2 (F1), R3 (F2), R4 (F3), R5 (F4), R6 (F5).
 
 use std::collections::VecDeque;
 
@@ -414,9 +415,22 @@ fn eh_f4(modelo: &DescricaoModelo) -> bool {
 
 /// F4 (revisão R5): seção 1 com o nome da saída por extenso e o intervalo ("Velocidade crítica da curva: 98,8 km/h,
 /// intervalo de abrangência de 95 % de 95,3 km/h a 102,4 km/h"). O destaque da lista ("crítica 98,8 km/h · …") não
-/// diz de quê é a velocidade.
-fn destaque_f4(principal: &ResultadoSaida, modelo: &DescricaoModelo) -> String {
+/// diz de quê é a velocidade. F5 (contrato-f5 (k)): o mesmo na energia ("Velocidade equivalente de barreira (EBS): …").
+fn destaque_por_extenso(principal: &ResultadoSaida, modelo: &DescricaoModelo) -> String {
     format!("{}: {}", rotulo_da_saida(Some(modelo), &principal.chave, principal.item), central_e_intervalo(principal, true))
+}
+
+/// F5 (contrato-f5 (k)): A e B numa unidade que não é a de tela levam o valor em kN/m (kN/m²) entre parênteses
+/// ("288,2 lb/in (50,47 kN/m)"). Só as unidades de rigidez, que só a F5 usa.
+// CONTRATO: R6-1, (k) fala do lb/in; o N/m (o SI, também aceito na entrada) leva o mesmo parêntese
+fn na_unidade_de_tela(u: Unidade, central: f64) -> Option<String> {
+    let tela = match u {
+        Unidade::LbIn | Unidade::NM => Unidade::KnM,
+        Unidade::LbIn2 | Unidade::NM2 => Unidade::KnM2,
+        _ => return None,
+    };
+    let x = grandeza::de_si(tela, grandeza::para_si(u, central));
+    Some(formato::com_unidade(&formato::arredondar(x, grandeza::casas(tela)), tela))
 }
 
 fn modelo_da_origem(p: &ProcCalculo) -> Option<DescricaoModelo> {
@@ -597,7 +611,7 @@ fn linha(e: &EntradaVinculada, resumo: Option<&EntradaResumo>, modelo: Option<&D
         simbolo_texto,
         valor: resumo.map_or_else(
             || "—".into(),
-            |r| match sentido_da_superelevacao(modelo, &e.chave, r.central.v) {
+            |r| match sentido_da_superelevacao(modelo, &e.chave, r.central.v).map(String::from).or_else(|| na_unidade_de_tela(r.unidade, r.central.v)) {
                 Some(s) => format!("{} ({s})", com(&r.central.t, r.unidade)),
                 None => com(&r.central.t, r.unidade),
             },
@@ -807,7 +821,10 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
     // CONTRATO: R4-1 a R4-4 (contrato-f3 (o)): `principais` e `por_veiculo` em `incerteza`, `direcoes` no topo; títulos do
     // balanço e do GUM com o rótulo da saída; sem incerteza, só "c"; o colinear segue o caminho da F0/F1
     let momentum = modelo.conclusao == TipoConclusao::Momentum;
-    let mut saidas = if momentum { Vec::new() } else { vec![saida_pdf(principal, modelo, true)] };
+    // F5 (contrato-f5 (k)): o ΔV com as duas principais como o momentum (blocos por principal), sem as direções nem
+    // o "Por veículo", que são do momentum
+    let duas_principais = momentum || modelo.conclusao == TipoConclusao::DeltaV;
+    let mut saidas = if duas_principais { Vec::new() } else { vec![saida_pdf(principal, modelo, true)] };
     // evitabilidade: as outras saídas (DR e DNE) vão juntas no bloco das distâncias
     saidas.extend(base.saidas.iter().filter(|s| !evitabilidade && !std::ptr::eq(*s, principal) && !em_grupo(&s.chave)).map(|s| saida_pdf(s, modelo, false)));
     let distancias = evitabilidade.then(|| {
@@ -828,7 +845,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
     let grupos_de_saidas: Vec<GrupoDeSaidasPdf> = modelo
         .saidas
         .iter()
-        .filter(|d| d.grupo.is_some() && !(momentum && d.papel == PapelSaida::Principal))
+        .filter(|d| d.grupo.is_some() && !(duas_principais && d.papel == PapelSaida::Principal))
         .filter_map(|d| {
             let linhas: Vec<SaidaPdf> = base.saidas.iter().filter(|s| s.chave == d.chave && !std::ptr::eq(*s, principal)).map(|s| saida_pdf(s, modelo, false)).collect();
             let unidade = base.saidas.iter().find(|s| s.chave == d.chave).map_or("", |s| grandeza::simbolo(s.unidade));
@@ -879,9 +896,9 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         })
     };
     // momentum: cada principal leva os seus (`principais`); os campos da principal única ficam vazios
-    let histograma = if momentum { None } else { histograma_de(principal) };
-    let balanco = if momentum { Vec::new() } else { balanco_de(principal) };
-    let gum = if momentum { None } else { gum_de(principal) };
+    let histograma = if duas_principais { None } else { histograma_de(principal) };
+    let balanco = if duas_principais { Vec::new() } else { balanco_de(principal) };
+    let gum = if duas_principais { None } else { gum_de(principal) };
     let condicao_de = |chave: &str| condicoes.iter().find(|c| c.chave == chave);
     let probabilidades: Vec<String> = base
         .probabilidades
@@ -964,7 +981,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         }
         RespostaPdf { lado: rotulo_do_lado(p.map_or(calculo::LadoEvitabilidade::Indefinido, |p| calculo::lado_da_resposta(p, principal))), linhas }
     });
-    let principais: Option<Vec<PrincipalPdf>> = momentum.then(|| {
+    let principais: Option<Vec<PrincipalPdf>> = duas_principais.then(|| {
         calculo::saidas_principais(base, modelo)
             .into_iter()
             .map(|s| {
@@ -1058,7 +1075,7 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         // o resto da forma é do R1
         "titulo": doc.titulo,
         "conclusao": r.conclusao,
-        "destaque": if eh_f4(modelo) { destaque_f4(principal, modelo) } else { calculo::destaque(r, modelo).unwrap_or_default() },
+        "destaque": if eh_f4(modelo) || modelos::energia::da_energia(&modelo.id) { destaque_por_extenso(principal, modelo) } else { calculo::destaque(r, modelo).unwrap_or_default() },
         "resposta": resposta,
         "metodo": {
             "modelo": format!("{}, versão {}", modelo.titulo, modelo.versao),
@@ -1091,6 +1108,8 @@ pub fn dados(aberto: &CalculoAberto, modelo: &DescricaoModelo, ident: &Identific
         dados["direcoes"] = serde_json::to_value(&direcoes)?;
         dados["incerteza"]["principais"] = serde_json::to_value(&principais)?;
         dados["incerteza"]["por_veiculo"] = serde_json::to_value(&por_veiculo)?;
+    } else if duas_principais {
+        dados["incerteza"]["principais"] = serde_json::to_value(&principais)?;
     }
     // fora da evitabilidade as duas chaves não existem: o `dados.json` da F0/F1 fica o mesmo, byte a byte
     if !evitabilidade {

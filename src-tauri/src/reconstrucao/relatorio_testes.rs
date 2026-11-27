@@ -3222,3 +3222,937 @@ fn guin_rotulo_da_estacao_inteiro_nas_tabelas() {
         assert_eq!(alturas(&a, &m), alturas(&a, &curto), "{n} estações");
     }
 }
+
+// ---------- F5: energia de deformação e ΔV (R6) ----------
+
+/// Grava PDF, `dados.json`, texto e avisos de cada documento da F0 à F4 numa pasta (só com `SICRO_R6_COMPARAR=<pasta>`;
+/// sem ela, nada): a prova dos bytes do R6 compara com `cmp` a pasta gravada com os fontes da base e a de agora.
+#[test]
+fn r6_gravar_para_comparar() {
+    let Ok(pasta) = std::env::var("SICRO_R6_COMPARAR") else { return };
+    let pasta = Path::new(&pasta);
+    std::fs::create_dir_all(pasta).unwrap();
+    let mut docs = documentos_antigos();
+    docs.push(("f3-mom-fixture", aberto_mom(), modelo_mom()));
+    docs.push(("f3-mom-sem-incerteza", mom_sem_incerteza(), modelo_mom()));
+    let mut g9 = aberto_mom();
+    for (k, i, v) in [("theta_2", 0, 135.0), ("phi", 0, -20.0), ("phi", 1, 100.0)] {
+        com_central(&mut g9, k, i, v);
+    }
+    docs.push(("f3-mom-g9", g9, modelo_mom()));
+    docs.push(("f4-guin-fixture", aberto_guin(), modelo_guin()));
+    docs.push(("f4-guin-memoria", guin_com_memoria(), modelo_guin()));
+    docs.push(("f4-guin-1", guin_estacoes(1), modelo_guin()));
+    docs.push(("f4-guin-6", guin_estacoes(6), modelo_guin()));
+    docs.push(("f4-guin-menos-4", com_superelevacao(guin_com_memoria(), Unidade::RampaPct, -4.0, "−4,0"), modelo_guin()));
+    docs.push(("f4-curva", aberto_curva(), modelo_curva()));
+    for (nome, a, m) in docs {
+        let s = gerar(&a, &m, &ident(), momento()).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.pdf")), &s.pdf).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.avisos")), format!("{:?}", s.avisos)).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.json")), serde_json::to_string_pretty(&dados(&a, &m, &ident(), momento()).unwrap()).unwrap()).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.txt")), relatorio_pdf::texto(&entrada(&a, &m, &ident(), momento(), false).unwrap()).unwrap()).unwrap();
+    }
+}
+
+// Bancada: os três modelos da F5 com a conta, a memória e os avisos de (d), só para o relatório ter números de um
+// motor de verdade (os modelos de verdade são do M7 e do M8; os testes `fecho_f5_*` usam os deles). A frase da energia
+// é a de `conclusao` (pronta); a do ΔV (corpo do M8) é montada aqui na forma de (i).
+
+use crate::models::reconstrucao::{CondicaoBiblioteca, EntradaBiblioteca, PassoMemoria, ProcBiblioteca, ResultadoCenario};
+use crate::reconstrucao::{conclusao, mat};
+use crate::reconstrucao::modelo::{ContextoAvisos, Falha, Modelo};
+use crate::reconstrucao::modelos::{delta_v, energia};
+
+struct EnergiaBancada;
+struct EnsaioBancada;
+struct DeltaVBancada;
+
+/// E = (1 + tan²α)·Σ Δw·[A·(Cₖ + Cₖ₊₁)/2 + B·(Cₖ² + Cₖ·Cₖ₊₁ + Cₖ₊₁²)/6 + A²/(2B)] (contrato-f5, (c)); `cs` em m.
+fn bancada_perfil(l: f64, a: f64, b: f64, alfa: f64, cs: &[f64]) -> f64 {
+    let dw = l / (cs.len() - 1) as f64;
+    let g = a * a / (2.0 * b);
+    let mut s = 0.0;
+    for k in 0..cs.len() - 1 {
+        let (c0, c1) = (cs[k], cs[k + 1]);
+        s += dw * (a * (c0 + c1) / 2.0 + b * (c0 * c0 + c0 * c1 + c1 * c1) / 6.0 + g);
+    }
+    let t = mat::tan(alfa);
+    (1.0 + t * t) * s
+}
+
+fn bancada_estacoes(forma: &Forma, x: &[f64], de: usize) -> Vec<f64> {
+    (0..forma.itens(energia::GRUPO) as usize).map(|k| x[forma.comum(de + k)]).collect()
+}
+
+fn passo(simbolo: &str, descricao: &str, expressao: &str, substituido: String, resultado: String, typst: String) -> PassoMemoria {
+    PassoMemoria { simbolo: simbolo.into(), descricao: descricao.into(), expressao: expressao.into(), substituido, resultado, typst }
+}
+
+/// Os passos da energia de (d), com os números por `formato::memoria` entre aspas no Typst.
+fn bancada_memoria_da_energia(l: f64, a: f64, b: f64, alfa: f64, m: f64, cs: &[f64], casas: &[i32]) -> Vec<PassoMemoria> {
+    let f = formato::memoria;
+    let sub = |k: usize| char::from_u32(0x2080 + k as u32).unwrap();
+    let n = cs.len();
+    let dw = l / (n - 1) as f64;
+    let g = a * a / (2.0 * b);
+    let mut v = vec![
+        passo("Δw", "Espaçamento das estações", "Δw = L/(n − 1)", format!("Δw = {} ÷ ({n} − 1)", f(l)), format!("{} m", f(dw)), format!("Delta w = L / (n - 1) = \"{}\" / (\"{n}\" - 1) = \"{} m\"", f(l), f(dw))),
+        passo("G", "Energia do limiar por largura", "G = A²/(2B)", format!("G = {}² ÷ (2 × {})", f(a), f(b)), format!("{} J/m", f(g)), format!("G = A^2 / (2 B) = \"{}\"^2 / (2 times \"{}\") = \"{} J/m\"", f(a), f(b), f(g))),
+    ];
+    let mut soma = 0.0;
+    let (mut termos, mut termos_t, mut parcelas) = (Vec::new(), Vec::new(), Vec::new());
+    for k in 0..n - 1 {
+        let (c0, c1) = (cs[k], cs[k + 1]);
+        let e = dw * (a * (c0 + c1) / 2.0 + b * (c0 * c0 + c0 * c1 + c1 * c1) / 6.0 + g);
+        soma += e;
+        let (i, j) = (sub(k + 1), sub(k + 2));
+        termos.push(format!("E{i}{j}"));
+        termos_t.push(format!("E_({} {})", k + 1, k + 2));
+        parcelas.push(f(e));
+        v.push(passo(
+            &format!("E{i}{j}"),
+            &format!("Energia entre as estações {} e {}", k + 1, k + 2),
+            &format!("E{i}{j} = Δw·[A·(C{i} + C{j})/2 + B·(C{i}² + C{i}·C{j} + C{j}²)/6 + G]"),
+            format!("E{i}{j} = {} × [{} × ({} + {})/2 + {} × ({}² + {} × {} + {}²)/6 + {}]", f(dw), f(a), f(c0), f(c1), f(b), f(c0), f(c0), f(c1), f(c1), f(g)),
+            format!("{} J", f(e)),
+            format!(
+                "E_({} {}) = Delta w [A (C_{} + C_{}) / 2 + B (C_{}^2 + C_{} C_{} + C_{}^2) / 6 + G] = \"{}\" [\"{}\" (\"{}\" + \"{}\") / 2 + \"{}\" (\"{}\"^2 + \"{}\" times \"{}\" + \"{}\"^2) / 6 + \"{}\"] = \"{} J\"",
+                k + 1, k + 2, k + 1, k + 2, k + 1, k + 1, k + 2, k + 2, f(dw), f(a), f(c0), f(c1), f(b), f(c0), f(c0), f(c1), f(c1), f(g), f(e)
+            ),
+        ));
+    }
+    let t = mat::tan(alfa);
+    let e = (1.0 + t * t) * soma;
+    let aspas = |xs: &[String]| xs.iter().map(|x| format!("\"{x}\"")).collect::<Vec<_>>().join(" + ");
+    let (expr, sub_e, typst) = if alfa == 0.0 {
+        (format!("E = {}", termos.join(" + ")), format!("E = {}", parcelas.join(" + ")), format!("E = {} = {} = \"{} J\"", termos_t.join(" + "), aspas(&parcelas), f(e)))
+    } else {
+        (
+            format!("E = (1 + tan²α)·({})", termos.join(" + ")),
+            format!("E = (1 + tan²{}) × ({})", f(alfa), parcelas.join(" + ")),
+            format!("E = (1 + tan^2 alpha) ({}) = (1 + tan^2 \"{}\") ({}) = \"{} J\"", termos_t.join(" + "), f(alfa), aspas(&parcelas), f(e)),
+        )
+    };
+    v.push(passo("E", "Energia de deformação", &expr, sub_e, format!("{} J", f(e)), typst));
+    let kj = formato::arredondar(e / 1000.0, casas[energia::Y_E]);
+    v.push(passo("E", "Energia de deformação", "E [kJ] = E [J] ÷ 1000", format!("E = {} ÷ 1000", f(e)), format!("{kj} kJ"), format!("E = \"{}\" / 1000 = \"{kj} kJ\"", f(e))));
+    let ebs = mat::raiz(2.0 * e / m);
+    v.push(passo("v_EBS", "Velocidade equivalente de barreira (EBS)", "v_EBS = √(2E/m)", format!("v_EBS = √(2 × {} ÷ {})", f(e), f(m)), format!("{} m/s", f(ebs)), format!("v_\"EBS\" = sqrt(2 E / m) = sqrt(2 times \"{}\" / \"{}\") = \"{} m/s\"", f(e), f(m), f(ebs))));
+    let kmh = formato::arredondar(3.6 * ebs, casas[energia::Y_EBS]);
+    v.push(passo("v_EBS", "Velocidade equivalente de barreira (EBS)", "v_EBS [km/h] = 3,6·v_EBS [m/s]", format!("v_EBS = 3,6 × {}", f(ebs)), format!("{kmh} km/h"), format!("v_\"EBS\" = \"3,6\" times \"{}\" = \"{kmh} km/h\"", f(ebs))));
+    v
+}
+
+fn bancada_avisos_da_energia(forma: &Forma, alfa: f64, mais: &[&'static str]) -> Vec<Aviso> {
+    let mut v: Vec<Aviso> = mais.iter().map(|c| if *c == codigo::RIGIDEZ_SEM_INCERTEZA { avisos::aviso_da_entrada(c, "a", 0) } else { avisos::aviso(c) }).collect();
+    if matches!(forma.itens(energia::GRUPO), 3 | 5) {
+        v.push(avisos::aviso(codigo::PERFIL_FORA_DO_PROTOCOLO));
+    }
+    for c in [codigo::PREMISSAS_DA_ENERGIA, codigo::EBS_NAO_E_VELOCIDADE, codigo::RESTITUICAO_IGNORADA, codigo::EXATIDAO_DO_METODO] {
+        v.push(avisos::aviso(c));
+    }
+    if alfa != 0.0 {
+        v.push(avisos::aviso(codigo::FORCA_OBLIQUA));
+    }
+    v
+}
+
+impl Modelo for EnergiaBancada {
+    fn descricao(&self) -> DescricaoModelo {
+        energia::EnergiaV1.descricao()
+    }
+    fn avaliar(&self, forma: &Forma, x: &[f64], y: &mut [f64]) -> std::result::Result<(), Falha> {
+        use energia::*;
+        let r = |i: usize| x[forma.comum(i)];
+        let e = bancada_perfil(r(X_L), r(X_A), r(X_B), r(X_ALFA), &bancada_estacoes(forma, x, X_ESTACOES));
+        let ebs = mat::raiz(2.0 * e / r(X_M));
+        if !e.is_finite() || !ebs.is_finite() {
+            return Err(Falha(avisos::falha::NAO_FINITO));
+        }
+        (y[Y_EBS], y[Y_E]) = (ebs, e);
+        Ok(())
+    }
+    fn memoria(&self, forma: &Forma, x: &[f64], casas: &[i32]) -> std::result::Result<Vec<PassoMemoria>, Falha> {
+        use energia::*;
+        let r = |i: usize| x[forma.comum(i)];
+        Ok(bancada_memoria_da_energia(r(X_L), r(X_A), r(X_B), r(X_ALFA), r(X_M), &bancada_estacoes(forma, x, X_ESTACOES), casas))
+    }
+    fn avisos(&self, forma: &Forma, ctx: &ContextoAvisos) -> Vec<Aviso> {
+        bancada_avisos_da_energia(forma, ctx.centrais[energia::X_ALFA], &[codigo::RIGIDEZ_SEM_INCERTEZA])
+    }
+    fn entradas_sem_incerteza(&self) -> &'static [&'static str] {
+        &["a", "b"]
+    }
+}
+
+/// A e B do ensaio, na mesma avaliação (`None`: b₀ não menor que a velocidade do ensaio).
+fn bancada_ensaio(forma: &Forma, x: &[f64]) -> Option<(f64, f64, f64)> {
+    use energia::*;
+    let r = |i: usize| x[forma.comum(i)];
+    let b1 = (r(XE_VT) - r(XE_B0)) / r(XE_CT);
+    (b1 > 0.0).then(|| (b1, r(XE_MT) * r(XE_B0) * b1 / r(XE_LT), r(XE_MT) * b1 * b1 / r(XE_LT)))
+}
+
+impl Modelo for EnsaioBancada {
+    fn descricao(&self) -> DescricaoModelo {
+        energia::EnergiaEnsaioV1.descricao()
+    }
+    fn avaliar(&self, forma: &Forma, x: &[f64], y: &mut [f64]) -> std::result::Result<(), Falha> {
+        use energia::*;
+        let r = |i: usize| x[forma.comum(i)];
+        let (_, a, b) = bancada_ensaio(forma, x).ok_or(Falha(avisos::falha::LIMIAR_ACIMA_DO_ENSAIO))?;
+        let e = bancada_perfil(r(XE_L), a, b, r(XE_ALFA), &bancada_estacoes(forma, x, XE_ESTACOES));
+        let ebs = mat::raiz(2.0 * e / r(XE_M));
+        if !e.is_finite() || !ebs.is_finite() {
+            return Err(Falha(avisos::falha::NAO_FINITO));
+        }
+        (y[Y_EBS], y[Y_E], y[Y_A], y[Y_B]) = (ebs, e, a, b);
+        Ok(())
+    }
+    fn memoria(&self, forma: &Forma, x: &[f64], casas: &[i32]) -> std::result::Result<Vec<PassoMemoria>, Falha> {
+        use energia::*;
+        let f = formato::memoria;
+        let r = |i: usize| x[forma.comum(i)];
+        let (b1, a, b) = bancada_ensaio(forma, x).ok_or(Falha(avisos::falha::LIMIAR_ACIMA_DO_ENSAIO))?;
+        let mut v = vec![
+            passo("b₁", "Inclinação da reta de Campbell", "b₁ = (v_t − b₀)/C_t", format!("b₁ = ({} − {}) ÷ {}", f(r(XE_VT)), f(r(XE_B0)), f(r(XE_CT))), format!("{} 1/s", f(b1)), format!("b_1 = (v_t - b_0) / C_t = (\"{}\" - \"{}\") / \"{}\" = \"{} 1/s\"", f(r(XE_VT)), f(r(XE_B0)), f(r(XE_CT)), f(b1))),
+            passo("A", "Rigidez A", "A = m_t·b₀·b₁/L_t", format!("A = {} × {} × {} ÷ {}", f(r(XE_MT)), f(r(XE_B0)), f(b1), f(r(XE_LT))), format!("{} N/m", f(a)), format!("A = m_t b_0 b_1 / L_t = \"{}\" times \"{}\" times \"{}\" / \"{}\" = \"{} N/m\"", f(r(XE_MT)), f(r(XE_B0)), f(b1), f(r(XE_LT)), f(a))),
+            passo("B", "Rigidez B", "B = m_t·b₁²/L_t", format!("B = {} × {}² ÷ {}", f(r(XE_MT)), f(b1), f(r(XE_LT))), format!("{} N/m²", f(b)), format!("B = m_t b_1^2 / L_t = \"{}\" times \"{}\"^2 / \"{}\" = \"{} N/m²\"", f(r(XE_MT)), f(b1), f(r(XE_LT)), f(b))),
+        ];
+        v.extend(bancada_memoria_da_energia(r(XE_L), a, b, r(XE_ALFA), r(XE_M), &bancada_estacoes(forma, x, XE_ESTACOES), casas));
+        Ok(v)
+    }
+    fn avisos(&self, forma: &Forma, ctx: &ContextoAvisos) -> Vec<Aviso> {
+        bancada_avisos_da_energia(forma, ctx.centrais[energia::XE_ALFA], &[codigo::RIGIDEZ_DO_ENSAIO])
+    }
+}
+
+impl Modelo for DeltaVBancada {
+    fn descricao(&self) -> DescricaoModelo {
+        delta_v::DeltaVV1.descricao()
+    }
+    fn avaliar(&self, forma: &Forma, x: &[f64], y: &mut [f64]) -> std::result::Result<(), Falha> {
+        use delta_v::*;
+        let r = |i: usize| x[forma.comum(i)];
+        let et = r(X_E1) + r(X_E2);
+        if et <= 0.0 {
+            return Err(Falha(avisos::falha::ENERGIA_NAO_POSITIVA));
+        }
+        let s = r(X_M1) + r(X_M2);
+        y[Y_DV1] = mat::raiz(2.0 * et * r(X_M2) / (r(X_M1) * s));
+        y[Y_DV2] = mat::raiz(2.0 * et * r(X_M1) / (r(X_M2) * s));
+        Ok(())
+    }
+    fn memoria(&self, forma: &Forma, x: &[f64], casas: &[i32]) -> std::result::Result<Vec<PassoMemoria>, Falha> {
+        use delta_v::*;
+        let f = formato::memoria;
+        let r = |i: usize| x[forma.comum(i)];
+        let (e1, m1, e2, m2) = (r(X_E1), r(X_M1), r(X_E2), r(X_M2));
+        let et = e1 + e2;
+        let mut v = vec![passo("E", "Energia de deformação total", "E = E₁ + E₂", format!("E = {} + {}", f(e1), f(e2)), format!("{} J", f(et)), format!("E = E_1 + E_2 = \"{}\" + \"{}\" = \"{} J\"", f(e1), f(e2), f(et)))];
+        for (k, (ma, mb)) in [(m1, m2), (m2, m1)].into_iter().enumerate() {
+            let i = k + 1;
+            let s = char::from_u32(0x2080 + i as u32).unwrap();
+            let (sa, sb) = (i, 3 - i);
+            let dv = mat::raiz(2.0 * et * mb / (ma * (m1 + m2)));
+            let rotulo = format!("Variação de velocidade (ΔV) · Veículo {i}");
+            v.push(passo(
+                &format!("ΔV{s}"),
+                &rotulo,
+                &format!("ΔV{s} = √(2·E·m{}/(m{s}·(m₁ + m₂)))", char::from_u32(0x2080 + sb as u32).unwrap()),
+                format!("ΔV{s} = √(2 × {} × {} ÷ ({} × ({} + {})))", f(et), f(mb), f(ma), f(m1), f(m2)),
+                format!("{} m/s", f(dv)),
+                format!("Delta V_{sa} = sqrt((2 E m_{sb}) / (m_{sa} (m_1 + m_2))) = sqrt((2 times \"{}\" times \"{}\") / (\"{}\" times (\"{}\" + \"{}\"))) = \"{} m/s\"", f(et), f(mb), f(ma), f(m1), f(m2), f(dv)),
+            ));
+            let kmh = formato::arredondar(3.6 * dv, casas[forma.saida("dv", k as u32).unwrap()]);
+            v.push(passo(&format!("ΔV{s}"), &rotulo, &format!("ΔV{s} [km/h] = 3,6·ΔV{s} [m/s]"), format!("ΔV{s} = 3,6 × {}", f(dv)), format!("{kmh} km/h"), format!("Delta V_{sa} = \"3,6\" times \"{}\" = \"{kmh} km/h\"", f(dv))));
+        }
+        Ok(v)
+    }
+    fn avisos(&self, _forma: &Forma, _ctx: &ContextoAvisos) -> Vec<Aviso> {
+        [codigo::COLISAO_CENTRAL, codigo::RESTITUICAO_IGNORADA, codigo::DV_NAO_E_VELOCIDADE, codigo::EXATIDAO_DO_METODO].into_iter().map(avisos::aviso).collect()
+    }
+}
+
+fn achar_bancada(id: &str, versao: u32) -> Option<&'static dyn Modelo> {
+    match id {
+        energia::ID => Some(&EnergiaBancada),
+        energia::ID_ENSAIO => Some(&EnsaioBancada),
+        delta_v::ID => Some(&DeltaVBancada),
+        _ => modelos::achar(id, versao),
+    }
+}
+
+/// O documento calculado pelo motor com `achar` (a bancada ou o registro de verdade); sem as orações do M8, a frase
+/// do ΔV montada na forma de (i).
+fn calculado_com(mut doc: CalculoDoc, achar: calculo::Achar) -> CalculoAberto {
+    use crate::models::reconstrucao::Biblioteca;
+    let bib = Biblioteca { versao: "teste".into(), entradas: vec![] };
+    let ctx = calculo::Contexto { biblioteca: &bib, versao_sicro: "6.4.0" };
+    let pedido = calculo::PedidoCalculo { modelo_id: &doc.modelo_id, modelo_versao: doc.modelo_versao, entradas: &doc.entradas, cenarios: &[], config: &doc.config };
+    let c = calculo::calcular_com(&pedido, &ctx, achar, crate::reconstrucao::motor::resolver).unwrap();
+    assert_eq!(c.estado, EstadoCalculo::Calculado, "{:?}", c.problemas);
+    (doc.estado, doc.resultado) = (c.estado, c.resultado);
+    let r = doc.resultado.as_mut().unwrap();
+    if doc.modelo_id == delta_v::ID && r.conclusao.is_empty() {
+        r.conclusao = frase_dv_bancada(&r.cenarios[0], r.n);
+    }
+    // F5 (M7): `rigidez_da_frota` vem de `calculo::avisos_do_resultado` quando A ou B é da biblioteca
+    if doc.modelo_id == energia::ID && doc.entradas.iter().any(|e| matches!(e.procedencia, Procedencia::Biblioteca(_))) && !r.avisos.iter().any(|a| a.codigo == codigo::RIGIDEZ_DA_FROTA) {
+        r.avisos.push(avisos::aviso(codigo::RIGIDEZ_DA_FROTA));
+    }
+    CalculoAberto { doc, origens: vec![], avisos: vec![] }
+}
+
+/// A frase do ΔV de (i) (formas 3 e 4), com as orações da crítica, para a bancada.
+fn frase_dv_bancada(base: &ResultadoCenario, n: u32) -> String {
+    let dv: Vec<&ResultadoSaida> = base.saidas.iter().filter(|s| s.chave == "dv").collect();
+    let c = |s: &ResultadoSaida| formato::com_unidade(&s.central.t, s.unidade);
+    let lo = |s: &ResultadoSaida| formato::com_unidade(&s.percentis.p2_5.t, s.unidade);
+    let hi = |s: &ResultadoSaida| formato::com_unidade(&s.percentis.p97_5.t, s.unidade);
+    let mut f = if dv[0].desvio.v > 0.0 {
+        format!(
+            "Admitidas as entradas e as distribuições do relatório de cálculo anexo, tratadas como independentes, {}, estima-se a variação de velocidade do veículo 1 na colisão em {}, com intervalo de abrangência de 95 % de {} a {}, e a do veículo 2 em {}, com intervalo de {} a {} (simulação de Monte Carlo, {} iterações).",
+            conclusao::PREMISSA_DELTA_V,
+            c(dv[0]),
+            lo(dv[0]),
+            hi(dv[0]),
+            c(dv[1]),
+            lo(dv[1]),
+            hi(dv[1]),
+            formato::inteiro(u64::from(n))
+        )
+    } else {
+        format!(
+            "Admitidos os valores do relatório de cálculo anexo, sem incerteza informada, {}, calcula-se a variação de velocidade do veículo 1 na colisão em {}, e a do veículo 2 em {}.",
+            conclusao::PREMISSA_DELTA_V,
+            c(dv[0]),
+            c(dv[1])
+        )
+    };
+    f.push_str(conclusao::DELTA_V_NAO_E_VELOCIDADE);
+    if dv[0].desvio.v > 0.0 {
+        f.push_str(conclusao::INTERVALOS_DEPENDENTES);
+    }
+    f.push_str(conclusao::RESULTADOS_SEM_METODO);
+    f
+}
+
+fn modelo_f5(id: &str) -> DescricaoModelo {
+    modelos::atual(id).unwrap().descricao()
+}
+
+fn entrada_f5(a: &CalculoAberto) -> Entrada {
+    entrada(a, &modelo_f5(&a.doc.modelo_id), &ident(), momento(), false).unwrap()
+}
+
+fn texto_f5(a: &CalculoAberto) -> String {
+    relatorio_pdf::texto(&entrada_f5(a)).unwrap()
+}
+
+fn dados_f5(a: &CalculoAberto) -> Value {
+    dados(a, &modelo_f5(&a.doc.modelo_id), &ident(), momento()).unwrap()
+}
+
+/// Os esmagamentos de EN1 (cm), os primeiros `n`; com 2, as pontas 10 e 30 cm.
+fn esmagamentos(n: usize) -> Vec<f64> {
+    let en1 = [10.0, 20.0, 30.0, 25.0, 15.0, 5.0];
+    if n == 2 { vec![10.0, 30.0] } else { en1[..n].to_vec() }
+}
+
+/// As estações do documento trocadas por `cs` (normais de desvio 1 na unidade `u`; a fonte da fixture).
+fn com_estacoes(mut d: CalculoDoc, cs: &[f64], u: Unidade) -> CalculoDoc {
+    let molde = d.entradas.iter().find(|e| e.chave == "c").unwrap().clone();
+    d.entradas.retain(|e| e.chave != "c");
+    let desvio = if u == Unidade::M { 0.01 } else { 1.0 };
+    for (k, c) in cs.iter().enumerate() {
+        let mut e = molde.clone();
+        (e.item, e.unidade, e.distribuicao) = (k as u32, u, Distribuicao::Normal { media: *c, desvio, min: None, max: None });
+        d.entradas.push(e);
+    }
+    d
+}
+
+/// A energia da fixture (EN1: A 50 kN/m e B 500 kN/m² informados, 1,60 m, 1300 kg) com `n` estações.
+fn en_doc(n: usize) -> CalculoDoc {
+    com_estacoes(fixture("f5-energia-forma.json"), &esmagamentos(n), Unidade::Cm)
+}
+
+fn en(n: usize) -> CalculoAberto {
+    calculado_com(en_doc(n), achar_bancada)
+}
+
+/// A e B de outra unidade, informados.
+fn com_rigidez(mut d: CalculoDoc, (ua, a): (Unidade, f64), (ub, b): (Unidade, f64)) -> CalculoDoc {
+    for e in d.entradas.iter_mut() {
+        match e.chave.as_str() {
+            "a" => (e.unidade, e.distribuicao) = (ua, Distribuicao::Fixo { valor: a }),
+            "b" => (e.unidade, e.distribuicao) = (ub, Distribuicao::Fixo { valor: b }),
+            _ => {}
+        }
+    }
+    d
+}
+
+/// O caso de Hicks (1993, p. 64) em lb/in e lb/in² (EHf: 288,2 e 66,3).
+fn en_lb() -> CalculoAberto {
+    calculado_com(com_rigidez(en_doc(6), (Unidade::LbIn, 288.2), (Unidade::LbIn2, 66.3)), achar_bancada)
+}
+
+/// Um par da biblioteca (Hicks 1993, Tab. 1, frente, classe 2: 259,4 lb/in e 43,2 lb/in²), na forma de (h); a biblioteca
+/// de verdade é do B4.
+fn par_da_biblioteca() -> [ProcBiblioteca; 2] {
+    let entrada_bib = |sufixo: &str, grandeza: &str, rotulo: &str, unidade: Unidade, valor: f64| ProcBiblioteca {
+        versao: "2027.02".into(),
+        entrada: EntradaBiblioteca {
+            id: format!("hicks1993_t1_frente_c2_{sufixo}"),
+            grandeza: grandeza.into(),
+            rotulo: rotulo.into(),
+            condicao: vec![
+                CondicaoBiblioteca { chave: "tabela".into(), valor: "Tab. 1 (Hicks, 1993, p. 57)".into() },
+                CondicaoBiblioteca { chave: "setor".into(), valor: "frente".into() },
+                CondicaoBiblioteca { chave: "classe".into(), valor: "classe 2 · entre-eixos 94,8–101,6 in (2408–2581 mm)".into() },
+            ],
+            unidade,
+            distribuicao: Distribuicao::Fixo { valor },
+            fonte: energia::referencia_hicks(),
+            conferencia: NivelConferencia::SecundariaAberta,
+            conferido_em: "p. 57, Tabela 1, linha A (B), coluna da classe 2; lida na página renderizada do PDF".into(),
+            observacao: "Veículos americanos de 1970 a 1984; b₀ não informado na fonte; A e B promediados em separado (Hicks, 1993, p. 54).".into(),
+            conjunto: Some("hicks1993_t1_frente_c2".into()),
+        },
+    };
+    [
+        entrada_bib("a", energia::BIB_RIGIDEZ_A, "Tab. 1 · frente · classe 2 · A", Unidade::LbIn, 259.4),
+        entrada_bib("b", energia::BIB_RIGIDEZ_B, "Tab. 1 · frente · classe 2 · B", Unidade::LbIn2, 43.2),
+    ]
+}
+
+fn en_bib_doc(n: usize, alfa_grau: f64) -> CalculoDoc {
+    let [pa, pb] = par_da_biblioteca();
+    let mut d = com_rigidez(en_doc(n), (Unidade::LbIn, 259.4), (Unidade::LbIn2, 43.2));
+    for e in d.entradas.iter_mut() {
+        match e.chave.as_str() {
+            "a" => e.procedencia = Procedencia::Biblioteca(pa.clone()),
+            "b" => e.procedencia = Procedencia::Biblioteca(pb.clone()),
+            "alfa" if alfa_grau != 0.0 => {
+                e.distribuicao = Distribuicao::Fixo { valor: alfa_grau };
+                e.procedencia = Procedencia::Informado(crate::models::reconstrucao::ProcInformado { fonte: "direção do dano no croqui".into() });
+            }
+            _ => {}
+        }
+    }
+    d
+}
+
+fn en_bib(n: usize, alfa_grau: f64) -> CalculoAberto {
+    calculado_com(en_bib_doc(n, alfa_grau), achar_bancada)
+}
+
+fn ensaio_doc(n: usize) -> CalculoDoc {
+    let d: CalculoDoc = fixture("f5-energia-ensaio-forma.json");
+    if n == 4 { d } else { com_estacoes(d, &[30.0, 35.0, 40.0, 30.0, 35.0, 30.0][..n], Unidade::Cm) }
+}
+
+fn ensaio() -> CalculoAberto {
+    calculado_com(ensaio_doc(4), achar_bancada)
+}
+
+fn dv() -> CalculoAberto {
+    calculado_com(fixture("f5-delta-v-forma.json"), achar_bancada)
+}
+
+/// Toda entrada no central, fixa (o documento sem incerteza: forma 4 da frase).
+fn sem_incerteza_doc(mut d: CalculoDoc) -> CalculoDoc {
+    for e in d.entradas.iter_mut() {
+        let c = match e.distribuicao {
+            Distribuicao::Normal { media, .. } => media,
+            Distribuicao::Uniforme { min, max } => (min + max) / 2.0,
+            _ => continue,
+        };
+        e.distribuicao = Distribuicao::Fixo { valor: c };
+    }
+    d
+}
+
+fn principal_de<'a>(a: &'a CalculoAberto, chave: &str, item: u32) -> &'a ResultadoSaida {
+    a.doc.resultado.as_ref().unwrap().cenarios[0].saidas.iter().find(|s| s.chave == chave && s.item == item).unwrap()
+}
+
+/// A bancada confere com os casos de (d) (contrato-f5): EN1 (E 36 733,3333333 J; EBS 27,0630034151 km/h), EHf em lb/in
+/// (E 271 744,30 J com o perfil de Hicks; aqui com o perfil de EN1: a conta por fora, abaixo) e o ΔV da fixture (DV com
+/// 87,6 e 36,7 kJ, 1250 e 1300 kg: ΔV₁ = √(2·124 300·1300/(1250·2550)) m/s). O relatório não calcula: isto só prova que
+/// os números dos PDFs abaixo são os de (d).
+#[test]
+fn r6_bancada_confere_com_os_casos_de_ouro() {
+    let a = en(6);
+    let (ebs, e) = (principal_de(&a, "ebs", 0), principal_de(&a, "e", 0));
+    assert!((ebs.central.v - 27.0630034151).abs() < 1e-9 && (e.central.v - 36.7333333333).abs() < 1e-9, "{} {}", ebs.central.v, e.central.v);
+    // casas pela incerteza: a EBS e a energia de EN1 com as incertezas da fixture
+    assert_eq!((ebs.central.t.as_str(), e.central.t.as_str()), ("27,06", "36,7"));
+    // EN1 em lb/in: A 288,2 lb/in = 50 471,554 N/m, B 66,3 lb/in² = 457 122,408 N/m² (fatores exatos de (c))
+    let (a_si, b_si) = (288.2 * 4.4482216152605 / 0.0254, 66.3 * 4.4482216152605 / 0.0254 / 0.0254);
+    let cs = [0.10, 0.20, 0.30, 0.25, 0.15, 0.05];
+    let dw = 1.6 / 5.0;
+    let e_lb: f64 = (0..5).map(|k| dw * (a_si * (cs[k] + cs[k + 1]) / 2.0 + b_si * (cs[k] * cs[k] + cs[k] * cs[k + 1] + cs[k + 1] * cs[k + 1]) / 6.0 + a_si * a_si / (2.0 * b_si))).sum();
+    let lb = en_lb();
+    assert!((principal_de(&lb, "e", 0).central.v - e_lb / 1000.0).abs() < 1e-9);
+    let d = dv();
+    let dv1 = (2.0 * 124_300.0 * 1300.0 / (1250.0 * 2550.0f64)).sqrt() * 3.6;
+    let dv2 = (2.0 * 124_300.0 * 1250.0 / (1300.0 * 2550.0f64)).sqrt() * 3.6;
+    assert!((principal_de(&d, "dv", 0).central.v - dv1).abs() < 1e-9 && (principal_de(&d, "dv", 1).central.v - dv2).abs() < 1e-9);
+    // o ensaio da fixture: b₀ central 8,5 km/h; EBS 42,7778 km/h (contrato-f5 (d), "ponta a ponta", script 10)
+    assert!((principal_de(&ensaio(), "ebs", 0).central.v - 42.7778).abs() < 5e-5);
+}
+
+/// Aceite (k): a seção 1 diz o nome da saída por extenso, com o intervalo ("Velocidade equivalente de barreira (EBS): …",
+/// e no ΔV as duas linhas "Variação de velocidade (ΔV) · Veículo k: …", como o momentum), nunca só o número (o destaque da
+/// lista, "EBS 27,1 km/h · …"); depois, a frase inteira, que termina com a oração do que o resultado não inclui; sem
+/// incerteza, só o valor.
+#[test]
+fn r6_secao_1_nome_por_extenso_e_frase_inteira() {
+    let um = |a: &CalculoAberto| sem_espacos(secao(&texto_f5(a), " 1 Pergunta e conclusão ", " 2 Entradas ")).to_string();
+    let pergunta = "1 Pergunta e conclusão Qual foi a severidade do impacto?";
+    let com_intervalo = |s: &ResultadoSaida| format!(
+        "{}, intervalo de abrangência de 95 % de {} a {}",
+        formato::com_unidade(&s.central.t, s.unidade),
+        formato::com_unidade(&s.percentis.p2_5.t, s.unidade),
+        formato::com_unidade(&s.percentis.p97_5.t, s.unidade)
+    );
+    for (a, oracao) in [(en(6), conclusao::RESULTADO_SEM_RIGIDEZ), (en_bib(6, 0.0), conclusao::RESULTADO_SEM_RIGIDEZ), (ensaio(), conclusao::RESULTADO_SEM_ENSAIO)] {
+        let s = principal_de(&a, "ebs", 0);
+        let linha = format!("Velocidade equivalente de barreira (EBS): {}", com_intervalo(s));
+        assert_eq!(dados_f5(&a)["destaque"], linha.as_str());
+        let conc = &a.doc.resultado.as_ref().unwrap().conclusao;
+        assert!(conc.ends_with(oracao) && conc.contains(conclusao::PREMISSA_ENERGIA), "{conc}");
+        assert_eq!(um(&a), sem_espacos(&format!("{pergunta} {linha} {conc}")), "{}", a.doc.modelo_id);
+        // a lista segue com o destaque curto, que a seção 1 não usa
+        let lista = calculo::destaque(a.doc.resultado.as_ref().unwrap(), &modelo_f5(&a.doc.modelo_id)).unwrap();
+        assert!(lista.starts_with("EBS ") && !um(&a).contains(&sem_espacos(&lista)), "{lista}");
+        // sem incerteza: o valor só; a oração segue no fim da frase (forma 4)
+        let fixo = calculado_com(sem_incerteza_doc(a.doc.clone()), achar_bancada);
+        let s = principal_de(&fixo, "ebs", 0);
+        let conc = &fixo.doc.resultado.as_ref().unwrap().conclusao;
+        assert!(conc.starts_with("Admitidos") && conc.ends_with(oracao), "{conc}");
+        assert_eq!(um(&fixo), sem_espacos(&format!("{pergunta} Velocidade equivalente de barreira (EBS): {} {conc}", formato::com_unidade(&s.central.t, s.unidade))));
+    }
+    let d = dv();
+    let linhas: Vec<String> = (0..2).map(|k| format!("Variação de velocidade (ΔV) · Veículo {}: {}", k + 1, com_intervalo(principal_de(&d, "dv", k)))).collect();
+    let conc = &d.doc.resultado.as_ref().unwrap().conclusao;
+    assert!(conc.ends_with(conclusao::RESULTADOS_SEM_METODO) && conc.contains(conclusao::DELTA_V_NAO_E_VELOCIDADE));
+    assert_eq!(um(&d), sem_espacos(&format!("{pergunta} {} {} {conc}", linhas[0], linhas[1])));
+    let fixo = calculado_com(sem_incerteza_doc(d.doc.clone()), achar_bancada);
+    let so: Vec<String> = (0..2).map(|k| {
+        let s = principal_de(&fixo, "dv", k);
+        format!("Variação de velocidade (ΔV) · Veículo {}: {}", k + 1, formato::com_unidade(&s.central.t, s.unidade))
+    }).collect();
+    assert!(um(&fixo).starts_with(&sem_espacos(&format!("{pergunta} {} {} Admitidos", so[0], so[1]))), "{}", um(&fixo));
+}
+
+/// Aceite (k): "Estação k" antes do esmagamento de cada estação (título sem número, preso à primeira entrada), sem
+/// "início da marca" (o da guinada); o esmagamento na unidade que o perito informou (cm ou m).
+#[test]
+fn r6_estacao_k_e_esmagamento_na_unidade_informada() {
+    for (a, n) in [(en(2), 2), (en(3), 3), (en(6), 6), (ensaio(), 4)] {
+        let d = dados_f5(&a);
+        let cab: Vec<&str> = d["entradas"].as_array().unwrap().iter().filter_map(|l| l["cabecalho"].as_str()).collect();
+        let esperado: Vec<String> = (1..=n).map(|k| format!("Estação {k}")).collect();
+        assert_eq!(cab, esperado, "{}", a.doc.modelo_id);
+        let texto = texto_f5(&a);
+        assert!(!texto.contains(INICIO_DA_MARCA) && !texto.contains("2.1 Estação"));
+        let cs = a.doc.resultado.as_ref().unwrap().cenarios[0].entradas.iter().filter(|r| r.chave == "c").collect::<Vec<_>>();
+        assert_eq!(cs.len(), n);
+        for r in cs {
+            let k = r.item + 1;
+            let alvo = format!("Estação {k} Entrada Esmagamento · Estação {k} ( 𝐶 {k} ) Valor central (esperança) {}", formato::com_unidade(&r.central.t, Unidade::Cm));
+            assert_eq!(texto.matches(&alvo).count(), 1, "{alvo}");
+        }
+    }
+    // em m: sai em m
+    let m = calculado_com(com_estacoes(en_doc(6), &[0.10, 0.20, 0.30, 0.25, 0.15, 0.05], Unidade::M), achar_bancada);
+    let texto = texto_f5(&m);
+    for r in m.doc.resultado.as_ref().unwrap().cenarios[0].entradas.iter().filter(|r| r.chave == "c") {
+        assert_eq!(r.unidade, Unidade::M);
+        assert!(texto.contains(&format!("Esmagamento · Estação {} ( 𝐶 {} ) Valor central (esperança) {} m ", r.item + 1, r.item + 1, r.central.t)), "{}", r.central.t);
+    }
+    assert!(!texto.contains(" cm "));
+}
+
+/// Aceite (k): A e B na unidade gravada; em lb/in (e em N/m), o valor na unidade de tela entre parênteses ("288,2 lb/in
+/// (50,47 kN/m)", "66,3 lb/in² (457,1 kN/m²)"; os fatores exatos de (c)); em kN/m, sem parêntese. A mesma linha na
+/// subtabela de um cálculo de origem.
+#[test]
+fn r6_rigidez_na_unidade_gravada_com_a_de_tela() {
+    let valor = |a: &CalculoAberto, chave: &str| -> String {
+        dados_f5(a)["entradas"].as_array().unwrap().iter().find(|l| l["rotulo"] == if chave == "a" { "Rigidez A" } else { "Rigidez B" }).unwrap()["valor"].as_str().unwrap().to_string()
+    };
+    let lb = en_lb();
+    assert_eq!((valor(&lb, "a"), valor(&lb, "b")), ("288,2 lb/in (50,47 kN/m)".into(), "66,3 lb/in² (457,1 kN/m²)".into()));
+    let texto = texto_f5(&lb);
+    assert!(texto.contains("Valor central (esperança) 288,2 lb/in (50,47 kN/m) Incerteza-padrão —") && texto.contains("Valor central (esperança) 66,3 lb/in² (457,1 kN/m²) Incerteza-padrão —"));
+    let kn = en(6);
+    assert_eq!((valor(&kn, "a"), valor(&kn, "b")), ("50 kN/m".into(), "500 kN/m²".into()));
+    let si = calculado_com(com_rigidez(en_doc(6), (Unidade::NM, 50_471.55), (Unidade::NM2, 457_122.4)), achar_bancada);
+    let (va, vb) = (valor(&si, "a"), valor(&si, "b"));
+    assert!(va.ends_with(" N/m (50,47 kN/m)") && vb.ends_with(" N/m² (457,1 kN/m²)"), "{va} {vb}");
+    // as linhas de outra grandeza não levam parêntese (a massa, a largura, o ângulo)
+    for l in dados_f5(&lb)["entradas"].as_array().unwrap() {
+        let v = l["valor"].as_str().unwrap();
+        assert_eq!(v.contains('('), l["rotulo"] == "Rigidez A" || l["rotulo"] == "Rigidez B", "{v}");
+    }
+    // ΔV com a energia de um cálculo em lb/in: a subtabela da origem leva o mesmo texto
+    let origem = sem_espacos(&texto_dv_com_origem(&lb));
+    assert!(origem.contains(&sem_espacos("Rigidez A ( 𝐴 ) 288,2 lb/in (50,47 kN/m)")) && origem.contains(&sem_espacos("Rigidez B ( 𝐵 ) 66,3 lb/in² (457,1 kN/m²)")), "{origem}");
+}
+
+/// O texto do PDF de um ΔV cuja energia do veículo 1 vem do cálculo `origem` (`Procedencia::Calculo`, saída `e`).
+fn texto_dv_com_origem(origem: &CalculoAberto) -> String {
+    texto_f5(&dv_com_origem(origem))
+}
+
+fn dv_com_origem(origem: &CalculoAberto) -> CalculoAberto {
+    let mut d: CalculoDoc = fixture("f5-delta-v-forma.json");
+    let o = &origem.doc;
+    let r = o.resultado.as_ref().unwrap();
+    let copia = ProcCalculo {
+        calculo_id: o.id,
+        titulo: o.titulo.clone(),
+        saida: "e".into(),
+        item: 0,
+        revisao: o.revisao,
+        modelo_id: o.modelo_id.clone(),
+        modelo_versao: o.modelo_versao,
+        semente: o.config.semente,
+        entradas: o.entradas.clone(),
+        resumo: r.cenarios[0].entradas.clone(),
+        avisos: r.avisos.clone(),
+        // o perito ciente dos periciais da origem (sem isso a cópia não é aceita)
+        ciencias: r
+            .avisos
+            .iter()
+            .filter(|x| x.nivel == Nivel::Pericial)
+            .map(|x| Ciencia { codigo: x.codigo.clone(), chave: x.chave.clone(), item: x.item, n: x.n, ciente_em: "2026-11-27T14:20:00Z".into() })
+            .collect(),
+        lido_em: o.atualizado_em,
+    };
+    let e1 = d.entradas.iter_mut().find(|e| e.chave == "e" && e.item == 0).unwrap();
+    (e1.unidade, e1.distribuicao, e1.procedencia) = (Unidade::J, Distribuicao::Encadeada, Procedencia::Calculo(copia));
+    calculado_com(d, achar_bancada)
+}
+
+/// Aceite (k): o par da biblioteca na seção 2, nas linhas de A e de B: a procedência com a versão e o rótulo, a condição
+/// (tabela com a página, setor, classe com o entre-eixos em in e mm), a fonte com "Acesso em" e a observação; a ressalva
+/// da frota na seção 6.
+#[test]
+fn r6_par_da_biblioteca_com_tabela_classe_e_pagina() {
+    let a = en_bib(6, 0.0);
+    let texto = texto_f5(&a);
+    let dois = sem_espacos_nem_hifen(secao(&texto, " 2 Entradas ", " 3 Método "));
+    for (rotulo, simbolo, valor, p) in [("Rigidez A", "𝐴", "259,4 lb/in (45,43 kN/m)", &par_da_biblioteca()[0]), ("Rigidez B", "𝐵", "43,2 lb/in² (297,9 kN/m²)", &par_da_biblioteca()[1])] {
+        let e = &p.entrada;
+        let linha = format!(
+            "Entrada {rotulo} ( {simbolo} ) Valor central (esperança) {valor} Incerteza-padrão — Faixa fixo Distribuição fixo Procedência biblioteca {}, {} Fonte {} (conferido em fonte secundária) Condição {} Observação {}",
+            p.versao,
+            e.rotulo,
+            referencia(&e.fonte),
+            e.condicao.iter().map(|c| c.valor.as_str()).collect::<Vec<_>>().join("; "),
+            e.observacao
+        );
+        assert!(dois.contains(&sem_espacos_nem_hifen(&linha)), "{linha}\n{dois}");
+    }
+    assert!(dois.contains(&sem_espacos_nem_hifen("Tab. 1 (Hicks, 1993, p. 57); frente; classe 2 · entre-eixos 94,8–101,6 in (2408–2581 mm)")));
+    assert!(sem_espacos_nem_hifen(secao(&texto, " 6 Avisos e ressalvas ", " 7 Identificação ")).contains(&sem_espacos_nem_hifen(avisos::texto_pdf(codigo::RIGIDEZ_DA_FROTA))));
+}
+
+/// Os documentos da F5 que os testes de página percorrem (nome, documento).
+fn documentos_f5() -> Vec<(&'static str, CalculoAberto)> {
+    vec![
+        ("energia-2-estacoes", en(2)),
+        ("energia-6-estacoes", en(6)),
+        ("energia-lb-in", en_lb()),
+        ("energia-biblioteca-3-estacoes-alfa-30", en_bib(3, 30.0)),
+        ("energia-sem-incerteza", calculado_com(sem_incerteza_doc(en_doc(6)), achar_bancada)),
+        ("ensaio", ensaio()),
+        ("ensaio-6-estacoes", calculado_com(ensaio_doc(6), achar_bancada)),
+        ("delta-v", dv()),
+        ("delta-v-sem-incerteza", calculado_com(sem_incerteza_doc(fixture("f5-delta-v-forma.json")), achar_bancada)),
+        ("delta-v-com-origem", dv_com_origem(&en_lb())),
+    ]
+}
+
+/// As onze mensagens da F5 (um pericial, um aviso, nove ressalvas) que os modelos dão.
+const CODIGOS_F5: [&str; 11] = [
+    codigo::RIGIDEZ_SEM_INCERTEZA,
+    codigo::PERFIL_FORA_DO_PROTOCOLO,
+    codigo::PREMISSAS_DA_ENERGIA,
+    codigo::EBS_NAO_E_VELOCIDADE,
+    codigo::RIGIDEZ_DA_FROTA,
+    codigo::RIGIDEZ_DO_ENSAIO,
+    codigo::FORCA_OBLIQUA,
+    codigo::RESTITUICAO_IGNORADA,
+    codigo::COLISAO_CENTRAL,
+    codigo::DV_NAO_E_VELOCIDADE,
+    codigo::EXATIDAO_DO_METODO,
+];
+
+/// Aceite (k): cada aviso e ressalva da F5 na seção 6 com o nível e o texto do catálogo (o do PDF, com a fonte), na
+/// ordem do catálogo; o pericial com a entrada citada. Os onze aparecem em algum dos documentos.
+#[test]
+fn r6_avisos_e_ressalvas_com_o_texto_do_catalogo() {
+    let mut vistos = std::collections::BTreeSet::new();
+    for (nome, a) in [("biblioteca", en_bib(3, 30.0)), ("ensaio", ensaio()), ("dv", dv())] {
+        let texto = texto_f5(&a);
+        let seis = sem_espacos_nem_hifen(secao(&texto, " 6 Avisos e ressalvas ", " 7 Identificação "));
+        let r = a.doc.resultado.as_ref().unwrap();
+        let mut antes = 0;
+        let mut nivel = 0;
+        let ordenados = {
+            let mut v: Vec<&Aviso> = r.avisos.iter().filter(|x| CODIGOS_F5.contains(&x.codigo.as_str())).collect();
+            v.sort_by_key(|x| (posto(x.nivel), avisos::ordem(&x.codigo)));
+            v
+        };
+        assert!(!ordenados.is_empty(), "{nome}");
+        for x in ordenados {
+            let alvo = sem_espacos_nem_hifen(&format!("{} {}", avisos::nome_do_nivel(x.nivel), avisos::texto_pdf(&x.codigo)));
+            let p = seis.find(&alvo).unwrap_or_else(|| panic!("{nome}: {} não está na seção 6", x.codigo));
+            assert!(posto(x.nivel) >= nivel && p >= antes, "{nome}: {} fora de ordem", x.codigo);
+            (antes, nivel) = (p, posto(x.nivel));
+            if x.codigo == codigo::RIGIDEZ_SEM_INCERTEZA {
+                assert!(seis[p..].starts_with(&format!("{alvo}{}", sem_espacos("Entrada: Rigidez A"))), "{nome}");
+            }
+            vistos.insert(x.codigo.clone());
+        }
+    }
+    assert_eq!(vistos.len(), CODIGOS_F5.len(), "{vistos:?}");
+}
+
+/// Aceite (k): seção 3 com o modelo, a fórmula (texto alternativo para o PDF/UA) e as referências inteiras com "Acesso
+/// em", cada endereço um link para o endereço inteiro (como a F4: os da F5 são longos e partem em linhas).
+#[test]
+fn r6_metodo_formula_e_referencias() {
+    for a in [en(6), ensaio(), dv()] {
+        let m = modelo_f5(&a.doc.modelo_id);
+        let texto = texto_f5(&a);
+        let tres = sem_espacos_nem_hifen(secao(&texto, " 3 Método ", " 4 Memória de cálculo "));
+        assert!(tres.starts_with(&sem_espacos(&format!("3 Método Modelo {}, versão 1", m.titulo))), "{tres}");
+        assert!(!m.referencias.is_empty());
+        for r in &m.referencias {
+            let t = referencia(r);
+            assert!(t.contains("Acesso em 27/11/2026."), "{t}");
+            assert!(tres.contains(&sem_espacos_nem_hifen(&t)), "{}: {t}", m.id);
+        }
+        let s = gerar(&a, &m, &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+        assert!(contem(&s.pdf, m.formula.as_bytes()) || contem(&s.pdf, b"/Alt"), "{}", m.id);
+        for u in m.referencias.iter().filter_map(|r| r.url.as_deref()) {
+            assert!(contem(&s.pdf, format!("/URI/URI({})", u.replace('(', "\\(").replace(')', "\\)")).as_bytes()), "{u}");
+        }
+        // a convenção das direções é só do momentum
+        assert!(!tres.contains(&sem_espacos("Direções medidas")));
+    }
+}
+
+/// Aceite (k): seção 5 com a tabela e o bloco da principal (EBS: Monte Carlo, intervalo, histograma, balanço, GUM) e os
+/// blocos das intermediárias (energia; no ensaio, A e B); no ΔV, o bloco de cada principal (o do momentum), sem "Por
+/// veículo", sem PDOF, sem figura de direções.
+#[test]
+fn r6_secao_5_principal_e_intermediarias() {
+    let cinco = |a: &CalculoAberto| sem_espacos(secao(&texto_f5(a), " 5 Incerteza ", " 6 Avisos e ressalvas ")).to_string();
+    for (a, intermediarias) in [(en(6), vec!["Energia de deformação (kJ)"]), (ensaio(), vec!["Energia de deformação (kJ)", "Rigidez A (kN/m)", "Rigidez B (kN/m²)"])] {
+        let s = principal_de(&a, "ebs", 0);
+        let c = cinco(&a);
+        let ordem = [
+            "5.1 Monte Carlo · Velocidade equivalente de barreira (EBS), em km/h".to_string(),
+            format!("Caso central: {} km/h", s.central.t),
+            format!("Intervalo de abrangência de 95 %, probabilisticamente simétrico (JCGM 101:2008, 7.7.2): de {} km/h a {} km/h", s.percentis.p2_5.t, s.percentis.p97_5.t),
+            "Balanço de incerteza".to_string(),
+            "Propagação analítica (GUM)".to_string(),
+        ];
+        let mut antes = 0;
+        for t in ordem.iter().map(String::as_str).chain(intermediarias.iter().map(|i| *i)) {
+            let p = c.find(&sem_espacos(t)).unwrap_or_else(|| panic!("{}: {t}\n{c}", a.doc.modelo_id));
+            assert!(p >= antes, "{t}");
+            antes = p;
+        }
+        assert!(!c.contains(&sem_espacos("(EBS) (km/h)")));
+        assert!(dados_f5(&a)["incerteza"].get("principais").is_none());
+    }
+    let d = dv();
+    let c = cinco(&d);
+    let mut antes = 0;
+    for k in 1..=2 {
+        let s = principal_de(&d, "dv", k - 1);
+        for t in [
+            format!("Monte Carlo · Variação de velocidade (ΔV) · Veículo {k} (km/h)"),
+            format!("Caso central: {} km/h", s.central.t),
+            format!("de {} km/h a {} km/h", s.percentis.p2_5.t, s.percentis.p97_5.t),
+            format!("Balanço de incerteza · Variação de velocidade (ΔV) · Veículo {k}"),
+            format!("Propagação analítica (GUM) · Variação de velocidade (ΔV) · Veículo {k}"),
+        ] {
+            let p = c.find(&sem_espacos(&t)).unwrap_or_else(|| panic!("{t}\n{c}"));
+            assert!(p >= antes, "{t}");
+            antes = p;
+        }
+    }
+    let texto = texto_f5(&d);
+    for nao in ["Por veículo", "PDOF", "Direções informadas", "Direções medidas"] {
+        assert!(!texto.contains(nao), "{nao}");
+    }
+    let dd = dados_f5(&d);
+    assert_eq!(dd["incerteza"]["principais"].as_array().unwrap().len(), 2);
+    assert!(dd.get("direcoes").is_none() && dd["incerteza"].get("por_veiculo").is_none() && dd["incerteza"]["grupos_de_saidas"].as_array().unwrap().is_empty());
+}
+
+/// Quantas vezes o texto fala de "tráfego": só nas frases que dizem que EBS e ΔV não são a velocidade de tráfego (a da
+/// conclusão e as das ressalvas). Nada no PDF deixa ler EBS ou ΔV como velocidade de tráfego.
+fn trafego_so_negado(texto: &str, a: &CalculoAberto) {
+    let r = a.doc.resultado.as_ref().unwrap();
+    // cada aviso sai uma vez com o texto do PDF (os do próprio cálculo e os de origem)
+    let negados = r.conclusao.matches("tráfego").count() + r.avisos.iter().filter(|x| x.nivel != Nivel::Erro).map(|x| avisos::texto_pdf(&x.codigo).matches("tráfego").count()).sum::<usize>();
+    assert_eq!(texto.matches("tráfego").count(), negados, "{}", a.doc.modelo_id);
+    assert!(negados >= 2, "{}", a.doc.modelo_id);
+    for p in ["velocidade de impacto", "velocidade no impacto", "Qual era a velocidade?", "culpado", "comprovado", "causou"].iter().chain(PROIBIDAS.iter()) {
+        assert!(!tem_palavra(texto, p), "{}: {p}", a.doc.modelo_id);
+    }
+}
+
+/// PDF/A-2b + PDF/UA-1 sem aviso, com os documentos da F5; sete seções; cada texto de número do resultado no PDF; cada
+/// passo da memória (descrição, expressão e resultado); nada fora da margem nem da folha; "tráfego" só negado.
+#[test]
+fn r6_pdf_a_secoes_e_numeros() {
+    for (nome, a) in documentos_f5() {
+        let m = modelo_f5(&a.doc.modelo_id);
+        let s = gerar(&a, &m, &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{nome}: {:?}", s.avisos);
+        assert!(contem(&s.pdf, b"<pdfaid:part>2</pdfaid:part>") && contem(&s.pdf, b"<pdfaid:conformance>B</pdfaid:conformance>") && contem(&s.pdf, b"<pdfuaid:part>1</pdfuaid:part>"), "{nome}");
+        let e = entrada_f5(&a);
+        assert_eq!(transbordos(&e), vec![], "{nome}");
+        so_o_rodape(&e);
+        let texto = relatorio_pdf::texto(&e).unwrap();
+        secoes_em_ordem(&texto);
+        let mut r = serde_json::to_value(a.doc.resultado.as_ref().unwrap()).unwrap();
+        let mut todos = Vec::new();
+        textos_de_numero(&mut r, "", &mut todos, &mut |_: &str, _: &str| None);
+        assert!(todos.len() > 30, "{nome}: {}", todos.len());
+        for (c, t) in &todos {
+            assert!(nao_sai_t(c, &a.doc) || aparece(&texto, t), "{nome}: {c} = {t:?} não aparece");
+        }
+        let quatro = sem_espacos(secao(&texto, " 4 Memória de cálculo ", " 5 Incerteza "));
+        for p in &a.doc.resultado.as_ref().unwrap().cenarios[0].memoria {
+            // o "v_EBS" da expressão sai com o índice composto ("vEBS" no texto do PDF), como o "v_c" da F4
+            let expressao = p.expressao.replace("v_EBS", "vEBS");
+            assert!(quatro.contains(&sem_espacos(&format!("{} {expressao}", p.descricao))) && quatro.contains(&sem_espacos(&p.resultado)), "{nome}: {}", p.descricao);
+        }
+        assert!(!quatro.contains("v_EBS"), "{nome}");
+        assert!(texto.contains(&a.doc.resultado.as_ref().unwrap().conclusao), "{nome}");
+        // o número e a unidade numa linha só (antes, "28,43 km/" e "h" na linha de baixo, dentro da frase)
+        for partida in ["km/ h", "kN/ m", "lb/ in", "m/ s", "N/ m"] {
+            assert!(!texto.contains(partida), "{nome}: {partida}");
+        }
+        trafego_so_negado(&texto, &a);
+    }
+}
+
+/// O perfil com 2 e com 6 estações (e o ensaio com 6, e o ΔV com a energia de 6 estações como origem) em toda altura (a
+/// conclusão mais longa empurra tudo): cada "Estação k" na página da primeira entrada dela (também na subtabela da
+/// origem); o modelo e a fórmula juntos; o título das referências com a primeira; cada passo da memória com a descrição e
+/// a fórmula juntas; nada fora da margem nem da folha.
+#[test]
+fn r6_duas_e_seis_estacoes_sem_nada_partido() {
+    let mut partidos = Vec::new();
+    for a in [en(2), en(6), calculado_com(ensaio_doc(6), achar_bancada), dv_com_origem(&en(6))] {
+        let m = modelo_f5(&a.doc.modelo_id);
+        // no ΔV, as estações estão na subtabela da origem (sem "Entrada" antes do rótulo)
+        let (n, prefixo) = match a.doc.entradas.iter().find_map(|e| if let Procedencia::Calculo(p) = &e.procedencia { Some(p) } else { None }) {
+            Some(p) => (p.entradas.iter().filter(|e| e.chave == "c").count(), ""),
+            None => (a.doc.entradas.iter().filter(|e| e.chave == "c").count(), "Entrada "),
+        };
+        let mut juntos: Vec<Vec<String>> = (1..=n).map(|k| vec![format!("Estação {k} {prefixo}Esmagamento · Estação {k} (")]).collect();
+        juntos.push(vec![" 3 Método ".into(), format!("{}, versão 1", m.titulo)]);
+        juntos.push(vec!["Referências do modelo".into(), "National Highway Traffic Safety Administration (1986)".into()]);
+        let base = &a.doc.resultado.as_ref().unwrap().cenarios[0];
+        for i in 0..=12 {
+            let mut b = a.clone();
+            let r = b.doc.resultado.as_mut().unwrap();
+            r.conclusao = format!("{} {}", r.conclusao, "acréscimo ".repeat(25 * i));
+            let e = entrada(&b, &m, &ident(), momento(), false).unwrap();
+            let pags: Vec<String> = paginas(&relatorio_pdf::texto(&e).unwrap()).iter().map(|p| sem_espacos(p)).collect();
+            for j in &juntos {
+                if !pags.iter().any(|p| j.iter().all(|x| p.contains(&sem_espacos(x)))) {
+                    partidos.push((m.id.clone(), n, i, j[0].clone()));
+                }
+            }
+            for p in &base.memoria {
+                if !pags.iter().any(|x| x.contains(&sem_espacos(&format!("{} {}", p.descricao, p.expressao.replace("v_EBS", "vEBS"))))) {
+                    partidos.push((m.id.clone(), n, i, p.descricao.clone()));
+                }
+            }
+            if i % 4 == 0 {
+                assert_eq!(transbordos(&e), vec![], "{} {n} estações, {i}", m.id);
+                so_o_rodape(&e);
+            }
+        }
+    }
+    assert_eq!(partidos, vec![]);
+}
+
+/// Grava os PDFs da F5 para olhar (só com `SICRO_R6_PDFS=<pasta>`; sem ela, nada).
+#[test]
+fn r6_gravar_pdfs_para_olhar() {
+    let Ok(pasta) = std::env::var("SICRO_R6_PDFS") else { return };
+    let pasta = Path::new(&pasta);
+    std::fs::create_dir_all(pasta).unwrap();
+    for (nome, a) in documentos_f5() {
+        let s = gerar(&a, &modelo_f5(&a.doc.modelo_id), &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{nome}: {:?}", s.avisos);
+        std::fs::write(pasta.join(format!("{nome}.pdf")), &s.pdf).unwrap();
+        std::fs::write(pasta.join(format!("{nome}.txt")), texto_f5(&a)).unwrap();
+    }
+}
+
+/// Fecho F5 (L3): os três documentos pelos modelos de verdade (M7 e M8, no registro): PDF/A sem aviso, seções, cada texto
+/// de número, cada passo da memória, nada fora da margem; a seção 1 com o nome por extenso e a frase inteira, com a
+/// oração do que o resultado não inclui; as ressalvas do catálogo; "tráfego" só negado.
+#[test]
+#[ignore = "fecho F5: M7/M8 (números, memória, frase e avisos de verdade)"]
+fn fecho_f5_numeros_de_um_resultado_de_verdade() {
+    for (doc, oracao) in [
+        (en_bib_doc(6, 0.0), conclusao::RESULTADO_SEM_RIGIDEZ),
+        (com_rigidez(en_doc(6), (Unidade::LbIn, 288.2), (Unidade::LbIn2, 66.3)), conclusao::RESULTADO_SEM_RIGIDEZ),
+        (en_doc(3), conclusao::RESULTADO_SEM_RIGIDEZ),
+        (ensaio_doc(4), conclusao::RESULTADO_SEM_ENSAIO),
+        (fixture("f5-delta-v-forma.json"), conclusao::RESULTADOS_SEM_METODO),
+    ] {
+        let a = calculado_com(doc, modelos::achar);
+        let m = modelo_f5(&a.doc.modelo_id);
+        let s = gerar(&a, &m, &ident(), momento()).unwrap();
+        assert!(s.avisos.is_empty(), "{:?}", s.avisos);
+        let e = entrada_f5(&a);
+        assert_eq!(transbordos(&e), vec![]);
+        so_o_rodape(&e);
+        let texto = relatorio_pdf::texto(&e).unwrap();
+        secoes_em_ordem(&texto);
+        let r = a.doc.resultado.as_ref().unwrap();
+        let mut v = serde_json::to_value(r).unwrap();
+        let mut todos = Vec::new();
+        textos_de_numero(&mut v, "", &mut todos, &mut |_: &str, _: &str| None);
+        for (c, t) in &todos {
+            assert!(nao_sai_t(c, &a.doc) || aparece(&texto, t), "{c} = {t:?}");
+        }
+        let um = sem_espacos(secao(&texto, " 1 Pergunta e conclusão ", " 2 Entradas "));
+        assert!(r.conclusao.ends_with(oracao) && um.ends_with(&sem_espacos(&r.conclusao)), "{}", r.conclusao);
+        let rotulo = if m.id == modelos::delta_v::ID { "Variação de velocidade (ΔV) · Veículo 1: " } else { "Velocidade equivalente de barreira (EBS): " };
+        assert!(um.starts_with(&sem_espacos(&format!("1 Pergunta e conclusão Qual foi a severidade do impacto? {rotulo}"))), "{um}");
+        assert!(!r.cenarios[0].memoria.is_empty());
+        for p in &r.cenarios[0].memoria {
+            assert!(sem_espacos(&texto).contains(&sem_espacos(&p.descricao)) && sem_espacos(&texto).contains(&sem_espacos(&p.resultado)), "{}", p.descricao);
+        }
+        let seis = sem_espacos_nem_hifen(secao(&texto, " 6 Avisos e ressalvas ", " 7 Identificação "));
+        for x in r.avisos.iter().filter(|x| CODIGOS_F5.contains(&x.codigo.as_str())) {
+            assert!(seis.contains(&sem_espacos_nem_hifen(avisos::texto_pdf(&x.codigo))), "{}", x.codigo);
+        }
+        assert!(r.avisos.iter().any(|x| x.codigo == codigo::EXATIDAO_DO_METODO));
+        trafego_so_negado(&texto, &a);
+    }
+}
