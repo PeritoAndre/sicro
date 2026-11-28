@@ -117,8 +117,8 @@ dali, sem voltar). Em **Módulos**:
 - **Vídeo e Áudio** — análise de vídeo e de áudio, em duas abas.
 - **Imagens** — editor de imagem pericial.
 - **Reconstrução** — cálculo de velocidade (frenagem, guinada e momentum), da
-  velocidade crítica de uma curva e de evitabilidade, com incerteza, a partir
-  das medidas do caso.
+  velocidade crítica de uma curva, de evitabilidade e da severidade do impacto
+  (energia de deformação e ΔV), com incerteza, a partir das medidas do caso.
 
 Abaixo, separados: **Configurações** e **Ajuda** (este manual).
 
@@ -1263,9 +1263,11 @@ Vídeo).
 Calcula a velocidade de um veículo pelas marcas de frenagem e pelo deslizamento
 (veículo tombado, moto deitada), pela marca de guinada (9.12), a velocidade de
 dois veículos no impacto pela quantidade de movimento (9.11), a velocidade
-crítica de uma curva (9.13) e se, na velocidade regulamentar, um veículo
-pararia antes do ponto de impacto (9.10), com a incerteza de cada medida levada
-até o resultado. As medidas vêm do próprio caso (croqui, vídeo) ou são informadas por
+crítica de uma curva (9.13), se, na velocidade regulamentar, um veículo
+pararia antes do ponto de impacto (9.10), e a severidade do impacto pelo dano:
+a energia de deformação e a velocidade equivalente de barreira de cada veículo
+(9.14) e a variação de velocidade dos dois na colisão (9.15), com a incerteza
+de cada medida levada até o resultado. As medidas vêm do próprio caso (croqui, vídeo) ou são informadas por
 você, com a fonte. O resultado sai como valor, intervalo de 95 % e relatório de
 cálculo em PDF para anexar ao laudo.
 
@@ -1275,10 +1277,12 @@ resultado são do perito.
 ### 9.1 A tela
 
 - **À esquerda**, a lista de cálculos do caso, agrupada pela pergunta (**Qual era
-  a velocidade?**, **Seria evitável no limite da via?**), com o valor e o
-  intervalo de cada um (no momentum em ângulo, as duas velocidades:
-  **119,7 km/h · 72,4 km/h**; na curva, com o prefixo: **crítica 42,17
-  km/h**). O ícone mostra o
+  a velocidade?**, **Seria evitável no limite da via?**, **Qual foi a
+  severidade do impacto?**), com o valor e o intervalo de cada um. No momentum
+  em ângulo e no ΔV, uma linha por veículo: **Veículo 1 108,7 km/h ·** /
+  **Veículo 2 65,6 km/h** e **ΔV Veículo 1 31,77 km/h ·** / **Veículo 2
+  28,37 km/h**. Com prefixo: **crítica 42,17 km/h** na curva, **EBS 25,97
+  km/h · 25,09–26,89** na energia de deformação. O ícone mostra o
   estado: ✓ calculado, círculo tracejado = incompleto, ✕ = inválido, triângulo =
   aviso pericial sem ciência, cadeado = gravado por versão mais nova do SICRO.
 - **No meio**, **O que entra**: uma linha por entrada, com o valor, a origem e a
@@ -2039,6 +2043,247 @@ c**, com o intervalo quando há incerteza.
 **Fonte do método.** NCHRP 774 (Torbic et al., 2014), eq. 6; LibreTexts 2.7.1
 (Duston, 2025), Example 1, que o SICRO reproduz (11,7 m/s e 14 m/s); TRL
 PPR223 (Lambourn et al., 2007) para a ressalva do coeficiente.
+
+### 9.14 Energia de deformação e velocidade equivalente de barreira
+
+Dá a energia que a deformação do veículo absorveu, pelo perfil de esmagamento
+medido nele e pelos coeficientes de rigidez A e B, e a velocidade equivalente
+de barreira (EBS). Dois cálculos, sob **Qual foi a severidade do impacto?**:
+
+| Cálculo | A e B vêm de |
+|---|---|
+| **Energia de deformação · perfil de esmagamento** | A **Biblioteca** (tabelas por classe de veículo) ou **Informar**. |
+| **Energia de deformação · rigidez pelo ensaio de barreira** | Um ensaio de barreira do mesmo modelo de veículo, na face danificada. |
+
+**A conta.** Em cada trecho entre duas estações, com Δw = L/(n − 1) (L =
+largura do dano, n = número de estações):
+
+- energia: E = (1 + tan²α)·Σ Δw·[A·(Cₖ + Cₖ₊₁)/2 + B·(Cₖ² + Cₖ·Cₖ₊₁ +
+  Cₖ₊₁²)/6 + A²/(2B)] (C = esmagamento, α = ângulo da força com a normal);
+- EBS: v = √(2E/m) (m = massa do veículo).
+
+Exemplo: Tab. 1 · lateral · classe 3 (A 173,3 lb/in, B 57,1 lb/in²), largura
+1,10 m, estações 5, 12, 18 e 9 cm, massa 1200 kg, ângulo 0° → energia
+8964,9 J, **EBS 13,92 km/h**.
+
+**Criar.**
+
+1. **Novo cálculo** → **Energia de deformação · perfil de esmagamento**, sob
+   **Qual foi a severidade do impacto?**.
+2. **Renomear** (lápis) com o nome do veículo: **Energia do veículo 1**. Dois
+   cálculos de energia nascem com o mesmo título, e é o título que o ΔV mostra
+   (9.15).
+3. **Largura do dano**, **Massa do veículo** e o **Esmagamento** de cada
+   estação: **Informar**, com a incerteza e a **Fonte**. A largura abre em m
+   (aceita cm); o esmagamento, em cm (aceita m).
+4. **Rigidez A** e **Rigidez B**: **Biblioteca** ou **Informar**.
+5. **Ângulo da força com a normal** vem no padrão, **0°**.
+
+**O perfil de esmagamento.** O cálculo abre com **Estação 1** e **Estação 2**
+vazias. Meça o esmagamento na perpendicular à superfície original do veículo,
+em estações igualmente espaçadas ao longo da largura do dano, a **Estação 1**
+numa ponta. **Acrescentar estação** até 6; **Subir**, **Descer** e **Tirar
+estação** como nos trechos (9.3). **Tirar estação** pede confirmação (**Tirar
+estação?**, **Cancelar**, **Tirar**) e renumera as que ficam. O protocolo do
+CRASH3 mede 2, 4 ou 6 estações; com 3 ou 5 vem o aviso **Perfil fora de 2, 4
+ou 6 estações** (a conta vale para qualquer número de estações igualmente
+espaçadas). A ordem das estações não muda a energia.
+
+**Os coeficientes da biblioteca.** Na **Rigidez A** (ou **B**), aba
+**Biblioteca**: 34 pares de Hicks (1993), da Tabela 1 (padrões de classe do
+CRASH3: frente, lateral e traseira) e da Tabela 3 (médias de ensaios de carros
+de 1970 a 1984; sem a lateral da classe 2, que tem só 2 ensaios). Cada item
+mostra a tabela, o setor, a classe com o entre-eixos em polegadas e em
+milímetros, e **A … lb/in · B … lb/in²**. Escolha o item da classe do veículo
+pelo entre-eixos e clique **Aplicar**: A e B entram juntos, com o ícone **Par
+A/B da biblioteca** nas duas linhas. Trocar uma das duas à mão mostra **Par A/B
+desfeito** nas duas.
+
+Esses coeficientes vêm de ensaios de veículos americanos das décadas de 1970 e
+1980: não representam a frota atual nem a brasileira, e a média da classe
+esconde a diferença entre modelos (ressalva **Coeficientes de veículos
+americanos antigos**). Com o ensaio de barreira do mesmo modelo, prefira o
+cálculo pelo ensaio.
+
+**A e B entram como valor exato.** O editor só mostra **Valor**, com o cadeado
+**Rigidez sem incerteza**; o intervalo não inclui a incerteza deles, e vem o
+aviso pericial **Rigidez sem incerteza**, com **Ciente**. Em **O que mais
+pesa** e no balanço do relatório, A e B aparecem com "—" (não avaliado), não
+com 0 %.
+
+**Confira a unidade de A e B.** A aceita kN/m, lb/in e N/m; B, kN/m², lb/in²
+e N/m². A em lb/in ou em kN/m dá a mesma energia quando o número é o da
+unidade escolhida. Um número em lb/in digitado no campo de kN/m dá **Valor fora
+das faixas da biblioteca** na A e na B, mas em 2 das 34 classes um B em lb/in²
+digitado em kN/m² não é acusado: confira sempre a unidade contra a da fonte.
+
+**Pelo ensaio de barreira.** **Novo cálculo** → **Energia de deformação ·
+rigidez pelo ensaio de barreira**. No lugar de A e B:
+
+- **Velocidade do ensaio**, **Massa do veículo do ensaio**, **Esmagamento médio
+  do ensaio** e **Largura do dano no ensaio**: os dados do ensaio entram como
+  valor exato (o editor só mostra **Valor**, com o cadeado **Entrada sem
+  incerteza**);
+- **Velocidade sem deformação permanente** (b₀): a maior velocidade de choque
+  que não deixa deformação; entra com incerteza (**Faixa** ou **±**), e é ela
+  que leva a incerteza da rigidez.
+
+A conta tira A e B do ensaio (b₁ = (v_t − b₀)/C_t; A = m_t·b₀·b₁/L_t; B =
+m_t·b₁²/L_t) e segue como no perfil. **Rigidez A** e **Rigidez B** saem como
+resultados intermediários, em kN/m e kN/m². Vem a ressalva **Rigidez de um
+ensaio de barreira**: com o esmagamento do caso perto do do ensaio, b₀ pesa
+pouco; muito diferente, o resultado pode depender muito dele. O ensaio vale
+para a face ensaiada do mesmo modelo.
+
+**O ângulo da força.** Com a força principal oblíqua à superfície danificada,
+informe o ângulo entre ela e a normal (até ±45°). A energia é multiplicada por
+1 + tan²α, que chega a 2 em 45°, e vem a ressalva **Energia corrigida pela
+força oblíqua**. Ângulo mal estimado erra a energia no mesmo sentido do fator.
+
+**Ler o resultado.**
+
+- **Velocidade equivalente de barreira (EBS)**: com o intervalo de 95 % e a
+  incerteza-padrão, lida como em 9.6. Não há **Limite** nestes cálculos.
+- **Energia de deformação**, em kJ (e **Rigidez A** e **Rigidez B**, no
+  ensaio): resultados intermediários.
+- **O que mais pesa**: em geral, o esmagamento.
+
+**O que é a EBS e o que não é.** A EBS é a velocidade com que o veículo,
+contra uma barreira rígida e fixa, na face danificada, absorveria a mesma
+energia de deformação. Não é a velocidade do veículo no tráfego nem a de
+impacto, e não é a variação de velocidade na colisão (ressalva **EBS não é
+velocidade de tráfego nem de impacto**).
+
+**Avisos.**
+
+- **Rigidez sem incerteza** (aviso pericial): A e B da biblioteca ou
+  informados.
+- **Perfil fora de 2, 4 ou 6 estações** (aviso).
+- **Valor fora das faixas da biblioteca** (aviso).
+- Ressalvas, sempre: **Premissas do método da energia de deformação**, **EBS
+  não é velocidade de tráfego nem de impacto**, **Restituição não modelada** e
+  **Exatidão do método em colisões encenadas**. Conforme a entrada:
+  **Coeficientes de veículos americanos antigos**, **Rigidez de um ensaio de
+  barreira** e **Energia corrigida pela força oblíqua**.
+
+**A conclusão.** "Admitidos os valores do relatório de cálculo anexo, sem
+incerteza informada, e admitida a força principal perpendicular à superfície
+danificada, e admitidas a força de deformação linear no esmagamento e a rigidez
+uniforme na largura do dano, calcula-se a velocidade equivalente de barreira do
+veículo (a de um choque contra barreira rígida e fixa, na face danificada, com
+a mesma energia de deformação, que não é a velocidade de tráfego nem a de
+impacto) em 13,92 km/h. O resultado não inclui a incerteza dos coeficientes de
+rigidez A e B, tomados como exatos, nem o erro do próprio método." Pelo ensaio,
+a última oração fala dos dados do ensaio de barreira. No relatório, essa oração
+vem de novo depois de cada intervalo da seção 5.
+
+**O que a conta não afirma.** Não dá a velocidade de nenhum veículo antes nem
+no impacto. Não diz quem causou nem quem tinha preferência.
+
+**Premissas do método.** Força de deformação linear no esmagamento residual (F
+= A + B·C) por unidade de largura; rigidez uniforme ao longo da largura do
+dano e na altura; esmagamento medido na perpendicular, em estações igualmente
+espaçadas unidas por retas. Estruturas reais não são lineares nem uniformes:
+rodas, longarinas e colunas são mais rígidas que a lataria, e o dano por cima
+ou por baixo da estrutura foge do modelo.
+
+**Fonte do método.** CRASH3 Technical Manual (NHTSA, 1986), seção 2.2; Hicks
+(1993), a biblioteca, o ensaio de barreira e b₀; Johnson (2011) e Scurlock
+(2014), a energia por estações. O SICRO reproduz as duas energias da amostra 1
+do manual do CRASH3 (perfil não uniforme, força oblíqua) e o exemplo de Hicks.
+Isso reproduz a conta das fontes; não valida o método.
+
+### 9.15 Variação de velocidade (ΔV)
+
+Dá a variação de velocidade de cada veículo na colisão pela energia de
+deformação dos dois.
+
+**A conta.** Com E = E₁ + E₂:
+
+- ΔV₁ = √(2·E·m₂/(m₁·(m₁ + m₂)));
+- ΔV₂ = √(2·E·m₁/(m₂·(m₁ + m₂))).
+
+Exemplo: energias de 52 000 J e 18,5 kJ, massas 950 e 15 000 kg → **ΔV
+Veículo 1 42,53 km/h** e **Veículo 2 2,69 km/h**. Confira: m₁·ΔV₁ = m₂·ΔV₂.
+
+**Criar.**
+
+1. Faça antes o cálculo de energia de cada veículo (9.14), cada um com o nome
+   do veículo.
+2. **Novo cálculo** → **Variação de velocidade · energia de deformação**, sob
+   **Qual foi a severidade do impacto?**.
+3. Em **Veículo 1** e **Veículo 2**:
+   - **Energia de deformação**: **Outro cálculo** (só aparece a energia de
+     deformação dos cálculos de energia: **Energia do veículo 1 · Energia de
+     deformação**) ou **Informar**, em kJ ou J;
+   - **Massa**: **Informar**, de novo.
+
+**A massa.** Se a massa de um veículo difere em mais de 0,1 % da do cálculo de
+energia lido naquela linha, vem o aviso pericial **Massa diferente da do
+cálculo de energia**, só nesse veículo, com **Ciente**. Com as energias
+trocadas entre as linhas, os dois avisam. O ΔV de cada veículo depende da
+massa atribuída a ele.
+
+**Quando a energia muda.** Se o cálculo de energia muda depois, a linha
+daquele veículo acusa **Origem alterada** e a do outro segue com **Origem
+conferida**; **Ler de novo** traz a energia nova (9.9).
+
+**Ler o resultado.** **Variação de velocidade (ΔV) · Veículo 1** e **·
+Veículo 2**, cada uma com o intervalo de 95 % e a incerteza-padrão, lidas
+como em 9.6, sem **Limite**. As duas saem da mesma energia total: não se
+combinam como se fossem independentes.
+
+**O que o ΔV é e o que não é.** É a mudança de velocidade de cada veículo
+durante a colisão. Não é a velocidade do veículo no tráfego nem a de impacto:
+chegar a elas exige outra informação, como a velocidade de um dos veículos
+depois da colisão.
+
+**Avisos.**
+
+- **Massa diferente da do cálculo de energia** (aviso pericial).
+- Ressalvas, sempre: **Restituição não modelada**, **Colisão central, sem
+  massa efetiva**, **ΔV não é velocidade de tráfego nem de impacto** e
+  **Exatidão do método em colisões encenadas**.
+
+**A conclusão.** Dá as duas variações, cada uma com o intervalo, admitida a
+colisão central, e termina com "Nenhuma das duas é a velocidade de um veículo
+no tráfego ou no impacto." e o que os resultados não incluem, pela origem das
+energias:
+
+- de cálculos com A e B da biblioteca ou informados: a incerteza dos
+  coeficientes de rigidez A e B, tomados como exatos, nem o erro do próprio
+  método;
+- com pelo menos um cálculo pelo ensaio: a incerteza do que os cálculos de
+  energia tomaram como exato (os coeficientes de rigidez A e B ou os dados do
+  ensaio de barreira), nem o erro do próprio método;
+- com as duas energias informadas: o erro do próprio método.
+
+**Premissas do método.** A força da colisão passa pelos centros de massa dos
+dois veículos, e os dois chegam a uma velocidade comum no fim da aproximação
+(colisão central). Numa colisão excêntrica, parte da energia vai para a
+rotação e o ΔV do centro de massa é menor que o calculado. A restituição não
+entra como grandeza própria; o manual do CRASH3 registra que o procedimento
+tende a subestimar o ΔV nas colisões de baixa velocidade.
+
+**Fonte do método.** CRASH3 Technical Manual (NHTSA, 1986), eqs. 2.18, 2.19 e
+2.30; Hicks (1993).
+
+### 9.16 Energia e ΔV no laudo
+
+- **Exatidão do método.** Em 27 colisões encenadas, com 53 veículos, o ΔV
+  estimado pelo dano diferiu do medido em cerca de 10 % na média e em até
+  40 % a 45 % caso a caso (Smith e Noga, apud NHTSA, 1986). O intervalo do
+  relatório não inclui esse erro. Cite a EBS e o ΔV no laudo em km/h inteiros
+  (26 km/h, não 25,97 km/h), com essa ressalva.
+- **Nomes.** Dê a cada cálculo de energia o nome do veículo antes de fazer o
+  ΔV.
+- **Unidades.** Confira a unidade de A e B contra a da fonte (9.14).
+- **Dados do ensaio.** Velocidade, massa, esmagamento médio e largura do
+  ensaio entram como valor exato; a incerteza vai em b₀.
+- **Conferência.** **Refazer** responde **Igual** nos três cálculos; no ΔV,
+  m₁·ΔV₁ = m₂·ΔV₂.
+- **Tempo.** Num PC de 2 núcleos e 4 GB, a energia pelo ensaio com 6 estações
+  e 200 000 iterações leva cerca de 2 s; o relatório, cerca de 2 s.
 
 ---
 
