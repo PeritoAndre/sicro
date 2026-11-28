@@ -358,6 +358,12 @@ impl Modelo for EnergiaEnsaioV1 {
         lista.sort_by_key(|a| avisos::ordem(&a.codigo));
         lista
     }
+
+    // CONTRATO: VF5-1 (verificação final). Os dados do ensaio têm incerteza "nunca" em (d) e a frase diz que foram
+    // "tomados como exatos": outra distribuição é `entrada_invalida`, como A e B no modelo dos coeficientes dados.
+    fn entradas_sem_incerteza(&self) -> &'static [&'static str] {
+        &["v_t", "m_t", "c_t", "l_t"]
+    }
 }
 
 const MAX: usize = ESTACOES_MAX as usize;

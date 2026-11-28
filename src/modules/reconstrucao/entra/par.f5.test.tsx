@@ -16,7 +16,7 @@ const cmd = vi.hoisted(() => ({ listCroquis: vi.fn(), readCroqui: vi.fn(), recon
 vi.mock("@core/commands", () => ({ commands: cmd }));
 
 import { botao, clicar, desmontarTudo, digitar, entradaDe, esperar, montar, sair } from "@modules/edicao/inspetor/testeTela";
-import { comEntrada, MODELO_ENERGIA, modeloDe, type MudancaDeItens } from "../documento";
+import { comEntrada, MODELO_ENERGIA, MODELO_ENERGIA_ENSAIO, modeloDe, type MudancaDeItens } from "../documento";
 import { ENTRA, MENSAGEM, RIGIDEZ } from "../rotulos";
 import { ESTADO_INICIAL, useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { fixtures } from "../testeFixtures";
@@ -322,7 +322,8 @@ describe("revisão T11: SEM_INCERTEZA é o espelho de `entradas_sem_incerteza` d
         rust[id!] = [...lista[1]!.matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
       }
     }
-    expect(rust).toEqual({ [MODELO_ENERGIA]: ["a", "b"] });
+    // CONTRATO: VF5-1 (verificação final): os dados do ensaio também só fixos
+    expect(rust).toEqual({ [MODELO_ENERGIA]: ["a", "b"], [MODELO_ENERGIA_ENSAIO]: ["v_t", "m_t", "c_t", "l_t"] });
     expect(Object.fromEntries(Object.entries(SEM_INCERTEZA).map(([k, v]) => [k, [...v]]))).toEqual(rust);
   });
 });
