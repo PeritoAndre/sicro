@@ -21,7 +21,7 @@ import type {
   TipoProcedencia,
   Unidade,
 } from "@domain/reconstrucao";
-import { codigoDoErro, entradaDe, grupoDe, MODELO_ENERGIA, modeloDe, rotuloDaSaida } from "../documento";
+import { codigoDoErro, entradaDe, grupoDe, MODELO_ENERGIA, MODELO_ENERGIA_ENSAIO, modeloDe, rotuloDaSaida } from "../documento";
 import type { CroquiLido } from "./leitorCroqui";
 
 /** Forma da incerteza no editor (as abas "Fixo", "Faixa", "±", "Mais provável"). */
@@ -215,7 +215,11 @@ export function angulosForaDoDominio(d: Distribuicao, unidade: Unidade): CampoDa
  * CONTRATO: F5, M-F5-2. Espelho de `Modelo::entradas_sem_incerteza` (o Rust recusa outra distribuição): o editor
  * dessas entradas só mostra "Valor". A descrição não leva o gancho; a lista fica aqui, pelo modelo.
  */
-export const SEM_INCERTEZA: Readonly<Record<string, readonly string[]>> = { [MODELO_ENERGIA]: ["a", "b"] };
+// CONTRATO: VF5-1 (verificação final): os dados do ensaio de barreira também só fixos
+export const SEM_INCERTEZA: Readonly<Record<string, readonly string[]>> = {
+  [MODELO_ENERGIA]: ["a", "b"],
+  [MODELO_ENERGIA_ENSAIO]: ["v_t", "m_t", "c_t", "l_t"],
+};
 export const soFixo = (modeloId: string, chave: string): boolean => SEM_INCERTEZA[modeloId]?.includes(chave) ?? false;
 
 /** A outra entrada do mesmo conjunto da biblioteca e a entrada do modelo que ela abastece (fora de grupo). */

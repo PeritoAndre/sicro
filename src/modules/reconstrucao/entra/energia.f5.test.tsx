@@ -295,7 +295,7 @@ describe("energia pelo ensaio", () => {
     expect(titulos(raiz)).toEqual(["Estação 1", "Estação 2", "Estação 3", "Estação 4"]);
   });
 
-  it("v_t e b₀ com as formas da incerteza (só A e B dados ficam em 'Valor')", async () => {
+  it("b₀ com as formas da incerteza", async () => {
     preparar(fixtures.energiaEnsaio());
     const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
     await clicar(linha(raiz, "b0").querySelector("button")!);
@@ -303,6 +303,19 @@ describe("energia pelo ensaio", () => {
     expect(abas(raiz)).toEqual(expect.arrayContaining(Object.values(ENTRA.distribuicao)));
     expect(raiz.querySelector("[data-so-valor]")).toBeNull();
   });
+
+  // VF5-1 (verificação final): a frase diz "dados do ensaio de barreira, tomados como exatos"; o Rust recusa outra
+  // distribuição em v_t, m_t, c_t e l_t, e o editor deles só mostra "Valor", com o cadeado "Entrada sem incerteza".
+  for (const chave of ["v_t", "m_t", "c_t", "l_t"]) {
+    it(`${chave} só com "Valor" e o cadeado "Entrada sem incerteza"`, async () => {
+      preparar(fixtures.energiaEnsaio());
+      const { raiz } = await montar(<PainelEntradas workspacePath={WS} />);
+      await clicar(linha(raiz, chave).querySelector("button")!);
+      await esperar();
+      for (const rotulo of Object.values(ENTRA.distribuicao).filter((r) => r !== ENTRA.distribuicao.fixo)) expect(abas(raiz)).not.toContain(rotulo);
+      expect(raiz.querySelector("[data-so-valor]")?.getAttribute("aria-label")).toBe(MENSAGEM.sem_incerteza);
+    });
+  }
 });
 
 describe("ΔV: os dois veículos e as energias de outro cálculo", () => {

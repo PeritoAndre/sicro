@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { CircleAlert } from "lucide-react";
 import type { DescricaoEntrada, Distribuicao, EntradaLida, EntradaVinculada, PedidoLeitura, TipoProcedencia, Unidade } from "@domain/reconstrucao";
-import { grupoDe, medidaPedida, MODELO_DELTA_V, modeloDe } from "../documento";
+import { grupoDe, medidaPedida, MODELO_DELTA_V, MODELO_ENERGIA, modeloDe } from "../documento";
 import { ENTRA, mensagemDe } from "../rotulos";
 import { useReconstrucaoStore } from "../store/reconstrucaoStore";
 import { CampoDistribuicao } from "./CampoDistribuicao";
@@ -272,7 +272,7 @@ export function EditorEntrada({ workspacePath, descricao, atual, item: itemDado,
           textoTravado={lendo ? lida?.valor_texto : undefined}
           onMudar={(distribuicao, unidade) => setRascunho({ ...r, distribuicao, unidade })}
           {...(angulo ? { fora, angulo } : {})}
-          {...(semIncerteza ? { soValor: mensagemDe("rigidez_sem_incerteza") } : {})}
+          {...(semIncerteza ? { soValor: mensagemDe(modeloId === MODELO_ENERGIA ? "rigidez_sem_incerteza" : "sem_incerteza") } : {})}
         />
       ) : null}
 

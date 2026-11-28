@@ -166,7 +166,8 @@ fn esquema_da_f5() {
 #[test]
 fn rigidez_dada_so_fixa() {
     assert_eq!(energia::EnergiaV1.entradas_sem_incerteza(), ["a", "b"]);
-    for m in modelos::registro().iter().filter(|m| m.descricao().id != energia::ID) {
+    // CONTRATO: VF5-1 (verificação final): os dados do ensaio também só fixos (o teste próprio está logo abaixo)
+    for m in modelos::registro().iter().filter(|m| m.descricao().id != energia::ID && m.descricao().id != energia::ID_ENSAIO) {
         assert!(m.entradas_sem_incerteza().is_empty(), "{}", m.descricao().id);
     }
     for chave in ["a", "b"] {
@@ -176,6 +177,28 @@ fn rigidez_dada_so_fixa() {
         let p = validar(&d);
         assert_eq!(p.iter().map(|a| (a.codigo.as_str(), a.chave.as_deref())).collect::<Vec<_>>(), [(codigo::ENTRADA_INVALIDA, Some(chave))], "{chave}");
     }
+}
+
+/// VF5-1 (verificação final): a frase do modelo do ensaio diz "a incerteza dos dados do ensaio de barreira, tomados
+/// como exatos"; com v_t, m_t, c_t ou l_t sorteados ela seria falsa (o contrato (d) os dá com incerteza "nunca").
+/// Outra distribuição que não fixa é `entrada_invalida`, como em A e B; o b₀ segue com a incerteza.
+#[test]
+fn vf_dados_do_ensaio_so_fixos() {
+    assert_eq!(energia::EnergiaEnsaioV1.entradas_sem_incerteza(), ["v_t", "m_t", "c_t", "l_t"]);
+    assert!(validar(&doc("f5-energia-ensaio-forma.json")).is_empty());
+    for chave in ["v_t", "m_t", "c_t", "l_t"] {
+        let mut d = doc("f5-energia-ensaio-forma.json");
+        let k = d.entradas.iter().position(|e| e.chave == chave).unwrap();
+        let Distribuicao::Fixo { valor } = d.entradas[k].distribuicao else { panic!("{chave} fixo na fixture") };
+        d.entradas[k].distribuicao = Distribuicao::Normal { media: valor, desvio: valor / 20.0, min: None, max: None };
+        let p = validar(&d);
+        assert_eq!(p.iter().map(|a| (a.codigo.as_str(), a.chave.as_deref())).collect::<Vec<_>>(), [(codigo::ENTRADA_INVALIDA, Some(chave))], "{chave}");
+    }
+    let mut d = doc("f5-energia-ensaio-forma.json");
+    let k = d.entradas.iter().position(|e| e.chave == "b0").unwrap();
+    assert!(!matches!(d.entradas[k].distribuicao, Distribuicao::Fixo { .. }));
+    d.entradas[k].distribuicao = Distribuicao::Normal { media: 8.0, desvio: 1.0, min: None, max: None };
+    assert!(validar(&d).is_empty(), "b₀ com incerteza continua aceito");
 }
 
 /// Da energia só a energia abastece outro cálculo (a EBS não é velocidade de veículo); do ΔV, nada.
