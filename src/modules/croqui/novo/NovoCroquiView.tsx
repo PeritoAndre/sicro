@@ -5,10 +5,9 @@
 
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Group, Layer, Line, Rect, Stage, Text } from "react-konva";
-import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { ArrowRight, FileImage, Globe, MapPin, Plus, Search, Square, X } from "lucide-react";
 import { CampoNumero } from "@components/CampoNumero/CampoNumero";
-import { commands } from "@core/commands";
+import { hospedeiro } from "../hospedeiro";
 import { toSicroError } from "@core/errors";
 import { selectActiveOccurrence, selectActiveWorkspacePath, useWorkspaceStore } from "@stores/workspaceStore";
 import { useSettingsStore } from "@stores/settingsStore";
@@ -25,12 +24,16 @@ import { RoadParityRenderer } from "../engine/road-parity/renderer";
 import type { SicroParityObject } from "../engine/road-parity/types";
 import cenaMacapa from "../assets/cena-macapa.json";
 import { DroneAjuste, EXTENSOES_DE_FOTO, carregarImagemDrone, type DroneAjusteEstado } from "../editor/DroneImportModal";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { OsmMapPanel } from "../editor/OsmMapPanel";
 import styles from "./NovoCroquiView.module.css";
 
 type Modo = "branco" | "mapa" | "drone";
 const FONTE_VIAS = "osm-vias";
+/** Mapas base que o hospedeiro serve (o LUPA só tem parte deles). */
+function mapasDoHospedeiro() {
+  const ok = hospedeiro().mapasPermitidos;
+  return ok ? MAPAS_BASE.filter((m) => ok.has(m.id)) : MAPAS_BASE;
+}
 const LADO_MIN = 10;
 const LADO_MAX = 1000;
 const LADOS_PRONTOS = [20, 50, 100, 200, 300];
@@ -107,7 +110,7 @@ export function NovoCroquiView() {
     setBuscando(true);
     setErro(null);
     try {
-      const r = await commands.geocodePlace(q);
+      const r = await hospedeiro().geocodePlace(q);
       setAchados(r);
       if (r.length === 1) setCentro({ lat: r[0]!.lat, lon: r[0]!.lon });
       if (r.length === 0) setErro("Nenhum lugar com esse nome.");
@@ -118,24 +121,17 @@ export function NovoCroquiView() {
     }
   }, [lugar]);
 
-  /** GPS de uma foto do caso (EXIF via exiftool); a foto precisa estar na pasta do caso. */
+  /** GPS de uma foto do caso (EXIF via exiftool no desktop, exifr no web); no desktop a foto precisa estar na pasta do caso. */
   const gpsDaFoto = useCallback(async () => {
     if (!workspacePath) return;
-    const picked = await openFileDialog({
-      multiple: false,
-      title: "Foto com GPS",
-      defaultPath: workspacePath,
-      filters: [{ name: "Imagens", extensions: ["jpg", "jpeg", "png", "tif", "tiff", "webp"] }],
+    const [picked] = await hospedeiro().escolherArquivos({
+      titulo: "Foto com GPS",
+      pastaInicial: workspacePath,
+      extensoes: ["jpg", "jpeg", "png", "tif", "tiff", "webp"],
     });
-    if (typeof picked !== "string") return;
-    const raiz = workspacePath.replace(/\\/g, "/").replace(/\/$/, "");
-    const abs = picked.replace(/\\/g, "/");
-    if (!abs.startsWith(raiz + "/")) {
-      setErro("A foto precisa estar dentro da pasta do caso.");
-      return;
-    }
+    if (!picked) return;
     try {
-      const meta = await commands.readAllImageMetadata(workspacePath, abs.slice(raiz.length + 1));
+      const meta = await hospedeiro().readAllImageMetadata(workspacePath, picked);
       const lat = lerGrau(meta.entries.find((e) => /^GPS ?Latitude$/i.test(e.tag))?.value);
       const lon = lerGrau(meta.entries.find((e) => /^GPS ?Longitude$/i.test(e.tag))?.value);
       if (lat == null || lon == null) {
@@ -186,7 +182,7 @@ export function NovoCroquiView() {
         const { loaded, crop, intensity } = drone;
         if (!loaded || !crop) throw new Error("escolha a foto");
         setProgresso("Corrigindo e recortando a foto…");
-        const r = await commands.importDroneImage(workspacePath!, {
+        const r = await hospedeiro().importDroneImage(workspacePath!, {
           source_absolute_path: loaded.absolutePath,
           intensity,
           crop,
@@ -221,7 +217,7 @@ export function NovoCroquiView() {
       if (mapa) {
         const fundo = await montarFundoDeMapa(mapa, c.lat, c.lon, raio, ppm, (f, t) => setProgresso(`Baixando ${mapa.rotulo}: ${f} de ${t}`));
         setProgresso("Gravando o fundo…");
-        const rel = await commands.saveCroquiBackground(workspacePath!, fundo.pngBase64, mapa.id);
+        const rel = await hospedeiro().saveCroquiBackground(workspacePath!, fundo.pngBase64, mapa.id);
         background = { source_path: rel, x: 0, y: 0, width: W, height: H, opacity: 1, locked: true, rotation: 0 };
       }
       let objects: SicroObject[] = doc.objects;
@@ -446,9 +442,9 @@ export function NovoCroquiView() {
                   <optgroup label="Vias (objetos editáveis)">
                     <option value={FONTE_VIAS}>OpenStreetMap · vias</option>
                   </optgroup>
-                  {GRUPOS_DE_MAPA_BASE.map((g) => (
+                  {GRUPOS_DE_MAPA_BASE.filter((g) => mapasDoHospedeiro().some((m) => m.grupo === g.id)).map((g) => (
                     <optgroup key={g.id} label={g.rotulo}>
-                      {MAPAS_BASE.filter((m) => m.grupo === g.id).map((m) => (
+                      {mapasDoHospedeiro().filter((m) => m.grupo === g.id).map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.rotulo}
                         </option>
@@ -597,13 +593,13 @@ function PreviaDrone({ estado, onChange, busy }: { estado: DroneAjusteEstado; on
   useEffect(() => {
     let solta: (() => void) | null = null;
     let vivo = true;
-    void getCurrentWebview()
-      .onDragDropEvent((ev) => {
-        if (ev.payload.type === "over" || ev.payload.type === "enter") setArrastando(true);
-        else if (ev.payload.type === "leave") setArrastando(false);
-        else if (ev.payload.type === "drop") {
+    void hospedeiro()
+      .aoArrastarArquivos((ev) => {
+        if (ev.tipo === "sobre") setArrastando(true);
+        else if (ev.tipo === "saiu") setArrastando(false);
+        else {
           setArrastando(false);
-          const foto = ev.payload.paths.find((p) => EXTENSOES_DE_FOTO.test(p));
+          const foto = ev.caminhos.find((p) => EXTENSOES_DE_FOTO.test(p));
           if (!foto) {
             setErro("Solte uma imagem (jpg, png, webp, tif).");
             return;

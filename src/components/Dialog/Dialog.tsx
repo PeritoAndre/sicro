@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { alvoDoPortal } from "./alvoDoPortal";
 import { X } from "lucide-react";
 import { create } from "zustand";
 import styles from "./Dialog.module.css";
@@ -115,6 +116,6 @@ export function Dialog({ open, title, onClose, children, footer }: DialogProps) 
         {footer && <footer className={styles.footer}>{footer}</footer>}
       </div>
     </div>,
-    document.body,
+    alvoDoPortal(),
   );
 }

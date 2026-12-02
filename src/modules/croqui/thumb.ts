@@ -1,9 +1,7 @@
 /** Miniatura da lista: PNG ~480 px em Sistema/croquis/thumbs/<id>.png. Falha só vai para o console. */
 
-import { convertFileSrc } from "@tauri-apps/api/core";
-import { commands } from "@core/commands";
+import { hospedeiro } from "./hospedeiro";
 import { useCroquiStore } from "./store/croquiStore";
-import { caminhoDoCaso } from "@core/caminhoDoCaso";
 
 export const THUMB_LARGURA = 480;
 
@@ -43,7 +41,7 @@ export function salvarMiniatura(
       const url = await gerar();
       if (!url) return;
       const png = await reduzir(url);
-      await commands.saveCroquiThumbnail(workspacePath, croquiId, png.split(",")[1] ?? png);
+      await hospedeiro().saveCroquiThumbnail(workspacePath, croquiId, png.split(",")[1] ?? png);
       useCroquiStore.getState().bumpThumb(croquiId);
     } catch (err) {
       console.warn("miniatura do croqui não gerada", err);
@@ -52,5 +50,5 @@ export function salvarMiniatura(
 }
 
 export function urlMiniatura(workspacePath: string, croquiId: string, versao: string): string {
-  return `${convertFileSrc(caminhoDoCaso(workspacePath, `Sistema/croquis/thumbs/${croquiId}.png`))}?t=${encodeURIComponent(versao)}`;
+  return hospedeiro().urlMiniatura(workspacePath, croquiId, versao);
 }

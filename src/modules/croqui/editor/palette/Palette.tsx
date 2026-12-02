@@ -1,6 +1,7 @@
 /** Trilho de ferramentas (ícone + texto) e prateleira com miniaturas: clique arma, arrasto solta na cena. */
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { alvoDoPortal } from "@components/Dialog/alvoDoPortal";
 import {
   ArrowLeft,
   ClipboardPaste,
@@ -111,7 +112,7 @@ export function Palette(props: Props) {
       if (!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 5) {
         moved = true;
         ghost = makeGhost(el);
-        document.body.appendChild(ghost);
+        alvoDoPortal().appendChild(ghost);
       }
       if (ghost) {
         ghost.style.left = `${ev.clientX}px`;

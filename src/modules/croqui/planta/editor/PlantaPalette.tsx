@@ -1,5 +1,6 @@
 /** Paleta da planta: trilho com ícone e nome, prateleira com miniaturas (clique arma, arrasto solta na tela). */
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { alvoDoPortal } from "@components/Dialog/alvoDoPortal";
 import {
   ArrowLeft,
   BrickWall,
@@ -225,7 +226,7 @@ export function PlantaPalette(p: PaletteProps) {
           c.style.transform = "scale(1.25)";
           ghost.appendChild(c);
         }
-        document.body.appendChild(ghost);
+        alvoDoPortal().appendChild(ghost);
       }
       if (ghost) {
         ghost.style.left = `${ev.clientX}px`;

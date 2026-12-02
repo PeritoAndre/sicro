@@ -13,8 +13,8 @@ import {
   selectActiveWorkspacePath,
   useWorkspaceStore,
 } from "@stores/workspaceStore";
-import { commands } from "@core/commands";
-import { revealExported } from "@core/reveal";
+import { hospedeiro } from "../../hospedeiro";
+import { usePonteDoEditor } from "../../ponte";
 import { toSicroError } from "@core/errors";
 import { useCroquiStore } from "../../store/croquiStore";
 import {
@@ -73,7 +73,7 @@ export function CorpoEditor() {
   useEffect(() => {
     if (!workspacePath || !activeCroqui) return;
     let alive = true;
-    void commands
+    void hospedeiro()
       .readCroqui(workspacePath, activeCroqui.id)
       .then((payload) => {
         if (!alive) return;
@@ -92,7 +92,7 @@ export function CorpoEditor() {
   // Carrega a calibração global da numeração POP.
   useEffect(() => {
     let alive = true;
-    void commands
+    void hospedeiro()
       .loadPopCalibration()
       .then((c) => {
         if (alive && c) setRegionOverrides(c);
@@ -202,7 +202,7 @@ export function CorpoEditor() {
   const saveCalibration = useCallback(async () => {
     setBusy(true);
     try {
-      await commands.savePopCalibration(regionOverrides);
+      await hospedeiro().savePopCalibration(regionOverrides);
       setFeedback("Calibração da numeração salva (vale para todos os laudos).");
     } catch (err) {
       setFeedback(`Falha ao salvar calibração: ${toSicroError(err).message}`);
@@ -222,7 +222,7 @@ export function CorpoEditor() {
     setRegionOverrides(next);
     setBusy(true);
     try {
-      await commands.savePopCalibration(next);
+      await hospedeiro().savePopCalibration(next);
       setFeedback("Posições desta prancha voltaram ao padrão do POP.");
     } catch (err) {
       setFeedback(`Falha ao resetar: ${toSicroError(err).message}`);
@@ -238,7 +238,7 @@ export function CorpoEditor() {
     setBusy(true);
     try {
       const stamped: SicroCorpoDoc = { ...doc, updated_at: new Date().toISOString() };
-      await commands.saveCroqui(workspacePath, activeCroqui.id, stamped);
+      await hospedeiro().saveCroqui(workspacePath, activeCroqui.id, stamped);
       setDoc(stamped);
       setSavedJson(JSON.stringify(stamped));
       await loadList(workspacePath);
@@ -258,6 +258,37 @@ export function CorpoEditor() {
 
   useSalvamentoAutomatico(dirty, () => handleSave(true), !busy);
 
+  /** PNG final da prancha, sem a marca de seleção; "limpo" é só a imagem, para o laudo. */
+  const gerarPngFinal = useCallback(async (variant: "tecnico" | "limpo"): Promise<string> => {
+    if (!doc) throw new Error("prancha indisponível");
+    // Produto final: sem a marca de seleção. Só a prancha, em resolução nativa.
+    flushSync(() => setSelectedId(null));
+    const bodyPng = canvasRef.current?.toPng(1, { clean: variant === "limpo" });
+    if (!bodyPng) throw new Error("não foi possível capturar a prancha");
+    const tpl = BODY_TEMPLATES[doc.template_id];
+    // Limpo: só a imagem, para o corpo do laudo.
+    return variant === "limpo"
+      ? cropCorpoPng(bodyPng)
+      : stampCorpoPng(bodyPng, buildLegend(doc, doc.template_id), {
+          occurrence: occurrence
+            ? {
+                numero_bo: occurrence.numero_bo,
+                tipo_pericia: occurrence.tipo_pericia,
+                municipio: occurrence.municipio,
+              }
+            : null,
+          templateLabel: tpl.label,
+          timestamp: new Date(),
+          // Listas de regiões do POP no PNG (só pranchas numeradas).
+          regionLists: tpl.numbered
+            ? [
+                { title: "FRENTE (vista anterior)", items: popListaLinhas("frente") },
+                { title: "COSTAS (vista posterior)", items: popListaLinhas("costas") },
+              ]
+            : undefined,
+        });
+  }, [doc, occurrence]);
+
   const handleExport = useCallback(async (variant: "tecnico" | "limpo") => {
     if (!workspacePath || !activeCroqui || !doc) return;
     if (dirty) {
@@ -266,38 +297,12 @@ export function CorpoEditor() {
     }
     setBusy(true);
     try {
-      // Produto final: sem a marca de seleção. Só a prancha, em resolução nativa.
-      flushSync(() => setSelectedId(null));
-      const bodyPng = canvasRef.current?.toPng(1, { clean: variant === "limpo" });
-      if (!bodyPng) throw new Error("não foi possível capturar a prancha");
-      const tpl = BODY_TEMPLATES[doc.template_id];
-      // Limpo: só a imagem, para o corpo do laudo.
-      const png =
-        variant === "limpo"
-          ? await cropCorpoPng(bodyPng)
-          : await stampCorpoPng(bodyPng, buildLegend(doc, doc.template_id), {
-              occurrence: occurrence
-                ? {
-                    numero_bo: occurrence.numero_bo,
-                    tipo_pericia: occurrence.tipo_pericia,
-                    municipio: occurrence.municipio,
-                  }
-                : null,
-              templateLabel: tpl.label,
-              timestamp: new Date(),
-              // Listas de regiões do POP no PNG (só pranchas numeradas).
-              regionLists: tpl.numbered
-                ? [
-                    { title: "FRENTE (vista anterior)", items: popListaLinhas("frente") },
-                    { title: "COSTAS (vista posterior)", items: popListaLinhas("costas") },
-                  ]
-                : undefined,
-            });
-      const relPath = await commands.exportCroquiPng(workspacePath, activeCroqui.id, {
+      const png = await gerarPngFinal(variant);
+      const relPath = await hospedeiro().exportCroquiPng(workspacePath, activeCroqui.id, {
         png_base64: png.split(",")[1] ?? png,
       });
       await loadList(workspacePath);
-      revealExported(workspacePath, String(relPath));
+      hospedeiro().revelarExportado(workspacePath, String(relPath));
       setFeedback(
         variant === "limpo" ? "PNG limpo exportado (só a imagem)." : "PNG técnico exportado (prancha + legenda).",
       );
@@ -306,7 +311,16 @@ export function CorpoEditor() {
     } finally {
       setBusy(false);
     }
-  }, [workspacePath, activeCroqui, doc, dirty, occurrence, handleSave, loadList]);
+  }, [workspacePath, activeCroqui, doc, dirty, handleSave, loadList, gerarPngFinal]);
+
+  usePonteDoEditor({
+    salvar: () => handleSave(true),
+    gerarPng: gerarPngFinal,
+    sujo: dirty,
+    salvando: busy,
+    podeDesfazer: false,
+    podeRefazer: false,
+  });
 
   if (!doc) {
     return (
@@ -326,15 +340,16 @@ export function CorpoEditor() {
           alignItems: "center",
           gap: 8,
           padding: "8px 12px",
-          borderBottom: "1px solid #1e293b",
-          background: "#0f172a",
+          // Variáveis só existem no tema claro do LUPA; no app valem os escuros de sempre.
+          borderBottom: "1px solid var(--croqui-barra-borda, #1e293b)",
+          background: "var(--croqui-barra, #0f172a)",
           flexWrap: "wrap",
         }}
       >
         <button type="button" onClick={() => clearCurrent()} style={btnStyle()}>
           <ArrowLeft size={14} /> Croquis
         </button>
-        <strong style={{ color: "#f8fafc", fontSize: 13 }}>{doc.title}</strong>
+        <strong style={{ color: "var(--croqui-barra-texto, #f8fafc)", fontSize: 13 }}>{doc.title}</strong>
         {dirty && <span style={{ color: "#fbbf24", fontSize: 11 }}>● não salvo</span>}
 
         {/* Seletor de pranchas */}
@@ -344,7 +359,7 @@ export function CorpoEditor() {
             alignItems: "center",
             gap: 6,
             marginLeft: 12,
-            color: "#cbd5e1",
+            color: "var(--croqui-barra-texto2, #cbd5e1)",
             fontSize: 12,
           }}
         >
@@ -356,9 +371,9 @@ export function CorpoEditor() {
               padding: "5px 8px",
               fontSize: 12,
               borderRadius: 7,
-              border: "1px solid #334155",
-              background: "#1e293b",
-              color: "#f8fafc",
+              border: "1px solid var(--croqui-barra-borda2, #334155)",
+              background: "var(--croqui-barra-campo, #1e293b)",
+              color: "var(--croqui-barra-texto, #f8fafc)",
               maxWidth: 280,
             }}
           >
@@ -814,10 +829,10 @@ function btnStyle(active = false, accent?: string): React.CSSProperties {
     gap: 5,
     padding: "5px 10px",
     fontSize: 12,
-    border: "1px solid #334155",
+    border: "1px solid var(--croqui-barra-borda2, #334155)",
     borderRadius: 7,
-    background: accent ?? (active ? "#2563eb" : "#1e293b"),
-    color: "#f8fafc",
+    background: accent ?? (active ? "#2563eb" : "var(--croqui-barra-campo, #1e293b)"),
+    color: accent || active ? "#f8fafc" : "var(--croqui-barra-texto, #f8fafc)",
     cursor: "pointer",
   };
 }

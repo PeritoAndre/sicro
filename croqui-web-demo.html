@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Croqui web · demo</title>
+<!-- Demo do bundle web do croqui com o servidor falso (scripts/croqui-web-demo/servidor.mjs).
+     ?abrir=local|corporal|planta abre direto; ?tipoNovo=transito|corporal|planta; ?leitura=1; ?lista=1 -->
+<style>
+  :root { --fundo: #e2e8f1; --sup: #ffffff; --txt: #122036; --txt2: #56647a; --borda: #c6d1e0; --prim: #1f497d; --dest: #1f96de; }
+  html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--txt); font-family: Inter, system-ui, sans-serif; }
+  #croqui { position: fixed; inset: 0; }
+  #laudo { max-width: 860px; margin: 0 auto; padding: 24px 16px; display: none; }
+  #laudo header { background: linear-gradient(90deg, #0c264a, #184278); color: #fff; margin: -24px -16px 20px; padding: 18px 20px; }
+  #laudo h1 { margin: 0; font-size: 20px; }
+  .card { background: var(--sup); border: 1px solid var(--borda); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; display: flex; gap: 12px; align-items: center; }
+  .card img { width: 160px; height: 100px; object-fit: contain; background: #f4f7fb; border: 1px solid var(--borda); border-radius: 6px; }
+  .card .info { flex: 1; min-width: 0; }
+  .card small { color: var(--txt2); }
+  button.abrir { height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--prim); background: var(--prim); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  #carregando { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--txt2); }
+</style>
+</head>
+<body>
+<div id="carregando">Preparando a demo…</div>
+<div id="croqui"></div>
+<section id="laudo">
+  <header><h1>Laudo da perícia 263 (página falsa do LUPA)</h1></header>
+  <div id="cards"></div>
+  <button class="abrir" id="novo">Novo croqui</button>
+</section>
+<script type="module">
+const P = "263";
+const ESQUEMA = 6;
+const q = new URLSearchParams(location.search);
+const H = { "X-Esquema": String(ESQUEMA) };
+const figuras = JSON.parse(sessionStorage.getItem("figuras") ?? "{}");
+window.__demo = { eventos: [] };
+
+async function api(caminho, init = {}) {
+  const r = await fetch(`/api/laudo/${P}${caminho}`, { ...init, headers: { ...H, ...(init.headers ?? {}) } });
+  if (!r.ok) throw new Error(`${caminho}: ${r.status}`);
+  return r.status === 204 ? null : r.headers.get("content-type")?.includes("json") ? r.json() : r;
+}
+const enviarArquivo = async (cid, blob) => (await api(`/croqui/${cid}/arquivo`, { method: "POST", body: blob, headers: { "Content-Type": blob.type } })).hash;
+const paraBlob = (c, tipo, ql) => new Promise((ok) => c.toBlob(ok, tipo, ql));
+
+/** Satélite real (Google pelo proxy) cobrindo 500 m em volta da cena; offline, textura sintética. */
+async function fundoDeMapa(lado) {
+  const lat = 0.033389, lon = -51.050833, z = 19, T = 256;
+  const px = (lo, la) => {
+    const n = 2 ** z * T, s = Math.sin((la * Math.PI) / 180);
+    return { x: ((lo + 180) / 360) * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n };
+  };
+  const mpp = (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** z;
+  const c = px(lon, lat), meio = 250 / mpp;
+  const x0 = c.x - meio, y0 = c.y - meio, L = 2 * meio;
+  const tela = document.createElement("canvas");
+  tela.width = tela.height = lado;
+  const cx = tela.getContext("2d");
+  const k = lado / L;
+  let ok = 0;
+  const fila = [];
+  for (let ty = Math.floor(y0 / T); ty <= Math.floor((y0 + L) / T); ty++)
+    for (let tx = Math.floor(x0 / T); tx <= Math.floor((x0 + L) / T); tx++) fila.push([tx, ty]);
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    for (let it; (it = fila.shift()); ) {
+      const [tx, ty] = it;
+      try {
+        const im = new Image();
+        im.src = `/api/mapa/tile/google-sat/${z}/${tx}/${ty}`;
+        await im.decode();
+        cx.drawImage(im, (tx * T - x0) * k, (ty * T - y0) * k, T * k + 1, T * k + 1);
+        ok++;
+      } catch { /* tile faltou */ }
+    }
+  }));
+  if (ok < 4) sintetico(cx, lado, lado, "#5f7a52");
+  return paraBlob(tela, "image/webp", 0.85);
+}
+
+function sintetico(cx, w, h, base) {
+  cx.fillStyle = base;
+  cx.fillRect(0, 0, w, h);
+  let s = 3;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 6000; i++) {
+    cx.fillStyle = `hsla(${80 + r() * 60},${20 + r() * 30}%,${25 + r() * 35}%,0.5)`;
+    cx.beginPath();
+    cx.arc(r() * w, r() * h, 4 + r() * 60, 0, Math.PI * 2);
+    cx.fill();
+  }
+}
+
+/** Foto de drone: DRONE_FOTO do servidor, senão uma 4000 × 3000 sintética. */
+async function fotoDeDrone() {
+  const r = await fetch("/demo/drone.jpg");
+  if (r.ok) return r.blob();
+  const c = document.createElement("canvas");
+  c.width = 4000; c.height = 3000;
+  sintetico(c.getContext("2d"), 4000, 3000, "#6d6a5e");
+  return paraBlob(c, "image/jpeg", 0.9);
+}
+
+const etapa = (t) => {
+  window.__demo.etapas = [...(window.__demo.etapas ?? []), `${Math.round(performance.now())} ms ${t}`];
+  document.getElementById("carregando") && (document.getElementById("carregando").textContent = t);
+};
+
+async function semear() {
+  const lista = await api("/croquis");
+  // Semeadura interrompida (croqui sem documento, versão 1): recomeça.
+  if (lista.length && lista.every((c) => c.versao > 1)) return lista;
+  for (const c of lista) await api(`/croqui/${c.id}`, { method: "DELETE" });
+  etapa("Semeando: satélite");
+  const { id } = await api("/croquis", { method: "POST", body: JSON.stringify({ nome: "Croqui do local", tipo: "transito" }), headers: { "Content-Type": "application/json" } });
+  const doc = await (await fetch("/demo/cena-grande.json")).json();
+  doc.croqui_id = id;
+  doc.occurrence_id = P;
+  const W = doc.canvas.width_px;
+  doc.background_image = { source_path: `arquivo/${await enviarArquivo(id, await fundoDeMapa(4096))}`, x: 0, y: 0, width: W, height: W, opacity: 1, locked: true, rotation: 0 };
+  etapa("Semeando: foto de drone");
+  doc.objects.push({ id: "image_drone", layer_id: "layer_objects", kind: "image", source_path: `arquivo/${await enviarArquivo(id, await fotoDeDrone())}`, x: W / 2 + 300, y: W / 2 - 1500, width: 1600, height: 1200, rotation: 12, opacity: 0.85, visible: true, locked: false, category: "anotacoes" });
+  await api(`/croqui/${id}`, { method: "PUT", body: JSON.stringify(doc), headers: { "Content-Type": "application/json", "X-Versao": "1" } });
+  const agora = new Date().toISOString();
+  for (const [nome, tipo, env] of [
+    ["Lesões · vítima 1", "corporal", (cid) => ({ schema_version: "0.1", corpo_id: cid, occurrence_id: P, title: "Lesões · vítima 1", created_at: agora, updated_at: agora, template_id: "corpo_completo", canvas: { width_px: 1040, height_px: 700 }, markers: [] })],
+    ["Planta do imóvel", "planta", (cid) => ({ schema_version: "2.0.0", planta_id: cid, occurrence_id: P, title: "Planta do imóvel", created_at: agora, updated_at: agora })],
+  ]) {
+    const c = await api("/croquis", { method: "POST", body: JSON.stringify({ nome, tipo }), headers: { "Content-Type": "application/json" } });
+    await api(`/croqui/${c.id}`, { method: "PUT", body: JSON.stringify(env(c.id)), headers: { "Content-Type": "application/json", "X-Versao": String(c.versao) } });
+  }
+  return api("/croquis");
+}
+
+let montado = null;
+function abrirCroqui(croqui, extra = {}) {
+  document.getElementById("laudo").style.display = "none";
+  montado?.desmontar();
+  window.__demo.inicio = performance.now();
+  montado = window.SicroCroqui.montar(document.getElementById("croqui"), {
+    base: "",
+    pericia: Number(P),
+    croqui,
+    esquema: ESQUEMA,
+    somenteLeitura: q.get("leitura") === "1",
+    tema: "claro",
+    figuraNoLaudo: croqui ? (figuras[croqui] ?? null) : null,
+    aoVoltar() {
+      montado?.desmontar();
+      montado = null;
+      mostrarLaudo();
+    },
+    aoLevarParaLaudo(info) {
+      window.__demo.eventos.push(info);
+      figuras[info.croqui] = figuras[info.croqui] ?? Object.keys(figuras).length + 1;
+      sessionStorage.setItem("figuras", JSON.stringify(figuras));
+    },
+    ...extra,
+  });
+  window.__demo.montado = montado;
+}
+
+async function mostrarLaudo() {
+  const lista = await api("/croquis");
+  const cards = document.getElementById("cards");
+  cards.innerHTML = "";
+  for (const c of lista) {
+    const d = document.createElement("div");
+    d.className = "card";
+    d.innerHTML = `<img alt=""><div class="info"><strong></strong><br><small></small></div><button class="abrir">Abrir</button>`;
+    d.querySelector("img").src = `/api/laudo/${P}/croqui/${c.id}/png?t=${c.versao}`;
+    d.querySelector("img").onerror = (e) => (e.target.style.visibility = "hidden");
+    d.querySelector("strong").textContent = c.nome;
+    d.querySelector("small").textContent = `${c.tipo} · versão ${c.versao}${figuras[c.id] ? ` · Figura ${figuras[c.id]}` : ""}`;
+    d.querySelector("button").onclick = () => abrirCroqui(c.id);
+    cards.appendChild(d);
+  }
+  document.getElementById("laudo").style.display = "block";
+}
+document.getElementById("novo").onclick = () => abrirCroqui(null);
+
+const lista = await semear();
+etapa("Carregando o bundle");
+await import("/croqui/croqui.js");
+window.__demo.bundleEm = performance.now();
+window.__demo.pronto = true;
+document.getElementById("carregando").remove();
+const alvo = q.get("abrir");
+const tipoDe = { local: "transito", corporal: "corporal", planta: "planta" };
+if (q.get("croqui")) abrirCroqui(q.get("croqui"));
+else if (alvo) abrirCroqui(lista.find((c) => c.tipo === tipoDe[alvo])?.id ?? null);
+else if (q.get("tipoNovo")) abrirCroqui(null, { tipoNovo: q.get("tipoNovo") });
+else if (q.get("lista")) abrirCroqui(null);
+else mostrarLaudo();
+</script>
+</body>
+</html>

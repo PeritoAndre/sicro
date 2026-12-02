@@ -6,15 +6,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useImmersive } from "@stores/immersiveStore";
-import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   selectActiveOccurrence,
   selectActiveWorkspacePath,
   useWorkspaceStore,
 } from "@stores/workspaceStore";
 import { toSicroError } from "@core/errors";
-import { revealExported } from "@core/reveal";
 import { useCroquiStore } from "../store/croquiStore";
 import {
   cloneObject,
@@ -76,7 +73,6 @@ import {
   type CanvasStageHandle,
   type RetanguloMundo,
 } from "./CanvasStage";
-import { commands } from "@core/commands";
 import { comUltimoEstilo, lembrarEstilo } from "./ultimoEstilo";
 import { useSalvamentoAutomatico } from "./useSalvamentoAutomatico";
 import { salvarMiniatura, THUMB_LARGURA } from "../thumb";
@@ -87,7 +83,8 @@ import { ligarAoObjeto, objetoSob, resolverCotasVivas } from "./cotasVivas";
 import { OsmImportModal, type OsmImportResult } from "./OsmImportModal";
 import styles from "./CroquiEditor.module.css";
 import { askText } from "@components/Dialog/ask";
-import { caminhoDoCaso } from "@core/caminhoDoCaso";
+import { hospedeiro } from "../hospedeiro";
+import { usePonteDoEditor } from "../ponte";
 
 /** Área de transferência do croqui: dura a sessão, vale entre croquis e casos. */
 let croquiClipboard: SicroObject[] = [];
@@ -473,18 +470,9 @@ export function CroquiEditor() {
 
   // ----- Imagem de fundo -----
 
-  /** Caminho relativo ao workspace ou absoluto → URL via asset protocol do Tauri. */
+  /** Caminho relativo ao workspace, absoluto ou arquivo do servidor → URL (o hospedeiro resolve). */
   const resolveBackgroundUrl = useCallback(
-    (sourcePath: string): string => {
-      const looksAbsolute =
-        /^([a-zA-Z]:)?[\\/]/.test(sourcePath) ||
-        sourcePath.startsWith("file://");
-      if (!looksAbsolute && workspacePath) {
-        const abs = caminhoDoCaso(workspacePath, sourcePath);
-        return convertFileSrc(abs.replace(/^file:\/\//, ""));
-      }
-      return convertFileSrc(sourcePath.replace(/^file:\/\//, ""));
-    },
+    (sourcePath: string): string => hospedeiro().urlArquivo(workspacePath ?? "", sourcePath) ?? "",
     [workspacePath],
   );
 
@@ -703,15 +691,12 @@ export function CroquiEditor() {
   /** Imagens soltas como objetos (várias por croqui). O fundo global é só drone/mapa. */
   const handleImportBackground = async () => {
     try {
-      const selected = await openFileDialog({
-        multiple: true,
-        title: "Imagens para o croqui",
-        filters: [
-          { name: "Imagens", extensions: ["png", "jpg", "jpeg", "webp"] },
-        ],
+      const lista = await hospedeiro().escolherArquivos({
+        multiplo: true,
+        titulo: "Imagens para o croqui",
+        extensoes: ["png", "jpg", "jpeg", "webp"],
       });
-      const lista = Array.isArray(selected) ? selected : typeof selected === "string" ? [selected] : [];
-      if (!doc || lista.length === 0) return;
+      if (!doc || !workspacePath || lista.length === 0) return;
       const c = doc.canvas;
       const ox = c.origin_x ?? 0;
       const oy = c.origin_y ?? 0;
@@ -721,13 +706,14 @@ export function CroquiEditor() {
           const img = new Image();
           img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
           img.onerror = () => reject(new Error(`não foi possível ler ${caminho}`));
-          img.src = convertFileSrc(caminho);
+          img.src = hospedeiro().urlArquivo(workspacePath, caminho) ?? "";
         });
+        const guardado = await hospedeiro().guardarImagem(workspacePath, caminho);
         // Cabe em 60% da folha, centrada; várias entram em cascata.
         const k = Math.min(1, (c.width_px * 0.6) / dims.w, (c.height_px * 0.6) / dims.h);
         const w = Math.round(dims.w * k);
         const h = Math.round(dims.h * k);
-        addObject(makeImage(caminho, Math.round(ox + (c.width_px - w) / 2 + i * 24), Math.round(oy + (c.height_px - h) / 2 + i * 24), w, h));
+        addObject(makeImage(guardado, Math.round(ox + (c.width_px - w) / 2 + i * 24), Math.round(oy + (c.height_px - h) / 2 + i * 24), w, h));
         i++;
       }
       setFeedback(lista.length === 1 ? "Imagem inserida." : `${lista.length} imagens inseridas.`);
@@ -777,10 +763,8 @@ export function CroquiEditor() {
       const x1 = Math.min(natural.w, Math.round((rc.x + rc.w - bg.x) * kx));
       const y1 = Math.min(natural.h, Math.round((rc.y + rc.h - bg.y) * ky));
       if (x1 - x0 < 16 || y1 - y0 < 16) throw new Error("o corte precisa ficar sobre a imagem");
-      const looksAbsolute = /^([a-zA-Z]:)?[\\/]/.test(bg.source_path);
-      const abs = looksAbsolute ? bg.source_path : caminhoDoCaso(workspacePath, bg.source_path);
-      const r = await commands.importDroneImage(workspacePath, {
-        source_absolute_path: abs,
+      const r = await hospedeiro().importDroneImage(workspacePath, {
+        source_absolute_path: bg.source_path,
         intensity: 0,
         crop: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 },
         croqui_id: activeCroqui.id,
@@ -1185,7 +1169,9 @@ export function CroquiEditor() {
     if (!opts?.silencioso) setFeedback(null);
     try {
       await saveCurrent(workspacePath, doc);
-      setLastSavedJson(JSON.stringify(doc));
+      // O store guarda o doc carimbado (updated_at novo) e o efeito do activeDoc o copia; o snapshot
+      // tem de ser esse, senão, se o efeito rodar antes desta linha, o doc fica "sujo" e salva em laço.
+      setLastSavedJson(JSON.stringify(useCroquiStore.getState().activeDoc ?? doc));
       const folha = {
         x: doc.canvas.origin_x ?? 0,
         y: doc.canvas.origin_y ?? 0,
@@ -1241,49 +1227,54 @@ export function CroquiEditor() {
     return () => unregisterNavGuard();
   }, [dirty, registerNavGuard, unregisterNavGuard]);
 
+  /** PNG final da folha (sem seleção nem gesto pendente); "limpo" sai sem carimbo. */
+  const gerarPngFinal = async (variant: "tecnico" | "limpo"): Promise<string> => {
+    if (!stageRef.current) throw new Error("folha indisponível");
+    // O PNG é o produto final: sem seleção, alças, gesto pendente nem laço. flushSync aplica
+    // tudo no Konva antes da captura; os dois frames são folga para a pintura.
+    flushSync(() => {
+      editor.setSelectedId(null);
+      editor.setPending(null);
+      editor.setRoadDraft(null);
+      editor.setAreaDraft(null);
+      editor.setMarquee(null);
+    });
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    const targetWidth = doc.export_settings?.png_width_px ?? CROQUI_EXPORT_WIDTH_PX_DEFAULT;
+    const sheet = {
+      x: doc.canvas.origin_x ?? 0,
+      y: doc.canvas.origin_y ?? 0,
+      width: doc.canvas.width_px,
+      height: doc.canvas.height_px,
+    };
+    const rawDataUrl = stageRef.current.toPng(sheet, targetWidth);
+    if (!rawDataUrl) throw new Error("toDataURL retornou null");
+    const ratio = Math.min(targetWidth, 8000) / sheet.width;
+    const ppm = doc.scale?.px_per_m ?? null;
+    const sheetLabel = ppm
+      ? `Folha ${(sheet.width / ppm).toFixed(0)} × ${(sheet.height / ppm).toFixed(0)} m`
+      : "Escala não definida";
+    // "limpo" = sem carimbo, para o corpo do laudo onde o cabeçalho já existe.
+    return variant === "limpo"
+      ? rawDataUrl
+      : stampPng(rawDataUrl, {
+          occurrence,
+          scaleLabel: sheetLabel,
+          // 10 m em px do PNG, para a barra de escala gráfica.
+          scaleBarPx: ppm ? 10 * ppm * ratio : null,
+          timestamp: new Date(),
+        });
+  };
+
   const handleExportPng = async (variant: "tecnico" | "limpo" = "tecnico") => {
     if (!workspacePath || !doc || !stageRef.current) return;
     setExporting(true);
     setFeedback(null);
     try {
       await saveCurrent(workspacePath, doc);
-      // O PNG é o produto final: sem seleção, alças, gesto pendente nem laço. flushSync aplica
-      // tudo no Konva antes da captura; os dois frames são folga para a pintura.
-      flushSync(() => {
-        editor.setSelectedId(null);
-        editor.setPending(null);
-        editor.setRoadDraft(null);
-        editor.setAreaDraft(null);
-        editor.setMarquee(null);
-      });
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      const targetWidth = doc.export_settings?.png_width_px ?? CROQUI_EXPORT_WIDTH_PX_DEFAULT;
-      const sheet = {
-        x: doc.canvas.origin_x ?? 0,
-        y: doc.canvas.origin_y ?? 0,
-        width: doc.canvas.width_px,
-        height: doc.canvas.height_px,
-      };
-      const rawDataUrl = stageRef.current.toPng(sheet, targetWidth);
-      if (!rawDataUrl) throw new Error("toDataURL retornou null");
-      const ratio = Math.min(targetWidth, 8000) / sheet.width;
-      const ppm = doc.scale?.px_per_m ?? null;
-      const sheetLabel = ppm
-        ? `Folha ${(sheet.width / ppm).toFixed(0)} × ${(sheet.height / ppm).toFixed(0)} m`
-        : "Escala não definida";
-      // "limpo" = sem carimbo, para o corpo do laudo onde o cabeçalho já existe.
-      const final =
-        variant === "limpo"
-          ? rawDataUrl
-          : await stampPng(rawDataUrl, {
-              occurrence,
-              scaleLabel: sheetLabel,
-              // 10 m em px do PNG, para a barra de escala gráfica.
-              scaleBarPx: ppm ? 10 * ppm * ratio : null,
-              timestamp: new Date(),
-            });
+      const final = await gerarPngFinal(variant);
       const path = await exportPng(workspacePath, final);
-      revealExported(workspacePath, path);
+      hospedeiro().revelarExportado(workspacePath, path);
       setFeedback(
         variant === "limpo"
           ? `PNG limpo salvo em ${path}`
@@ -1295,6 +1286,17 @@ export function CroquiEditor() {
       setExporting(false);
     }
   };
+
+  usePonteDoEditor({
+    salvar: () => handleSave({ silencioso: true }),
+    gerarPng: gerarPngFinal,
+    desfazer: handleUndo,
+    refazer: handleRedo,
+    sujo: dirty,
+    salvando: saving,
+    podeDesfazer: editor.history.length > 0,
+    podeRefazer: editor.redoStack.length > 0,
+  });
 
   const handleToggleLayerVisibility = (layerId: string) => {
     setDoc((prev) =>
@@ -1844,7 +1846,7 @@ function StatusBar({
       : "#16a34a";
 
   return (
-    <div className={styles.statusBar}>
+    <div className={styles.statusBar} data-croqui-rodape>
       <span className={styles.statusTitle}>{croquiTitle}</span>
       <span>
         Ferramenta: <code>{tool}</code>
