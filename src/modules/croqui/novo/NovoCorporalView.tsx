@@ -1,7 +1,7 @@
 /** "Novo croqui corporal": nome e prancha, com a arte real em miniatura e em tamanho grande. */
 
 import { useEffect, useRef, useState } from "react";
-import { commands } from "@core/commands";
+import { hospedeiro } from "../hospedeiro";
 import { toSicroError } from "@core/errors";
 import { selectActiveOccurrence, selectActiveWorkspacePath, useWorkspaceStore } from "@stores/workspaceStore";
 import { Plus } from "lucide-react";
@@ -65,7 +65,7 @@ export function NovoCorporalView() {
       const titulo = nome.trim() || nomePadrao(list.map((c) => c.title));
       const created = await createCroqui(workspacePath, titulo, "corporal");
       const doc = makeCorpoDoc(created.id, created.occurrence_id, { template_id: prancha, title: titulo });
-      await commands.saveCroqui(workspacePath, created.id, doc);
+      await hospedeiro().saveCroqui(workspacePath, created.id, doc);
       await loadList(workspacePath);
       openCorpo(created.id);
       fechar();

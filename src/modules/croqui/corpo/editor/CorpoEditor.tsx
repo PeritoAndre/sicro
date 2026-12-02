@@ -13,8 +13,7 @@ import {
   selectActiveWorkspacePath,
   useWorkspaceStore,
 } from "@stores/workspaceStore";
-import { commands } from "@core/commands";
-import { revealExported } from "@core/reveal";
+import { hospedeiro } from "../../hospedeiro";
 import { toSicroError } from "@core/errors";
 import { useCroquiStore } from "../../store/croquiStore";
 import {
@@ -73,7 +72,7 @@ export function CorpoEditor() {
   useEffect(() => {
     if (!workspacePath || !activeCroqui) return;
     let alive = true;
-    void commands
+    void hospedeiro()
       .readCroqui(workspacePath, activeCroqui.id)
       .then((payload) => {
         if (!alive) return;
@@ -92,7 +91,7 @@ export function CorpoEditor() {
   // Carrega a calibração global da numeração POP.
   useEffect(() => {
     let alive = true;
-    void commands
+    void hospedeiro()
       .loadPopCalibration()
       .then((c) => {
         if (alive && c) setRegionOverrides(c);
@@ -202,7 +201,7 @@ export function CorpoEditor() {
   const saveCalibration = useCallback(async () => {
     setBusy(true);
     try {
-      await commands.savePopCalibration(regionOverrides);
+      await hospedeiro().savePopCalibration(regionOverrides);
       setFeedback("Calibração da numeração salva (vale para todos os laudos).");
     } catch (err) {
       setFeedback(`Falha ao salvar calibração: ${toSicroError(err).message}`);
@@ -222,7 +221,7 @@ export function CorpoEditor() {
     setRegionOverrides(next);
     setBusy(true);
     try {
-      await commands.savePopCalibration(next);
+      await hospedeiro().savePopCalibration(next);
       setFeedback("Posições desta prancha voltaram ao padrão do POP.");
     } catch (err) {
       setFeedback(`Falha ao resetar: ${toSicroError(err).message}`);
@@ -238,7 +237,7 @@ export function CorpoEditor() {
     setBusy(true);
     try {
       const stamped: SicroCorpoDoc = { ...doc, updated_at: new Date().toISOString() };
-      await commands.saveCroqui(workspacePath, activeCroqui.id, stamped);
+      await hospedeiro().saveCroqui(workspacePath, activeCroqui.id, stamped);
       setDoc(stamped);
       setSavedJson(JSON.stringify(stamped));
       await loadList(workspacePath);
@@ -293,11 +292,11 @@ export function CorpoEditor() {
                   ]
                 : undefined,
             });
-      const relPath = await commands.exportCroquiPng(workspacePath, activeCroqui.id, {
+      const relPath = await hospedeiro().exportCroquiPng(workspacePath, activeCroqui.id, {
         png_base64: png.split(",")[1] ?? png,
       });
       await loadList(workspacePath);
-      revealExported(workspacePath, String(relPath));
+      hospedeiro().revelarExportado(workspacePath, String(relPath));
       setFeedback(
         variant === "limpo" ? "PNG limpo exportado (só a imagem)." : "PNG técnico exportado (prancha + legenda).",
       );

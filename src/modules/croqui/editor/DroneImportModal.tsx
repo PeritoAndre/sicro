@@ -1,14 +1,12 @@
 /**
  * Assistente de foto de drone: correção radial de lente + crop antes de
  * virar fundo. O preview é um port JS do modelo do Rust em baixa resolução;
- * o derivado final (com sidecar JSON) é sempre gerado pelo Rust.
+ * o derivado final é do hospedeiro (Rust com sidecar JSON no desktop, `lente.ts` no web).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import { Image as ImageIcon } from "lucide-react";
-import { commands } from "@core/commands";
+import { hospedeiro } from "../hospedeiro";
 import { toSicroError } from "@core/errors";
 import type { CropRectInput, DroneImportResult } from "@domain/croqui";
 import styles from "./CroquiEditor.module.css";
@@ -31,11 +29,11 @@ export interface LoadedImage {
 // Limita o loop JS por pixel do preview.
 const PREVIEW_MAX = 600;
 
-/** Lê a foto (asset protocol do Tauri) e propõe o recorte inicial de 80 % centralizado. */
+/** Lê a foto (URL do hospedeiro) e propõe o recorte inicial de 80 % centralizado. */
 export async function carregarImagemDrone(absolutePath: string): Promise<{ loaded: LoadedImage; crop: CropRectInput }> {
   const img = new window.Image();
   img.crossOrigin = "anonymous";
-  img.src = convertFileSrc(absolutePath);
+  img.src = hospedeiro().urlArquivo("", absolutePath) ?? "";
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve();
     img.onerror = () => reject(new Error("falha ao carregar imagem"));
@@ -105,17 +103,11 @@ export function DroneAjuste({
   const handlePick = useCallback(async () => {
     setError(null);
     try {
-      const picked = await openFileDialog({
-        multiple: false,
-        title: "Selecionar imagem de drone",
-        filters: [
-          {
-            name: "Imagens",
-            extensions: ["png", "jpg", "jpeg", "webp", "tif", "tiff"],
-          },
-        ],
+      const [picked] = await hospedeiro().escolherArquivos({
+        titulo: "Selecionar imagem de drone",
+        extensoes: ["png", "jpg", "jpeg", "webp", "tif", "tiff"],
       });
-      if (typeof picked !== "string") return;
+      if (!picked) return;
       correctedPreviewRef.current = null;
       onChange({ ...estado, ...(await carregarImagemDrone(picked)) });
     } catch (e) {
@@ -271,13 +263,13 @@ export function DroneImportModal({
   const [error, setError] = useState<string | null>(null);
   const { loaded, crop, intensity } = estado;
 
-  // Rust refaz o pipeline em resolução cheia.
+  // O hospedeiro refaz o pipeline em resolução cheia.
   const handleConfirm = useCallback(async () => {
     if (!loaded || !crop) return;
     setBusy(true);
     setError(null);
     try {
-      const result = await commands.importDroneImage(workspacePath, {
+      const result = await hospedeiro().importDroneImage(workspacePath, {
         source_absolute_path: loaded.absolutePath,
         intensity,
         crop,

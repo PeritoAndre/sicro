@@ -18,9 +18,9 @@ import {
   useMapEvents,
 } from "react-leaflet";
 import L from "leaflet";
-import { commands } from "@core/commands";
+import { hospedeiro } from "../hospedeiro";
 import type { LatLon, OsmDataset } from "../engine";
-import { type MapaBase, urlDoTile } from "../engine/mapasBase";
+import { type MapaBase } from "../engine/mapasBase";
 
 // Pino em divIcon: os sprites PNG do Leaflet dão 404 em build Vite/Tauri.
 const SITE_PIN_ICON = L.divIcon({
@@ -356,19 +356,19 @@ function MapClickHandler({
   return null;
 }
 
-// Tiles vêm pelo Rust (a página não pode carregar imagem de outra origem no
-// Linux); cada tile vira uma data URL.
+// Tiles vêm pelo hospedeiro: no Tauri passam pelo Rust (a página não carrega imagem de
+// outra origem no Linux) e viram data URL; no web vêm do proxy do servidor.
 const RustTiles = L.TileLayer.extend({
   createTile(this: { options: { mapa?: MapaBase | null } }, coords: L.Coords, done: L.DoneCallback) {
     const img = document.createElement("img");
     img.alt = "";
     const mapa = this.options.mapa ?? null;
-    const url = mapa ? urlDoTile(mapa, coords.z, coords.x, coords.y) : null;
-    const mime = url && !/\.png(\?|$)/i.test(url) ? "image/jpeg" : "image/png";
-    (url ? commands.fetchMapTile(url) : commands.fetchOsmTile(coords.z, coords.x, coords.y))
-      .then((b64) => {
-        img.src = `data:${mime};base64,${b64}`;
-        done(undefined, img);
+    hospedeiro()
+      .urlDoTile(mapa, coords.z, coords.x, coords.y)
+      .then((src) => {
+        img.onload = () => done(undefined, img);
+        img.onerror = () => done(new Error("tile ilegível"), img);
+        img.src = src;
       })
       .catch((e: unknown) => {
         console.error("[OSM] tile", coords, e);

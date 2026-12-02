@@ -45,7 +45,7 @@ export interface SicroPoint {
 }
 
 export interface SicroCroquiBackgroundImage {
-  /** Caminho relativo ao workspace ou absoluto; o frontend resolve via convertFileSrc. */
+  /** Caminho relativo ao workspace ou absoluto; ou arquivo do servidor (web); o hospedeiro resolve a URL. */
   source_path: string;
   x: number;
   y: number;

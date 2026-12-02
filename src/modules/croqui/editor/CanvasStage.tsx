@@ -26,7 +26,6 @@ import {
   Transformer,
 } from "react-konva";
 import type Konva from "konva";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   angleDeg,
   distancePx,
@@ -97,7 +96,7 @@ import {
   translateObjectPatch,
 } from "./bounds";
 import type { EditorState, Tool } from "./useEditorState";
-import { caminhoDoCaso } from "@core/caminhoDoCaso";
+import { hospedeiro } from "../hospedeiro";
 
 export interface CanvasStageHandle {
   /**
@@ -3602,16 +3601,6 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 function resolveAssetPath(workspacePath: string, src: string): string | null {
-  // Caminho absoluto vai direto; relativo é juntado ao workspace. Sempre
-  // passa pelo asset protocol do Tauri.
-  try {
-    const looksAbsolute =
-      /^([a-zA-Z]:)?[\\/]/.test(src) || src.startsWith("file://");
-    const abs = looksAbsolute
-      ? src.replace(/^file:\/\//, "")
-      : caminhoDoCaso(workspacePath, src);
-    return convertFileSrc(abs);
-  } catch {
-    return null;
-  }
+  // Relativo ao caso, absoluto ou arquivo do servidor: quem resolve é o hospedeiro.
+  return hospedeiro().urlArquivo(workspacePath, src);
 }

@@ -6,15 +6,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useImmersive } from "@stores/immersiveStore";
-import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import {
   selectActiveOccurrence,
   selectActiveWorkspacePath,
   useWorkspaceStore,
 } from "@stores/workspaceStore";
 import { toSicroError } from "@core/errors";
-import { revealExported } from "@core/reveal";
 import { useCroquiStore } from "../store/croquiStore";
 import {
   cloneObject,
@@ -76,7 +73,6 @@ import {
   type CanvasStageHandle,
   type RetanguloMundo,
 } from "./CanvasStage";
-import { commands } from "@core/commands";
 import { comUltimoEstilo, lembrarEstilo } from "./ultimoEstilo";
 import { useSalvamentoAutomatico } from "./useSalvamentoAutomatico";
 import { salvarMiniatura, THUMB_LARGURA } from "../thumb";
@@ -87,7 +83,7 @@ import { ligarAoObjeto, objetoSob, resolverCotasVivas } from "./cotasVivas";
 import { OsmImportModal, type OsmImportResult } from "./OsmImportModal";
 import styles from "./CroquiEditor.module.css";
 import { askText } from "@components/Dialog/ask";
-import { caminhoDoCaso } from "@core/caminhoDoCaso";
+import { hospedeiro } from "../hospedeiro";
 
 /** Área de transferência do croqui: dura a sessão, vale entre croquis e casos. */
 let croquiClipboard: SicroObject[] = [];
@@ -473,18 +469,9 @@ export function CroquiEditor() {
 
   // ----- Imagem de fundo -----
 
-  /** Caminho relativo ao workspace ou absoluto → URL via asset protocol do Tauri. */
+  /** Caminho relativo ao workspace, absoluto ou arquivo do servidor → URL (o hospedeiro resolve). */
   const resolveBackgroundUrl = useCallback(
-    (sourcePath: string): string => {
-      const looksAbsolute =
-        /^([a-zA-Z]:)?[\\/]/.test(sourcePath) ||
-        sourcePath.startsWith("file://");
-      if (!looksAbsolute && workspacePath) {
-        const abs = caminhoDoCaso(workspacePath, sourcePath);
-        return convertFileSrc(abs.replace(/^file:\/\//, ""));
-      }
-      return convertFileSrc(sourcePath.replace(/^file:\/\//, ""));
-    },
+    (sourcePath: string): string => hospedeiro().urlArquivo(workspacePath ?? "", sourcePath) ?? "",
     [workspacePath],
   );
 
@@ -703,15 +690,12 @@ export function CroquiEditor() {
   /** Imagens soltas como objetos (várias por croqui). O fundo global é só drone/mapa. */
   const handleImportBackground = async () => {
     try {
-      const selected = await openFileDialog({
-        multiple: true,
-        title: "Imagens para o croqui",
-        filters: [
-          { name: "Imagens", extensions: ["png", "jpg", "jpeg", "webp"] },
-        ],
+      const lista = await hospedeiro().escolherArquivos({
+        multiplo: true,
+        titulo: "Imagens para o croqui",
+        extensoes: ["png", "jpg", "jpeg", "webp"],
       });
-      const lista = Array.isArray(selected) ? selected : typeof selected === "string" ? [selected] : [];
-      if (!doc || lista.length === 0) return;
+      if (!doc || !workspacePath || lista.length === 0) return;
       const c = doc.canvas;
       const ox = c.origin_x ?? 0;
       const oy = c.origin_y ?? 0;
@@ -721,13 +705,14 @@ export function CroquiEditor() {
           const img = new Image();
           img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
           img.onerror = () => reject(new Error(`não foi possível ler ${caminho}`));
-          img.src = convertFileSrc(caminho);
+          img.src = hospedeiro().urlArquivo(workspacePath, caminho) ?? "";
         });
+        const guardado = await hospedeiro().guardarImagem(workspacePath, caminho);
         // Cabe em 60% da folha, centrada; várias entram em cascata.
         const k = Math.min(1, (c.width_px * 0.6) / dims.w, (c.height_px * 0.6) / dims.h);
         const w = Math.round(dims.w * k);
         const h = Math.round(dims.h * k);
-        addObject(makeImage(caminho, Math.round(ox + (c.width_px - w) / 2 + i * 24), Math.round(oy + (c.height_px - h) / 2 + i * 24), w, h));
+        addObject(makeImage(guardado, Math.round(ox + (c.width_px - w) / 2 + i * 24), Math.round(oy + (c.height_px - h) / 2 + i * 24), w, h));
         i++;
       }
       setFeedback(lista.length === 1 ? "Imagem inserida." : `${lista.length} imagens inseridas.`);
@@ -777,10 +762,8 @@ export function CroquiEditor() {
       const x1 = Math.min(natural.w, Math.round((rc.x + rc.w - bg.x) * kx));
       const y1 = Math.min(natural.h, Math.round((rc.y + rc.h - bg.y) * ky));
       if (x1 - x0 < 16 || y1 - y0 < 16) throw new Error("o corte precisa ficar sobre a imagem");
-      const looksAbsolute = /^([a-zA-Z]:)?[\\/]/.test(bg.source_path);
-      const abs = looksAbsolute ? bg.source_path : caminhoDoCaso(workspacePath, bg.source_path);
-      const r = await commands.importDroneImage(workspacePath, {
-        source_absolute_path: abs,
+      const r = await hospedeiro().importDroneImage(workspacePath, {
+        source_absolute_path: bg.source_path,
         intensity: 0,
         crop: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 },
         croqui_id: activeCroqui.id,
@@ -1283,7 +1266,7 @@ export function CroquiEditor() {
               timestamp: new Date(),
             });
       const path = await exportPng(workspacePath, final);
-      revealExported(workspacePath, path);
+      hospedeiro().revelarExportado(workspacePath, path);
       setFeedback(
         variant === "limpo"
           ? `PNG limpo salvo em ${path}`

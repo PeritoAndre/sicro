@@ -3,7 +3,6 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRe
 import { flushSync } from "react-dom";
 import { Circle, Group, Image as KonvaImage, Label, Layer, Line, Rect, Stage, Tag, Text } from "react-konva";
 import type Konva from "konva";
-import { convertFileSrc } from "@tauri-apps/api/core";
 import { add, dist, dot, fmtM, interiorPoint, mul, norm, parseM, perp, sub, type Pt } from "../model/geom";
 import { addWall, moveNodes, moveWallsBy, nodeMap, settleNode, wallGeometry, wallGeometryFull } from "../model/walls";
 import { createRoomAt, nextRoomName, roomGeometry } from "../model/rooms";
@@ -35,7 +34,7 @@ import {
 } from "./PlanShapes";
 import { askText } from "@components/Dialog/ask";
 import styles from "./planta.module.css";
-import { caminhoDoCaso } from "@core/caminhoDoCaso";
+import { hospedeiro } from "../../hospedeiro";
 
 const W = (v: number) => v * M;
 const ZMIN = 0.03;
@@ -173,8 +172,7 @@ export const PlantaCanvas = forwardRef<PlantaCanvasHandle, Props>(function Plant
     const img = new window.Image();
     img.crossOrigin = "anonymous";
     img.onload = () => setBgImg(img);
-    const abs = /^([a-zA-Z]:)?[\\/]/.test(bg.asset) ? bg.asset : caminhoDoCaso(workspacePath, bg.asset);
-    img.src = convertFileSrc(abs);
+    img.src = hospedeiro().urlArquivo(workspacePath, bg.asset) ?? "";
   }, [doc.background?.asset, workspacePath]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- geometria derivada ----------

@@ -3,7 +3,7 @@
  * consulta ao Overpass (via Rust) com cache em memória.
  */
 
-import { commands } from "@core/commands";
+import { hospedeiro } from "../hospedeiro";
 
 type OsmDirection = "one_way" | "two_way" | "unknown";
 
@@ -186,7 +186,7 @@ export async function fetchOverpassBBox(bbox: {
   const query = buildOverpassQuery(bbox);
   let text: string;
   try {
-    text = await commands.fetchOverpass(query);
+    text = await hospedeiro().fetchOverpass(query);
   } catch (e) {
     throw new Error((e as Error).message);
   }

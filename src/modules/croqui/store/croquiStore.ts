@@ -4,7 +4,7 @@
  */
 
 import { create } from "zustand";
-import { commands } from "@core/commands";
+import { hospedeiro } from "../hospedeiro";
 import { toSicroError, type SicroError } from "@core/errors";
 import type { Croqui, CroquiKind } from "@domain/croqui";
 import {
@@ -96,7 +96,7 @@ export const useCroquiStore = create<CroquiState>((set, get) => ({
   async loadList(workspacePath) {
     set({ isLoadingList: true, lastError: null });
     try {
-      const list = await commands.listCroquis(workspacePath);
+      const list = await hospedeiro().listCroquis(workspacePath);
       set({ list, isLoadingList: false });
     } catch (err) {
       set({ isLoadingList: false, lastError: toSicroError(err) });
@@ -106,7 +106,7 @@ export const useCroquiStore = create<CroquiState>((set, get) => ({
   async createCroqui(workspacePath, title, kind = "viario") {
     set({ isMutating: true, lastError: null });
     try {
-      const payload = await commands.createCroqui(workspacePath, {
+      const payload = await hospedeiro().createCroqui(workspacePath, {
         title,
         kind,
       });
@@ -141,7 +141,7 @@ export const useCroquiStore = create<CroquiState>((set, get) => ({
   async openCroqui(workspacePath, croquiId) {
     set({ isMutating: true, lastError: null });
     try {
-      const payload = await commands.readCroqui(workspacePath, croquiId);
+      const payload = await hospedeiro().readCroqui(workspacePath, croquiId);
       const doc = coerceCroquiDoc(payload.doc);
       set({
         activeCroquiId: payload.croqui.id,
@@ -173,7 +173,7 @@ export const useCroquiStore = create<CroquiState>((set, get) => ({
     set({ isMutating: true, lastError: null });
     try {
       const stamped = serializeCroquiDoc(doc);
-      const updated = await commands.saveCroqui(workspacePath, current.id, stamped);
+      const updated = await hospedeiro().saveCroqui(workspacePath, current.id, stamped);
       set((s) => ({
         list: s.list.map((c) => (c.id === updated.id ? updated : c)),
         activeCroqui: updated,
@@ -191,7 +191,7 @@ export const useCroquiStore = create<CroquiState>((set, get) => ({
   async deleteCroqui(workspacePath, croquiId) {
     set({ isMutating: true, lastError: null });
     try {
-      await commands.deleteCroqui(workspacePath, croquiId);
+      await hospedeiro().deleteCroqui(workspacePath, croquiId);
       set((s) => {
         const wasActive = s.activeCroquiId === croquiId;
         const remainingExports = { ...s.lastExportedAt };
@@ -217,11 +217,11 @@ export const useCroquiStore = create<CroquiState>((set, get) => ({
     if (!current) throw new Error("no croqui currently open");
     set({ isMutating: true, lastError: null });
     try {
-      const path = await commands.exportCroquiPng(workspacePath, current.id, {
+      const path = await hospedeiro().exportCroquiPng(workspacePath, current.id, {
         png_base64: pngBase64,
       });
       // Recarrega a lista para o last_export_relative_path/status aparecerem.
-      const list = await commands.listCroquis(workspacePath);
+      const list = await hospedeiro().listCroquis(workspacePath);
       const refreshed = list.find((c) => c.id === current.id) ?? current;
       set((s) => ({
         list,

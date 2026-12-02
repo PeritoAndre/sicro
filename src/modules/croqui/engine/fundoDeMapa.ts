@@ -3,8 +3,8 @@
  * dá a resolução desejada. Os tiles passam pelo Rust (User-Agent do SICRO, sem CORS).
  */
 
-import { commands } from "@core/commands";
-import { type MapaBase, urlDoTile } from "./mapasBase";
+import { hospedeiro } from "../hospedeiro";
+import { type MapaBase } from "./mapasBase";
 import { TILE, caixaDoRaio, lonLatParaPixel, metrosPorPixel, zoomPara } from "./mercator";
 
 export interface FundoMontado {
@@ -21,14 +21,9 @@ export interface FundoMontado {
 const MAX_LADO_PX = 6000;
 const PARALELO = 6;
 
-function mime(url: string): string {
-  return /\.png(\?|$)/i.test(url) ? "image/png" : "image/jpeg";
-}
-
-async function carregarTile(url: string): Promise<HTMLImageElement> {
-  const b64 = await commands.fetchMapTile(url);
+async function carregarTile(mapa: MapaBase, z: number, x: number, y: number): Promise<HTMLImageElement> {
   const img = new Image();
-  img.src = `data:${mime(url)};base64,${b64}`;
+  img.src = await hospedeiro().urlDoTile(mapa, z, x, y);
   await new Promise<void>((ok, erro) => {
     img.onload = () => ok();
     img.onerror = () => erro(new Error("tile ilegível"));
@@ -84,7 +79,7 @@ export async function montarFundoDeMapa(
       if (!item) return;
       const [tx, ty] = item;
       try {
-        const img = await carregarTile(urlDoTile(mapa, z, tx, ty));
+        const img = await carregarTile(mapa, z, tx, ty);
         ctx.drawImage(img, tx * TILE - x0, ty * TILE - y0);
       } catch {
         falhas++;

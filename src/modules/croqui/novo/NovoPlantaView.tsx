@@ -1,7 +1,7 @@
 /** "Novo croqui de planta": nome, papel, orientação e escala; a prévia mostra a folha em metros. */
 
 import { useEffect, useRef, useState } from "react";
-import { commands } from "@core/commands";
+import { hospedeiro } from "../hospedeiro";
 import { toSicroError } from "@core/errors";
 import { selectActiveOccurrence, selectActiveWorkspacePath, useWorkspaceStore } from "@stores/workspaceStore";
 import { Plus } from "lucide-react";
@@ -87,7 +87,7 @@ export function NovoPlantaView() {
       const created = await createCroqui(workspacePath, titulo, "planta");
       const base = emptyPlanta({ planta_id: created.id, occurrence_id: created.occurrence_id, title: titulo });
       const doc = { ...base, sheet: { ...base.sheet, paper: papel, orientation: orient, scale: escala, w, h } };
-      await commands.saveCroqui(workspacePath, created.id, doc);
+      await hospedeiro().saveCroqui(workspacePath, created.id, doc);
       await loadList(workspacePath);
       openPlanta(created.id);
       fechar();

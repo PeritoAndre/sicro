@@ -1,9 +1,7 @@
 /** Editor da planta 5.0: abre o .sicroplanta, junta paleta, tela e inspetor, salva e exporta. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
-import { commands } from "@core/commands";
+import { hospedeiro } from "../../hospedeiro";
 import { toSicroError } from "@core/errors";
-import { revealExported } from "@core/reveal";
 import { useImmersive } from "@stores/immersiveStore";
 import { selectActiveOccurrence, selectActiveWorkspacePath, useWorkspaceStore } from "@stores/workspaceStore";
 import { useNavGuard } from "@app/navGuard";
@@ -80,7 +78,7 @@ export function PlantaEditor() {
     let alive = true;
     setLegacy(false);
     setLoadError(null);
-    void commands
+    void hospedeiro()
       .readCroqui(workspacePath, activeCroqui.id)
       .then((payload) => {
         if (!alive) return;
@@ -106,7 +104,7 @@ export function PlantaEditor() {
     setSaving(true);
     try {
       const stamped = { ...d, updated_at: new Date().toISOString() };
-      await commands.saveCroqui(workspacePath, activeCroqui.id, stamped);
+      await hospedeiro().saveCroqui(workspacePath, activeCroqui.id, stamped);
       usePlanta.getState().markSaved(usePlanta.getState().doc ?? stamped);
       await loadList(workspacePath);
       salvarMiniatura(workspacePath, activeCroqui.id, () => canvasRef.current?.capture("limpo", 480) ?? null);
@@ -147,9 +145,9 @@ export function PlantaEditor() {
                 },
                 buildLegend(d),
               );
-        const path = await commands.exportCroquiPng(workspacePath, activeCroqui.id, { png_base64: final.split(",")[1] ?? final });
+        const path = await hospedeiro().exportCroquiPng(workspacePath, activeCroqui.id, { png_base64: final.split(",")[1] ?? final });
         await loadList(workspacePath);
-        revealExported(workspacePath, String(path));
+        hospedeiro().revelarExportado(workspacePath, String(path));
         flash(variant === "limpo" ? "PNG limpo exportado (só o desenho)." : "PNG técnico exportado (desenho, legenda e áreas).");
       } catch (err) {
         flash(`Falha ao exportar: ${toSicroError(err).message}`);
@@ -178,8 +176,9 @@ export function PlantaEditor() {
   // ---------- fundo ----------
   const importBackground = useCallback(async () => {
     try {
-      const picked = await openFileDialog({ multiple: false, title: "Imagem de fundo da planta", filters: [{ name: "Imagens", extensions: ["png", "jpg", "jpeg", "webp"] }] });
-      if (typeof picked !== "string") return;
+      const [escolhida] = await hospedeiro().escolherArquivos({ titulo: "Imagem de fundo da planta", extensoes: ["png", "jpg", "jpeg", "webp"] });
+      if (!escolhida || !workspacePath) return;
+      const picked = await hospedeiro().guardarImagem(workspacePath, escolhida);
       const S = usePlanta.getState();
       S.apply((d) => ({
         ...d,
@@ -191,7 +190,7 @@ export function PlantaEditor() {
     } catch (err) {
       flash(`Falha ao importar: ${toSicroError(err).message}`);
     }
-  }, [flash]);
+  }, [flash, workspacePath]);
   const onBgScalePoints = useCallback(
     async (a: Pt, b: Pt) => {
       const v = await askText({ title: "Distância real entre os dois pontos (m)", numeric: true, confirmLabel: "Aplicar escala" });
