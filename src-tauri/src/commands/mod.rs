@@ -5,6 +5,7 @@
 pub mod ai_commands;
 pub mod alpha_commands;
 pub mod audio_commands;
+pub mod busca_endereco;
 pub mod case_index_commands;
 pub mod croqui_commands;
 pub mod edicao_commands;
