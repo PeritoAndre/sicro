@@ -1169,7 +1169,9 @@ export function CroquiEditor() {
     if (!opts?.silencioso) setFeedback(null);
     try {
       await saveCurrent(workspacePath, doc);
-      setLastSavedJson(JSON.stringify(doc));
+      // O store guarda o doc carimbado (updated_at novo) e o efeito do activeDoc o copia; o snapshot
+      // tem de ser esse, senão, se o efeito rodar antes desta linha, o doc fica "sujo" e salva em laço.
+      setLastSavedJson(JSON.stringify(useCroquiStore.getState().activeDoc ?? doc));
       const folha = {
         x: doc.canvas.origin_x ?? 0,
         y: doc.canvas.origin_y ?? 0,
