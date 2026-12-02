@@ -224,7 +224,7 @@ export function vizinhoNaTela(ordem: readonly number[], fdi: number, passo: -1 |
   const i = ordem.indexOf(fdi);
   if (i < 0) return null;
   const j = i + passo;
-  return j >= 0 && j < ordem.length ? ordem[j] : null;
+  return ordem[j] ?? null;
 }
 
 /** Unidade 1–5 da posição tem decíduo correspondente. */

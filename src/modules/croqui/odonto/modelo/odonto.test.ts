@@ -79,7 +79,7 @@ describe("marcações", () => {
     let d = marcarDente(novo(), 36, "coroa", { material: "ouro" });
     d = marcarDente(d, 36, "endodontia");
     d = marcarFace(d, 36, "O", { tipo: "carie" });
-    expect(d.dentes["36"].estados).toEqual(["coroa", "endodontia"]);
+    expect(d.dentes["36"]!.estados).toEqual(["coroa", "endodontia"]);
     d = marcarDente(d, 36, "ausente_am");
     expect(d.dentes["36"]).toEqual({ estados: ["ausente_am"], faces: {} });
   });
@@ -93,10 +93,10 @@ describe("marcações", () => {
     for (const e of ESTADOS) expect(compativeis("ausente_pm", e)).toBe(e === "ausente_pm");
     let d = marcarDente(novo(), 46, "implante");
     d = marcarDente(d, 46, "coroa", { material: "metaloceramica" });
-    expect(d.dentes["46"].estados).toEqual(["coroa", "implante"]);
+    expect(d.dentes["46"]!.estados).toEqual(["coroa", "implante"]);
     d = marcarDente(d, 46, "pontico");
-    expect(d.dentes["46"].estados).toEqual(["pontico"]);
-    expect(d.dentes["46"].material).toBe("metaloceramica");
+    expect(d.dentes["46"]!.estados).toEqual(["pontico"]);
+    expect(d.dentes["46"]!.material).toBe("metaloceramica");
   });
   it("marca nova vence: face num dente ausente tira o ausente", () => {
     let d = marcarDente(novo(), 21, "ausente_pm");
@@ -120,14 +120,14 @@ describe("marcações", () => {
   it("pincel alterna; com outro material, troca o material", () => {
     let d = alternarDente(novo(), 11, "coroa", { material: "ouro" });
     d = alternarDente(d, 11, "coroa", { material: "ceramica" });
-    expect(d.dentes["11"].material).toBe("ceramica");
+    expect(d.dentes["11"]!.material).toBe("ceramica");
     d = alternarDente(d, 11, "coroa", { material: "ceramica" });
     expect(d.dentes["11"]).toBeUndefined();
     d = alternarFace(d, 16, "O", { tipo: "restauracao", material: "amalgama" });
     d = alternarFace(d, 16, "O", { tipo: "carie" });
-    expect(d.dentes["16"].faces.O).toEqual({ restauracao: "amalgama", carie: true });
+    expect(d.dentes["16"]!.faces.O).toEqual({ restauracao: "amalgama", carie: true });
     d = alternarFace(d, 16, "O", { tipo: "restauracao", material: "amalgama" });
-    expect(d.dentes["16"].faces.O).toEqual({ carie: true });
+    expect(d.dentes["16"]!.faces.O).toEqual({ carie: true });
   });
   it("erros legíveis", () => {
     expect(() => marcarDente(novo(), 19, "coroa")).toThrow(/FDI/);

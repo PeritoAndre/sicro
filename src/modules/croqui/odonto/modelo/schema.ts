@@ -173,7 +173,7 @@ export function serializeOdontoDoc(doc: SicroOdontoDoc): SicroOdontoDoc {
   const dentes: Record<string, RegistroDente> = {};
   for (const k of Object.keys(doc.dentes).sort((a, b) => Number(a) - Number(b))) {
     const r = doc.dentes[k];
-    if (registroVazio(r)) continue;
+    if (!r || registroVazio(r)) continue;
     const faces: Partial<Record<Face, MarcaDeFace>> = {};
     for (const f of FACES) if (r.faces[f]) faces[f] = { ...r.faces[f] };
     dentes[k] = { estados: [...r.estados], faces, ...(r.material ? { material: r.material } : {}), ...(r.obs ? { obs: r.obs } : {}) };
