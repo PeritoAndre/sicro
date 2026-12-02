@@ -19,6 +19,7 @@ import {
   serializeOdontoDoc,
   trocarDenticao,
   ESTADOS,
+  resumoParaFicha,
 } from "./index";
 
 const novo = () => makeOdontoDoc("o1", "oc1", { title: "Teste" });
@@ -216,5 +217,36 @@ describe("texto do laudo", () => {
     const t = descreverOdontograma(d);
     expect(t).toContain("elementos 38 e 48 não irrompidos");
     expect(t).toContain("prótese removível repondo o elemento 41");
+  });
+});
+
+describe("ficha clínica odontolegal", () => {
+  it("ausências, dentição mista e elementos de interesse", () => {
+    let d = trocarDenticao(novo(), "mista");
+    d = marcarDente(d, 18, "ausente_am");
+    d = marcarDente(d, 31, "ausente_pm");
+    d = marcarDente(d, 21, "coroa", { material: "ouro" });
+    d = marcarDente(d, 21, "endodontia");
+    d = marcarFace(d, 16, "O", { tipo: "restauracao", material: "amalgama" });
+    d = marcarFace(d, 16, "M", { tipo: "restauracao", material: "amalgama" });
+    d = marcarFace(d, 11, "L", { tipo: "carie" });
+    d = anotarDente(d, 54, "mobilidade grau II");
+    const r = resumoParaFicha(d);
+    expect(r.ausencias).toEqual([18, 31]);
+    expect(r.denticaoMista).toBe(true);
+    expect(r.semElementosDeInteresse).toBe(false);
+    expect(r.elementosDeInteresse).toEqual([
+      { dente: 11, descricao: "cárie (P)" },
+      { dente: 16, descricao: "restauração em amálgama (OM)" },
+      { dente: 21, descricao: "coroa protética em ouro; tratamento endodôntico" },
+      { dente: 54, descricao: "mobilidade grau II" },
+    ]);
+    const t = descreverOdontograma(d, { comFicha: true });
+    expect(t).toContain("\n\nAusências dentárias: 18 e 31.\nDentição mista: sim.\nElementos de interesse:\n11: cárie (P).");
+  });
+  it("sem nada marcado", () => {
+    const r = resumoParaFicha(novo());
+    expect(r).toEqual({ ausencias: [], denticaoMista: false, elementosDeInteresse: [], semElementosDeInteresse: true });
+    expect(descreverOdontograma(novo(), { comFicha: true })).toContain("Sem elementos de interesse.");
   });
 });

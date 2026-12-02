@@ -10,7 +10,9 @@
  * - `marcarFace(doc, fdi, face, marca)`: face "O" | "M" | "D" | "V" | "L"; marca
  *   { tipo: "restauracao", material: "amalgama" | "resina" | "ionomero" | "ouro" | "outro" } |
  *   { tipo: "carie" } | { tipo: "sem_carie" } | { tipo: "sem_restauracao" } | { tipo: "higida" }.
- * - `descreverOdontograma(doc)`: texto para o laudo.
+ * - `descreverOdontograma(doc, { comFicha })`: texto para o laudo.
+ * - `resumoParaFicha(doc)`: campos da ficha clínica odontolegal (ausências dentárias, dentição mista,
+ *   elementos de interesse com dente e descrição curta).
  * - `ODONTO_JSON_SCHEMA`: esquema do documento.
  *
  * Dente inválido, face ou material desconhecido lançam `Error` com mensagem em português.
@@ -35,5 +37,16 @@ export {
   vizinhoNaTela,
   type MarcaFace,
 } from "./marcar";
-export { contarAchados, descreverOdontograma, listar, NOME_MATERIAL_PROTESE, NOME_MATERIAL_RESTAURACAO } from "./texto";
+export {
+  contarAchados,
+  descreverDente,
+  descreverOdontograma,
+  listar,
+  NOME_MATERIAL_PROTESE,
+  NOME_MATERIAL_RESTAURACAO,
+  resumoParaFicha,
+  textoDaFicha,
+  type ElementoDeInteresse,
+  type ResumoParaFicha,
+} from "./texto";
 export { ODONTO_JSON_SCHEMA } from "./esquemaJson";

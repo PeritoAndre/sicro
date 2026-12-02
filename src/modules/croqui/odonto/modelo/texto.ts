@@ -1,6 +1,6 @@
 /** Texto do odontograma para o laudo, em português pericial. */
 
-import { FACES, nomeFace, type Face } from "./fdi";
+import { FACES, nomeFace, siglaFace, type Face } from "./fdi";
 import {
   dentesNaBoca,
   type Denticao,
@@ -45,11 +45,11 @@ function elementos(itens: readonly string[], prep: "de" | "em"): string {
 const facesDe = (fdi: number, faces: Face[]) => `${faces.length === 1 ? "face" : "faces"} ${listar(faces.map((f) => nomeFace(fdi, f)))}`;
 
 /**
- * Texto do achado odontolegal para o laudo. Só descreve os dentes que estão na boca
+ * Texto do achado odontolegal para o laudo (`comFicha` acrescenta os campos da ficha clínica). Só descreve os dentes que estão na boca
  * (o decíduo trocado pelo permanente não entra). Grupos na ordem do formulário PM da
  * INTERPOL; os demais elementos hígidos vêm no fim.
  */
-export function descreverOdontograma(doc: SicroOdontoDoc): string {
+export function descreverOdontograma(doc: SicroOdontoDoc, opcoes: { comFicha?: boolean } = {}): string {
   const boca = dentesNaBoca(doc);
   const reg = (n: number) => doc.dentes[String(n)];
   const com = (e: EstadoDente) => boca.filter((n) => reg(n)?.estados.includes(e)).sort((a, b) => a - b);
@@ -145,7 +145,82 @@ export function descreverOdontograma(doc: SicroOdontoDoc): string {
     .filter((n) => reg(n)?.obs?.trim())
     .map((n) => `elemento ${n}: ${reg(n)!.obs!.trim().replace(/[.;]+$/, "")}`);
   if (obs.length) texto += ` Observações: ${obs.join("; ")}.`;
-  return texto;
+  return opcoes.comFicha ? `${texto}\n\n${textoDaFicha(resumoParaFicha(doc))}` : texto;
+}
+
+export interface ElementoDeInteresse {
+  dente: number;
+  descricao: string;
+}
+
+/** Campos do odontograma na "Ficha clínica odontolegal" (Núcleo Santana). */
+export interface ResumoParaFicha {
+  /** "Ausências dentárias" (ante e post mortem), em ordem FDI. */
+  ausencias: number[];
+  /** Caixa "Dentição mista". */
+  denticaoMista: boolean;
+  /** Tabela "Elementos de interesse": dente e descrição curta. */
+  elementosDeInteresse: ElementoDeInteresse[];
+  /** Caixa "Sem elementos de interesse". */
+  semElementosDeInteresse: boolean;
+}
+
+const CURTO: Record<EstadoDente, string> = {
+  ausente_am: "ausente (ante mortem)",
+  ausente_pm: "ausente (post mortem)",
+  nao_irrompido: "não irrompido",
+  sem_informacao: "sem informação",
+  coroa: "coroa protética",
+  pontico: "pôntico",
+  implante: "implante",
+  endodontia: "tratamento endodôntico",
+  fratura: "fratura",
+  protese_removivel: "prótese removível",
+};
+
+/** Descrição curta de um dente ("coroa protética em ouro; restauração em resina composta (V)"); vazio se hígido. */
+export function descreverDente(doc: SicroOdontoDoc, fdi: number, comAusencia = true): string {
+  const r = doc.dentes[String(fdi)];
+  if (!r) return "";
+  const partes: string[] = [];
+  for (const e of r.estados) {
+    if (!comAusencia && (e === "ausente_am" || e === "ausente_pm")) continue;
+    const mat = (e === "coroa" || e === "pontico") && r.material ? ` em ${NOME_MATERIAL_PROTESE[r.material]}` : "";
+    partes.push(CURTO[e] + mat);
+  }
+  const mats = new Map<MaterialRestauracao, string[]>();
+  const car: string[] = [];
+  for (const f of FACES) {
+    const m = r.faces[f];
+    if (m?.restauracao) mats.set(m.restauracao, [...(mats.get(m.restauracao) ?? []), siglaFace(fdi, f)]);
+    if (m?.carie) car.push(siglaFace(fdi, f));
+  }
+  for (const [m, fs] of mats) partes.push(`restauração em ${NOME_MATERIAL_RESTAURACAO[m]} (${fs.join("")})`);
+  if (car.length) partes.push(`cárie (${car.join("")})`);
+  if (r.obs?.trim()) partes.push(r.obs.trim().replace(/[.;]+$/, ""));
+  return partes.join("; ");
+}
+
+/** Os campos do odontograma na ficha clínica odontolegal, só com os dentes na boca. */
+export function resumoParaFicha(doc: SicroOdontoDoc): ResumoParaFicha {
+  const boca = [...dentesNaBoca(doc)].sort((a, b) => a - b);
+  const ausente = (n: number) => !!doc.dentes[String(n)]?.estados.some((e) => e === "ausente_am" || e === "ausente_pm");
+  const ausencias = boca.filter(ausente);
+  const elementosDeInteresse = boca
+    .map((n) => ({ dente: n, descricao: descreverDente(doc, n, false) }))
+    .filter((e) => e.descricao);
+  return { ausencias, denticaoMista: doc.denticao === "mista", elementosDeInteresse, semElementosDeInteresse: elementosDeInteresse.length === 0 };
+}
+
+/** O resumo da ficha em texto corrido, uma linha por campo. */
+export function textoDaFicha(r: ResumoParaFicha): string {
+  const linhas = [
+    `Ausências dentárias: ${r.ausencias.length ? listar(r.ausencias.map(String)) : "nenhuma"}.`,
+    `Dentição mista: ${r.denticaoMista ? "sim" : "não"}.`,
+    r.semElementosDeInteresse ? "Sem elementos de interesse." : "Elementos de interesse:",
+    ...r.elementosDeInteresse.map((e) => `${e.dente}: ${e.descricao}.`),
+  ];
+  return linhas.join("\n");
 }
 
 /** Contagem por condição, para a legenda e a IA. */
