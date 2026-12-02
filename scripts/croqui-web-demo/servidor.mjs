@@ -49,7 +49,7 @@ const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 
 async function estatico(res, arquivo) {
   if (!existsSync(arquivo)) return enviar(res, 404, { erro: "não encontrado" });
-  enviar(res, 200, await readFile(arquivo), { "Content-Type": TIPOS[path.extname(arquivo)] ?? "application/octet-stream", "Cache-Control": "no-cache" });
+  enviar(res, 200, await readFile(arquivo), { "Content-Type": TIPOS[path.extname(arquivo).toLowerCase()] ?? "application/octet-stream", "Cache-Control": "no-cache" });
 }
 
 async function buscar(url, init = {}) {

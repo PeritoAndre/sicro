@@ -44,6 +44,24 @@
   --shadow-md: 0 8px 24px rgba(12, 38, 74, 0.14);
   --shadow-lg: 0 16px 48px rgba(12, 38, 74, 0.18);
 
-  /* Área em volta da folha (no app é escura). */
+  /* Área em volta da folha e barra do corporal (no app são escuras). */
   --croqui-area: #c9d2de;
+  --croqui-barra: #ffffff;
+  --croqui-barra-borda: #c6d1e0;
+  --croqui-barra-borda2: #c6d1e0;
+  --croqui-barra-campo: #ffffff;
+  --croqui-barra-texto: #122036;
+  --croqui-barra-texto2: #56647a;
+}
+
+/* Celular: a folha fica com a tela; o painel de propriedades sai e o rodapé vira uma linha. */
+@media (max-width: 720px) {
+  [data-sicro-croqui] aside {
+    display: none !important;
+  }
+  [data-sicro-croqui] [data-croqui-rodape] {
+    flex-wrap: nowrap !important;
+    overflow: hidden;
+    white-space: nowrap;
+  }
 }

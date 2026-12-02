@@ -1844,7 +1844,7 @@ function StatusBar({
       : "#16a34a";
 
   return (
-    <div className={styles.statusBar}>
+    <div className={styles.statusBar} data-croqui-rodape>
       <span className={styles.statusTitle}>{croquiTitle}</span>
       <span>
         Ferramenta: <code>{tool}</code>

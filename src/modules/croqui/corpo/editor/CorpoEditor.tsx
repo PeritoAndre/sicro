@@ -340,15 +340,16 @@ export function CorpoEditor() {
           alignItems: "center",
           gap: 8,
           padding: "8px 12px",
-          borderBottom: "1px solid #1e293b",
-          background: "#0f172a",
+          // Variáveis só existem no tema claro do LUPA; no app valem os escuros de sempre.
+          borderBottom: "1px solid var(--croqui-barra-borda, #1e293b)",
+          background: "var(--croqui-barra, #0f172a)",
           flexWrap: "wrap",
         }}
       >
         <button type="button" onClick={() => clearCurrent()} style={btnStyle()}>
           <ArrowLeft size={14} /> Croquis
         </button>
-        <strong style={{ color: "#f8fafc", fontSize: 13 }}>{doc.title}</strong>
+        <strong style={{ color: "var(--croqui-barra-texto, #f8fafc)", fontSize: 13 }}>{doc.title}</strong>
         {dirty && <span style={{ color: "#fbbf24", fontSize: 11 }}>● não salvo</span>}
 
         {/* Seletor de pranchas */}
@@ -358,7 +359,7 @@ export function CorpoEditor() {
             alignItems: "center",
             gap: 6,
             marginLeft: 12,
-            color: "#cbd5e1",
+            color: "var(--croqui-barra-texto2, #cbd5e1)",
             fontSize: 12,
           }}
         >
@@ -370,9 +371,9 @@ export function CorpoEditor() {
               padding: "5px 8px",
               fontSize: 12,
               borderRadius: 7,
-              border: "1px solid #334155",
-              background: "#1e293b",
-              color: "#f8fafc",
+              border: "1px solid var(--croqui-barra-borda2, #334155)",
+              background: "var(--croqui-barra-campo, #1e293b)",
+              color: "var(--croqui-barra-texto, #f8fafc)",
               maxWidth: 280,
             }}
           >
@@ -828,10 +829,10 @@ function btnStyle(active = false, accent?: string): React.CSSProperties {
     gap: 5,
     padding: "5px 10px",
     fontSize: 12,
-    border: "1px solid #334155",
+    border: "1px solid var(--croqui-barra-borda2, #334155)",
     borderRadius: 7,
-    background: accent ?? (active ? "#2563eb" : "#1e293b"),
-    color: "#f8fafc",
+    background: accent ?? (active ? "#2563eb" : "var(--croqui-barra-campo, #1e293b)"),
+    color: accent || active ? "#f8fafc" : "var(--croqui-barra-texto, #f8fafc)",
     cursor: "pointer",
   };
 }

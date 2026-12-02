@@ -11,7 +11,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  background: #1a2030;
+  background: var(--croqui-area, #1a2030);
 }
 .canvasHost {
   flex: 1;

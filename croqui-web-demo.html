@@ -102,15 +102,24 @@ async function fotoDeDrone() {
   return paraBlob(c, "image/jpeg", 0.9);
 }
 
+const etapa = (t) => {
+  window.__demo.etapas = [...(window.__demo.etapas ?? []), `${Math.round(performance.now())} ms ${t}`];
+  document.getElementById("carregando") && (document.getElementById("carregando").textContent = t);
+};
+
 async function semear() {
   const lista = await api("/croquis");
-  if (lista.length) return lista;
+  // Semeadura interrompida (croqui sem documento, versão 1): recomeça.
+  if (lista.length && lista.every((c) => c.versao > 1)) return lista;
+  for (const c of lista) await api(`/croqui/${c.id}`, { method: "DELETE" });
+  etapa("Semeando: satélite");
   const { id } = await api("/croquis", { method: "POST", body: JSON.stringify({ nome: "Croqui do local", tipo: "transito" }), headers: { "Content-Type": "application/json" } });
   const doc = await (await fetch("/demo/cena-grande.json")).json();
   doc.croqui_id = id;
   doc.occurrence_id = P;
   const W = doc.canvas.width_px;
   doc.background_image = { source_path: `arquivo/${await enviarArquivo(id, await fundoDeMapa(4096))}`, x: 0, y: 0, width: W, height: W, opacity: 1, locked: true, rotation: 0 };
+  etapa("Semeando: foto de drone");
   doc.objects.push({ id: "image_drone", layer_id: "layer_objects", kind: "image", source_path: `arquivo/${await enviarArquivo(id, await fotoDeDrone())}`, x: W / 2 + 300, y: W / 2 - 1500, width: 1600, height: 1200, rotation: 12, opacity: 0.85, visible: true, locked: false, category: "anotacoes" });
   await api(`/croqui/${id}`, { method: "PUT", body: JSON.stringify(doc), headers: { "Content-Type": "application/json", "X-Versao": "1" } });
   const agora = new Date().toISOString();
@@ -172,7 +181,9 @@ async function mostrarLaudo() {
 document.getElementById("novo").onclick = () => abrirCroqui(null);
 
 const lista = await semear();
+etapa("Carregando o bundle");
 await import("/croqui/croqui.js");
+window.__demo.pronto = true;
 document.getElementById("carregando").remove();
 const alvo = q.get("abrir");
 const tipoDe = { local: "transito", corporal: "corporal", planta: "planta" };

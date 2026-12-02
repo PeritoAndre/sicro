@@ -20,7 +20,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  background: #1a2030;
+  /* --croqui-area: o tema claro do LUPA troca; no app fica o escuro. */
+  background: var(--croqui-area, #1a2030);
 }
 
 .faixaEscala {
