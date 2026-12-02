@@ -1,4 +1,5 @@
 /** Trilho de ferramentas (ícone + texto) e prateleira com miniaturas: clique arma, arrasto solta na cena. */
+import { hospedeiro } from "../../hospedeiro";
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { alvoDoPortal } from "@components/Dialog/alvoDoPortal";
@@ -193,7 +194,9 @@ export function Palette(props: Props) {
           );
         })}
         <div className={styles.spacer} />
-        <button type="button" className={styles.bottomBtn} onClick={props.onSave} disabled={props.saving} title="Salvar (Ctrl+S)">
+        {hospedeiro().tipo !== "web" && (
+          <>
+          <button type="button" className={styles.bottomBtn} onClick={props.onSave} disabled={props.saving} title="Salvar (Ctrl+S)">
           {props.saving ? "Salvando…" : "Salvar"}
         </button>
         <button
@@ -206,6 +209,8 @@ export function Palette(props: Props) {
         >
           {props.exporting ? "Exportando…" : "Exportar"}
         </button>
+          </>
+        )}
       </nav>
 
       {openEntry && (

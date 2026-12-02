@@ -389,7 +389,8 @@ export function CorpoEditor() {
           </select>
         </label>
 
-        <div style={{ marginLeft: "auto", display: "inline-flex", gap: 6 }}>
+        {/* No web, a barra de cima já salva e exporta. */}
+        <div style={{ marginLeft: "auto", display: hospedeiro().tipo === "web" ? "none" : "inline-flex", gap: 6 }}>
           <button type="button" onClick={() => void handleSave()} disabled={busy} style={btnStyle()}>
             <Save size={14} /> Salvar
           </button>

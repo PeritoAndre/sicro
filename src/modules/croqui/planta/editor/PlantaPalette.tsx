@@ -1,4 +1,5 @@
 /** Paleta da planta: trilho com ícone e nome, prateleira com miniaturas (clique arma, arrasto solta na tela). */
+import { hospedeiro } from "../../hospedeiro";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { alvoDoPortal } from "@components/Dialog/alvoDoPortal";
 import {
@@ -299,7 +300,9 @@ export function PlantaPalette(p: PaletteProps) {
           );
         })}
         <div className={pal.spacer} />
-        <button type="button" className={pal.bottomBtn} onClick={p.onSave} disabled={p.saving} title="Salvar (Ctrl+S)">
+        {hospedeiro().tipo !== "web" && (
+          <>
+          <button type="button" className={pal.bottomBtn} onClick={p.onSave} disabled={p.saving} title="Salvar (Ctrl+S)">
           {p.saving ? "Salvando…" : "Salvar"}
         </button>
         <button
@@ -312,6 +315,8 @@ export function PlantaPalette(p: PaletteProps) {
         >
           {p.exporting ? "Exportando…" : "Exportar"}
         </button>
+          </>
+        )}
       </nav>
       {openEntry && openEntry.kind !== "tool" && openEntry.kind !== "sep" && (
         <section className={pal.shelf} aria-label={openEntry.label}>
