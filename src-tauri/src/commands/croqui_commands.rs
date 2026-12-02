@@ -532,10 +532,14 @@ fn empty_planta_envelope(c: &Croqui) -> serde_json::Value {
 /// Agente HTTP para o que o croqui busca na internet (Overpass, tiles do OSM):
 /// TLS nativo e User-Agent que a política do OSM exige.
 fn osm_agent() -> Result<ureq::Agent> {
+    osm_agent_em(40)
+}
+
+fn osm_agent_em(segundos: u64) -> Result<ureq::Agent> {
     let connector = native_tls::TlsConnector::new()
         .map_err(|e| SicroError::Validation(format!("TLS indisponível: {e}")))?;
     Ok(ureq::AgentBuilder::new()
-        .timeout(std::time::Duration::from_secs(40))
+        .timeout(std::time::Duration::from_secs(segundos))
         .tls_connector(std::sync::Arc::new(connector))
         .user_agent(concat!(
             "SICRO/",
@@ -544,6 +548,9 @@ fn osm_agent() -> Result<ureq::Agent> {
         ))
         .build())
 }
+
+/// Overpass com o Amapá no TrueNAS do André, pelo Tailscale Funnel.
+const ESPELHO_OVERPASS: &str = "https://truenas.tail23e061.ts.net/overpass/api/interpreter";
 
 /// Consulta o Overpass pelo Rust. Do WebView não dá: no Linux o esquema do app
 /// é "local" no WebKit (para o vídeo tocar via file://) e página local não pode
@@ -556,7 +563,7 @@ pub async fn fetch_overpass(query: String) -> Result<String> {
     // erro nele passa ao seguinte. Ordem dos públicos pelo que respondeu em 13/11/2026: o .fr em 1 s; kumi e
     // private.coffee nem abriram conexão daqui.
     const ENDPOINTS: [&str; 8] = [
-        "https://truenas.tail23e061.ts.net/overpass/api/interpreter",
+        ESPELHO_OVERPASS,
         "https://overpass-api.de/api/interpreter",
         "https://overpass.openstreetmap.fr/api/interpreter",
         "https://lz4.overpass-api.de/api/interpreter",
@@ -685,39 +692,68 @@ pub struct LugarEncontrado {
     pub lon: f64,
 }
 
-/// Busca de endereço no Nominatim (OSM); exige User-Agent identificado, que o `osm_agent` já manda.
+/// Busca de endereço: espelho Overpass do Amapá primeiro; o Nominatim só se ele falhar ou não achar.
 #[tauri::command]
 pub async fn geocode_place(query: String) -> Result<Vec<LugarEncontrado>> {
     let q = query.trim().to_string();
-    if q.len() < 3 {
+    if q.chars().count() < 3 {
         return Ok(Vec::new());
     }
+    if q.chars().count() > 200 {
+        return Err(SicroError::Validation("busca de endereço longa demais".into()));
+    }
     tauri::async_runtime::spawn_blocking(move || {
-        let agent = osm_agent()?;
-        let resp = agent
-            .get("https://nominatim.openstreetmap.org/search")
-            .query("format", "jsonv2")
-            .query("limit", "6")
-            .query("accept-language", "pt-BR")
-            .query("q", &q)
-            .call()
-            .map_err(|e| SicroError::Validation(format!("busca de endereço indisponível: {e}")))?;
-        let body: serde_json::Value = resp
-            .into_json()
-            .map_err(|e| SicroError::Validation(format!("resposta da busca ilegível: {e}")))?;
-        let itens = body.as_array().cloned().unwrap_or_default();
-        Ok(itens
-            .iter()
-            .filter_map(|it| {
-                let lat = it.get("lat")?.as_str()?.parse::<f64>().ok()?;
-                let lon = it.get("lon")?.as_str()?.parse::<f64>().ok()?;
-                let nome = it.get("display_name")?.as_str()?.to_string();
-                Some(LugarEncontrado { nome, lat, lon })
-            })
-            .collect())
+        match buscar_no_espelho(&q) {
+            Some(v) if !v.is_empty() => Ok(v),
+            _ => buscar_no_nominatim(&q),
+        }
     })
     .await
     .map_err(|e| SicroError::Validation(format!("consulta interrompida: {e}")))?
+}
+
+/// `None` se o espelho falhou; vazio se não achou.
+fn buscar_no_espelho(q: &str) -> Option<Vec<LugarEncontrado>> {
+    use super::busca_endereco as be;
+    let (nome, _) = be::separar(q);
+    if nome.chars().count() < 3 {
+        return None;
+    }
+    let resp = osm_agent_em(15)
+        .ok()?
+        .post(ESPELHO_OVERPASS)
+        .set("Accept", "application/json")
+        .send_form(&[("data", be::consulta(&nome).as_str())])
+        .map_err(|e| tracing::warn!("espelho Overpass na busca de endereço: {e}"))
+        .ok()?;
+    let v: serde_json::Value = serde_json::from_reader(std::io::Read::take(resp.into_reader(), 8 << 20)).ok()?;
+    Some(be::agrupar(q, &v).into_iter().map(|a| LugarEncontrado { nome: a.nome, lat: a.lat, lon: a.lon }).collect())
+}
+
+/// Nominatim (OSM) de reserva; exige User-Agent identificado, que o `osm_agent` já manda.
+fn buscar_no_nominatim(q: &str) -> Result<Vec<LugarEncontrado>> {
+    let agent = osm_agent()?;
+    let resp = agent
+        .get("https://nominatim.openstreetmap.org/search")
+        .query("format", "jsonv2")
+        .query("limit", "6")
+        .query("accept-language", "pt-BR")
+        .query("q", q)
+        .call()
+        .map_err(|e| SicroError::Validation(format!("busca de endereço indisponível: {e}")))?;
+    let body: serde_json::Value = resp
+        .into_json()
+        .map_err(|e| SicroError::Validation(format!("resposta da busca ilegível: {e}")))?;
+    let itens = body.as_array().cloned().unwrap_or_default();
+    Ok(itens
+        .iter()
+        .filter_map(|it| {
+            let lat = it.get("lat")?.as_str()?.parse::<f64>().ok()?;
+            let lon = it.get("lon")?.as_str()?.parse::<f64>().ok()?;
+            let nome = it.get("display_name")?.as_str()?.to_string();
+            Some(LugarEncontrado { nome, lat, lon })
+        })
+        .collect())
 }
 
 /// Grava o PNG do fundo de mapa em `croquis/backgrounds/` e devolve o caminho relativo ao workspace.
