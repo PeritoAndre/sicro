@@ -1,6 +1,7 @@
 /** Editor da planta 5.0: abre o .sicroplanta, junta paleta, tela e inspetor, salva e exporta. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hospedeiro } from "../../hospedeiro";
+import { usePonteDoEditor } from "../../ponte";
 import { toSicroError } from "@core/errors";
 import { useImmersive } from "@stores/immersiveStore";
 import { selectActiveOccurrence, selectActiveWorkspacePath, useWorkspaceStore } from "@stores/workspaceStore";
@@ -121,6 +122,30 @@ export function PlantaEditor() {
   useSalvamentoAutomatico(dirty, () => save(true), !saving);
 
   // ---------- exportar ----------
+  /** PNG final da folha (sem seleção); "limpo" é só o desenho, para o laudo. */
+  const gerarPngFinal = useCallback(
+    async (variant: "tecnico" | "limpo"): Promise<string> => {
+      usePlanta.getState().setSel([]);
+      const d = usePlanta.getState().doc;
+      if (!d) throw new Error("folha indisponível");
+      const png = canvasRef.current?.capture(variant);
+      if (!png) throw new Error("não foi possível capturar a folha");
+      return variant === "limpo"
+        ? png
+        : stampPlanta(
+            png,
+            {
+              occurrence: occurrence ? { numero_bo: occurrence.numero_bo, tipo_pericia: occurrence.tipo_pericia, municipio: occurrence.municipio } : null,
+              sheetLabel: sheetLabel(d),
+              timestamp: new Date(),
+              pxPerM: Math.min(d.sheet.png_width, 8000) / d.sheet.w,
+            },
+            buildLegend(d),
+          );
+    },
+    [occurrence],
+  );
+
   const exportPng = useCallback(
     async (variant: "tecnico" | "limpo") => {
       const S = usePlanta.getState();
@@ -128,23 +153,7 @@ export function PlantaEditor() {
       setExporting(true);
       try {
         if (JSON.stringify(S.doc) !== S.savedJson && !(await save())) return;
-        S.setSel([]);
-        const d = usePlanta.getState().doc!;
-        const png = canvasRef.current?.capture(variant);
-        if (!png) throw new Error("não foi possível capturar a folha");
-        const final =
-          variant === "limpo"
-            ? png
-            : await stampPlanta(
-                png,
-                {
-                  occurrence: occurrence ? { numero_bo: occurrence.numero_bo, tipo_pericia: occurrence.tipo_pericia, municipio: occurrence.municipio } : null,
-                  sheetLabel: sheetLabel(d),
-                  timestamp: new Date(),
-                  pxPerM: Math.min(d.sheet.png_width, 8000) / d.sheet.w,
-                },
-                buildLegend(d),
-              );
+        const final = await gerarPngFinal(variant);
         const path = await hospedeiro().exportCroquiPng(workspacePath, activeCroqui.id, { png_base64: final.split(",")[1] ?? final });
         await loadList(workspacePath);
         hospedeiro().revelarExportado(workspacePath, String(path));
@@ -155,8 +164,19 @@ export function PlantaEditor() {
         setExporting(false);
       }
     },
-    [workspacePath, activeCroqui, occurrence, exporting, save, loadList, flash],
+    [workspacePath, activeCroqui, exporting, save, loadList, flash, gerarPngFinal],
   );
+
+  usePonteDoEditor({
+    salvar: () => save(true),
+    gerarPng: gerarPngFinal,
+    desfazer: () => usePlanta.getState().undo(),
+    refazer: () => usePlanta.getState().redo(),
+    sujo: dirty,
+    salvando: saving,
+    podeDesfazer: canUndo,
+    podeRefazer: canRedo,
+  });
 
   // ---------- sair ----------
   const confirmLeave = useCallback(() => new Promise<boolean>((resolve) => setLeave({ resolve })), []);

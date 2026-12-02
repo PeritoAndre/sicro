@@ -84,6 +84,7 @@ import { OsmImportModal, type OsmImportResult } from "./OsmImportModal";
 import styles from "./CroquiEditor.module.css";
 import { askText } from "@components/Dialog/ask";
 import { hospedeiro } from "../hospedeiro";
+import { usePonteDoEditor } from "../ponte";
 
 /** Área de transferência do croqui: dura a sessão, vale entre croquis e casos. */
 let croquiClipboard: SicroObject[] = [];
@@ -1224,47 +1225,52 @@ export function CroquiEditor() {
     return () => unregisterNavGuard();
   }, [dirty, registerNavGuard, unregisterNavGuard]);
 
+  /** PNG final da folha (sem seleção nem gesto pendente); "limpo" sai sem carimbo. */
+  const gerarPngFinal = async (variant: "tecnico" | "limpo"): Promise<string> => {
+    if (!stageRef.current) throw new Error("folha indisponível");
+    // O PNG é o produto final: sem seleção, alças, gesto pendente nem laço. flushSync aplica
+    // tudo no Konva antes da captura; os dois frames são folga para a pintura.
+    flushSync(() => {
+      editor.setSelectedId(null);
+      editor.setPending(null);
+      editor.setRoadDraft(null);
+      editor.setAreaDraft(null);
+      editor.setMarquee(null);
+    });
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    const targetWidth = doc.export_settings?.png_width_px ?? CROQUI_EXPORT_WIDTH_PX_DEFAULT;
+    const sheet = {
+      x: doc.canvas.origin_x ?? 0,
+      y: doc.canvas.origin_y ?? 0,
+      width: doc.canvas.width_px,
+      height: doc.canvas.height_px,
+    };
+    const rawDataUrl = stageRef.current.toPng(sheet, targetWidth);
+    if (!rawDataUrl) throw new Error("toDataURL retornou null");
+    const ratio = Math.min(targetWidth, 8000) / sheet.width;
+    const ppm = doc.scale?.px_per_m ?? null;
+    const sheetLabel = ppm
+      ? `Folha ${(sheet.width / ppm).toFixed(0)} × ${(sheet.height / ppm).toFixed(0)} m`
+      : "Escala não definida";
+    // "limpo" = sem carimbo, para o corpo do laudo onde o cabeçalho já existe.
+    return variant === "limpo"
+      ? rawDataUrl
+      : stampPng(rawDataUrl, {
+          occurrence,
+          scaleLabel: sheetLabel,
+          // 10 m em px do PNG, para a barra de escala gráfica.
+          scaleBarPx: ppm ? 10 * ppm * ratio : null,
+          timestamp: new Date(),
+        });
+  };
+
   const handleExportPng = async (variant: "tecnico" | "limpo" = "tecnico") => {
     if (!workspacePath || !doc || !stageRef.current) return;
     setExporting(true);
     setFeedback(null);
     try {
       await saveCurrent(workspacePath, doc);
-      // O PNG é o produto final: sem seleção, alças, gesto pendente nem laço. flushSync aplica
-      // tudo no Konva antes da captura; os dois frames são folga para a pintura.
-      flushSync(() => {
-        editor.setSelectedId(null);
-        editor.setPending(null);
-        editor.setRoadDraft(null);
-        editor.setAreaDraft(null);
-        editor.setMarquee(null);
-      });
-      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      const targetWidth = doc.export_settings?.png_width_px ?? CROQUI_EXPORT_WIDTH_PX_DEFAULT;
-      const sheet = {
-        x: doc.canvas.origin_x ?? 0,
-        y: doc.canvas.origin_y ?? 0,
-        width: doc.canvas.width_px,
-        height: doc.canvas.height_px,
-      };
-      const rawDataUrl = stageRef.current.toPng(sheet, targetWidth);
-      if (!rawDataUrl) throw new Error("toDataURL retornou null");
-      const ratio = Math.min(targetWidth, 8000) / sheet.width;
-      const ppm = doc.scale?.px_per_m ?? null;
-      const sheetLabel = ppm
-        ? `Folha ${(sheet.width / ppm).toFixed(0)} × ${(sheet.height / ppm).toFixed(0)} m`
-        : "Escala não definida";
-      // "limpo" = sem carimbo, para o corpo do laudo onde o cabeçalho já existe.
-      const final =
-        variant === "limpo"
-          ? rawDataUrl
-          : await stampPng(rawDataUrl, {
-              occurrence,
-              scaleLabel: sheetLabel,
-              // 10 m em px do PNG, para a barra de escala gráfica.
-              scaleBarPx: ppm ? 10 * ppm * ratio : null,
-              timestamp: new Date(),
-            });
+      const final = await gerarPngFinal(variant);
       const path = await exportPng(workspacePath, final);
       hospedeiro().revelarExportado(workspacePath, path);
       setFeedback(
@@ -1278,6 +1284,17 @@ export function CroquiEditor() {
       setExporting(false);
     }
   };
+
+  usePonteDoEditor({
+    salvar: () => handleSave({ silencioso: true }),
+    gerarPng: gerarPngFinal,
+    desfazer: handleUndo,
+    refazer: handleRedo,
+    sujo: dirty,
+    salvando: saving,
+    podeDesfazer: editor.history.length > 0,
+    podeRefazer: editor.redoStack.length > 0,
+  });
 
   const handleToggleLayerVisibility = (layerId: string) => {
     setDoc((prev) =>

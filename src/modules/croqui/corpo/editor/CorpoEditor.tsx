@@ -14,6 +14,7 @@ import {
   useWorkspaceStore,
 } from "@stores/workspaceStore";
 import { hospedeiro } from "../../hospedeiro";
+import { usePonteDoEditor } from "../../ponte";
 import { toSicroError } from "@core/errors";
 import { useCroquiStore } from "../../store/croquiStore";
 import {
@@ -257,6 +258,37 @@ export function CorpoEditor() {
 
   useSalvamentoAutomatico(dirty, () => handleSave(true), !busy);
 
+  /** PNG final da prancha, sem a marca de seleção; "limpo" é só a imagem, para o laudo. */
+  const gerarPngFinal = useCallback(async (variant: "tecnico" | "limpo"): Promise<string> => {
+    if (!doc) throw new Error("prancha indisponível");
+    // Produto final: sem a marca de seleção. Só a prancha, em resolução nativa.
+    flushSync(() => setSelectedId(null));
+    const bodyPng = canvasRef.current?.toPng(1, { clean: variant === "limpo" });
+    if (!bodyPng) throw new Error("não foi possível capturar a prancha");
+    const tpl = BODY_TEMPLATES[doc.template_id];
+    // Limpo: só a imagem, para o corpo do laudo.
+    return variant === "limpo"
+      ? cropCorpoPng(bodyPng)
+      : stampCorpoPng(bodyPng, buildLegend(doc, doc.template_id), {
+          occurrence: occurrence
+            ? {
+                numero_bo: occurrence.numero_bo,
+                tipo_pericia: occurrence.tipo_pericia,
+                municipio: occurrence.municipio,
+              }
+            : null,
+          templateLabel: tpl.label,
+          timestamp: new Date(),
+          // Listas de regiões do POP no PNG (só pranchas numeradas).
+          regionLists: tpl.numbered
+            ? [
+                { title: "FRENTE (vista anterior)", items: popListaLinhas("frente") },
+                { title: "COSTAS (vista posterior)", items: popListaLinhas("costas") },
+              ]
+            : undefined,
+        });
+  }, [doc, occurrence]);
+
   const handleExport = useCallback(async (variant: "tecnico" | "limpo") => {
     if (!workspacePath || !activeCroqui || !doc) return;
     if (dirty) {
@@ -265,33 +297,7 @@ export function CorpoEditor() {
     }
     setBusy(true);
     try {
-      // Produto final: sem a marca de seleção. Só a prancha, em resolução nativa.
-      flushSync(() => setSelectedId(null));
-      const bodyPng = canvasRef.current?.toPng(1, { clean: variant === "limpo" });
-      if (!bodyPng) throw new Error("não foi possível capturar a prancha");
-      const tpl = BODY_TEMPLATES[doc.template_id];
-      // Limpo: só a imagem, para o corpo do laudo.
-      const png =
-        variant === "limpo"
-          ? await cropCorpoPng(bodyPng)
-          : await stampCorpoPng(bodyPng, buildLegend(doc, doc.template_id), {
-              occurrence: occurrence
-                ? {
-                    numero_bo: occurrence.numero_bo,
-                    tipo_pericia: occurrence.tipo_pericia,
-                    municipio: occurrence.municipio,
-                  }
-                : null,
-              templateLabel: tpl.label,
-              timestamp: new Date(),
-              // Listas de regiões do POP no PNG (só pranchas numeradas).
-              regionLists: tpl.numbered
-                ? [
-                    { title: "FRENTE (vista anterior)", items: popListaLinhas("frente") },
-                    { title: "COSTAS (vista posterior)", items: popListaLinhas("costas") },
-                  ]
-                : undefined,
-            });
+      const png = await gerarPngFinal(variant);
       const relPath = await hospedeiro().exportCroquiPng(workspacePath, activeCroqui.id, {
         png_base64: png.split(",")[1] ?? png,
       });
@@ -305,7 +311,16 @@ export function CorpoEditor() {
     } finally {
       setBusy(false);
     }
-  }, [workspacePath, activeCroqui, doc, dirty, occurrence, handleSave, loadList]);
+  }, [workspacePath, activeCroqui, doc, dirty, handleSave, loadList, gerarPngFinal]);
+
+  usePonteDoEditor({
+    salvar: () => handleSave(true),
+    gerarPng: gerarPngFinal,
+    sujo: dirty,
+    salvando: busy,
+    podeDesfazer: false,
+    podeRefazer: false,
+  });
 
   if (!doc) {
     return (
