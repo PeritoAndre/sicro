@@ -13,7 +13,12 @@ import { pdfDeJpeg } from "./pdf";
 import type { InfoParaOLaudo, OpcoesDeMontagem } from "./tipos";
 import styles from "./BarraWeb.module.css";
 
-const TIPO: Record<CroquiKind, string> = { viario: "Croqui de trânsito", corporal: "Croqui corporal", planta: "Croqui de planta" };
+const TIPO: Record<CroquiKind, string> = {
+  viario: "Croqui de trânsito",
+  corporal: "Croqui de Medicina Legal",
+  planta: "Croqui de planta",
+  odonto: "Croqui de Odontologia Legal",
+};
 
 function hora(d: Date): string {
   return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -228,6 +233,23 @@ export function BarraWeb({ opcoes, hosp, aoRecarregar }: { opcoes: OpcoesDeMonta
               </button>
               {menu && (
                 <div className={styles.menu} role="menu">
+                  {ponte.exportacao && (
+                    <>
+                      <div className={styles.opcoes} role="group" aria-label="Conteúdo">
+                        {ponte.exportacao.opcoes.map((o) => (
+                          <button
+                            key={o.id}
+                            type="button"
+                            aria-pressed={ponte.exportacao?.atual === o.id}
+                            onClick={() => acoesDoEditor()?.escolherExportacao?.(o.id)}
+                          >
+                            {o.rotulo}
+                          </button>
+                        ))}
+                      </div>
+                      <div className={styles.separador} />
+                    </>
+                  )}
                   <button type="button" role="menuitem" className={`${styles.item} ${styles.itemLaudo}`} disabled={opcoes.somenteLeitura} onClick={() => void levarParaOLaudo()}>
                     <FileText size={22} aria-hidden />
                     <span className={styles.itemTexto}>

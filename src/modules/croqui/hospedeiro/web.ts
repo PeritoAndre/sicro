@@ -43,15 +43,15 @@ export class ErroDoServidor extends Error {
 interface LinhaDoServidor {
   id: string;
   nome: string;
-  tipo: "transito" | "planta" | "corporal";
+  tipo: "transito" | "planta" | "corporal" | "odonto";
   versao: number | string;
   alterado_em: string;
   alterado_por?: string | null;
   figura?: number | null;
 }
 
-const PARA_KIND: Record<LinhaDoServidor["tipo"], CroquiKind> = { transito: "viario", planta: "planta", corporal: "corporal" };
-const PARA_TIPO: Record<CroquiKind, LinhaDoServidor["tipo"]> = { viario: "transito", planta: "planta", corporal: "corporal" };
+const PARA_KIND: Record<LinhaDoServidor["tipo"], CroquiKind> = { transito: "viario", planta: "planta", corporal: "corporal", odonto: "odonto" };
+const PARA_TIPO: Record<CroquiKind, LinhaDoServidor["tipo"]> = { viario: "transito", planta: "planta", corporal: "corporal", odonto: "odonto" };
 
 /** Fontes de tile do contrato, pelo id do mapa base do SICRO (null = OSM de referência). */
 const FONTE_DO_MAPA: Record<string, string> = { osm: "osm", "google-satelite": "google-sat", "google-mapas": "google-map" };
@@ -126,6 +126,7 @@ export function envelopeVazio(c: Croqui): Record<string, unknown> {
     return { ...base, corpo_id: c.id, template_id: "corpo_completo", canvas: { width_px: 1040, height_px: 700 }, markers: [] };
   }
   if (c.kind === "planta") return { ...base, schema_version: "2.0.0", planta_id: c.id };
+  if (c.kind === "odonto") return { ...base, schema_version: "1.0.0", odonto_id: c.id, denticao: "permanente", deciduos: [], dentes: {} };
   return {
     ...base,
     croqui_id: c.id,
@@ -304,6 +305,11 @@ export function criarHospedeiroWeb(o: OpcoesDoHospedeiroWeb): HospedeiroWeb {
     async exportCroquiPng(_ws, cid, input) {
       const nome = `${nomeDeArquivo((await linha(cid)).title)}.png`;
       baixarArquivo(blobDeBase64(input.png_base64, "image/png"), nome);
+      return nome;
+    },
+    async exportCroquiPdf(_ws, cid, b64) {
+      const nome = `${nomeDeArquivo((await linha(cid)).title)}.pdf`;
+      baixarArquivo(blobDeBase64(b64, "application/pdf"), nome);
       return nome;
     },
     async importDroneImage(_ws, input) {

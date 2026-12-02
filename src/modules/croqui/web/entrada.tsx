@@ -97,7 +97,7 @@ export function montar(elemento: HTMLElement, opcoes: OpcoesDeMontagem): CroquiM
       montado = null;
       root.unmount();
       raiz.remove();
-      useCroquiStore.setState({ list: [], activeCroquiId: null, activeCroqui: null, activeDoc: null, novoViario: false, novoCorporal: false, novoPlanta: false });
+      useCroquiStore.setState({ list: [], activeCroquiId: null, activeCroqui: null, activeDoc: null, novoViario: false, novoCorporal: false, novoPlanta: false, novoOdonto: false });
       useWorkspaceStore.setState({ activeWorkspacePath: null, activeOccurrence: null });
       definirAlvoDoPortal(null);
       definirHospedeiro(null);

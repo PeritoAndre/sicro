@@ -15,6 +15,14 @@ export interface AcoesDoEditor {
   gerarPng: (variante: VarianteDoPng) => Promise<string>;
   desfazer?: () => void;
   refazer?: () => void;
+  /** Troca o que vai na exportação (ex.: vista do odontograma). */
+  escolherExportacao?: (id: string) => void;
+}
+
+/** Opções de conteúdo da exportação que o editor oferece (a barra mostra como seletor). */
+export interface OpcoesDeExportacaoDaPonte {
+  opcoes: { id: string; rotulo: string }[];
+  atual: string;
 }
 
 export interface EstadoDaPonte {
@@ -23,6 +31,7 @@ export interface EstadoDaPonte {
   salvando: boolean;
   podeDesfazer: boolean;
   podeRefazer: boolean;
+  exportacao?: OpcoesDeExportacaoDaPonte | null;
 }
 
 export const usePonte = create<EstadoDaPonte>(() => ({
@@ -31,6 +40,7 @@ export const usePonte = create<EstadoDaPonte>(() => ({
   salvando: false,
   podeDesfazer: false,
   podeRefazer: false,
+  exportacao: null,
 }));
 
 let acoes: AcoesDoEditor | null = null;
@@ -43,17 +53,21 @@ export function usePonteDoEditor(a: AcoesDoEditor & Omit<EstadoDaPonte, "ativo">
   const web = hospedeiro().tipo === "web";
   // Funções mudam a cada render: ficam fora do estado reativo para não redesenhar a barra.
   useEffect(() => {
-    if (web) acoes = { salvar: a.salvar, gerarPng: a.gerarPng, desfazer: a.desfazer, refazer: a.refazer };
+    if (web) acoes = { salvar: a.salvar, gerarPng: a.gerarPng, desfazer: a.desfazer, refazer: a.refazer, escolherExportacao: a.escolherExportacao };
   });
   const { sujo, salvando, podeDesfazer, podeRefazer } = a;
+  const exp = a.exportacao ?? null;
+  const chaveExp = exp ? `${exp.atual}|${exp.opcoes.map((o) => o.id).join(",")}` : "";
   useEffect(() => {
-    if (web) usePonte.setState({ ativo: true, sujo, salvando, podeDesfazer, podeRefazer });
-  }, [web, sujo, salvando, podeDesfazer, podeRefazer]);
+    if (web) usePonte.setState({ ativo: true, sujo, salvando, podeDesfazer, podeRefazer, exportacao: exp });
+    // `exp` muda de identidade a cada render; a chave basta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [web, sujo, salvando, podeDesfazer, podeRefazer, chaveExp]);
   useEffect(
     () => () => {
       if (!web) return;
       acoes = null;
-      usePonte.setState({ ativo: false, sujo: false, salvando: false, podeDesfazer: false, podeRefazer: false });
+      usePonte.setState({ ativo: false, sujo: false, salvando: false, podeDesfazer: false, podeRefazer: false, exportacao: null });
     },
     [web],
   );

@@ -27,6 +27,7 @@ export const hospedeiroTauri: CroquiHospedeiro = {
   saveCroquiBackground: (ws, b64, nome) => commands.saveCroquiBackground(ws, b64, nome),
   saveCroquiThumbnail: (ws, id, b64) => commands.saveCroquiThumbnail(ws, id, b64),
   exportCroquiPng: (ws, id, input) => commands.exportCroquiPng(ws, id, input),
+  exportCroquiPdf: (ws, id, b64) => commands.exportCroquiPdf(ws, id, b64),
   importDroneImage: (ws, input) =>
     commands.importDroneImage(ws, {
       ...input,

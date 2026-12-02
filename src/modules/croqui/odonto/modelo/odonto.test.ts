@@ -108,7 +108,7 @@ describe("marcações", () => {
     d = anotarDente(d, 11, "fratura do ângulo mesial");
     d = marcarDente(d, 11, "higido");
     expect(d.dentes["11"]).toEqual({ estados: [], faces: {}, obs: "fratura do ângulo mesial" });
-    expect(marcarDente(d, 11, "higido").dentes["11"].obs).toBeDefined();
+    expect(marcarDente(d, 11, "higido").dentes["11"]!.obs).toBeDefined();
     expect(anotarDente(d, 11, "").dentes["11"]).toBeUndefined();
   });
   it("idempotente e não muda o original", () => {

@@ -164,9 +164,9 @@ type P = [number, number];
 /** Metade direita do periciado (esquerda da tela), da linha média para distal, em mm. Superior: frente em y=0, molares para +y. */
 const CURVA: [P, P, P, P] = [
   [0, 0],
-  [-13, 0],
-  [-26.5, 7.5],
-  [-27.5, 44],
+  [-14, 0],
+  [-28.5, 6.5],
+  [-30, 41],
 ];
 
 function bezier(t: number): P {
@@ -294,7 +294,7 @@ export function layoutBoca(sup: readonly number[], inf: readonly number[], W: nu
   };
   const bs = bbox(as.itens);
   const bi = bbox(ai.itens);
-  const SEP = 7;
+  const SEP = 11;
   const largMm = Math.max(bs.x1 - bs.x0, bi.x1 - bi.x0, 2 * Math.max(bs.x1, -bs.x0, bi.x1, -bi.x0));
   const altMm = bs.y1 - bs.y0 + SEP + (bi.y1 - bi.y0);
   const kb = Math.min((W - 2 * margem) / largMm, (H - 2 * margem) / altMm);

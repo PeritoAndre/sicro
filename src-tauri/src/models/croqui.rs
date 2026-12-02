@@ -46,7 +46,8 @@ pub struct Croqui {
     pub status: CroquiStatus,
     pub schema_version: String,
     pub last_export_relative_path: Option<String>,
-    /// "viario" (.sicrocroqui) | "corporal" (.sicrocorpo). Migration 017;
+    /// "viario" (.sicrocroqui) | "corporal" (.sicrocorpo) | "planta" (.sicroplanta)
+    /// | "odonto" (.sicroodonto). Migration 017;
     /// croquis antigos caem em "viario".
     #[serde(default = "default_kind")]
     pub kind: String,
@@ -61,7 +62,7 @@ fn default_kind() -> String {
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct NewCroquiInput {
     pub title: String,
-    /// "viario" | "corporal". Ausente/desconhecido → "viario".
+    /// "viario" | "corporal" | "planta" | "odonto". Ausente/desconhecido → "viario".
     #[serde(default)]
     pub kind: Option<String>,
 }
