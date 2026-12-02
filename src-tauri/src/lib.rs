@@ -118,6 +118,7 @@ pub fn run() {
             commands::croqui_commands::save_croqui,
             commands::croqui_commands::delete_croqui,
             commands::croqui_commands::export_croqui_png,
+            commands::croqui_commands::export_croqui_pdf,
             commands::croqui_commands::import_drone_image,
             commands::croqui_commands::fetch_overpass,
             commands::croqui_commands::fetch_osm_tile,

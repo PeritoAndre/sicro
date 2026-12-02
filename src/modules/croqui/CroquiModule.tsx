@@ -1,6 +1,6 @@
 /**
  * Shell do módulo Croquis: lista ou o editor conforme o `kind`
- * (viário, corporal e planta, todos em Konva).
+ * (viário, medicina legal e planta em Konva; odontologia legal em SVG).
  */
 
 import { Component, lazy, Suspense, useEffect } from "react";
@@ -16,8 +16,10 @@ import { CroquiListView } from "./CroquiListView";
 import { NovoCroquiView } from "./novo/NovoCroquiView";
 import { NovoCorporalView } from "./novo/NovoCorporalView";
 import { NovoPlantaView } from "./novo/NovoPlantaView";
+import { NovoOdontoView } from "./novo/NovoOdontoView";
 import { CroquiEditor } from "./editor/CroquiEditor";
 import { CorpoEditor } from "./corpo/editor/CorpoEditor";
+import { OdontoEditor } from "./odonto/editor/OdontoEditor";
 import { useCroquiStore } from "./store/croquiStore";
 import styles from "./CroquiModule.module.css";
 
@@ -72,7 +74,7 @@ class PlantaBoundary extends Component<PlantaBoundaryProps, PlantaBoundaryState>
         </h2>
         <p style={{ maxWidth: 520, color: "#475569", fontSize: 13 }}>
           O editor de planta não pôde ser carregado. Isso não afeta os croquis
-          viário e corporal.
+          viário, de medicina legal e de odontologia legal.
         </p>
         <pre
           style={{
@@ -120,6 +122,7 @@ export function CroquiModule() {
   const novoViario = useCroquiStore((s) => s.novoViario);
   const novoCorporal = useCroquiStore((s) => s.novoCorporal);
   const novoPlanta = useCroquiStore((s) => s.novoPlanta);
+  const novoOdonto = useCroquiStore((s) => s.novoOdonto);
 
   // Solta o croqui aberto ao trocar de ocorrência, pra não mostrar o croqui de
   // um workspace sobre os dados de outro.
@@ -147,10 +150,14 @@ export function CroquiModule() {
         <NovoCorporalView />
       ) : novoPlanta ? (
         <NovoPlantaView />
+      ) : novoOdonto ? (
+        <NovoOdontoView />
       ) : activeCroquiId == null ? (
         <CroquiListView />
       ) : kind === "corporal" ? (
         <CorpoEditor />
+      ) : kind === "odonto" ? (
+        <OdontoEditor />
       ) : kind === "planta" ? (
         <PlantaBoundary onBack={clearCurrent}>
           <Suspense

@@ -325,7 +325,7 @@ export function CorpoEditor() {
   if (!doc) {
     return (
       <div style={{ padding: 24, color: "#64748b" }}>
-        Carregando croqui corporal…
+        Carregando croqui de Medicina Legal…
         {feedback && <div style={{ color: "#b91c1c", marginTop: 8 }}>{feedback}</div>}
       </div>
     );

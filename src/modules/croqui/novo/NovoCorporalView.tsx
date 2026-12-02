@@ -1,4 +1,4 @@
-/** "Novo croqui corporal": nome e prancha, com a arte real em miniatura e em tamanho grande. */
+/** "Novo croqui de Medicina Legal" (tipo interno "corporal"): nome e prancha, com a arte real em miniatura e em tamanho grande. */
 
 import { useEffect, useRef, useState } from "react";
 import { hospedeiro } from "../hospedeiro";
@@ -14,8 +14,8 @@ const PRANCHAS: BodyView[] = ["corpo_masc", "corpo_fem", "corpo_lateral_masc", "
 
 function nomePadrao(existentes: string[]): string {
   let n = 1;
-  while (existentes.includes(`Croqui corporal ${n}`)) n++;
-  return `Croqui corporal ${n}`;
+  while (existentes.includes(`Medicina Legal ${n}`)) n++;
+  return `Medicina Legal ${n}`;
 }
 
 /** Desenha a prancha (com o recorte da arte, quando houver) num canvas que preenche a caixa. */
@@ -81,7 +81,7 @@ export function NovoCorporalView() {
       <header className={styles.header}>
         <button type="button" className={styles.crumb} onClick={fechar}>Croquis</button>
         <span className={styles.crumbSep}>›</span>
-        <span className={styles.crumbAtual}>Novo croqui corporal</span>
+        <span className={styles.crumbAtual}>Novo croqui de Medicina Legal</span>
         {occurrence?.titulo && <span className={styles.caso}>{occurrence.titulo}</span>}
       </header>
       <div className={styles.body}>

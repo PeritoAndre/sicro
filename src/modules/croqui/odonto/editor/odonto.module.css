@@ -1,0 +1,445 @@
+/* Editor de Odontologia Legal: trilho de pincéis | folha com o odontograma | painel. */
+.wrap {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  color: var(--sicro-fg);
+}
+.trilho {
+  flex-shrink: 0;
+}
+.trilho button span {
+  font-size: 10px;
+}
+.centro {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--croqui-area, #1a2030);
+}
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--sicro-surface-1);
+  border-bottom: 1px solid var(--sicro-divider);
+}
+.segmento,
+.materiais {
+  display: inline-flex;
+  border: 1px solid var(--sicro-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--sicro-surface-2);
+}
+.segmento button,
+.materiais button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-right: 1px solid var(--sicro-divider);
+  background: transparent;
+  color: var(--sicro-fg-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.segmento button:last-child,
+.materiais button:last-child {
+  border-right: 0;
+}
+.segmento button:hover,
+.materiais button:hover {
+  color: var(--sicro-fg);
+}
+.segmento button[aria-pressed="true"],
+.materiais button[aria-pressed="true"] {
+  background: var(--sicro-accent-soft);
+  color: var(--sicro-fg);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--sicro-accent);
+}
+.materiais {
+  margin-left: auto;
+}
+.bolinha {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+}
+.palco {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: auto;
+  padding: 14px;
+  display: flex;
+}
+.folha {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.svg {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.svg :global(.odonto-dente) {
+  cursor: pointer;
+}
+.svg :global(.odonto-vazia):hover {
+  fill: rgba(31, 150, 222, 0.2);
+}
+.svg[data-pincel="selecionar"] :global(.odonto-vazia):hover {
+  fill: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .svg g[style] {
+    transition:
+      transform 560ms cubic-bezier(0.22, 0.75, 0.2, 1),
+      opacity 420ms ease;
+  }
+  .svg rect[style] {
+    transition: opacity 300ms ease;
+  }
+  .svg :global(.odonto-zona) {
+    transition: fill 160ms ease;
+  }
+  .svg :global(.odonto-surge) {
+    animation: surgir 240ms ease-out;
+  }
+  .svg :global(.odonto-sel) {
+    animation: surgir 180ms ease-out;
+  }
+}
+@keyframes surgir {
+  from {
+    opacity: 0;
+  }
+}
+.aviso {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: var(--sicro-surface-hi);
+  color: var(--sicro-fg);
+  font-size: 12.5px;
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+.msg {
+  padding: 24px;
+  color: var(--sicro-fg-muted);
+}
+
+/* ---- painel ---- */
+.painel {
+  width: 330px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  background: var(--sicro-surface-1);
+  border-left: 1px solid var(--sicro-divider);
+  font-size: 13px;
+}
+.secao {
+  padding: 12px 14px 14px;
+  border-bottom: 1px solid var(--sicro-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.secaoTopo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.secaoTitulo {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sicro-fg-muted);
+  font-weight: 700;
+}
+.texto {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--sicro-fg);
+}
+.botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--sicro-border);
+  border-radius: 7px;
+  background: var(--sicro-surface-2);
+  color: var(--sicro-fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.botao:hover:not(:disabled) {
+  border-color: var(--sicro-accent);
+}
+.botao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.denteTopo {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.denteNum {
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--sicro-accent);
+  line-height: 1;
+}
+.denteNome {
+  color: var(--sicro-fg-muted);
+  font-size: 12.5px;
+}
+.acoesDente {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  flex-wrap: wrap;
+}
+.rotulo {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sicro-fg-dim);
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 4px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--sicro-divider);
+  background: transparent;
+  color: var(--sicro-fg-muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.chip:hover:not(:disabled) {
+  color: var(--sicro-fg);
+  border-color: var(--sicro-border-strong);
+}
+.chipOn,
+.chipOn:hover {
+  border-color: var(--sicro-accent);
+  background: var(--sicro-accent-soft);
+  color: var(--sicro-fg);
+  font-weight: 600;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.campo select,
+.campo textarea,
+.faceLinha select {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--sicro-border);
+  background: var(--sicro-surface-2);
+  color: var(--sicro-fg);
+  min-width: 0;
+}
+.campo textarea {
+  resize: vertical;
+}
+.faces {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.faces:disabled {
+  opacity: 0.45;
+}
+.faceLinha {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+.faceNome {
+  font-size: 12px;
+  color: var(--sicro-fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.faceNome b {
+  display: inline-block;
+  width: 14px;
+  color: var(--sicro-fg);
+}
+.carie {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--sicro-fg-muted);
+}
+.ficha {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 12.5px;
+}
+.ficha dt {
+  color: var(--sicro-fg-muted);
+}
+.ficha dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.fichaVazia {
+  margin: 0;
+  color: var(--sicro-fg-dim);
+  font-size: 12.5px;
+}
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.tabela caption {
+  text-align: left;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sicro-fg-dim);
+  font-weight: 600;
+  padding-bottom: 4px;
+}
+.tabela th,
+.tabela td {
+  border: 1px solid var(--sicro-divider);
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.tabela th {
+  width: 34px;
+  font-variant-numeric: tabular-nums;
+  background: var(--sicro-surface-2);
+}
+
+/* Celular: coluna única; a folha rola de lado na técnica, os pincéis viram uma faixa. */
+@media (max-width: 720px) {
+  .wrap {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .trilho {
+    order: 2;
+    width: 100% !important;
+    height: auto;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    border-right: 0 !important;
+    border-top: 1px solid var(--sicro-divider);
+    border-bottom: 1px solid var(--sicro-divider);
+    padding: 4px 6px !important;
+  }
+  .trilho > * {
+    flex-shrink: 0;
+  }
+  .trilho > button {
+    min-width: 64px;
+  }
+  .trilho > div {
+    width: 1px;
+    height: auto !important;
+    margin: 4px 2px !important;
+  }
+  .centro {
+    order: 1;
+    flex: none;
+    height: 60vh;
+    min-height: 360px;
+  }
+  .barra {
+    gap: 6px;
+    padding: 6px 8px;
+  }
+  .segmento button,
+  .materiais button {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .materiais {
+    margin-left: 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .palco {
+    padding: 8px;
+  }
+  .palco[data-vista="tecnica"] .folha {
+    min-width: 760px;
+  }
+  .painel {
+    order: 3;
+    width: 100%;
+    border-left: 0;
+    overflow: visible;
+  }
+}

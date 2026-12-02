@@ -37,16 +37,22 @@ pub async fn create_croqui(
     let id = Uuid::new_v4();
 
     // "corporal" = carta de lesões (.sicrocorpo); "planta" = planta baixa
-    // (.sicroplanta); "viario" (default) = croqui de via (.sicrocroqui).
+    // (.sicroplanta); "odonto" = odontograma (.sicroodonto); "viario" (default)
+    // = croqui de via (.sicrocroqui).
     let kind = match input.kind.as_deref() {
         Some("corporal") => "corporal",
         Some("planta") => "planta",
+        Some("odonto") => "odonto",
         _ => "viario",
     };
     let (relative_path, default_title) = match kind {
         "corporal" => (
             format!("{REL_CROQUIS_DOCS}/corpo_{}.sicrocorpo", id),
-            format!("Croqui corporal {}", &id.to_string()[..8]),
+            format!("Croqui de Medicina Legal {}", &id.to_string()[..8]),
+        ),
+        "odonto" => (
+            format!("{REL_CROQUIS_DOCS}/odonto_{}.sicroodonto", id),
+            format!("Croqui de Odontologia Legal {}", &id.to_string()[..8]),
         ),
         "planta" => (
             format!("{REL_CROQUIS_DOCS}/planta_{}.sicroplanta", id),
@@ -82,6 +88,7 @@ pub async fn create_croqui(
         match kind {
             "corporal" => "croqui.corporal.created",
             "planta" => "croqui.planta.created",
+            "odonto" => "croqui.odonto.created",
             _ => "croqui.created",
         },
         Some("croqui"),
@@ -94,6 +101,7 @@ pub async fn create_croqui(
     let envelope = match kind {
         "corporal" => empty_corpo_envelope(&croqui),
         "planta" => empty_planta_envelope(&croqui),
+        "odonto" => empty_odonto_envelope(&croqui),
         _ => empty_envelope(&croqui),
     };
     let target = resolver_relativo(&ws, &relative_path);
@@ -226,7 +234,27 @@ pub async fn export_croqui_png(
     croqui_id: String,
     input: ExportCroquiPngInput,
 ) -> Result<String> {
-    let ws = PathBuf::from(&workspace_path);
+    gravar_exportacao(&workspace_path, &croqui_id, &input.png_base64, b"\x89PNG\r\n\x1a\n", "png")
+}
+
+/// PDF de uma página do croqui (odontograma), base64, ao lado dos PNGs exportados.
+#[tauri::command]
+pub async fn export_croqui_pdf(
+    workspace_path: String,
+    croqui_id: String,
+    pdf_base64: String,
+) -> Result<String> {
+    gravar_exportacao(&workspace_path, &croqui_id, &pdf_base64, b"%PDF-", "pdf")
+}
+
+fn gravar_exportacao(
+    workspace_path: &str,
+    croqui_id: &str,
+    base64_in: &str,
+    magica: &[u8],
+    ext: &str,
+) -> Result<String> {
+    let ws = PathBuf::from(workspace_path);
     let id = Uuid::parse_str(&croqui_id)
         .map_err(|e| SicroError::Validation(format!("invalid croqui id: {e}")))?;
 
@@ -236,19 +264,15 @@ pub async fn export_croqui_png(
     let croqui = croqui_repo::find_by_id(&conn, &id)?
         .ok_or_else(|| SicroError::Validation(format!("croqui {} not found", id)))?;
 
-    // Aceita base64 cru ou com prefixo `data:image/png;base64,`.
-    let cleaned = input
-        .png_base64
-        .split(',')
-        .last()
-        .unwrap_or(&input.png_base64);
+    // Aceita base64 cru ou com prefixo `data:…;base64,`.
+    let cleaned = base64_in.split(',').last().unwrap_or(base64_in);
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(cleaned.trim())
-        .map_err(|e| SicroError::Validation(format!("invalid base64 PNG: {e}")))?;
-    if bytes.len() < 8 || &bytes[..8] != b"\x89PNG\r\n\x1a\n" {
-        return Err(SicroError::Validation(
-            "payload does not start with PNG magic bytes".to_string(),
-        ));
+        .map_err(|e| SicroError::Validation(format!("invalid base64 {ext}: {e}")))?;
+    if !bytes.starts_with(magica) {
+        return Err(SicroError::Validation(format!(
+            "payload does not start with {ext} magic bytes"
+        )));
     }
 
     let exports_dir = dir_croquis_exports(&ws);
@@ -261,7 +285,7 @@ pub async fn export_croqui_png(
     })?;
 
     let ts = Utc::now().format("%Y%m%d_%H%M%S");
-    let filename = format!("croqui_{}_{}.png", id, ts);
+    let filename = format!("croqui_{}_{}.{}", id, ts, ext);
     let target = exports_dir.join(&filename);
     atomic_write_bytes(&target, &bytes)?;
 
@@ -278,7 +302,7 @@ pub async fn export_croqui_png(
     occurrence_repo::record_audit(
         &conn,
         Some(&croqui.occurrence_id),
-        "croqui.exported.png",
+        &format!("croqui.exported.{ext}"),
         Some("croqui"),
         Some("croqui"),
         Some(&croqui.id),
@@ -526,6 +550,22 @@ fn empty_planta_envelope(c: &Croqui) -> serde_json::Value {
         "title": c.title,
         "created_at": c.created_at.to_rfc3339(),
         "updated_at": c.updated_at.to_rfc3339()
+    })
+}
+
+/// Envelope `.sicroodonto` vazio (odontograma permanente, todos hígidos);
+/// `coerceOdontoDoc` do frontend completa o resto.
+fn empty_odonto_envelope(c: &Croqui) -> serde_json::Value {
+    serde_json::json!({
+        "schema_version": "1.0.0",
+        "odonto_id": c.id.to_string(),
+        "occurrence_id": c.occurrence_id.to_string(),
+        "title": c.title,
+        "created_at": c.created_at.to_rfc3339(),
+        "updated_at": c.updated_at.to_rfc3339(),
+        "denticao": "permanente",
+        "deciduos": [],
+        "dentes": {}
     })
 }
 

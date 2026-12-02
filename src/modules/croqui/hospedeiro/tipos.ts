@@ -50,6 +50,8 @@ export interface CroquiHospedeiro {
   saveCroquiThumbnail(ws: string, croquiId: string, pngBase64: string): Promise<string>;
   /** PNG dos botões de exportar do editor; devolve onde ficou. */
   exportCroquiPng(ws: string, croquiId: string, input: ExportCroquiPngInput): Promise<string>;
+  /** PDF (base64) dos botões de exportar; devolve onde ficou. */
+  exportCroquiPdf(ws: string, croquiId: string, pdfBase64: string): Promise<string>;
   /** Correção de lente + recorte; o derivado vira arquivo do croqui. */
   importDroneImage(ws: string, input: DroneImportInput): Promise<DroneImportResult>;
   /** `caminho` como veio de `escolherArquivos`. */

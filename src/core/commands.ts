@@ -409,6 +409,11 @@ export const commands = {
     });
   },
 
+  /** PDF (base64) em `croquis/exports/`; devolve o caminho relativo. */
+  exportCroquiPdf(workspacePath: string, croquiId: string, pdfBase64: string): Promise<string> {
+    return safeInvoke<string>("export_croqui_pdf", { workspacePath, croquiId, pdfBase64 });
+  },
+
   /** Corrige a lente, recorta o retângulo escolhido e grava derivado + sidecar no workspace. */
   importDroneImage(
     workspacePath: string,

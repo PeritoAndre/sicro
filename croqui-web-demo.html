@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Croqui web · demo</title>
 <!-- Demo do bundle web do croqui com o servidor falso (scripts/croqui-web-demo/servidor.mjs).
-     ?abrir=local|corporal|planta abre direto; ?tipoNovo=transito|corporal|planta; ?leitura=1; ?lista=1 -->
+     ?abrir=local|corporal|planta|odonto abre direto; ?tipoNovo=transito|corporal|planta|odonto; ?leitura=1; ?lista=1 -->
 <style>
   :root { --fundo: #e2e8f1; --sup: #ffffff; --txt: #122036; --txt2: #56647a; --borda: #c6d1e0; --prim: #1f497d; --dest: #1f96de; }
   html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--txt); font-family: Inter, system-ui, sans-serif; }
@@ -126,6 +126,28 @@ async function semear() {
   for (const [nome, tipo, env] of [
     ["Lesões · vítima 1", "corporal", (cid) => ({ schema_version: "0.1", corpo_id: cid, occurrence_id: P, title: "Lesões · vítima 1", created_at: agora, updated_at: agora, template_id: "corpo_completo", canvas: { width_px: 1040, height_px: 700 }, markers: [] })],
     ["Planta do imóvel", "planta", (cid) => ({ schema_version: "2.0.0", planta_id: cid, occurrence_id: P, title: "Planta do imóvel", created_at: agora, updated_at: agora })],
+    ["Odontograma · vítima 1", "odonto", (cid) => ({
+      schema_version: "1.0.0", odonto_id: cid, occurrence_id: P, title: "Odontograma · vítima 1", created_at: agora, updated_at: agora,
+      denticao: "permanente", deciduos: [], vista: "tecnica", exportar: "ambas",
+      dentes: {
+        "18": { estados: ["ausente_am"], faces: {} },
+        "16": { estados: [], faces: { O: { restauracao: "amalgama" }, M: { restauracao: "amalgama" } } },
+        "14": { estados: ["coroa"], material: "metaloceramica", faces: {} },
+        "13": { estados: ["pontico"], material: "metaloceramica", faces: {} },
+        "12": { estados: ["coroa"], material: "metaloceramica", faces: {} },
+        "11": { estados: ["fratura"], faces: { V: { restauracao: "resina" } } },
+        "21": { estados: ["coroa", "endodontia"], material: "ouro", faces: {}, obs: "coroa com desadaptação cervical" },
+        "24": { estados: [], faces: { O: { carie: true }, D: { restauracao: "resina", carie: true } } },
+        "26": { estados: ["endodontia"], faces: { O: { restauracao: "ionomero" } } },
+        "28": { estados: ["nao_irrompido"], faces: {} },
+        "31": { estados: ["ausente_pm"], faces: {} },
+        "36": { estados: ["implante", "coroa"], material: "ceramica", faces: {} },
+        "38": { estados: ["ausente_am"], faces: {} },
+        "46": { estados: [], faces: { O: { carie: true } } },
+        "47": { estados: [], faces: { O: { restauracao: "ouro" }, L: { restauracao: "amalgama" } } },
+        "48": { estados: ["sem_informacao"], faces: {} },
+      },
+    })],
   ]) {
     const c = await api("/croquis", { method: "POST", body: JSON.stringify({ nome, tipo }), headers: { "Content-Type": "application/json" } });
     await api(`/croqui/${c.id}`, { method: "PUT", body: JSON.stringify(env(c.id)), headers: { "Content-Type": "application/json", "X-Versao": String(c.versao) } });
@@ -187,7 +209,7 @@ window.__demo.bundleEm = performance.now();
 window.__demo.pronto = true;
 document.getElementById("carregando").remove();
 const alvo = q.get("abrir");
-const tipoDe = { local: "transito", corporal: "corporal", planta: "planta" };
+const tipoDe = { local: "transito", corporal: "corporal", planta: "planta", odonto: "odonto" };
 if (q.get("croqui")) abrirCroqui(q.get("croqui"));
 else if (alvo) abrirCroqui(lista.find((c) => c.tipo === tipoDe[alvo])?.id ?? null);
 else if (q.get("tipoNovo")) abrirCroqui(null, { tipoNovo: q.get("tipoNovo") });

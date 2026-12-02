@@ -1,4 +1,4 @@
-/** Central de Croquis: três lâminas para criar e a lista dos croquis do caso. */
+/** Central de Croquis: quatro lâminas para criar e a lista dos croquis do caso. */
 
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@components/Dialog/ConfirmDialog";
@@ -11,14 +11,15 @@ import { urlMiniatura } from "./thumb";
 import viarioImg from "./assets/central/viario.webp";
 import corporalImg from "./assets/central/corporal.webp";
 import plantaImg from "./assets/central/planta.webp";
+import odontoImg from "./assets/central/odonto.webp";
 
 interface PendingDeleteCroqui {
   id: string;
   title: string;
 }
 
-const ARTE: Record<CroquiKind, string> = { viario: viarioImg, corporal: corporalImg, planta: plantaImg };
-const TIPO: Record<CroquiKind, string> = { viario: "viário", corporal: "corporal", planta: "planta" };
+const ARTE: Record<CroquiKind, string> = { viario: viarioImg, corporal: corporalImg, planta: plantaImg, odonto: odontoImg };
+const TIPO: Record<CroquiKind, string> = { viario: "viário", corporal: "medicina legal", planta: "planta", odonto: "odontologia legal" };
 const STATUS: Record<string, string> = { draft: "rascunho", final: "final", exported: "exportado" };
 
 export function CroquiListView() {
@@ -29,6 +30,7 @@ export function CroquiListView() {
   const abrirNovoViario = useCroquiStore((s) => s.abrirNovoViario);
   const abrirNovoCorporal = useCroquiStore((s) => s.abrirNovoCorporal);
   const abrirNovoPlanta = useCroquiStore((s) => s.abrirNovoPlanta);
+  const abrirNovoOdonto = useCroquiStore((s) => s.abrirNovoOdonto);
   const openCroqui = useCroquiStore((s) => s.openCroqui);
   const openCorpo = useCroquiStore((s) => s.openCorpo);
   const openPlanta = useCroquiStore((s) => s.openPlanta);
@@ -47,7 +49,7 @@ export function CroquiListView() {
 
   const handleOpen = async (croquiId: string, kind: CroquiKind) => {
     if (!workspacePath) return;
-    if (kind === "corporal") {
+    if (kind === "corporal" || kind === "odonto") {
       openCorpo(croquiId);
       return;
     }
@@ -84,8 +86,9 @@ export function CroquiListView() {
 
   const laminas: CentralLamina[] = [
     { id: "viario", nome: "Croqui viário", arte: viarioImg, onClick: abrirNovoViario },
-    { id: "corporal", nome: "Croqui corporal", arte: corporalImg, onClick: abrirNovoCorporal },
+    { id: "corporal", nome: "Medicina Legal", arte: corporalImg, onClick: abrirNovoCorporal },
     { id: "planta", nome: "Croqui de planta", arte: plantaImg, onClick: abrirNovoPlanta },
+    { id: "odonto", nome: "Odontologia Legal", arte: odontoImg, onClick: abrirNovoOdonto },
   ];
 
   const itens: CentralItem[] = list.map((c) => {
@@ -138,7 +141,7 @@ export function CroquiListView() {
             ""
           )
         }
-        detail="Esta ação não pode ser desfeita. O arquivo .sicrocroqui e o PNG exportado serão removidos do workspace."
+        detail="Esta ação não pode ser desfeita. O arquivo do croqui e o PNG exportado serão removidos do workspace."
         onCancel={() => {
           if (!busy) setPendingDelete(null);
         }}
