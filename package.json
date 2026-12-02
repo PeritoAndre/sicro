@@ -10,6 +10,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "build:croqui-web": "vite build --config vite.croqui-web.config.ts",
+    "demo:croqui-web": "node scripts/croqui-web-demo/servidor.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

@@ -295,6 +295,20 @@ export function RoadParityRenderer({
         : roundabouts.map((rb) => buildRoundaboutDiskPolygon(rb, 96, st.calcada_m)),
     [roundabouts, st],
   );
+  // Recortes nos cruzamentos dependem só da geometria (metros), não do zoom, do pan nem da seleção:
+  // ficam em cache até a geometria mudar (eram refeitos a cada quadro do pan e do zoom).
+  const cacheDeRecorte = useMemo(
+    () => new Map<string, Vec2World[][]>(),
+    [meshes, roundabouts, pavedPolys, roundaboutDisks, sidewalkPolys, rbSidewalkDisks, st],
+  );
+  const recorte = (chave: string, f: () => Vec2World[][]): Vec2World[][] => {
+    let r = cacheDeRecorte.get(chave);
+    if (!r) {
+      r = f();
+      cacheDeRecorte.set(chave, r);
+    }
+    return r;
+  };
 
   const strokeSegs = (
     key: string,
@@ -357,13 +371,13 @@ export function RoadParityRenderer({
               <Group key={`swe_${m.road.id}`} name={`obj_${m.road.id}`}>
                 {strokeSegs(
                   `swe_l_${m.road.id}`,
-                  clipPolylineAgainstPolygons(offsetLine(m.samplesWorld, d), obstacles).segments,
+                  recorte(`swe_l_${m.road.id}`, () => clipPolylineAgainstPolygons(offsetLine(m.samplesWorld, d), obstacles).segments),
                   st.borda,
                   sidewalkEdgeW,
                 )}
                 {strokeSegs(
                   `swe_r_${m.road.id}`,
-                  clipPolylineAgainstPolygons(offsetLine(m.samplesWorld, -d), obstacles).segments,
+                  recorte(`swe_r_${m.road.id}`, () => clipPolylineAgainstPolygons(offsetLine(m.samplesWorld, -d), obstacles).segments),
                   st.borda,
                   sidewalkEdgeW,
                 )}
@@ -375,10 +389,14 @@ export function RoadParityRenderer({
             <Group key={`swe_rb_${rb.id}`} name={`obj_${rb.id}`}>
               {strokeSegs(
                 `swe_rb_${rb.id}`,
-                clipPolylineAgainstPolygons(
-                  discretizeCircle(rb.cx, rb.cy, rb.r_m + rb.largura_m / 2 + st.calcada_m, 0, Math.PI * 2, 180),
-                  sidewalkPolys,
-                ).segments,
+                recorte(
+                  `swe_rb_${rb.id}`,
+                  () =>
+                    clipPolylineAgainstPolygons(
+                      discretizeCircle(rb.cx, rb.cy, rb.r_m + rb.largura_m / 2 + st.calcada_m, 0, Math.PI * 2, 180),
+                      sidewalkPolys,
+                    ).segments,
+                ),
                 st.borda,
                 sidewalkEdgeW,
               )}
@@ -437,7 +455,10 @@ export function RoadParityRenderer({
             ...pavedPolys.filter((p) => p !== m.pavedPoly),
             ...roundaboutDisks,
           ];
-          const clipped = (line: Vec2World[]) => clipPolylineAgainstPolygons(line, obstacles).segments;
+          // Chamadas na mesma ordem a cada render (mesma geometria) → a ordem serve de chave.
+          let nRecorte = 0;
+          const clipped = (line: Vec2World[]) =>
+            recorte(`mk_${m.road.id}_${nRecorte++}`, () => clipPolylineAgainstPolygons(line, obstacles).segments);
           const els: JSX.Element[] = [];
 
           // meio-fio
@@ -523,7 +544,7 @@ export function RoadParityRenderer({
           els.push(
             ...strokeSegs(
               `rb_o_${rb.id}`,
-              clipPolylineAgainstPolygons(discretizeCircle(rb.cx, rb.cy, outerR, 0, Math.PI * 2, 180), pavedPolys).segments,
+              recorte(`rb_o_${rb.id}`, () => clipPolylineAgainstPolygons(discretizeCircle(rb.cx, rb.cy, outerR, 0, Math.PI * 2, 180), pavedPolys).segments),
               st.borda,
               st.borda_px,
             ),

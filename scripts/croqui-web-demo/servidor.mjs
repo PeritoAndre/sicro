@@ -188,6 +188,13 @@ createServer(async (req, res) => {
   try {
     if (ATRASO) await new Promise((r) => setTimeout(r, ATRASO));
     if (url.pathname === "/" || url.pathname === "/croqui-web-demo.html") return estatico(res, path.join(RAIZ, "croqui-web-demo.html"));
+    // Build normal do SICRO (dist/) com um Tauri de mentira: só para comparar o desempenho.
+    if (url.pathname === "/sicro/" || url.pathname === "/sicro/index.html") {
+      const html = (await readFile(path.join(RAIZ, "dist/index.html"), "utf8")).replace("<head>", '<head><script src="/sicro/shim.js"></script>');
+      return enviar(res, 200, Buffer.from(html), { "Content-Type": "text/html; charset=utf-8" });
+    }
+    if (url.pathname === "/sicro/shim.js") return estatico(res, path.join(RAIZ, "scripts/croqui-web-demo/shim-tauri.js"));
+    if (url.pathname.startsWith("/assets/")) return estatico(res, path.join(RAIZ, "dist", path.normalize(url.pathname).replace(/^(\.\.[/\\])+/, "")));
     if (url.pathname.startsWith("/croqui/")) return estatico(res, path.join(RAIZ, "dist-croqui-web", path.normalize(url.pathname.slice(8)).replace(/^(\.\.[/\\])+/, "")));
     if (url.pathname === "/demo/cena-grande.json") return estatico(res, path.join(RAIZ, "scripts/croqui-web-demo/cena-grande.json"));
     if (url.pathname === "/demo/drone.jpg") return process.env.DRONE_FOTO ? estatico(res, process.env.DRONE_FOTO) : enviar(res, 404, {});
