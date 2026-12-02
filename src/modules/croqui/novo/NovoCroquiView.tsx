@@ -29,6 +29,11 @@ import styles from "./NovoCroquiView.module.css";
 
 type Modo = "branco" | "mapa" | "drone";
 const FONTE_VIAS = "osm-vias";
+/** Mapas base que o hospedeiro serve (o LUPA só tem parte deles). */
+function mapasDoHospedeiro() {
+  const ok = hospedeiro().mapasPermitidos;
+  return ok ? MAPAS_BASE.filter((m) => ok.has(m.id)) : MAPAS_BASE;
+}
 const LADO_MIN = 10;
 const LADO_MAX = 1000;
 const LADOS_PRONTOS = [20, 50, 100, 200, 300];
@@ -437,9 +442,9 @@ export function NovoCroquiView() {
                   <optgroup label="Vias (objetos editáveis)">
                     <option value={FONTE_VIAS}>OpenStreetMap · vias</option>
                   </optgroup>
-                  {GRUPOS_DE_MAPA_BASE.map((g) => (
+                  {GRUPOS_DE_MAPA_BASE.filter((g) => mapasDoHospedeiro().some((m) => m.grupo === g.id)).map((g) => (
                     <optgroup key={g.id} label={g.rotulo}>
-                      {MAPAS_BASE.filter((m) => m.grupo === g.id).map((m) => (
+                      {mapasDoHospedeiro().filter((m) => m.grupo === g.id).map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.rotulo}
                         </option>
