@@ -116,7 +116,7 @@ function desenhos() {
     const doc = coerceMedicinaDoc(d);
     const { blocos, fim } = blocosDaFigura(doc, 40);
     return {
-      doc: { modo: d.modo, pranchas: d.pranchas, marcas: d.marcas },
+      doc: { modo: d.modo, pranchas: d.pranchas, marcas: d.marcas, arte_externo: d.arte_externo },
       marcas: doc.marcas.map((m, i) => {
         const uid = `f${i + 1}`;
         return { uid, svg: svgDaLesao(m, uid), raio: raio(m), numero: lugarDoNumero(m, 1.3 / 0.75), recorta: recortaNaSilhueta(m), cor: corDoNumero(m), legenda: linhaDaLegenda(m, i + 1) };
