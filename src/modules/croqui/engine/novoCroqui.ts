@@ -1,5 +1,7 @@
 /** Regras da tela "Novo croqui viário": tamanho em metros vira folha em px com a escala já definida. */
 
+import type { SicroCroquiDoc } from "./schema";
+
 /** Lado maior do PNG exportado (A4 a 300 dpi): a folha nasce nessa resolução. */
 export const PNG_LADO_MAIOR_PX = 3508;
 
@@ -59,4 +61,17 @@ export function nomePadrao(existentes: string[]): string {
   let n = 1;
   while (existentes.includes(`Croqui viário ${n}`)) n++;
   return `Croqui viário ${n}`;
+}
+
+/** Grade de 1 m na escala da folha. */
+export const gradeDeUmMetro = (ppm: number) => ({ enabled: true, size_px: Math.round(ppm), size_m: 1 });
+
+/** Folha em branco de wM × hM metros, escala pronta (a tela "Novo croqui viário" e o conector do LUPA). */
+export function folhaEmBranco(doc: SicroCroquiDoc, wM: number, hM: number): SicroCroquiDoc {
+  const folha = folhaEmPx(wM, hM);
+  return {
+    ...doc,
+    canvas: { ...doc.canvas, width_px: folha.width_px, height_px: folha.height_px, origin_x: 0, origin_y: 0, grid: gradeDeUmMetro(folha.px_per_m) },
+    scale: { px_per_m: folha.px_per_m },
+  };
 }

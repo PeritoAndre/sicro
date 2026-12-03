@@ -1,0 +1,488 @@
+{
+  "background_image": null,
+  "canvas": {
+    "background_color": "#ffffff",
+    "grid": {
+      "enabled": true,
+      "size_m": 1,
+      "size_px": 87
+    },
+    "height_px": 3480,
+    "origin_x": 0,
+    "origin_y": 0,
+    "width_px": 3480
+  },
+  "created_at": "2026-12-03T10:00:00.000Z",
+  "croqui_id": "abc12345",
+  "export_settings": {
+    "default_kind": "tecnico",
+    "with_background": true,
+    "with_legend": false,
+    "with_stamp": true
+  },
+  "layers": [
+    {
+      "id": "layer_background",
+      "kind": "background",
+      "locked": true,
+      "name": "Imagem de fundo",
+      "visible": true
+    },
+    {
+      "id": "layer_objects",
+      "kind": "objects",
+      "locked": false,
+      "name": "Objetos",
+      "visible": true
+    }
+  ],
+  "objects": [
+    {
+      "ax": 0,
+      "ay": 20,
+      "bx": 40,
+      "by": 20,
+      "category": "vias",
+      "cx1": 13.333333333333334,
+      "cx2": 26.666666666666668,
+      "cy1": 20,
+      "cy2": 20,
+      "eixo": "amarela_trac",
+      "engine": "parity",
+      "id": "rdp_midc1z40_6yh7l",
+      "kind": "road_parity",
+      "label": "Av. FAB",
+      "largura_m": 10,
+      "layer_id": "layer_objects",
+      "locked": false,
+      "mao_dupla": true,
+      "marcacao": "amarela",
+      "metadata_json": null,
+      "superficie": "asfalto",
+      "visible": true
+    },
+    {
+      "ax": 20,
+      "ay": 0,
+      "bx": 20,
+      "by": 40,
+      "category": "vias",
+      "cx1": 20,
+      "cx2": 20,
+      "cy1": 13.333333333333334,
+      "cy2": 26.666666666666668,
+      "eixo": "amarela_trac",
+      "engine": "parity",
+      "id": "rdp_midc1z40_3r3hj",
+      "kind": "road_parity",
+      "label": "Rua Tiradentes",
+      "largura_m": 10,
+      "layer_id": "layer_objects",
+      "locked": false,
+      "mao_dupla": true,
+      "marcacao": "amarela",
+      "metadata_json": null,
+      "superficie": "asfalto",
+      "visible": true
+    },
+    {
+      "body_type": "sedan",
+      "category": "veiculos",
+      "color": "#c0c4c8",
+      "height": 192.27,
+      "id": "vehicle_7ea6881e-fb39-4c74-b3b9-92dee735f7ba",
+      "kind": "vehicle",
+      "label": "V1",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "rotation": 0,
+      "visible": true,
+      "width": 400.2,
+      "x": 522,
+      "y": 1957.5
+    },
+    {
+      "body_type": "moto",
+      "category": "veiculos",
+      "color": "#c62828",
+      "height": 90.48,
+      "id": "vehicle_7b26c208-c4d8-4157-8515-0685c434f264",
+      "kind": "vehicle",
+      "label": "V2",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "rotation": 270,
+      "visible": true,
+      "width": 182.70000000000002,
+      "x": 1522.5,
+      "y": 2958
+    },
+    {
+      "category": "vias",
+      "color": "#2563eb",
+      "dashed": true,
+      "id": "line_485b6143-3335-4ac3-8cb0-60bd0e3e32a3",
+      "kind": "line",
+      "label": "V1",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "points": [
+        0,
+        1957.5,
+        522,
+        1957.5,
+        1531.2,
+        1966.2
+      ],
+      "stroke_width": 10.4,
+      "subtype": "trajetoria",
+      "visible": true
+    },
+    {
+      "category": "vias",
+      "color": "#2563eb",
+      "dashed": true,
+      "id": "line_bd5e4ec6-206c-4fc7-bb0a-40f5149baf99",
+      "kind": "line",
+      "label": "V2",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "points": [
+        1522.5,
+        3480,
+        1522.5,
+        2958,
+        1531.2,
+        2035.8
+      ],
+      "stroke_width": 10.4,
+      "subtype": "trajetoria",
+      "visible": true
+    },
+    {
+      "bend": 0,
+      "category": "vestigios",
+      "id": "trace_9223d4ab-21f4-4631-b046-eb16a55e377f",
+      "kind": "trace",
+      "label": "",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "p0": {
+        "x": 696,
+        "y": 1957.5
+      },
+      "p1": {
+        "x": 1348.5,
+        "y": 1957.5
+      },
+      "params": {
+        "abs": false,
+        "bitola": 1.5,
+        "int": 0.85,
+        "mu": 0.7,
+        "pneu": 0.2,
+        "rodas": 2,
+        "sombra": 0.15
+      },
+      "seed": 309955,
+      "show_measure": false,
+      "subtype": "frenagem",
+      "visible": true
+    },
+    {
+      "bend": 0,
+      "category": "vestigios",
+      "id": "trace_9c2bf7f1-8e64-4df8-9341-1c46f88cf8ef",
+      "kind": "trace",
+      "label": "",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "p0": {
+        "x": 1531.2,
+        "y": 1992.3
+      },
+      "p1": {
+        "x": 1531.2,
+        "y": 1992.3
+      },
+      "params": {
+        "forma": "ponto",
+        "raio": 0.6
+      },
+      "seed": 646836,
+      "show_measure": false,
+      "subtype": "colisao",
+      "visible": true
+    },
+    {
+      "body_type": "sedan",
+      "category": "veiculos",
+      "color": "#c0c4c8",
+      "height": 192.27,
+      "id": "vehicle_73e4b00f-c264-4a41-bae2-5b0e31810dbb",
+      "kind": "vehicle",
+      "label": "V1 (repouso)",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "rotation": 25,
+      "tracejado": true,
+      "visible": true,
+      "width": 400.2,
+      "x": 2001,
+      "y": 2131.5
+    },
+    {
+      "body_type": "moto",
+      "category": "veiculos",
+      "color": "#c62828",
+      "height": 90.48,
+      "id": "vehicle_2f491f62-63cd-4c5f-90db-67f30e9d2968",
+      "kind": "vehicle",
+      "label": "V2 (repouso)",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "rotation": 60,
+      "tracejado": true,
+      "visible": true,
+      "width": 182.70000000000002,
+      "x": 2131.5,
+      "y": 2479.5
+    },
+    {
+      "acab": "normal",
+      "altura_m": 1.75,
+      "cabeca": 0,
+      "category": "pessoas",
+      "comp": "medio",
+      "cor": "branco",
+      "curva": 0,
+      "id": "person_63b3507c-32fa-4fbb-94d7-c86d03e3188f",
+      "kind": "person",
+      "label": "Vítima",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "perfil": "M",
+      "pose": {
+        "ankle": [
+          {
+            "x": -0.17,
+            "y": 0.47
+          },
+          {
+            "x": 0.17,
+            "y": 0.47
+          }
+        ],
+        "sArm": [
+          -1,
+          1
+        ],
+        "sLeg": [
+          1,
+          -1
+        ],
+        "wrist": [
+          {
+            "x": -0.42,
+            "y": -0.36
+          },
+          {
+            "x": 0.42,
+            "y": -0.36
+          }
+        ]
+      },
+      "posicao": "dorsal",
+      "rotation": 160,
+      "visible": true,
+      "x": 2349,
+      "y": 2740.5
+    },
+    {
+      "bend": 17.400000000000002,
+      "category": "vestigios",
+      "id": "trace_1bde5862-1b30-41a1-8df7-5d33bff483c7",
+      "kind": "trace",
+      "label": "",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "p0": {
+        "x": 2305.5,
+        "y": 2653.5
+      },
+      "p1": {
+        "x": 2331.6,
+        "y": 2679.6
+      },
+      "params": {
+        "abert": 60,
+        "cont": false,
+        "dens": 8,
+        "int": 0.9,
+        "larg": 0.5,
+        "movimento": false,
+        "qtd": 120,
+        "raio": 0.5,
+        "tam": 0.05,
+        "tipo": "poca",
+        "tom": 0.3,
+        "trilha": false
+      },
+      "seed": 884113,
+      "show_measure": false,
+      "subtype": "sangue",
+      "visible": true
+    },
+    {
+      "bend": 0,
+      "category": "vestigios",
+      "id": "trace_09bdcce3-15d4-4f20-a920-9e391a5fe0f0",
+      "kind": "trace",
+      "label": "",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "p0": {
+        "x": 1531.2,
+        "y": 1992.3
+      },
+      "p1": {
+        "x": 1914,
+        "y": 2175
+      },
+      "params": {
+        "abert": 50,
+        "cont": true,
+        "dens": 10,
+        "tipo": "misto"
+      },
+      "seed": 34932,
+      "show_measure": false,
+      "subtype": "fragmentos",
+      "visible": true
+    },
+    {
+      "bend": 0,
+      "category": "sinalizacao",
+      "id": "fixture_f0460fd2-80b3-46a9-91d9-cbdf912da3ea",
+      "kind": "fixture",
+      "label": "",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "p0": {
+        "x": 1087.5,
+        "y": 1174.5
+      },
+      "p1": {
+        "x": 1261.5,
+        "y": 1174.5
+      },
+      "params": {
+        "modelo": "pare",
+        "tam": 1.6,
+        "texto": "",
+        "vel": 40
+      },
+      "seed": 601257,
+      "subtype": "placa",
+      "visible": true
+    },
+    {
+      "bend": 0,
+      "category": "sinalizacao",
+      "id": "fixture_fae648a6-54d5-404b-a9cc-3f82801ea594",
+      "kind": "fixture",
+      "label": "",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "p0": {
+        "x": 913.5,
+        "y": 1305
+      },
+      "p1": {
+        "x": 913.5,
+        "y": 2175
+      },
+      "params": {
+        "espaco": 0.6,
+        "largura": 4,
+        "listra": 0.4
+      },
+      "seed": 299577,
+      "subtype": "faixa_pedestre",
+      "visible": true
+    },
+    {
+      "category": "vias",
+      "color": "#111827",
+      "dashed": false,
+      "id": "line_ef0db938-bb6b-4654-a570-cb691bbddc57",
+      "kind": "line",
+      "label": "N",
+      "label_size": 63,
+      "layer_id": "layer_objects",
+      "locked": false,
+      "points": [
+        3219,
+        667,
+        3219,
+        377
+      ],
+      "stroke_width": 10.4,
+      "subtype": "arrow",
+      "visible": true
+    },
+    {
+      "category": "anotacoes",
+      "color": "#111827",
+      "font_size": 56,
+      "id": "text_dbe0566b-9857-4776-a297-abf3cf9000d0",
+      "kind": "text",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "text": "Sentido Centro →",
+      "visible": true,
+      "x": 87,
+      "y": 130.5
+    },
+    {
+      "category": "medidas",
+      "color": "#dc2626",
+      "id": "measurement_c532c71e-1c97-4acd-ba1b-4d05f6e2b0f8",
+      "kind": "measurement",
+      "layer_id": "layer_objects",
+      "locked": false,
+      "p1": {
+        "x": 696,
+        "y": 1827
+      },
+      "p2": {
+        "x": 1348.5,
+        "y": 1827
+      },
+      "visible": true
+    }
+  ],
+  "occurrence_id": "41",
+  "scale": {
+    "px_per_m": 87
+  },
+  "schema_version": "0.3",
+  "stamp_metadata": {
+    "bo": null,
+    "custom_note": null,
+    "municipio": null,
+    "perito": null,
+    "protocolo": null,
+    "tipo_pericia": null
+  },
+  "title": "Croqui viário 1",
+  "updated_at": "2026-12-03T10:05:00.000Z",
+  "view_settings": {
+    "grid_size": 50,
+    "show_grid": true,
+    "show_labels": true,
+    "show_measurements": true,
+    "show_rulers": true,
+    "snap_to_grid": false
+  }
+}
