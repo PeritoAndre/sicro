@@ -23,6 +23,7 @@ const CENAS = [
     passo: "document.querySelector('[aria-haspopup=menu]').click()",
   },
   { nome: "corporal", q: "?abrir=corporal", pronto: "document.querySelectorAll('[data-sicro-croqui] canvas').length > 0", espera: 2000 },
+  { nome: "veterinaria", q: "?abrir=veterinaria", pronto: "document.querySelector('[data-sicro-croqui] [data-vet-regioes]')", espera: 1200 },
   { nome: "odonto", q: "?abrir=odonto", pronto: "document.querySelector('[data-sicro-croqui] .odonto-dente')", espera: 800 },
   { nome: "planta", q: "?abrir=planta", pronto: "document.querySelectorAll('[data-sicro-croqui] canvas').length > 0", espera: 2000 },
   { nome: "novo-transito", q: "?tipoNovo=transito", pronto: "document.querySelector('[data-sicro-croqui] input')", espera: 1500 },

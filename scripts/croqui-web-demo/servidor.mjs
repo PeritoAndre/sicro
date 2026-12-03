@@ -78,7 +78,7 @@ async function api(req, res, url) {
     if (req.method === "GET") return enviar(res, 200, [...lista.values()].map(linha));
     if (req.method === "POST") {
       const b = JSON.parse((await corpo(req)).toString() || "{}");
-      if (!["transito", "planta", "corporal", "odonto"].includes(b.tipo)) return enviar(res, 400, { erro: "tipo" });
+      if (!["transito", "planta", "corporal", "odonto", "veterinaria"].includes(b.tipo)) return enviar(res, 400, { erro: "tipo" });
       const c = { id: novoId(), nome: String(b.nome ?? "Croqui"), tipo: b.tipo, versao: 1, alterado_em: new Date().toISOString(), alterado_por: "perito.demo", figura: null, doc: b.doc ?? null, arquivos: new Map(), png: null };
       lista.set(c.id, c);
       return enviar(res, 201, { id: c.id, versao: c.versao });

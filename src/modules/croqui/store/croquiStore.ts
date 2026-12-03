@@ -35,6 +35,9 @@ interface CroquiState {
   novoOdonto: boolean;
   abrirNovoOdonto: () => void;
   fecharNovoOdonto: () => void;
+  novoVeterinaria: boolean;
+  abrirNovoVeterinaria: () => void;
+  fecharNovoVeterinaria: () => void;
   /** Contador por croqui: sobe quando a miniatura é regravada (fura o cache da lista). */
   thumbRev: Record<string, number>;
   bumpThumb: (croquiId: string) => void;
@@ -54,7 +57,7 @@ interface CroquiState {
     kind?: CroquiKind,
   ) => Promise<Croqui>;
   openCroqui: (workspacePath: string, croquiId: string) => Promise<SicroCroquiDoc>;
-  /** Só marca o croqui ativo; o editor (corporal ou odontológico) carrega o documento sozinho. */
+  /** Só marca o croqui ativo; o editor (corporal, odontológico ou veterinário) carrega o documento sozinho. */
   openCorpo: (croquiId: string) => void;
   /** Só marca o croqui ativo; o PlantaEditor carrega o `.sicroplanta` sozinho. */
   openPlanta: (croquiId: string) => void;
@@ -92,6 +95,9 @@ export const useCroquiStore = create<CroquiState>((set, get) => ({
   novoOdonto: false,
   abrirNovoOdonto: () => set({ novoOdonto: true }),
   fecharNovoOdonto: () => set({ novoOdonto: false }),
+  novoVeterinaria: false,
+  abrirNovoVeterinaria: () => set({ novoVeterinaria: true }),
+  fecharNovoVeterinaria: () => set({ novoVeterinaria: false }),
   thumbRev: {},
   bumpThumb: (id) => set((s) => ({ thumbRev: { ...s.thumbRev, [id]: (s.thumbRev[id] ?? 0) + 1 } })),
   activeCroqui: null,
@@ -116,7 +122,7 @@ export const useCroquiStore = create<CroquiState>((set, get) => ({
         title,
         kind,
       });
-      // Corporal, planta e odonto têm engines próprios: não coagir como viário,
+      // Corporal, planta, odonto e veterinária têm engines próprios: não coagir como viário,
       // só atualizar a lista.
       if (kind !== "viario") {
         set((s) => ({

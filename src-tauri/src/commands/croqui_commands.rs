@@ -37,18 +37,23 @@ pub async fn create_croqui(
     let id = Uuid::new_v4();
 
     // "corporal" = carta de lesões (.sicrocorpo); "planta" = planta baixa
-    // (.sicroplanta); "odonto" = odontograma (.sicroodonto); "viario" (default)
-    // = croqui de via (.sicrocroqui).
+    // (.sicroplanta); "odonto" = odontograma (.sicroodonto); "veterinaria" =
+    // croqui veterinário (.sicrovet); "viario" (default) = croqui de via (.sicrocroqui).
     let kind = match input.kind.as_deref() {
         Some("corporal") => "corporal",
         Some("planta") => "planta",
         Some("odonto") => "odonto",
+        Some("veterinaria") => "veterinaria",
         _ => "viario",
     };
     let (relative_path, default_title) = match kind {
         "corporal" => (
             format!("{REL_CROQUIS_DOCS}/corpo_{}.sicrocorpo", id),
             format!("Croqui de Medicina Legal {}", &id.to_string()[..8]),
+        ),
+        "veterinaria" => (
+            format!("{REL_CROQUIS_DOCS}/vet_{}.sicrovet", id),
+            format!("Croqui de Medicina Veterinária {}", &id.to_string()[..8]),
         ),
         "odonto" => (
             format!("{REL_CROQUIS_DOCS}/odonto_{}.sicroodonto", id),
@@ -89,6 +94,7 @@ pub async fn create_croqui(
             "corporal" => "croqui.corporal.created",
             "planta" => "croqui.planta.created",
             "odonto" => "croqui.odonto.created",
+            "veterinaria" => "croqui.veterinaria.created",
             _ => "croqui.created",
         },
         Some("croqui"),
@@ -102,6 +108,7 @@ pub async fn create_croqui(
         "corporal" => empty_corpo_envelope(&croqui),
         "planta" => empty_planta_envelope(&croqui),
         "odonto" => empty_odonto_envelope(&croqui),
+        "veterinaria" => empty_vet_envelope(&croqui),
         _ => empty_envelope(&croqui),
     };
     let target = resolver_relativo(&ws, &relative_path);
@@ -566,6 +573,20 @@ fn empty_odonto_envelope(c: &Croqui) -> serde_json::Value {
         "denticao": "permanente",
         "deciduos": [],
         "dentes": {}
+    })
+}
+
+/// Envelope `.sicrovet` vazio (cão, sem marcas); `coerceVetDoc` do frontend completa o resto.
+fn empty_vet_envelope(c: &Croqui) -> serde_json::Value {
+    serde_json::json!({
+        "schema_version": "1.0.0",
+        "vet_id": c.id.to_string(),
+        "occurrence_id": c.occurrence_id.to_string(),
+        "title": c.title,
+        "created_at": c.created_at.to_rfc3339(),
+        "updated_at": c.updated_at.to_rfc3339(),
+        "especie": "cao",
+        "marcas": []
     })
 }
 

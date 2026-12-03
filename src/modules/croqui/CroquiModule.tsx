@@ -1,6 +1,6 @@
 /**
  * Shell do módulo Croquis: lista ou o editor conforme o `kind`
- * (viário, medicina legal e planta em Konva; odontologia legal em SVG).
+ * (viário, medicina legal e planta em Konva; odontologia legal e medicina veterinária em SVG).
  */
 
 import { Component, lazy, Suspense, useEffect } from "react";
@@ -22,6 +22,10 @@ import { CorpoEditor } from "./corpo/editor/CorpoEditor";
 import { OdontoEditor } from "./odonto/editor/OdontoEditor";
 import { useCroquiStore } from "./store/croquiStore";
 import styles from "./CroquiModule.module.css";
+
+// Lazy: as pranchas veterinárias só carregam ao abrir um croqui veterinário.
+const VeterinariaEditor = lazy(() => import("./veterinaria/editor/VeterinariaEditor").then((m) => ({ default: m.VeterinariaEditor })));
+const NovoVeterinariaView = lazy(() => import("./novo/NovoVeterinariaView").then((m) => ({ default: m.NovoVeterinariaView })));
 
 // Lazy: o editor de planta fica em chunk separado e só carrega ao abrir uma planta.
 const PlantaEditor = lazy(() =>
@@ -123,6 +127,7 @@ export function CroquiModule() {
   const novoCorporal = useCroquiStore((s) => s.novoCorporal);
   const novoPlanta = useCroquiStore((s) => s.novoPlanta);
   const novoOdonto = useCroquiStore((s) => s.novoOdonto);
+  const novoVeterinaria = useCroquiStore((s) => s.novoVeterinaria);
 
   // Solta o croqui aberto ao trocar de ocorrência, pra não mostrar o croqui de
   // um workspace sobre os dados de outro.
@@ -152,12 +157,20 @@ export function CroquiModule() {
         <NovoPlantaView />
       ) : novoOdonto ? (
         <NovoOdontoView />
+      ) : novoVeterinaria ? (
+        <Suspense fallback={<div className={styles.empty} />}>
+          <NovoVeterinariaView />
+        </Suspense>
       ) : activeCroquiId == null ? (
         <CroquiListView />
       ) : kind === "corporal" ? (
         <CorpoEditor />
       ) : kind === "odonto" ? (
         <OdontoEditor />
+      ) : kind === "veterinaria" ? (
+        <Suspense fallback={<div className={styles.empty} />}>
+          <VeterinariaEditor />
+        </Suspense>
       ) : kind === "planta" ? (
         <PlantaBoundary onBack={clearCurrent}>
           <Suspense

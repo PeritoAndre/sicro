@@ -13,7 +13,7 @@
     latitude: null, longitude: null, data_fato: null, data_acionamento: null, data_chegada: null, data_encerramento: null,
     peritos: [], status: "em_andamento", created_at: agora, updated_at: agora,
   };
-  const KIND = { transito: "viario", planta: "planta", corporal: "corporal", odonto: "odonto" };
+  const KIND = { transito: "viario", planta: "planta", corporal: "corporal", odonto: "odonto", veterinaria: "veterinaria" };
   const linha = (c) => ({
     id: c.id, occurrence_id: P, title: c.nome, relative_path: "", status: "draft", schema_version: "",
     last_export_relative_path: null, kind: KIND[c.tipo], created_at: c.alterado_em, updated_at: c.alterado_em,

@@ -14,7 +14,7 @@ export interface OpcoesDeMontagem {
   pericia: number | string;
   /** null abre a lista (ou o "novo", com `tipoNovo`). */
   croqui?: string | null;
-  tipoNovo?: "transito" | "planta" | "corporal" | "odonto";
+  tipoNovo?: "transito" | "planta" | "corporal" | "odonto" | "veterinaria";
   /** Vai em X-Esquema nas gravações. */
   esquema: number;
   somenteLeitura?: boolean;

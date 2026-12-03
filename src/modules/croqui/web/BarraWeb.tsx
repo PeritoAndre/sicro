@@ -18,6 +18,7 @@ const TIPO: Record<CroquiKind, string> = {
   corporal: "Croqui de Medicina Legal",
   planta: "Croqui de planta",
   odonto: "Croqui de Odontologia Legal",
+  veterinaria: "Croqui de Medicina Veterinária",
 };
 
 function hora(d: Date): string {

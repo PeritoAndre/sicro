@@ -5,8 +5,8 @@
 
 export type CroquiStatus = "draft" | "ready" | "archived";
 
-/** viário (.sicrocroqui) | corporal/medicina legal (.sicrocorpo) | planta (.sicroplanta) | odontologia legal (.sicroodonto). */
-export type CroquiKind = "viario" | "corporal" | "planta" | "odonto";
+/** viário (.sicrocroqui) | corporal/medicina legal (.sicrocorpo) | planta (.sicroplanta) | odontologia legal (.sicroodonto) | medicina veterinária (.sicrovet). */
+export type CroquiKind = "viario" | "corporal" | "planta" | "odonto" | "veterinaria";
 
 export interface Croqui {
   id: string;

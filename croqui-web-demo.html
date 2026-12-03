@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Croqui web · demo</title>
 <!-- Demo do bundle web do croqui com o servidor falso (scripts/croqui-web-demo/servidor.mjs).
-     ?abrir=local|corporal|planta|odonto abre direto; ?tipoNovo=transito|corporal|planta|odonto; ?leitura=1; ?lista=1 -->
+     ?abrir=local|corporal|planta|odonto|veterinaria abre direto; ?tipoNovo=transito|corporal|planta|odonto|veterinaria; ?leitura=1; ?lista=1 -->
 <style>
   :root { --fundo: #e2e8f1; --sup: #ffffff; --txt: #122036; --txt2: #56647a; --borda: #c6d1e0; --prim: #1f497d; --dest: #1f96de; }
   html, body { margin: 0; height: 100%; background: var(--fundo); color: var(--txt); font-family: Inter, system-ui, sans-serif; }
@@ -148,6 +148,13 @@ async function semear() {
         "48": { estados: ["sem_informacao"], faces: {} },
       },
     })],
+    ["Cão · animal 1", "veterinaria", (cid) => ({
+      schema_version: "1.0.0", vet_id: cid, occurrence_id: P, title: "Cão · animal 1", created_at: agora, updated_at: agora,
+      especie: "cao", vista: "lateral-esquerda", exportar: "marcadas",
+      marcas: [{"especie": "cao", "vista": "lateral-esquerda", "regiao": "torax_lateral_e", "nome": "Tórax lateral esquerdo", "lado": "esquerdo", "tipo": "escoriacao", "x": 740.1, "y": 587.1}, {"especie": "cao", "vista": "lateral-esquerda", "regiao": "cervical_lateral_e", "nome": "Região cervical lateral esquerda", "lado": "esquerdo", "tipo": "lesao_coleira", "x": 453, "y": 352.9, "obs": "com tecido de granulação", "medida": "12 cm"}, {"especie": "cao", "vista": "lateral-esquerda", "regiao": "mp_e_coxa", "nome": "Membro pélvico esquerdo – coxa", "lado": "esquerdo", "tipo": "mordedura", "x": 1272, "y": 683.9}, {"especie": "cao", "vista": "dorsal", "regiao": "dorso", "nome": "Dorso", "lado": null, "tipo": "alopecia", "x": 685.3, "y": 243.9}],
+      ecc: { escala: 5, valor: 2 },
+      ppbea: { nutricionais: "inadequado", conforto: "regular", saude: "inadequado", comportamentais: "adequado", agressao: false },
+    })],
   ]) {
     const c = await api("/croquis", { method: "POST", body: JSON.stringify({ nome, tipo }), headers: { "Content-Type": "application/json" } });
     await api(`/croqui/${c.id}`, { method: "PUT", body: JSON.stringify(env(c.id)), headers: { "Content-Type": "application/json", "X-Versao": String(c.versao) } });
@@ -209,7 +216,7 @@ window.__demo.bundleEm = performance.now();
 window.__demo.pronto = true;
 document.getElementById("carregando").remove();
 const alvo = q.get("abrir");
-const tipoDe = { local: "transito", corporal: "corporal", planta: "planta", odonto: "odonto" };
+const tipoDe = { local: "transito", corporal: "corporal", planta: "planta", odonto: "odonto", veterinaria: "veterinaria" };
 if (q.get("croqui")) abrirCroqui(q.get("croqui"));
 else if (alvo) abrirCroqui(lista.find((c) => c.tipo === tipoDe[alvo])?.id ?? null);
 else if (q.get("tipoNovo")) abrirCroqui(null, { tipoNovo: q.get("tipoNovo") });

@@ -1,4 +1,4 @@
-/** Central de Croquis: quatro lâminas para criar e a lista dos croquis do caso. */
+/** Central de Croquis: cinco lâminas para criar e a lista dos croquis do caso. */
 
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "@components/Dialog/ConfirmDialog";
@@ -12,14 +12,15 @@ import viarioImg from "./assets/central/viario.webp";
 import corporalImg from "./assets/central/corporal.webp";
 import plantaImg from "./assets/central/planta.webp";
 import odontoImg from "./assets/central/odonto.webp";
+import veterinariaImg from "./assets/central/veterinaria.webp";
 
 interface PendingDeleteCroqui {
   id: string;
   title: string;
 }
 
-const ARTE: Record<CroquiKind, string> = { viario: viarioImg, corporal: corporalImg, planta: plantaImg, odonto: odontoImg };
-const TIPO: Record<CroquiKind, string> = { viario: "viário", corporal: "medicina legal", planta: "planta", odonto: "odontologia legal" };
+const ARTE: Record<CroquiKind, string> = { viario: viarioImg, corporal: corporalImg, planta: plantaImg, odonto: odontoImg, veterinaria: veterinariaImg };
+const TIPO: Record<CroquiKind, string> = { viario: "viário", corporal: "medicina legal", planta: "planta", odonto: "odontologia legal", veterinaria: "medicina veterinária" };
 const STATUS: Record<string, string> = { draft: "rascunho", final: "final", exported: "exportado" };
 
 export function CroquiListView() {
@@ -31,6 +32,7 @@ export function CroquiListView() {
   const abrirNovoCorporal = useCroquiStore((s) => s.abrirNovoCorporal);
   const abrirNovoPlanta = useCroquiStore((s) => s.abrirNovoPlanta);
   const abrirNovoOdonto = useCroquiStore((s) => s.abrirNovoOdonto);
+  const abrirNovoVeterinaria = useCroquiStore((s) => s.abrirNovoVeterinaria);
   const openCroqui = useCroquiStore((s) => s.openCroqui);
   const openCorpo = useCroquiStore((s) => s.openCorpo);
   const openPlanta = useCroquiStore((s) => s.openPlanta);
@@ -49,7 +51,7 @@ export function CroquiListView() {
 
   const handleOpen = async (croquiId: string, kind: CroquiKind) => {
     if (!workspacePath) return;
-    if (kind === "corporal" || kind === "odonto") {
+    if (kind === "corporal" || kind === "odonto" || kind === "veterinaria") {
       openCorpo(croquiId);
       return;
     }
@@ -89,6 +91,7 @@ export function CroquiListView() {
     { id: "corporal", nome: "Medicina Legal", arte: corporalImg, onClick: abrirNovoCorporal },
     { id: "planta", nome: "Croqui de planta", arte: plantaImg, onClick: abrirNovoPlanta },
     { id: "odonto", nome: "Odontologia Legal", arte: odontoImg, onClick: abrirNovoOdonto },
+    { id: "veterinaria", nome: "Medicina Veterinária", arte: veterinariaImg, onClick: abrirNovoVeterinaria },
   ];
 
   const itens: CentralItem[] = list.map((c) => {

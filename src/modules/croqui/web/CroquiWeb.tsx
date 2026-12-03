@@ -18,7 +18,7 @@ async function abrir(ws: string, cid: string): Promise<void> {
   await st.loadList(ws);
   const linha = useCroquiStore.getState().list.find((c) => c.id === cid);
   if (!linha) throw new Error("Croqui não encontrado nesta perícia.");
-  if (linha.kind === "corporal" || linha.kind === "odonto") st.openCorpo(cid);
+  if (linha.kind === "corporal" || linha.kind === "odonto" || linha.kind === "veterinaria") st.openCorpo(cid);
   else if (linha.kind === "planta") st.openPlanta(cid);
   else await st.openCroqui(ws, cid);
 }
@@ -38,6 +38,7 @@ export function CroquiWeb({ opcoes, hosp }: { opcoes: OpcoesDeMontagem; hosp: Ho
     else if (opcoes.tipoNovo === "corporal") st.abrirNovoCorporal();
     else if (opcoes.tipoNovo === "planta") st.abrirNovoPlanta();
     else if (opcoes.tipoNovo === "odonto") st.abrirNovoOdonto();
+    else if (opcoes.tipoNovo === "veterinaria") st.abrirNovoVeterinaria();
     // Só na montagem: depois disso a navegação é do próprio módulo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
