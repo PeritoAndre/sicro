@@ -65,11 +65,21 @@ export interface TemplateLegado {
   vistas: string[];
 }
 
+/** Vista da arte anterior do local de crime (reprojeção das marcas antigas e migração do formato 0.1). */
+export interface VistaAntiga {
+  largura: number;
+  altura: number;
+  escala_px_cm: number;
+  recorte: [number, number, number, number];
+  regioes: { id: string; centro: [number, number]; d: string; pop?: string }[];
+}
+
 interface Catalogo {
   familias: InfoFamilia[];
   pranchas: Prancha[];
   vistas: Vista[];
-  legado: { templates: Record<string, TemplateLegado>; apelidos: Record<string, string> };
+  arte_externo?: number;
+  legado: { templates: Record<string, TemplateLegado>; apelidos: Record<string, string>; externo_v1?: Record<string, VistaAntiga> };
 }
 
 const CATALOGO = bruto as unknown as Catalogo;
@@ -78,6 +88,9 @@ const PRANCHAS = new Map(CATALOGO.pranchas.map((p) => [p.id, p]));
 const REGIOES = new Map(CATALOGO.vistas.map((v) => [v.id, new Map(v.regioes.map((r) => [r.id, r]))]));
 
 export const LEGADO = CATALOGO.legado;
+/** Versão da arte do local de crime (documento com outra versão tem as marcas reprojetadas ao abrir). */
+export const ARTE_EXTERNO = CATALOGO.arte_externo ?? 1;
+export const vistaAntiga = (id: string): VistaAntiga | null => CATALOGO.legado.externo_v1?.[id] ?? null;
 
 export function infoFamilia(f: Familia): InfoFamilia {
   return CATALOGO.familias.find((x) => x.id === f)!;
@@ -136,7 +149,7 @@ function dentroDoAnel(x: number, y: number, anel: [number, number][]): boolean {
 }
 
 /** Par-ímpar sobre os anéis (como o fill-rule do SVG). */
-export function naRegiao(r: Regiao, x: number, y: number): boolean {
+export function naRegiao(r: Pick<Regiao, "d">, x: number, y: number): boolean {
   return aneis(r.d).reduce((s, a) => s !== dentroDoAnel(x, y, a), false);
 }
 

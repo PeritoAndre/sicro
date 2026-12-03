@@ -3,6 +3,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ACHADOS_NECROPSIA,
+  ARTE_EXTERNO,
+  reprojetarMarca,
+  vistaAntiga,
   ML_JSON_SCHEMA,
   TIPOS_LESAO,
   abrirPrancha,
@@ -130,7 +133,7 @@ describe("texto", () => {
     d = marcar(d, { regiao: "mesogastrica", tipo: "outro", obs: "tatuagem artística em forma de âncora", medidas: { a: 3 } });
     const t = descreverMedicinaLegal(d);
     expect(t).toContain("Queimadura de 3º grau (escara) no flanco esquerdo (marca 1), ocupando área de 8,0 cm por 5,0 cm.");
-    expect(t).toMatch(/Sulco de enforcamento na região cervical anterior \(marca 2\), com 1,0 cm de largura e fundo pergaminhado, oblíquo, interrompido na extremidade [a-z ]+ e de profundidade desigual\./);
+    expect(t).toMatch(/Sulco de enforcamento(?: na região cervical anterior|, estendendo-se da região [a-z ]+ à região [a-z ]+) \(marca 2\), com 1,0 cm de largura e fundo pergaminhado, oblíquo, interrompido na extremidade [a-z ]+ e de profundidade desigual\./);
     expect(t).toContain("Duas feridas incisas paralelas na face anterior do antebraço esquerdo (marca 3), a maior medindo 1,8 cm de comprimento");
     expect(t).toContain("Lesão por mordedura na face anterior do braço esquerdo (marca 4), constituída por dois arcos opostos");
     expect(t).toContain("câmara de mina de Hoffmann");
@@ -268,9 +271,13 @@ describe("documento antigo", () => {
       ["corpo-masc-perfil", "outro"],
       ["cabeca-dorsal", "sulco"],
     ]);
+    // na arte anterior o ponto caía na região; reprojetado, cai na mesma região da arte atual
     const m1 = d.marcas[0]!;
-    expect([m1.x, m1.y]).toEqual([497 - 309, 266 - 71]);
-    expect(m1.regiao).toBe(regiaoEm("corpo-masc-frente", m1.x, m1.y)!.id);
+    const antiga = vistaAntiga("corpo-masc-frente")!;
+    const r1 = antiga.regioes.find((r) => naRegiao(r, 497 - 309, 266 - 71))!;
+    expect(m1.regiao).toBe(r1.id);
+    expect(regiaoEm("corpo-masc-frente", m1.x, m1.y)!.id).toBe(r1.id);
+    expect(d.arte_externo).toBe(ARTE_EXTERNO);
     expect(m1.med).toEqual({ a: 0.8 });
     expect(m1.obs).toBe("instrumento: arma de fogo; com zona de tatuagem");
     expect(d.marcas[1]!.med).toEqual({ a: 1.5, b: 1 });
@@ -294,13 +301,54 @@ describe("documento antigo", () => {
     const g = coerceMedicinaDoc({ corpo_id: "x", occurrence_id: "y", template_id: "corpo_completo", canvas: { width_px: 1040, height_px: 700 }, markers: [{ x: 330, y: 180, tipo: "outro", number: 1 }] });
     expect(g.marcas).toHaveLength(1);
     expect(g.marcas[0]!.vista).toBe("corpo-masc-frente");
-    expect(g.marcas[0]!.x).toBeCloseTo((330 * 1536) / 1040 - 309);
+    const r = vistaAntiga("corpo-masc-frente")!.regioes.find((x) => naRegiao(x, (330 * 1536) / 1040 - 309, (180 * 1024) / 700 - 71))!;
+    expect(g.marcas[0]!.regiao).toBe(r.id);
+    expect(naRegiao(regiao("corpo-masc-frente", r.id)!, g.marcas[0]!.x, g.marcas[0]!.y)).toBe(true);
   });
 
   it("envelope vazio do desktop vira documento novo", () => {
     const g = coerceMedicinaDoc({ schema_version: "0.1", corpo_id: "x", occurrence_id: "y", template_id: "corpo_completo", canvas: { width_px: 1040, height_px: 700 }, markers: [] });
     expect(g.marcas).toEqual([]);
     expect(g.modo).toBe("externo");
+  });
+});
+
+describe("arte anterior do local de crime", () => {
+  it("marca gravada na arte 1 vai para a mesma região da arte atual, com o tamanho pela razão das regiões, uma vez só", () => {
+    const a = vistaAntiga("corpo-masc-frente")!;
+    const r = a.regioes.find((x) => x.id === "toracica_e")!;
+    const bruto = {
+      schema_version: "1.0.0",
+      corpo_id: "c",
+      marcas: [
+        { vista: "corpo-masc-frente", tipo: "faf_entrada", x: r.centro[0], y: r.centro[1], rot: 0, p: { d: 6 }, med: { a: 0.8 }, regiao: "toracica_e", seed: 1 },
+        { vista: "esqueleto_anterior", tipo: "fratura", x: 700, y: 900, rot: 0, p: {}, med: {}, regiao: "femur_d", seed: 2 },
+      ],
+    };
+    const d = coerceMedicinaDoc(bruto);
+    const m = d.marcas[0]!;
+    expect(m.regiao).toBe("toracica_e");
+    expect(regiaoEm("corpo-masc-frente", m.x, m.y)?.id).toBe("toracica_e");
+    expect(m.p.d).not.toBe(6);
+    expect(d.marcas[1]!.x).toBe(700);
+    expect(d.arte_externo).toBe(ARTE_EXTERNO);
+    // gravado com a versão atual: não reprojeta de novo
+    const de_novo = coerceMedicinaDoc(serializeMedicinaDoc(d));
+    expect(de_novo.marcas[0]!.x).toBeCloseTo(m.x, 1);
+    expect(de_novo.marcas[0]!.p.d).toBeCloseTo(m.p.d as number, 2);
+  });
+
+  it("toda região da arte anterior existe na atual (mesmos ids)", () => {
+    for (const v of todasAsVistas().filter((x) => x.familia === "externo")) {
+      const a = vistaAntiga(v.id)!;
+      expect(a.regioes.map((r) => r.id).sort()).toEqual(v.regioes.map((r) => r.id).sort());
+    }
+  });
+
+  it("sem região: pela caixa do corpo inteiro", () => {
+    const n = reprojetarMarca({ vista: "orelha-direita", tipo: "outro", x: 150, y: 250, rot: 0, p: { d: 10 }, med: {}, regiao: null, seed: 1 });
+    expect(n.x).not.toBe(150);
+    expect(n.regiao).toBeNull();
   });
 });
 
@@ -439,11 +487,39 @@ function gerarCasos() {
     const d = coerceMedicinaDoc(a);
     casos.push({ antigo: a, marcas: serializeMedicinaDoc(d).marcas, texto: descreverMedicinaLegal(d) });
   }
+  // reprojeção: documentos 1.0 gravados sobre a arte anterior (sem arte_externo)
+  const vistasExt = todasAsVistas().filter((v) => v.familia === "externo").map((v) => v.id);
+  for (let i = 0; i < 20; i++) {
+    const marcas = Array.from({ length: 1 + Math.floor(R() * 4) }, (_, j) => {
+      const vid = esc(vistasExt);
+      const a = vistaAntiga(vid)!;
+      const r = esc(a.regioes);
+      const tipo = esc(TIPOS_LESAO).id;
+      const p = padrao(tipo, vid);
+      const m: Record<string, unknown> = {
+        vista: vid,
+        tipo,
+        x: Math.round((r.centro[0] + (R() - 0.5) * 20) * 10) / 10,
+        y: Math.round((r.centro[1] + (R() - 0.5) * 20) * 10) / 10,
+        rot: Math.round(R() * 180),
+        p,
+        med: { a: 1 + Math.floor(R() * 4) },
+        regiao: R() < 0.85 ? r.id : null,
+        seed: 100 + j,
+      };
+      if (tipo === "escoriacao" || tipo === "queimadura") m.pts = [[-8, -4], [6, -6], [9, 5], [-4, 7], [-9, 1]];
+      if (tipo === "incisa" || tipo === "sulco") [m.reg_ini, m.reg_fim] = [r.id, null];
+      return m;
+    });
+    const a = { schema_version: "1.0.0", corpo_id: `r${i}`, occurrence_id: "o", modo: "externo", marcas };
+    const d = coerceMedicinaDoc(a);
+    casos.push({ arte1: a, marcas: serializeMedicinaDoc(d).marcas, texto: descreverMedicinaLegal(d) });
+  }
   return casos;
 }
 
 describe("casos para o LUPA", () => {
-  it("60 sequências e 20 documentos antigos rodados neste modelo (o porte em Rust confere)", () => {
+  it("60 sequências, 20 documentos antigos e 20 da arte anterior rodados neste modelo (o porte em Rust confere)", () => {
     const arq = path.join(__dirname, "casos_lupa.json");
     const casos = gerarCasos();
     if (process.env.GERAR_CASOS === "1" || !existsSync(arq)) writeFileSync(arq, JSON.stringify(casos));

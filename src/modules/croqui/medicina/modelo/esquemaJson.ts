@@ -14,6 +14,7 @@ export const ML_JSON_SCHEMA = {
   required: ["schema_version", "corpo_id", "modo", "pranchas", "marcas"],
   properties: {
     schema_version: { const: ML_SCHEMA_VERSION },
+    arte_externo: { type: "integer", minimum: 1, description: "Versão da arte do local de crime das coordenadas; sem o campo, a primeira (as marcas são reprojetadas ao abrir)." },
     corpo_id: { type: "string" },
     occurrence_id: { type: "string" },
     title: { type: "string" },
