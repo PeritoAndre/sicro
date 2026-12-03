@@ -67,6 +67,8 @@ export interface TemplateLegado {
 
 /** Vista da arte anterior do local de crime (reprojeção das marcas antigas e migração do formato 0.1). */
 export interface VistaAntiga {
+  /** A vista ficou com a arte anterior: reprojeção identidade. */
+  igual?: boolean;
   largura: number;
   altura: number;
   escala_px_cm: number;

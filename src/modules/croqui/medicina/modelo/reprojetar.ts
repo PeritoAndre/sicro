@@ -59,7 +59,7 @@ export function paraDentro(r: { d: string; centro: [number, number] }, x: number
 export function reprojetarMarca(m: MarcaML): MarcaML {
   const a = vistaAntiga(m.vista);
   const v = vista(m.vista);
-  if (!a || !v || v.familia !== "externo") return m;
+  if (!a || a.igual || !v || v.familia !== "externo") return m;
   const ra = m.regiao ? a.regioes.find((r) => r.id === m.regiao) : undefined;
   const rn = m.regiao ? regiao(m.vista, m.regiao) : null;
   const [A, N] = ra && rn ? [caixaDe([ra.d]), caixaDe([rn.d])] : [caixaDe(a.regioes.map((r) => r.d)), caixaDe(v.regioes.map((r) => r.d))];

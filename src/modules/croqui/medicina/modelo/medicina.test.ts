@@ -345,6 +345,13 @@ describe("arte anterior do local de crime", () => {
     }
   });
 
+  it("perfil feminino ficou com a arte anterior: a marca não se move", () => {
+    const m = { vista: "corpo-fem-perfil", tipo: "outro", x: 100.5, y: 400.2, rot: 0, p: { d: 9 }, med: {}, regiao: "toracica_d", seed: 1 };
+    expect(reprojetarMarca(m)).toBe(m);
+    const d = coerceMedicinaDoc({ schema_version: "1.0.0", marcas: [m] });
+    expect([d.marcas[0]!.x, d.marcas[0]!.y, d.marcas[0]!.p.d]).toEqual([100.5, 400.2, 9]);
+  });
+
   it("sem região: pela caixa do corpo inteiro", () => {
     const n = reprojetarMarca({ vista: "orelha-direita", tipo: "outro", x: 150, y: 250, rot: 0, p: { d: 10 }, med: {}, regiao: null, seed: 1 });
     expect(n.x).not.toBe(150);

@@ -69,7 +69,7 @@ const CREDITO_EXTERNO_REGIOES =
   "orifícios de entrada e saída; câmara de mina de Hoffmann; sinal de Puppe-Werkgaertner; sulcos; queimaduras; espectro " +
   "equimótico de Legrand du Saulle). Croce, D.; Croce Jr., D. Manual de Medicina Legal, 8ª ed. Saraiva, 2012. " +
   "MJSP/SENASP. POPs Perícia Criminal, Vol. 7 – Medicina Legal (POP 7.02), 2024.";
-const CREDITO_EXTERNO_CURTO = "Ilustrações: P. Richer (1890, 1920); J. Sobotta (1920) – domínio público. Regiões: POP Local de Crime (SENASP 2024).";
+const CREDITO_EXTERNO_CURTO = "Ilustrações: P. Richer (1890); J. Fau (1845); J. Sobotta (1920) – domínio público. Regiões: POP Local de Crime (SENASP 2024).";
 const CREDITO_ATLAS_CURTO = "Ilustrações: Bourgery & Jacob (1831–1854), digit. BIU Santé; J. Sobotta (1906, 1920), digit. Wellcome Library e Internet Archive; P. Richer (1890) – domínio público.";
 
 /** Pranchas antigas do croqui corporal (até a 6.5): dimensões, recorte e vistas por ordem na folha. */
@@ -269,9 +269,12 @@ for (const pr of ext.pranchas) {
 const antiga = JSON.parse(readFileSync(path.join(pastaAntiga, "regioes.json"), "utf8"));
 LEGADO.externo_v1 = {};
 for (const [vid, v] of Object.entries(antiga.vistas)) {
-  const svg = regioesDoSvg(path.join(pastaAntiga, `${vid}.svg`), 0.8);
+  // Vista que ficou com a arte anterior: mesma geometria do catálogo e reprojeção identidade.
+  const igual = !!ext.vistas[vid]?.arte_antiga;
+  const svg = regioesDoSvg(path.join(pastaAntiga, `${vid}.svg`), igual ? 0.4 : 0.8);
   const rec = v.recorte_da_folha;
   LEGADO.externo_v1[vid] = {
+    ...(igual ? { igual: true } : {}),
     largura: v.largura,
     altura: v.altura,
     escala_px_cm: v.escala_px_cm,
