@@ -122,8 +122,8 @@ export function Painel({ doc, sel, acoes, somenteLeitura }: { doc: SicroVetDoc; 
         <h3 className={styles.secaoTitulo}>Condição corporal</h3>
         <div className={styles.linhaEcc}>
           <select aria-label="Escala" value={doc.ecc.escala} onChange={(e) => acoes.ecc(Number(e.target.value) as EscalaEcc, null)}>
-            <option value={5}>POP 1.02, Anexo 3 (1–5)</option>
-            <option value={9}>WSAVA / Henneke (1–9)</option>
+            <option value={5}>1–5 (POP 1.02)</option>
+            <option value={9}>1–9 (WSAVA/Henneke)</option>
           </select>
           <select aria-label="Escore" value={doc.ecc.valor ?? ""} onChange={(e) => acoes.ecc(doc.ecc.escala, e.target.value ? Number(e.target.value) : null)}>
             <option value="">—</option>

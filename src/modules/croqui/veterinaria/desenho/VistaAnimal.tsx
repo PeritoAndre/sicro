@@ -1,6 +1,6 @@
 /** Uma prancha: a arte de fundo, as regiões clicáveis por cima e as marcas numeradas. */
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Especie, MarcaVet, Vista } from "../modelo";
 import { urlDaPrancha } from "./arte";
 
@@ -27,7 +27,21 @@ interface Props {
 export function VistaAnimal({ especie, vista, marcas, selecionada, aoMarcar, aoSelecionar, contornos, className }: Props) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dica, setDica] = useState<string | null>(null);
-  const k = raioDaMarca(vista) / 13;
+  // Na tela pequena a marca não fica menor que ~11 px de raio (dá para tocar).
+  const [escalaTela, setEscalaTela] = useState(1);
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const medir = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) setEscalaTela(Math.min(r.width / vista.largura, r.height / vista.altura));
+    };
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    medir();
+    return () => ro.disconnect();
+  }, [vista.largura, vista.altura]);
+  const k = Math.max(raioDaMarca(vista) / 13, 11 / 13 / Math.max(escalaTela, 0.01));
   const marcadas = new Set(marcas.filter((m) => m.especie === especie && m.vista === vista.id).map((m) => m.regiao));
   const url = urlDaPrancha(vista.imagem);
 
