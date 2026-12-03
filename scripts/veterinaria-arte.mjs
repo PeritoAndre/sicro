@@ -4,8 +4,9 @@
  * `data-regiao`/`data-nome`, e CREDITOS.txt) e grava em src/modules/croqui/veterinaria/arte/:
  *   - <especie>-<vista>.webp (a prancha de fundo);
  *   - catalogo.json (vistas por espécie, regiões com nome, centro e contorno simplificado, créditos).
- * Pastas posteriores substituem as anteriores (r5 por cima de r4). Vista nova = arquivo novo, sem código.
- *   node scripts/veterinaria-arte.mjs ~/.cache/lupa-dev/arte-animais/r4 [.../r5 ...]
+ * Pastas posteriores substituem as anteriores; "pasta:bovino-cabeca-frontal,…" usa só essas vistas da pasta.
+ * Vista nova = arquivo novo, sem código. --creditos <arquivo> troca os CREDITOS.txt das pastas por um texto só.
+ *   node scripts/veterinaria-arte.mjs --creditos scripts/veterinaria-creditos.txt r4 r5:bovino-cabeca-frontal
  */
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -23,7 +24,13 @@ const VISTAS = [
 ];
 const TOLERANCIA = 0.9;
 
-const pastas = process.argv.slice(2).map((p) => path.resolve(p));
+const args = process.argv.slice(2);
+const iCred = args.indexOf("--creditos");
+const arqCreditos = iCred >= 0 ? path.resolve(args.splice(iCred, 2)[1]) : null;
+const pastas = args.map((a) => {
+  const [p, so] = a.split(":");
+  return { pasta: path.resolve(p), so: so ? so.split(",") : null };
+});
 if (!pastas.length) {
   console.error("uso: node scripts/veterinaria-arte.mjs <pasta-da-arte> [outras…]");
   process.exit(1);
@@ -122,10 +129,10 @@ function centro(as) {
 // Último arquivo de cada vista ganha (pasta posterior por cima).
 const achados = new Map();
 const creditos = [];
-for (const pasta of pastas) {
+for (const { pasta, so } of pastas) {
   for (const arq of readdirSync(pasta)) {
     const m = arq.match(/^([a-z]+)-([a-z0-9-]+)\.svg$/);
-    if (!m || !ESPECIES.includes(m[1])) continue;
+    if (!m || !ESPECIES.includes(m[1]) || (so && !so.includes(`${m[1]}-${m[2]}`))) continue;
     if (!existsSync(path.join(pasta, `${m[1]}-${m[2]}.webp`))) {
       console.warn(`sem .webp: ${arq}`);
       continue;
@@ -138,7 +145,7 @@ for (const pasta of pastas) {
 
 rmSync(DESTINO, { recursive: true, force: true });
 mkdirSync(DESTINO, { recursive: true });
-const catalogo = { especies: Object.fromEntries(ESPECIES.map((e) => [e, []])), creditos: creditos.join("\n\n") };
+const catalogo = { especies: Object.fromEntries(ESPECIES.map((e) => [e, []])), creditos: arqCreditos ? readFileSync(arqCreditos, "utf8").trim() : creditos.join("\n\n") };
 const ordem = (v) => {
   const i = VISTAS.findIndex((x) => x[0] === v);
   return i < 0 ? 99 : i;

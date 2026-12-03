@@ -1,0 +1,36 @@
+Croqui pericial veterinário: as próprias pranchas como fundo (rodadas 4 e 5, 02/12/2026)
+
+Tratamento aplicado a todas as imagens: recorte, fundo branco, legendas e fios de legenda apagados
+(retoque por inpainting), cinza neutro com contraste ajustado, 1600–1700 px no lado maior, PNG com 64 níveis de
+cinza (há também uma cópia .webp de cada uma). A lateral direita é o espelho da esquerda. Regiões clicáveis: trabalho próprio.
+Todas as obras abaixo são de domínio público (autores mortos há mais de 70 anos; edições anteriores a 1929).
+
+Ellenberger, Wilhelm; Baum, Hermann; Dittrich, Hermann. Handbuch der Anatomie der Tiere für Künstler.
+Leipzig: Dieterich'sche Verlagsbuchhandlung (Theodor Weicher), 1898–1911.
+
+BOVINO (Bd. II, Das Rind) – Wikimedia Commons, "Public domain"
+- lateral-esquerda/direita: Tafel I, Fig. I (exterior)
+  https://commons.wikimedia.org/wiki/File:Das_Rind,_Tafel_1.jpg
+- dorsal: Tafel 12, Fig. 55 (exterior)
+  https://commons.wikimedia.org/wiki/File:Das_Rind,_Tafel_12.jpg
+- cabeca-frontal: Tafel IV, Fig. IV (exterior, vista de frente; a cabeça está um pouco virada para a esquerda do animal)
+  https://commons.wikimedia.org/wiki/File:Das_Rind,_Tafel_IV.jpg
+
+EQUINO (Bd. I, Das Pferd, 3. Auflage) – Internet Archive, item lo10386503_to0325_880_0000000,
+Public Domain Mark 1.0 – https://archive.org/details/lo10386503_to0325_880_0000000
+- lateral-esquerda/direita: Tafel 1, Fig. 1 (exterior)
+- dorsal: Tafel 6, Fig. 10 (exterior)
+- ventral: Tafel 8, Fig. 16 (decúbito dorsal; musculatura superficial)
+- cabeca-frontal: Tafel 10, Fig. 24 (musculatura superficial)
+
+CÃO (Der Hund) – digitalização da reedição fac-similar "An Atlas of Animal Anatomy for Artists"
+(Dover, 1956), que reproduz as pranchas originais de domínio público.
+https://archive.org/details/an-atlas-of-animal-anatomy-for-artists-by-w.-ellenberger-h.-dittrich-and-h.-baum
+- lateral-esquerda/direita: Plate 1, Fig. 1 (exterior; a ponta da orelha está cortada na digitalização)
+- dorsal: Plate 7, Fig. 10 (musculatura superficial)
+- cabeca-frontal: Plate 8, Fig. 12 (exterior; recorte da cabeça da vista de frente)
+
+GATO
+- lateral-esquerda/direita: Straus-Durckheim, Hercule. Anatomie descriptive et comparative du chat. Paris, 1845,
+  Pl. I, "Le Chat Sauvage (mâle)" (exterior). Wikimedia Commons, "Public domain".
+  https://commons.wikimedia.org/wiki/File:Anatomie_descriptive_et_comparative_du_chat_(1845)_Pl-I.jpg
