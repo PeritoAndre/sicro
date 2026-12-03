@@ -20,6 +20,7 @@ const CENAS = [
     passo: `(() => { const p = document.querySelector('[data-sicro-croqui] path[data-regiao="mp_e_perna"]'); const r = p.getBoundingClientRect();
       p.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); return true; })()`,
   },
+  { nome: "vet-bovino-cabeca", q: "?tipoNovo=veterinaria", pronto: PRONTO, passo: `(() => { [...document.querySelectorAll('[data-sicro-croqui] button')].find(b => b.textContent === 'Bovino').click(); setTimeout(() => [...document.querySelectorAll('[data-sicro-croqui] button')].find(b => b.textContent === 'Cabeça').click(), 100); return true; })()` },
   { nome: "vet-equino-cabeca", q: "?tipoNovo=veterinaria", pronto: PRONTO, passo: `(() => { [...document.querySelectorAll('[data-sicro-croqui] button')].find(b => b.textContent === 'Equino').click(); setTimeout(() => [...document.querySelectorAll('[data-sicro-croqui] button')].find(b => b.textContent === 'Cabeça').click(), 100); return true; })()` },
 ];
 
