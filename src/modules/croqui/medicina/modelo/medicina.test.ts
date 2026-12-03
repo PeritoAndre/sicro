@@ -450,3 +450,20 @@ describe("casos para o LUPA", () => {
     expect(JSON.parse(readFileSync(arq, "utf8"))).toEqual(JSON.parse(JSON.stringify(casos)));
   });
 });
+
+describe("demo web", () => {
+  it("documentos da demo (novo e antigo) gravados em scripts/croqui-web-demo/medicina-legal.json", () => {
+    let d = makeMedicinaDoc("demo", "263", { title: "Lesões · vítima 1", now: "2026-12-03T00:00:00.000Z" });
+    d = marcar(d, { regiao: "toracica_e", tipo: "perfurocortante", orientacao: -40, medidas: { a: 2.1, b: 0.6 } });
+    d = marcar(d, { regiao: "hipocondrio_d", tipo: "faf_entrada", orientacao: 200, medidas: { a: 0.8 }, opcoes: { tatuagem: true, esfumacamento: true, obliq: 0.35 } });
+    d = marcar(d, { regiao: "cervical_anterior", tipo: "incisa", orientacao: 18, medidas: { a: 6.4 } });
+    d = marcar(d, { regiao: "braco_d", vista: "corpo-masc-costas", tipo: "equimose", orientacao: 75, opcoes: { cor: "azulada" } });
+    d = marcar(d, { regiao: "joelho_e", tipo: "escoriacao", opcoes: { crosta: true }, medidas: { a: 3.5, b: 2 } });
+    d = marcar(d, { regiao: "femur_d", tipo: "fratura", vista: "esqueleto_anterior", medida: "terço médio" });
+    d = marcar(d, { regiao: "costelas_e", tipo: "fratura_cominutiva", vista: "esqueleto_anterior" });
+    const arq = path.join(__dirname, "../../../../../scripts/croqui-web-demo/medicina-legal.json");
+    const dados = { novo: serializeMedicinaDoc(d), antigo: DOC_ANTIGO };
+    if (process.env.GERAR_CASOS === "1" || !existsSync(arq)) writeFileSync(arq, JSON.stringify(dados));
+    expect(JSON.parse(readFileSync(arq, "utf8"))).toEqual(JSON.parse(JSON.stringify(dados)));
+  });
+});

@@ -123,8 +123,10 @@ async function semear() {
   doc.objects.push({ id: "image_drone", layer_id: "layer_objects", kind: "image", source_path: `arquivo/${await enviarArquivo(id, await fotoDeDrone())}`, x: W / 2 + 300, y: W / 2 - 1500, width: 1600, height: 1200, rotation: 12, opacity: 0.85, visible: true, locked: false, category: "anotacoes" });
   await api(`/croqui/${id}`, { method: "PUT", body: JSON.stringify(doc), headers: { "Content-Type": "application/json", "X-Versao": "1" } });
   const agora = new Date().toISOString();
+  const ml = await (await fetch("/demo/medicina-legal.json")).json();
   for (const [nome, tipo, env] of [
-    ["Lesões · vítima 1", "corporal", (cid) => ({ schema_version: "0.1", corpo_id: cid, occurrence_id: P, title: "Lesões · vítima 1", created_at: agora, updated_at: agora, template_id: "corpo_completo", canvas: { width_px: 1040, height_px: 700 }, markers: [] })],
+    ["Lesões · vítima 1", "corporal", (cid) => ({ ...ml.novo, corpo_id: cid, occurrence_id: P, created_at: agora, updated_at: agora })],
+    ["Corporal antigo · vítima 2", "corporal", (cid) => ({ ...ml.antigo, corpo_id: cid, occurrence_id: P, title: "Corporal antigo · vítima 2" })],
     ["Planta do imóvel", "planta", (cid) => ({ schema_version: "2.0.0", planta_id: cid, occurrence_id: P, title: "Planta do imóvel", created_at: agora, updated_at: agora })],
     ["Odontograma · vítima 1", "odonto", (cid) => ({
       schema_version: "1.0.0", odonto_id: cid, occurrence_id: P, title: "Odontograma · vítima 1", created_at: agora, updated_at: agora,

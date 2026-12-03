@@ -58,7 +58,9 @@ export function blocosDaFigura(doc: SicroMedicinaDoc, y0 = 0): { blocos: BlocoDa
     y += 34;
     const H = Math.max(...vs.map((v) => v.altura));
     const somaW = vs.reduce((s, v) => s + v.largura, 0);
-    const s = Math.min(ALTURA_MAX / H, (util - VAO * (vs.length - 1)) / somaW, 2.4);
+    // Atlas: o órgão não toma a folha inteira.
+    const nec = pr.familia === "necropsia";
+    const s = Math.min((nec ? 720 : ALTURA_MAX) / H, ((nec ? util * 0.8 : util) - VAO * (vs.length - 1)) / somaW, 2.4);
     const total = somaW * s + VAO * (vs.length - 1);
     let x = M + (util - total) / 2;
     const vistas: VistaNaFigura[] = vs.map((v) => {

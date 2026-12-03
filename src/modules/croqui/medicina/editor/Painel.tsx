@@ -266,7 +266,7 @@ export function Painel({ doc, sel, acoes }: { doc: SicroMedicinaDoc; sel: number
                     {n}
                   </span>
                   <span className={styles.itemTexto}>
-                    {m.tipo === "outro" && m.obs ? m.obs : nomeDaMarca(m)}
+                    {m.tipo === "outro" && m.obs ? m.obs.charAt(0).toUpperCase() + m.obs.slice(1) : nomeDaMarca(m)}
                     <small>
                       {ri?.nome ?? "—"} · {v ? `${nomeDaPrancha(v.prancha)}${v.familia === "externo" ? `, ${v.titulo.toLowerCase()}` : ""}` : m.vista}
                     </small>

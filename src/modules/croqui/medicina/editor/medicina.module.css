@@ -580,3 +580,25 @@ fieldset.secao {
     overflow: visible;
   }
 }
+
+/* Celular: chips numa linha que rola; a folha ganha a altura da tela. */
+@media (max-width: 720px) {
+  .barra .fila {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .barra .fila::-webkit-scrollbar {
+    display: none;
+  }
+  .centro {
+    height: auto;
+    min-height: 0;
+  }
+  .palco {
+    flex: none;
+    height: 74vh;
+    min-height: 480px;
+  }
+}

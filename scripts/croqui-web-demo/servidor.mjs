@@ -197,6 +197,7 @@ createServer(async (req, res) => {
     if (url.pathname.startsWith("/assets/")) return estatico(res, path.join(RAIZ, "dist", path.normalize(url.pathname).replace(/^(\.\.[/\\])+/, "")));
     if (url.pathname.startsWith("/croqui/")) return estatico(res, path.join(RAIZ, "dist-croqui-web", path.normalize(url.pathname.slice(8)).replace(/^(\.\.[/\\])+/, "")));
     if (url.pathname === "/demo/cena-grande.json") return estatico(res, path.join(RAIZ, "scripts/croqui-web-demo/cena-grande.json"));
+    if (url.pathname === "/demo/medicina-legal.json") return estatico(res, path.join(RAIZ, "scripts/croqui-web-demo/medicina-legal.json"));
     if (url.pathname === "/demo/drone.jpg") return process.env.DRONE_FOTO ? estatico(res, process.env.DRONE_FOTO) : enviar(res, 404, {});
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/demo/")) return await api(req, res, url);
     enviar(res, 404, { erro: "rota" });
