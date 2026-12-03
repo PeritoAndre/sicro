@@ -225,6 +225,9 @@ function gerarCasos() {
     const especie = ESPECIES[c % ESPECIES.length]!;
     let d = makeVetDoc("caso", "oc", { especie });
     const ops: Op[] = [];
+    // Dois em cada três casos com os quatro grupos avaliados (o grau sai).
+    if (c % 3) for (const g of GRUPOS_PPBEA) ops.push(["ppbea", g.id, um(NIVEIS)]);
+    for (const op of ops) d = aplicar(d, op);
     const n = 1 + Math.floor(rnd() * 12);
     for (let k = 0; k < n; k++) {
       const r = rnd();
