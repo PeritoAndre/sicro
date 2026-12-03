@@ -123,7 +123,7 @@ export function nomeDeArquivo(nome: string): string {
 export function envelopeVazio(c: Croqui): Record<string, unknown> {
   const base = { schema_version: "0.1", occurrence_id: c.occurrence_id, title: c.title, created_at: c.created_at, updated_at: c.updated_at };
   if (c.kind === "corporal") {
-    return { ...base, corpo_id: c.id, template_id: "corpo_completo", canvas: { width_px: 1040, height_px: 700 }, markers: [] };
+    return { ...base, schema_version: "1.0.0", corpo_id: c.id, modo: "externo", pranchas: { externo: "corpo_masc", necropsia: "esqueleto_anterior" }, marcas: [], exportar: "marcadas" };
   }
   if (c.kind === "planta") return { ...base, schema_version: "2.0.0", planta_id: c.id };
   if (c.kind === "veterinaria") return { ...base, schema_version: "1.0.0", vet_id: c.id, especie: "cao", marcas: [] };

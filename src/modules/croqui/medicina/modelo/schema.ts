@@ -97,7 +97,7 @@ function medida(v: unknown): number | undefined {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : undefined;
 }
 
-function regiaoOuNull(vistaId: string, v: unknown): string | null {
+function regiaoOuNull(_vista: string, v: unknown): string | null {
   return typeof v === "string" && v ? v : null;
 }
 

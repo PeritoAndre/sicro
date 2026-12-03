@@ -531,19 +531,20 @@ fn empty_envelope(c: &Croqui) -> serde_json::Value {
     })
 }
 
-/// Envelope `.sicrocorpo` vazio: campos mínimos de `coerceCorpoDoc`; o resto
-/// é preenchido no frontend.
+/// Envelope `.sicrocorpo` vazio (Medicina Legal 1.0): `coerceMedicinaDoc` completa o resto;
+/// documentos antigos (0.1) migram ao abrir.
 fn empty_corpo_envelope(c: &Croqui) -> serde_json::Value {
     serde_json::json!({
-        "schema_version": c.schema_version,
+        "schema_version": "1.0.0",
         "corpo_id": c.id.to_string(),
         "occurrence_id": c.occurrence_id.to_string(),
         "title": c.title,
         "created_at": c.created_at.to_rfc3339(),
         "updated_at": c.updated_at.to_rfc3339(),
-        "template_id": "corpo_completo",
-        "canvas": { "width_px": 1040, "height_px": 700 },
-        "markers": []
+        "modo": "externo",
+        "pranchas": { "externo": "corpo_masc", "necropsia": "esqueleto_anterior" },
+        "marcas": [],
+        "exportar": "marcadas"
     })
 }
 

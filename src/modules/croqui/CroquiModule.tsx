@@ -1,6 +1,6 @@
 /**
  * Shell do módulo Croquis: lista ou o editor conforme o `kind`
- * (viário, medicina legal e planta em Konva; odontologia legal e medicina veterinária em SVG).
+ * (viário e planta em Konva; medicina legal, odontologia legal e medicina veterinária em SVG).
  */
 
 import { Component, lazy, Suspense, useEffect } from "react";
@@ -14,16 +14,16 @@ import {
 import { NoOccurrenceState } from "@components/NoOccurrenceState/NoOccurrenceState";
 import { CroquiListView } from "./CroquiListView";
 import { NovoCroquiView } from "./novo/NovoCroquiView";
-import { NovoCorporalView } from "./novo/NovoCorporalView";
 import { NovoPlantaView } from "./novo/NovoPlantaView";
 import { NovoOdontoView } from "./novo/NovoOdontoView";
 import { CroquiEditor } from "./editor/CroquiEditor";
-import { CorpoEditor } from "./corpo/editor/CorpoEditor";
 import { OdontoEditor } from "./odonto/editor/OdontoEditor";
 import { useCroquiStore } from "./store/croquiStore";
 import styles from "./CroquiModule.module.css";
 
-// Lazy: as pranchas veterinárias só carregam ao abrir um croqui veterinário.
+// Lazy: as pranchas (medicina legal, veterinária) só carregam ao abrir um croqui desses.
+const MedicinaLegalEditor = lazy(() => import("./medicina/editor/MedicinaLegalEditor").then((m) => ({ default: m.MedicinaLegalEditor })));
+const NovoCorporalView = lazy(() => import("./novo/NovoCorporalView").then((m) => ({ default: m.NovoCorporalView })));
 const VeterinariaEditor = lazy(() => import("./veterinaria/editor/VeterinariaEditor").then((m) => ({ default: m.VeterinariaEditor })));
 const NovoVeterinariaView = lazy(() => import("./novo/NovoVeterinariaView").then((m) => ({ default: m.NovoVeterinariaView })));
 
@@ -152,7 +152,9 @@ export function CroquiModule() {
       {novoViario ? (
         <NovoCroquiView />
       ) : novoCorporal ? (
-        <NovoCorporalView />
+        <Suspense fallback={<div className={styles.empty} />}>
+          <NovoCorporalView />
+        </Suspense>
       ) : novoPlanta ? (
         <NovoPlantaView />
       ) : novoOdonto ? (
@@ -164,7 +166,9 @@ export function CroquiModule() {
       ) : activeCroquiId == null ? (
         <CroquiListView />
       ) : kind === "corporal" ? (
-        <CorpoEditor />
+        <Suspense fallback={<div className={styles.empty} />}>
+          <MedicinaLegalEditor />
+        </Suspense>
       ) : kind === "odonto" ? (
         <OdontoEditor />
       ) : kind === "veterinaria" ? (

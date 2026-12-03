@@ -1,16 +1,14 @@
-/** "Novo croqui de Medicina Legal" (tipo interno "corporal"): nome e prancha, com a arte real em miniatura e em tamanho grande. */
+/** "Novo croqui de Medicina Legal" (tipo interno "corporal"): nome, modo (local de crime ou necropsia) e prancha, com a prévia. */
 
 import { useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import { hospedeiro } from "../hospedeiro";
 import { toSicroError } from "@core/errors";
 import { selectActiveOccurrence, selectActiveWorkspacePath, useWorkspaceStore } from "@stores/workspaceStore";
-import { Plus } from "lucide-react";
 import { useCroquiStore } from "../store/croquiStore";
-import { BODY_TEMPLATES, type BodyView } from "../corpo/assets/bodyTemplates";
-import { makeCorpoDoc } from "../corpo/engine/factories";
+import { FAMILIAS, makeMedicinaDoc, nomeDaPrancha, nomeFamilia, pranchaPadrao, pranchasDe, prancha as pranchaDoCatalogo, serializeMedicinaDoc, vista as vistaDoCatalogo, type Familia } from "../medicina/modelo";
+import { urlDaPrancha } from "../medicina/desenho/arte";
 import styles from "./NovoCorporalView.module.css";
-
-const PRANCHAS: BodyView[] = ["corpo_masc", "corpo_fem", "corpo_lateral_masc", "corpo_lateral_fem"];
 
 function nomePadrao(existentes: string[]): string {
   let n = 1;
@@ -18,29 +16,29 @@ function nomePadrao(existentes: string[]): string {
   return `Medicina Legal ${n}`;
 }
 
-/** Desenha a prancha (com o recorte da arte, quando houver) num canvas que preenche a caixa. */
-function Arte({ id, className }: { id: BodyView; className?: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+/** As vistas da prancha lado a lado, cabendo na caixa. */
+function Previa({ id }: { id: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [t, setT] = useState({ w: 0, h: 0 });
   useEffect(() => {
-    const tpl = BODY_TEMPLATES[id];
-    const c = ref.current;
-    if (!c) return;
-    let vivo = true;
-    const im = new Image();
-    im.onload = () => {
-      if (!vivo) return;
-      const r = tpl.crop ?? { x: 0, y: 0, w: im.width, h: im.height };
-      c.width = r.w;
-      c.height = r.h;
-      const cx = c.getContext("2d");
-      cx?.drawImage(im, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
-    };
-    im.src = tpl.src;
-    return () => {
-      vivo = false;
-    };
-  }, [id]);
-  return <canvas ref={ref} className={className} role="img" aria-label={BODY_TEMPLATES[id].label} />;
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setT({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    setT({ w: el.clientWidth, h: el.clientHeight });
+    return () => ro.disconnect();
+  }, []);
+  const vs = (pranchaDoCatalogo(id)?.vistas ?? []).map((v) => vistaDoCatalogo(v)!).filter(Boolean);
+  const alt = Math.max(1, ...vs.map((v) => v.altura));
+  const larg = vs.reduce((s, v) => s + v.largura, 0) || 1;
+  const s = Math.max(0.01, Math.min((t.h - 8) / alt, (t.w - 16 - 16 * (vs.length - 1)) / larg));
+  return (
+    <div ref={ref} style={{ width: "100%", height: "100%", display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 16 }}>
+      {vs.map((v) => (
+        <img key={v.id} src={urlDaPrancha(v.imagem) ?? ""} alt={v.titulo} width={Math.round(v.largura * s)} height={Math.round(v.altura * s)} style={{ display: "block" }} />
+      ))}
+    </div>
+  );
 }
 
 export function NovoCorporalView() {
@@ -53,9 +51,11 @@ export function NovoCorporalView() {
   const fechar = useCroquiStore((s) => s.fecharNovoCorporal);
 
   const [nome, setNome] = useState(() => nomePadrao(list.map((c) => c.title)));
-  const [prancha, setPrancha] = useState<BodyView>("corpo_masc");
+  const [modo, setModo] = useState<Familia>("externo");
+  const [prancha, setPrancha] = useState<Record<Familia, string>>({ externo: pranchaPadrao("externo"), necropsia: pranchaPadrao("necropsia") });
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const atual = prancha[modo];
 
   const criar = async () => {
     if (!workspacePath || busy) return;
@@ -64,8 +64,9 @@ export function NovoCorporalView() {
     try {
       const titulo = nome.trim() || nomePadrao(list.map((c) => c.title));
       const created = await createCroqui(workspacePath, titulo, "corporal");
-      const doc = makeCorpoDoc(created.id, created.occurrence_id, { template_id: prancha, title: titulo });
-      await hospedeiro().saveCroqui(workspacePath, created.id, doc);
+      const doc = makeMedicinaDoc(created.id, created.occurrence_id, { title: titulo, modo });
+      doc.pranchas = { ...prancha };
+      await hospedeiro().saveCroqui(workspacePath, created.id, serializeMedicinaDoc(doc));
       await loadList(workspacePath);
       openCorpo(created.id);
       fechar();
@@ -79,7 +80,9 @@ export function NovoCorporalView() {
   return (
     <div className={styles.wrap}>
       <header className={styles.header}>
-        <button type="button" className={styles.crumb} onClick={fechar}>Croquis</button>
+        <button type="button" className={styles.crumb} onClick={fechar}>
+          Croquis
+        </button>
         <span className={styles.crumbSep}>›</span>
         <span className={styles.crumbAtual}>Novo croqui de Medicina Legal</span>
         {occurrence?.titulo && <span className={styles.caso}>{occurrence.titulo}</span>}
@@ -90,26 +93,39 @@ export function NovoCorporalView() {
             <span className={styles.rotulo}>NOME</span>
             <input className={styles.input} value={nome} onChange={(e) => setNome(e.target.value)} disabled={busy} />
           </label>
-          <fieldset className={styles.pranchas}>
-            <legend className={styles.rotulo}>PRANCHA</legend>
-            {PRANCHAS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={prancha === id}
-                className={`${styles.prancha} ${prancha === id ? styles.pranchaAtiva : ""}`}
-                onClick={() => setPrancha(id)}
-                disabled={busy}
-              >
-                <Arte id={id} className={styles.miniatura} />
-                <span className={styles.pranchaNome}>{BODY_TEMPLATES[id].label}</span>
-              </button>
-            ))}
-          </fieldset>
+          <div className={styles.bloco}>
+            <span className={styles.rotulo}>MODO</span>
+            <div className={styles.chips} role="group" aria-label="Modo">
+              {FAMILIAS.map((f) => (
+                <button key={f} type="button" aria-pressed={modo === f} className={`${styles.chip} ${modo === f ? styles.chipAtivo : ""}`} onClick={() => setModo(f)} disabled={busy}>
+                  {nomeFamilia(f)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className={styles.bloco}>
+            <span className={styles.rotulo}>PRANCHA</span>
+            <div className={styles.chips} role="group" aria-label="Prancha">
+              {pranchasDe(modo).map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={atual === p.id}
+                  className={`${styles.chip} ${atual === p.id ? styles.chipAtivo : ""}`}
+                  onClick={() => setPrancha((x) => ({ ...x, [modo]: p.id }))}
+                  disabled={busy}
+                >
+                  {modo === "necropsia" ? nomeDaPrancha(p.id) : p.nome}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className={styles.espaco} />
           {erro && <p className={styles.erro}>{erro}</p>}
           <div className={styles.rodape}>
-            <button type="button" className={styles.btn} onClick={fechar} disabled={busy}>Cancelar</button>
+            <button type="button" className={styles.btn} onClick={fechar} disabled={busy}>
+              Cancelar
+            </button>
             <button type="button" className={styles.btnPrimario} onClick={() => void criar()} disabled={busy || !workspacePath}>
               <Plus size={16} /> Criar croqui
             </button>
@@ -118,10 +134,12 @@ export function NovoCorporalView() {
         <section className={styles.previa} aria-label="Prévia">
           <div className={styles.previaTopo}>
             <span className={styles.rotulo}>PRÉVIA</span>
-            <span className={styles.dica}>{BODY_TEMPLATES[prancha].label}</span>
+            <span className={styles.dica}>
+              {nomeFamilia(modo)} · {nomeDaPrancha(atual)}
+            </span>
           </div>
-          <div className={styles.previaCaixa}>
-            <Arte id={prancha} className={styles.previaArte} />
+          <div className={styles.previaCaixa} style={{ background: "#fff" }}>
+            <Previa key={atual} id={atual} />
           </div>
         </section>
       </div>
