@@ -1,0 +1,298 @@
+{
+  "background": null,
+  "created_at": "2026-12-03T10:00:00.000Z",
+  "dims": [],
+  "evidences": [
+    {
+      "descricao": "calibre .40",
+      "id": "e_82d6391d6cd9",
+      "label": "A",
+      "measure": "paredes",
+      "points": [],
+      "show_measure": true,
+      "tipo": "estojo",
+      "x": 3.6,
+      "y": 2.8
+    },
+    {
+      "descricao": "",
+      "id": "e_ee42342f1634",
+      "label": "B",
+      "measure": "paredes",
+      "points": [],
+      "show_measure": false,
+      "tipo": "sangue",
+      "x": 7.2,
+      "y": 3.6
+    },
+    {
+      "descricao": "",
+      "id": "e_c9e56bf3f62a",
+      "label": "C",
+      "measure": "pontos",
+      "points": [],
+      "show_measure": false,
+      "tipo": "projetil",
+      "x": 8.6,
+      "y": 1.4
+    }
+  ],
+  "items": [
+    {
+      "d": 0.9,
+      "id": "i_525d4868b5c3",
+      "label": null,
+      "rot": 0,
+      "symbol": "sofa3",
+      "w": 2.1,
+      "x": 2.5,
+      "y": 1.455
+    },
+    {
+      "d": 1.9,
+      "id": "i_7595f346a2af",
+      "label": null,
+      "rot": 0,
+      "symbol": "cama_casal",
+      "w": 1.4,
+      "x": 7.4,
+      "y": 1.955
+    },
+    {
+      "d": 0.45,
+      "id": "i_86a63723967c",
+      "label": null,
+      "rot": 180,
+      "symbol": "rack",
+      "w": 1.6,
+      "x": 3,
+      "y": 4.27
+    }
+  ],
+  "nodes": [
+    {
+      "id": "n_cc48f41c48d3",
+      "x": 0.925,
+      "y": 0.925
+    },
+    {
+      "id": "n_45ce4bd25e72",
+      "x": 5.575,
+      "y": 0.925
+    },
+    {
+      "id": "n_d36d39fb0512",
+      "x": 5.575,
+      "y": 4.575
+    },
+    {
+      "id": "n_77d3d4856d3c",
+      "x": 0.925,
+      "y": 4.575
+    },
+    {
+      "id": "n_960032b6b344",
+      "x": 8.925,
+      "y": 0.925
+    },
+    {
+      "id": "n_e4009aa7c5f6",
+      "x": 8.925,
+      "y": 4.575
+    }
+  ],
+  "occurrence_id": "41",
+  "openings": [
+    {
+      "height": 2.1,
+      "hinge": "end",
+      "id": "o_cab9d16017b9",
+      "kind": "porta",
+      "side": 1,
+      "sill": 0,
+      "t0": 3.175,
+      "wall": "w_1b31d29d18fb",
+      "width": 0.8
+    },
+    {
+      "height": 2.1,
+      "hinge": "start",
+      "id": "o_06bdbe4d4dfc",
+      "kind": "porta",
+      "side": -1,
+      "sill": 0,
+      "t0": 2.2750000000000004,
+      "wall": "w_2ccab956fd34",
+      "width": 0.8
+    },
+    {
+      "height": 1.2,
+      "hinge": "start",
+      "id": "o_c02b5a965a42",
+      "kind": "janela",
+      "side": 1,
+      "sill": 1,
+      "t0": 1.7249999999999999,
+      "wall": "w_b43aad441bb1",
+      "width": 1.2
+    },
+    {
+      "height": 1.2,
+      "hinge": "start",
+      "id": "o_2ad7ac19da95",
+      "kind": "janela",
+      "side": 1,
+      "sill": 1,
+      "t0": 1.325,
+      "wall": "w_6faae28ca3a8",
+      "width": 1
+    }
+  ],
+  "options": {
+    "auto_dims": true,
+    "compass": {
+      "deg": 20,
+      "show": true,
+      "x": 11.250000000000002,
+      "y": -0.8936829829397934
+    },
+    "label_kind": "letra",
+    "room_areas": true,
+    "wall_measures": false
+  },
+  "people": [
+    {
+      "descricao": "",
+      "id": "p_6d79b1187131",
+      "label": "Vítima",
+      "pose": "caido",
+      "rot": 70,
+      "x": 7,
+      "y": 3.9
+    }
+  ],
+  "planta_id": "pl123456",
+  "rooms": [
+    {
+      "id": "r_563004a1cf97",
+      "label": null,
+      "name": "Sala",
+      "seed": {
+        "x": 3.25,
+        "y": 2.75
+      },
+      "show_area": true
+    },
+    {
+      "id": "r_da9502a9f546",
+      "label": null,
+      "name": "Quarto",
+      "seed": {
+        "x": 7.25,
+        "y": 2.75
+      },
+      "show_area": true
+    }
+  ],
+  "schema_version": "2.0.0",
+  "sheet": {
+    "grid": 1,
+    "h": 10.5,
+    "orientation": "paisagem",
+    "paper": "A4",
+    "png_width": 3508,
+    "scale": 50,
+    "show_grid": true,
+    "w": 14.85,
+    "x": -2.499999999999999,
+    "y": -2.1936829829397935
+  },
+  "texts": [
+    {
+      "bold": false,
+      "color": "#111111",
+      "id": "t_f017b122b662",
+      "rot": 0,
+      "size": 0.25,
+      "text": "Rua das Flores",
+      "x": 1,
+      "y": 5.8
+    }
+  ],
+  "title": "Planta 1",
+  "trajectories": [
+    {
+      "a": {
+        "x": 3.6,
+        "y": 2.8
+      },
+      "b": {
+        "x": 6.9,
+        "y": 3.7
+      },
+      "color": "#b91c1c",
+      "descricao": "",
+      "id": "j_e4a86245b8a8",
+      "label": "T1"
+    }
+  ],
+  "updated_at": "2026-12-03T10:05:00.000Z",
+  "walls": [
+    {
+      "a": "n_cc48f41c48d3",
+      "b": "n_45ce4bd25e72",
+      "height": 2.8,
+      "id": "w_b43aad441bb1",
+      "kind": "parede",
+      "thickness": 0.15
+    },
+    {
+      "a": "n_45ce4bd25e72",
+      "b": "n_d36d39fb0512",
+      "height": 2.8,
+      "id": "w_2ccab956fd34",
+      "kind": "parede",
+      "thickness": 0.15
+    },
+    {
+      "a": "n_d36d39fb0512",
+      "b": "n_77d3d4856d3c",
+      "height": 2.8,
+      "id": "w_1b31d29d18fb",
+      "kind": "parede",
+      "thickness": 0.15
+    },
+    {
+      "a": "n_77d3d4856d3c",
+      "b": "n_cc48f41c48d3",
+      "height": 2.8,
+      "id": "w_956bad3c6bff",
+      "kind": "parede",
+      "thickness": 0.15
+    },
+    {
+      "a": "n_45ce4bd25e72",
+      "b": "n_960032b6b344",
+      "height": 2.8,
+      "id": "w_81522dfe5f93",
+      "kind": "parede",
+      "thickness": 0.15
+    },
+    {
+      "a": "n_960032b6b344",
+      "b": "n_e4009aa7c5f6",
+      "height": 2.8,
+      "id": "w_6faae28ca3a8",
+      "kind": "parede",
+      "thickness": 0.15
+    },
+    {
+      "a": "n_e4009aa7c5f6",
+      "b": "n_d36d39fb0512",
+      "height": 2.8,
+      "id": "w_bd7460cccfaa",
+      "kind": "parede",
+      "thickness": 0.15
+    }
+  ]
+}

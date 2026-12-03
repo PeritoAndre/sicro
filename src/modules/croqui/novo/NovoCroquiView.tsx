@@ -16,7 +16,7 @@ import type { SicroCroquiDoc, SicroObject } from "../engine";
 import { parseCoordinates, type LatLon } from "../engine/coordinates";
 import { fetchOverpassBBox } from "../engine/osm";
 import { convertOsmDatasetToParityObjects } from "../engine/road-parity/osmAdapter";
-import { CENA_MAX_M, CENA_MIN_M, CENA_PADRAO, CENA_PRESETS, cenasSalvas, esquecerCena, folhaEmPx, limitarCena, nomePadrao, pxPorMetroParaCena, salvarCena } from "../engine/novoCroqui";
+import { CENA_MAX_M, CENA_MIN_M, CENA_PADRAO, CENA_PRESETS, cenasSalvas, esquecerCena, folhaEmBranco, folhaEmPx, gradeDeUmMetro, limitarCena, nomePadrao, pxPorMetroParaCena, salvarCena } from "../engine/novoCroqui";
 import { GRUPOS_DE_MAPA_BASE, MAPAS_BASE, mapaBasePorId } from "../engine/mapasBase";
 import { montarFundoDeMapa } from "../engine/fundoDeMapa";
 import { caixaDoRaio } from "../engine/mercator";
@@ -170,14 +170,8 @@ export function NovoCroquiView() {
     }
 
     async function prepararDoc(doc: SicroCroquiDoc): Promise<SicroCroquiDoc> {
-      const grade = (ppm: number) => ({ enabled: true, size_px: Math.round(ppm), size_m: 1 });
-      if (modo === "branco") {
-        return {
-          ...doc,
-          canvas: { ...doc.canvas, width_px: folha.width_px, height_px: folha.height_px, origin_x: 0, origin_y: 0, grid: grade(folha.px_per_m) },
-          scale: { px_per_m: folha.px_per_m },
-        };
-      }
+      const grade = gradeDeUmMetro;
+      if (modo === "branco") return folhaEmBranco(doc, wM, hM);
       if (modo === "drone") {
         const { loaded, crop, intensity } = drone;
         if (!loaded || !crop) throw new Error("escolha a foto");
@@ -266,7 +260,7 @@ export function NovoCroquiView() {
         osm_imports: osmImports,
       };
     }
-  }, [workspacePath, podeCriar, nome, list, createCroqui, saveCurrent, fecharNovoViario, modo, folha, drone, occurrence, centro, raio, lado, fonte, trazerVias]);
+  }, [workspacePath, podeCriar, nome, list, createCroqui, saveCurrent, fecharNovoViario, modo, wM, hM, drone, occurrence, centro, raio, lado, fonte, trazerVias]);
 
   const cancelar = () => {
     if (busy) return;
