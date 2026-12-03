@@ -127,7 +127,7 @@ export function migrarMarcador(m: MarcadorAntigo, i: number): MarcaML | null {
     if (reg) [x, y] = paraDentro(reg, x, y);
   }
 
-  const tipo = TIPO_ANTIGO[m.tipo] ?? "outro";
+  const tipo = Object.hasOwn(TIPO_ANTIGO, m.tipo) ? TIPO_ANTIGO[m.tipo]! : "outro";
   const t = tipoLesao(tipo)!;
   const p: Record<string, Valor> = padrao(tipo, v.id);
   const med: { a?: number; b?: number } = {};

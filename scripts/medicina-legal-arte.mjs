@@ -26,7 +26,8 @@ const GRUPOS_ATLAS = [
   ["Esqueleto", ["esqueleto_anterior", "esqueleto_posterior"]],
   ["Crânio", ["cranio_frontal", "cranio_lateral", "cranio_vertex", "cranio_base_interna"]],
   ["Encéfalo", ["encefalo_superior", "encefalo_lateral"]],
-  ["Pescoço", ["pescoco_laringe"]],
+  ["Pescoço", ["pescoco_laringe", "pescoco_vasos", "pescoco_lateral_direito", "pescoco_lateral_esquerdo"]],
+  ["Músculos", ["musculos_anterior", "musculos_posterior"]],
   ["Cavidades", ["torax_aberto", "abdome_aberto"]],
   ["Órgãos", ["coracao_anterior", "coracao_posterior", "pulmoes", "figado_anterior", "figado_visceral", "baco", "rins"]],
 ];
@@ -40,6 +41,11 @@ const NOMES_ATLAS = {
   encefalo_superior: "Face superior",
   encefalo_lateral: "Face lateral",
   pescoco_laringe: "Hioide e laringe",
+  pescoco_vasos: "Vasos e vísceras",
+  pescoco_lateral_direito: "Lateral direita",
+  pescoco_lateral_esquerdo: "Lateral esquerda",
+  musculos_anterior: "Anterior",
+  musculos_posterior: "Posterior",
   torax_aberto: "Tórax aberto",
   abdome_aberto: "Abdome aberto",
   coracao_anterior: "Coração anterior",
@@ -52,7 +58,7 @@ const NOMES_ATLAS = {
 };
 /** Primeira palavra feminina do nome da estrutura (o resto é masculino); plural pelo "s" final. */
 const FEMININAS = new Set(
-  "abertura alças aorta aurícula bexiga cartilagem clavícula coluna costelas escápula falanges fissura fossa fíbula glândula mandíbula maxila membrana parede patela sela traqueia tíbia ulna veia veias vesícula órbita".split(" "),
+  "abertura alças aorta artéria aurícula bexiga cabeça cartilagem coxa clavícula coluna costelas escápula falanges fissura fossa fíbula glândula mandíbula maxila membrana parede patela região sela traqueia tíbia ulna veia veias vesícula órbita".split(" "),
 );
 
 const CREDITO_EXTERNO =
@@ -63,7 +69,7 @@ const CREDITO_EXTERNO =
   "equimótico de Legrand du Saulle). Croce, D.; Croce Jr., D. Manual de Medicina Legal, 8ª ed. Saraiva, 2012. " +
   "MJSP/SENASP. POPs Perícia Criminal, Vol. 7 – Medicina Legal (POP 7.02), 2024.";
 const CREDITO_EXTERNO_CURTO = "Arte: SICRO. Regiões: POP Local de Crime (SENASP 2024) e nomenclatura anatômica.";
-const CREDITO_ATLAS_CURTO = "Ilustrações: Bourgery & Jacob (1831–1854), digit. BIU Santé; J. Sobotta (1906), digit. Wellcome Library – domínio público.";
+const CREDITO_ATLAS_CURTO = "Ilustrações: Bourgery & Jacob (1831–1854), digit. BIU Santé; J. Sobotta (1906, 1920), digit. Wellcome Library e Internet Archive; P. Richer (1890) – domínio público.";
 
 /** Pranchas antigas do croqui corporal (até a 6.5): dimensões, recorte e vistas por ordem na folha. */
 const LEGADO = {
@@ -192,7 +198,7 @@ const lado = (l) => (l === "D" || l === "direito" ? "D" : l === "E" || l === "es
 
 function locDoAtlas(nome) {
   const t = nome.replace(/ – /g, ", ");
-  const p = (t.split(" ")[0] ?? "").toLowerCase();
+  const p = (t.split(" ")[0] ?? "").toLowerCase().replace(/[,;:]$/, "");
   const fem = FEMININAS.has(p);
   const plural = p.endsWith("s");
   const art = fem ? (plural ? "nas" : "na") : plural ? "nos" : "no";

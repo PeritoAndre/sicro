@@ -43,8 +43,8 @@ describe("catálogo", () => {
       "corpo_masc", "corpo_fem", "corpo_lateral_masc", "corpo_lateral_fem", "cabeca_frontal_dorsal", "cabeca_lateral",
       "mao_direita", "mao_esquerda", "perna_direita", "perna_esquerda", "orelhas",
     ]);
-    expect(pranchasDe("necropsia")).toHaveLength(18);
-    expect(todasAsVistas()).toHaveLength(38);
+    expect(pranchasDe("necropsia")).toHaveLength(23);
+    expect(todasAsVistas()).toHaveLength(43);
     for (const v of todasAsVistas()) {
       const ids = new Set<string>();
       expect(v.regioes.length).toBeGreaterThan(2);
