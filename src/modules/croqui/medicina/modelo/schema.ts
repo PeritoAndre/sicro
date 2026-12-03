@@ -4,8 +4,9 @@
  * `coerceMedicinaDoc` abre qualquer JSON sem quebrar, inclusive o formato antigo (0.1), que migra.
  */
 
-import { contorna, ehFamilia, familiaDaVista, pranchaPadrao, prancha as pranchaDoCatalogo, tiposDa, type Familia } from "./catalogo";
+import { ARTE_EXTERNO, contorna, ehFamilia, familiaDaVista, pranchaPadrao, prancha as pranchaDoCatalogo, tiposDa, type Familia } from "./catalogo";
 import { ehLegado, migrarLegado } from "./migrar";
+import { reprojetarMarca } from "./reprojetar";
 import { coerceParametros, type Valor } from "./parametros";
 
 export type { Valor } from "./parametros";
@@ -45,6 +46,8 @@ export type ExportacaoML = "marcadas" | "atual";
 
 export interface SicroMedicinaDoc {
   schema_version: string;
+  /** Versão da arte do local de crime em que as coordenadas estão (sem o campo: a primeira). */
+  arte_externo: number;
   corpo_id: string;
   occurrence_id: string;
   title: string;
@@ -65,6 +68,7 @@ export function makeMedicinaDoc(id: string, occurrenceId: string, o: { title?: s
   if (pr) pranchas[pr.familia] = pr.id;
   return {
     schema_version: ML_SCHEMA_VERSION,
+    arte_externo: ARTE_EXTERNO,
     corpo_id: id,
     occurrence_id: occurrenceId,
     title: o.title ?? "Medicina Legal",
@@ -155,7 +159,10 @@ export function coerceMedicinaDoc(raw: unknown, padraoDoc: Partial<SicroMedicina
     const p = pranchaDoCatalogo(str(pr[f], ""));
     if (p && p.familia === f) base.pranchas[f] = p.id;
   }
-  const marcas = Array.isArray(r.marcas) ? r.marcas.slice(0, MARCAS_MAX).map(coerceMarca).filter((m): m is MarcaML => !!m) : [];
+  let marcas = Array.isArray(r.marcas) ? r.marcas.slice(0, MARCAS_MAX).map(coerceMarca).filter((m): m is MarcaML => !!m) : [];
+  // Gravado sobre a arte anterior do local de crime: as marcas vão para a atual (uma vez; grava a versão).
+  const arte = typeof r.arte_externo === "number" && Number.isFinite(r.arte_externo) ? r.arte_externo : 1;
+  if (arte < ARTE_EXTERNO) marcas = marcas.map(reprojetarMarca);
   return {
     ...base,
     created_at: str(r.created_at, base.created_at),
@@ -202,6 +209,7 @@ export function serializeMarca(m: MarcaML): MarcaML {
 export function serializeMedicinaDoc(doc: SicroMedicinaDoc): SicroMedicinaDoc {
   return {
     schema_version: ML_SCHEMA_VERSION,
+    arte_externo: doc.arte_externo,
     corpo_id: doc.corpo_id,
     occurrence_id: doc.occurrence_id,
     title: doc.title,

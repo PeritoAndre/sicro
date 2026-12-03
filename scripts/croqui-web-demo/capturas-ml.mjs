@@ -31,9 +31,27 @@ try {
     { nome: "ml-antigo-migrado", croqui: "Corporal antigo" },
     { nome: "ml-antigo-orelhas", croqui: "Corporal antigo", passos: [clicar("Orelhas")] },
     { nome: "ml-novo", tipoNovo: true },
+    // cada prancha do local de crime (arte de atlas) com duas lesões
+    ...[
+      ["Masculino", "toracica_d", "coxa_e"],
+      ["Feminino", "toracica_d", "coxa_d"],
+      ["Masculino, perfil", "toracica_d", "coxa_d"],
+      ["Feminino, perfil", "mamaria_d", "coxa_d"],
+      ["Cabeça frontal e dorsal", "frontal", "occipital"],
+      ["Cabeça em perfil", "zigomatica_e", "parietal_d"],
+      ["Mão direita", "palmar_d", "dorso_mao_d"],
+      ["Mão esquerda", "tenar_e", "dorso_mao_e"],
+      ["Perna direita", "patelar_d", "poplitea_d"],
+      ["Perna esquerda", "coxa_ant_e", "perna_post_med_e"],
+      ["Orelhas", "helice_d", "lobulo_e"],
+    ].map(([pr, a, b], i) => ({
+      nome: `ml-prancha-${String(i + 1).padStart(2, "0")}`,
+      croqui: "Lesões",
+      passos: [clicar("Local de crime"), clicar(pr), clicar("PAF – entrada"), arrastar(a, [[0.5, 0.5]]), clicar("Equimose"), arrastar(b, [[0.45, 0.55]])],
+    })),
     { nome: "ml-novo-necropsia", tipoNovo: true, passos: [clicar("Necropsia")] },
   ];
-  for (const c of cenas) {
+  for (const c of cenas.filter((x) => !process.env.SO || x.nome.startsWith(process.env.SO))) {
     const aba = await novaAba(nav.porta, base + "?lista=1", c.tela ?? { largura: 1440, altura: 960 });
     try {
       await aba.esperar("window.__demo && window.__demo.pronto", 60000);

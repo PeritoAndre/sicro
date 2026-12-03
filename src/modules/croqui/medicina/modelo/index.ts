@@ -14,4 +14,5 @@ export * from "./schema";
 export * from "./marcar";
 export * from "./texto";
 export { migrarMarcador, numerosDaMedida, TIPO_ANTIGO } from "./migrar";
+export { caixaDe, reprojetarMarca } from "./reprojetar";
 export { ML_JSON_SCHEMA } from "./esquemaJson";

@@ -1,12 +1,14 @@
 /**
  * Croqui corporal antigo (schema 0.1: `template_id`, `markers` com x/y na folha inteira e número do POP) para o
- * formato 1.0. Cada marca vai para a vista nova que contém o ponto (pelo recorte), com a coordenada convertida;
- * a região sai do ponto, senão do número do POP, senão a mais próxima. O tipo antigo vira o mais próximo e nada
- * do texto livre se perde (vai para a observação). O porte em Rust (LUPA) repete passo a passo.
+ * formato 1.0. Cada marca vai para a vista que contém o ponto (pelo recorte), na geometria da arte anterior do
+ * local de crime; a região sai do ponto, senão do número do POP, senão a mais próxima; depois a marca é
+ * reprojetada na arte atual. O tipo antigo vira o mais próximo e nada do texto livre se perde (vai para a
+ * observação). O porte em Rust (LUPA) repete passo a passo.
  */
 
-import { LEGADO, naRegiao, pranchaPadrao, regiao as regiaoDoCatalogo, regiaoEm, tipoLesao, vista as vistaDoCatalogo, type Regiao, type Vista } from "./catalogo";
+import { ARTE_EXTERNO, LEGADO, naRegiao, pranchaPadrao, regiao as regiaoDoCatalogo, tipoLesao, vistaAntiga, type VistaAntiga } from "./catalogo";
 import { regioesDasPontas } from "./geometria";
+import { paraDentro, reprojetarMarca } from "./reprojetar";
 import { padrao, type Valor } from "./parametros";
 import type { MarcaML, SicroMedicinaDoc } from "./schema";
 
@@ -47,8 +49,11 @@ export function numerosDaMedida(t: string): number[] {
   return [...t.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => Number(m[0].replace(",", ".")));
 }
 
-function maisProxima(rs: Regiao[], x: number, y: number): Regiao | null {
-  let melhor: Regiao | null = null;
+type RegiaoAntiga = VistaAntiga["regioes"][number];
+type VistaDaFolha = VistaAntiga & { id: string };
+
+function maisProxima(rs: RegiaoAntiga[], x: number, y: number): RegiaoAntiga | null {
+  let melhor: RegiaoAntiga | null = null;
   let md = Infinity;
   for (const r of rs) {
     const d = Math.hypot(r.centro[0] - x, r.centro[1] - y);
@@ -57,23 +62,12 @@ function maisProxima(rs: Regiao[], x: number, y: number): Regiao | null {
   return melhor;
 }
 
-/** Leva o ponto para dentro da região: o primeiro ponto do caminho até o centro que cai nela. */
-function paraDentro(r: Regiao, x: number, y: number): [number, number] {
-  if (naRegiao(r, x, y)) return [x, y];
-  for (let i = 1; i <= 20; i++) {
-    const t = i / 20;
-    const px = x + (r.centro[0] - x) * t;
-    const py = y + (r.centro[1] - y) * t;
-    if (naRegiao(r, px, py)) return [px, py];
-  }
-  return [r.centro[0], r.centro[1]];
-}
-
 const popDe = (id: string): [string, number] | null => {
   const m = id.match(/^pop_(frente|costas)_(\d+)$/);
   return m ? [m[1]!, Number(m[2])] : null;
 };
-const temPop = (r: Regiao, lado: string, n: number) => !!r.pop && r.pop.startsWith(`${lado} ${n} ·`);
+const temPop = (r: RegiaoAntiga, lado: string, n: number) => !!r.pop && r.pop.startsWith(`${lado} ${n} ·`);
+const regiaoEm = (v: VistaDaFolha, x: number, y: number) => v.regioes.find((r) => naRegiao(r, x, y)) ?? null;
 
 interface MarcadorAntigo {
   x: number;
@@ -86,24 +80,27 @@ interface MarcadorAntigo {
   observacao: string;
 }
 
-/** Uma marca antiga na vista nova. */
+/** Uma marca antiga na vista nova (já na arte atual). */
 export function migrarMarcador(m: MarcadorAntigo, i: number): MarcaML | null {
   const tpl = LEGADO.templates[m.template];
   if (!tpl) return null;
   const ax = m.x + tpl.dx;
   const ay = m.y + tpl.dy;
-  const vs = tpl.vistas.map((id) => vistaDoCatalogo(id)).filter((v): v is Vista => !!v && !!v.recorte);
+  const vs = tpl.vistas.flatMap((id) => {
+    const a = vistaAntiga(id);
+    return a ? [{ ...a, id }] : [];
+  });
   if (!vs.length) return null;
   let v = vs[0]!;
   let dm = Infinity;
   for (const c of vs) {
-    const d = distRet(ax, ay, c.recorte!);
+    const d = distRet(ax, ay, c.recorte);
     if (d < dm) [dm, v] = [d, c];
   }
-  let x = Math.min(Math.max(ax - v.recorte![0], 0), v.largura);
-  let y = Math.min(Math.max(ay - v.recorte![1], 0), v.altura);
+  let x = Math.min(Math.max(ax - v.recorte[0], 0), v.largura);
+  let y = Math.min(Math.max(ay - v.recorte[1], 0), v.altura);
 
-  let reg = regiaoEm(v.id, x, y);
+  let reg = regiaoEm(v, x, y);
   if (!reg) {
     const pop = popDe(m.regiao);
     if (pop) {
@@ -115,8 +112,8 @@ export function migrarMarcador(m: MarcadorAntigo, i: number): MarcaML | null {
           if (c.length) {
             v = o;
             cands = c;
-            x = Math.min(Math.max(ax - o.recorte![0], 0), o.largura);
-            y = Math.min(Math.max(ay - o.recorte![1], 0), o.altura);
+            x = Math.min(Math.max(ax - o.recorte[0], 0), o.largura);
+            y = Math.min(Math.max(ay - o.recorte[1], 0), o.altura);
             break;
           }
         }
@@ -149,9 +146,10 @@ export function migrarMarcador(m: MarcadorAntigo, i: number): MarcaML | null {
   if (m.instrumento) obs.push(`instrumento: ${m.instrumento}`);
   if (m.observacao) obs.push(m.observacao);
 
-  const nova: MarcaML = { vista: v.id, tipo, x, y, rot: t.rot, p, med, regiao: reg?.id ?? null, seed: 1000 + 37 * (i + 1) };
+  const antiga: MarcaML = { vista: v.id, tipo, x, y, rot: t.rot, p, med, regiao: reg?.id ?? null, seed: 1000 + 37 * (i + 1) };
+  if (obs.length) antiga.obs = obs.join("; ").slice(0, 500);
+  const nova = reprojetarMarca(antiga);
   if (tipo === "incisa" || tipo === "sulco") [nova.reg_ini, nova.reg_fim] = regioesDasPontas(nova);
-  if (obs.length) nova.obs = obs.join("; ").slice(0, 500);
   return nova;
 }
 
@@ -193,6 +191,7 @@ export function migrarLegado(o: Record<string, unknown>, padraoDoc: Partial<Sicr
   const agora = str(o.updated_at) ?? str(o.created_at) ?? new Date().toISOString();
   return {
     schema_version: "1.0.0",
+    arte_externo: ARTE_EXTERNO,
     corpo_id: str(o.corpo_id) ?? padraoDoc.corpo_id ?? "",
     occurrence_id: str(o.occurrence_id) ?? padraoDoc.occurrence_id ?? "",
     title: str(o.title) ?? padraoDoc.title ?? "Medicina Legal",

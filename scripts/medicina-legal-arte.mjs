@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * Pranchas do croqui de Medicina Legal, nas duas famílias:
- *   - "externo" (local de crime): as vistas recortadas da arte do SICRO (<vista>.png + <vista>.svg e regioes.json);
+ *   - "externo" (local de crime): pranchas de atlas (Richer, Sobotta) recortadas por vista (<vista>.webp + <vista>.svg,
+ *     regioes.json e CREDITOS.txt); a geometria da arte anterior (pasta-ml) fica em legado.externo_v1 para a reprojeção;
  *   - "necropsia" (corpo aberto): as pranchas de atlas (<vista>.webp + <vista>.svg, regioes.json e CREDITOS.txt).
  * Grava em src/modules/croqui/medicina/arte/: <vista>.webp (fundo) e catalogo.json (famílias, pranchas, vistas,
  * regiões com nome, lado, ordem, frase de localização, centro e contorno; geometria das pranchas antigas para a
  * migração). Vista nova é dado: entra pelo regioes.json da pasta, sem código.
- *   node scripts/medicina-legal-arte.mjs ~/.cache/lupa-dev/ml ~/.cache/lupa-dev/ml-atlas
- * Pede o `magick` (ImageMagick) para passar os PNG a WebP sem perda.
+ *   node scripts/medicina-legal-arte.mjs ~/.cache/lupa-dev/ml-ext-atlas/pub ~/.cache/lupa-dev/ml-atlas ~/.cache/lupa-dev/ml
+ * Pede o `magick` (ImageMagick) só se alguma prancha vier em PNG.
  */
 
 import { execFileSync } from "node:child_process";
@@ -15,9 +16,9 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import path from "node:path";
 
 const DESTINO = path.resolve(import.meta.dirname, "../src/modules/croqui/medicina/arte");
-const [pastaExt, pastaAtlas] = process.argv.slice(2).map((p) => path.resolve(p));
-if (!pastaExt || !pastaAtlas) {
-  console.error("uso: node scripts/medicina-legal-arte.mjs <pasta-ml> <pasta-ml-atlas>");
+const [pastaExt, pastaAtlas, pastaAntiga] = process.argv.slice(2).map((p) => path.resolve(p));
+if (!pastaExt || !pastaAtlas || !pastaAntiga) {
+  console.error("uso: node scripts/medicina-legal-arte.mjs <pasta-ml-ext-atlas> <pasta-ml-atlas> <pasta-ml-antiga>");
   process.exit(1);
 }
 
@@ -61,14 +62,14 @@ const FEMININAS = new Set(
   "abertura alças aorta artéria aurícula bexiga cabeça cartilagem coxa clavícula coluna costelas escápula falanges fissura fossa fíbula glândula mandíbula maxila membrana parede patela região sela traqueia tíbia ulna veia veias vesícula órbita".split(" "),
 );
 
-const CREDITO_EXTERNO =
-  "Arte do corpo: SICRO (pranchas do perito). Nômina dos corpos inteiros: POP Local de Crime, SENASP/MJSP 2024, Anexo 1; " +
-  "mãos, pernas, cabeça e orelhas: nomenclatura anatômica de medicina legal. Regiões e lesões: desenho próprio.\n\n" +
+const CREDITO_EXTERNO_REGIOES =
+  "Nômina dos corpos inteiros: POP Local de Crime, SENASP/MJSP 2024, Anexo 1; mãos, pernas, cabeça e orelhas: " +
+  "nomenclatura anatômica de medicina legal. Regiões e lesões: desenho próprio.\n\n" +
   "Lesões: França, G. V. Medicina Legal, 11ª ed. Guanabara Koogan, 2017 (feridas incisas, perfuroincisas e contusas; " +
   "orifícios de entrada e saída; câmara de mina de Hoffmann; sinal de Puppe-Werkgaertner; sulcos; queimaduras; espectro " +
   "equimótico de Legrand du Saulle). Croce, D.; Croce Jr., D. Manual de Medicina Legal, 8ª ed. Saraiva, 2012. " +
   "MJSP/SENASP. POPs Perícia Criminal, Vol. 7 – Medicina Legal (POP 7.02), 2024.";
-const CREDITO_EXTERNO_CURTO = "Arte: SICRO. Regiões: POP Local de Crime (SENASP 2024) e nomenclatura anatômica.";
+const CREDITO_EXTERNO_CURTO = "Ilustrações: P. Richer (1890); J. Fau (1845); J. Sobotta (1920) – domínio público. Regiões: POP Local de Crime (SENASP 2024).";
 const CREDITO_ATLAS_CURTO = "Ilustrações: Bourgery & Jacob (1831–1854), digit. BIU Santé; J. Sobotta (1906, 1920), digit. Wellcome Library e Internet Archive; P. Richer (1890) – domínio público.";
 
 /** Pranchas antigas do croqui corporal (até a 6.5): dimensões, recorte e vistas por ordem na folha. */
@@ -215,11 +216,18 @@ mkdirSync(DESTINO, { recursive: true });
 
 const catalogo = {
   familias: [
-    { id: "externo", nome: "Local de crime", creditos: CREDITO_EXTERNO, credito_curto: CREDITO_EXTERNO_CURTO },
+    {
+      id: "externo",
+      nome: "Local de crime",
+      creditos: `${readFileSync(path.join(pastaExt, "CREDITOS.txt"), "utf8").trim()}\n\n${CREDITO_EXTERNO_REGIOES}`,
+      credito_curto: CREDITO_EXTERNO_CURTO,
+    },
     { id: "necropsia", nome: "Necropsia", creditos: readFileSync(path.join(pastaAtlas, "CREDITOS.txt"), "utf8").trim(), credito_curto: CREDITO_ATLAS_CURTO },
   ],
   pranchas: [],
   vistas: [],
+  /** Versão da arte do local de crime: marca gravada com outra versão é reprojetada ao abrir. */
+  arte_externo: 2,
   legado: LEGADO,
 };
 
@@ -237,7 +245,8 @@ for (const pr of ext.pranchas) {
       if (r.pop) o.pop = r.pop;
       return [o];
     });
-    webp(path.join(pastaExt, `${vid}.png`), path.join(DESTINO, `${vid}.webp`));
+    const img = path.join(pastaExt, `${vid}.webp`);
+    webp(existsSync(img) ? img : path.join(pastaExt, `${vid}.png`), path.join(DESTINO, `${vid}.webp`));
     const rec = v.recorte_da_folha;
     catalogo.vistas.push({
       id: vid,
@@ -254,6 +263,30 @@ for (const pr of ext.pranchas) {
       regioes,
     });
   }
+}
+
+// ---------- arte anterior do local de crime (geometria para a reprojeção e a migração do formato 0.1)
+const antiga = JSON.parse(readFileSync(path.join(pastaAntiga, "regioes.json"), "utf8"));
+LEGADO.externo_v1 = {};
+for (const [vid, v] of Object.entries(antiga.vistas)) {
+  // Vista que ficou com a arte anterior: mesma geometria do catálogo e reprojeção identidade.
+  const igual = !!ext.vistas[vid]?.arte_antiga;
+  const svg = regioesDoSvg(path.join(pastaAntiga, `${vid}.svg`), igual ? 0.4 : 0.8);
+  const rec = v.recorte_da_folha;
+  LEGADO.externo_v1[vid] = {
+    ...(igual ? { igual: true } : {}),
+    largura: v.largura,
+    altura: v.altura,
+    escala_px_cm: v.escala_px_cm,
+    recorte: [rec[1], rec[2], rec[3], rec[4]],
+    regioes: v.regioes.flatMap((r) => {
+      const g = svg.regioes.get(r.id);
+      if (!g) return [];
+      const o = { id: r.id, centro: g.centro, d: g.d };
+      if (r.pop) o.pop = r.pop;
+      return [o];
+    }),
+  };
 }
 
 // ---------- necropsia
