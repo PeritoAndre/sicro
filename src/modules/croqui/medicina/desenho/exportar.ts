@@ -5,7 +5,6 @@
  */
 
 import {
-  familiaDaVista,
   infoFamilia,
   linhaDaLegenda,
   nomeDaPrancha,
@@ -18,7 +17,7 @@ import {
   type Vista,
 } from "../modelo";
 import { imagemDaPrancha } from "./arte";
-import { COR_ACHADO, COR_NUMERO, clipDaSilhueta, lugarDoNumero, raioDoAchado, svgDaLesao } from "./marcas";
+import { clipDaSilhueta, corDoNumero, lugarDoNumero, recortaNaSilhueta, svgDaLesao } from "./marcas";
 
 const FONTE = "Inter, 'Segoe UI', Arial, Helvetica, sans-serif";
 /** Largura da folha em px na escala 1. */
@@ -79,10 +78,10 @@ export function blocosDaFigura(doc: SicroMedicinaDoc, y0 = 0): { blocos: BlocoDa
 
 /** SVG só das lesões da vista (o fundo vai pelo bitmap). */
 export function svgDasLesoes(v: VistaNaFigura, px: number): string {
-  const corpo = v.marcas.map(({ n, m }) => svgDaLesao(m, `f${n}`)).join("");
+  const corpo = v.marcas.map(({ n, m }) => (recortaNaSilhueta(m) ? `<g clip-path="url(#s)">${svgDaLesao(m, `f${n}`)}</g>` : svgDaLesao(m, `f${n}`))).join("");
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v.vista.largura} ${v.vista.altura}" width="${Math.round(v.w * px)}" height="${Math.round(v.h * px)}">` +
-    `<defs>${clipDaSilhueta(v.vista, "s")}</defs><g clip-path="url(#s)">${corpo}</g></svg>`
+    `<defs>${clipDaSilhueta(v.vista, "s")}</defs>${corpo}</svg>`
   );
 }
 
@@ -133,7 +132,7 @@ export async function pngDaMedicinaLegal(doc: SicroMedicinaDoc, o: OpcoesDeExpor
   const familias = new Set<Familia>(blocos.map((b) => pranchaDoCatalogo(b.prancha)!.familia));
   medir.font = `15px ${FONTE}`;
   const notas: string[] = [];
-  if (familias.has("externo")) notas.push("Desenho fora de escala; as medidas estão no texto.");
+  if (familias.size) notas.push("Desenho fora de escala; as medidas estão no texto.");
   for (const f of ["externo", "necropsia"] as const) if (familias.has(f)) notas.push(infoFamilia(f).credito_curto);
   const notasL = notas.flatMap((t) => quebrar(medir, t, util));
   const notasY = y + 14;
@@ -143,7 +142,7 @@ export async function pngDaMedicinaLegal(doc: SicroMedicinaDoc, o: OpcoesDeExpor
 
   const todas = blocos.flatMap((b) => b.vistas);
   const fundos = await Promise.all(todas.map((v) => imagemDaPrancha(v.vista.imagem)));
-  const lesoes = await Promise.all(todas.map((v) => (familiaDaVista(v.vista.id) === "externo" && v.marcas.length ? carregarSvg(svgDasLesoes(v, escala)) : Promise.resolve(null))));
+  const lesoes = await Promise.all(todas.map((v) => (v.marcas.length ? carregarSvg(svgDasLesoes(v, escala)) : Promise.resolve(null))));
 
   const c = document.createElement("canvas");
   c.width = Math.round(LARGURA * escala);
@@ -176,21 +175,17 @@ export async function pngDaMedicinaLegal(doc: SicroMedicinaDoc, o: OpcoesDeExpor
       cx.translate(v.x, v.y);
       cx.scale(v.s, v.s);
       for (const { n, m } of v.marcas) {
-        if (familiaDaVista(m.vista) === "externo") {
-          const q = lugarDoNumero(m, u);
-          cx.globalAlpha = 0.7;
-          cx.strokeStyle = COR_NUMERO;
-          cx.lineWidth = 0.9 * u;
-          cx.beginPath();
-          cx.moveTo(q.ox, q.oy);
-          cx.lineTo(q.ex, q.ey);
-          cx.stroke();
-          cx.globalAlpha = 1;
-          circulo(cx, q.tx, q.ty, q.r, COR_NUMERO, 1.5 * u, n, (n > 99 ? 9 : 11) * u);
-        } else {
-          const r = Math.max(raioDoAchado(v.vista), 12 / v.s);
-          circulo(cx, m.x, m.y, r, COR_ACHADO, r * 0.19, n, r * (n > 99 ? 0.8 : 1.05));
-        }
+        const q = lugarDoNumero(m, u);
+        const cor = corDoNumero(m);
+        cx.globalAlpha = 0.7;
+        cx.strokeStyle = cor;
+        cx.lineWidth = 0.9 * u;
+        cx.beginPath();
+        cx.moveTo(q.ox, q.oy);
+        cx.lineTo(q.ex, q.ey);
+        cx.stroke();
+        cx.globalAlpha = 1;
+        circulo(cx, q.tx, q.ty, q.r, cor, 1.5 * u, n, (n > 99 ? 9 : 11) * u);
       }
       cx.restore();
       if (varias) {

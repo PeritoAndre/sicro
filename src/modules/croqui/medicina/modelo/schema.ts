@@ -4,7 +4,7 @@
  * `coerceMedicinaDoc` abre qualquer JSON sem quebrar, inclusive o formato antigo (0.1), que migra.
  */
 
-import { AREA, ehFamilia, familiaDaVista, pranchaPadrao, prancha as pranchaDoCatalogo, tiposDa, type Familia } from "./catalogo";
+import { contorna, ehFamilia, familiaDaVista, pranchaPadrao, prancha as pranchaDoCatalogo, tiposDa, type Familia } from "./catalogo";
 import { ehLegado, migrarLegado } from "./migrar";
 import { coerceParametros, type Valor } from "./parametros";
 
@@ -25,14 +25,14 @@ export interface MarcaML {
   y: number;
   /** Graus, no sentido da imagem (0 = eixo x). */
   rot: number;
-  /** Parâmetros do desenho (px da vista); vazio na necropsia. */
+  /** Parâmetros do desenho (px da vista). */
   p: Record<string, Valor>;
-  /** Contorno à mão (escoriação, queimadura), relativo ao centro. */
+  /** Contorno à mão (escoriação, queimadura; contusão, hematoma, hemorragia, infiltração), relativo ao centro. */
   pts?: [number, number][];
-  /** Medidas para o laudo, em cm (local de crime). */
+  /** Medidas para o laudo, em cm. */
   med: { a?: number; b?: number };
   regiao: string | null;
-  /** Regiões das pontas (incisa, sulco). */
+  /** Regiões das pontas (incisa, sulco; fratura, trajeto, laceração, ruptura). */
   reg_ini?: string | null;
   reg_fim?: string | null;
   seed: number;
@@ -115,26 +115,25 @@ export function coerceMarca(raw: unknown): MarcaML | null {
     x: num(r.x),
     y: num(r.y),
     rot: num(r.rot),
-    p: fam === "externo" ? coerceParametros(tipo, vistaId, r.p) : {},
+    p: coerceParametros(tipo, vistaId, r.p),
     med: {},
     regiao: regiaoOuNull(vistaId, r.regiao),
     seed: Math.trunc(num(r.seed, 1)),
   };
-  if (fam === "externo") {
-    const med = (r.med && typeof r.med === "object" ? r.med : {}) as Record<string, unknown>;
-    const a = medida(med.a);
-    const b = medida(med.b);
-    if (a !== undefined) m.med.a = a;
-    if (b !== undefined) m.med.b = b;
-    if (AREA.has(tipo)) {
-      const pts = coercePts(r.pts);
-      if (pts) m.pts = pts;
-    }
-    if (r.reg_ini !== undefined || r.reg_fim !== undefined) {
-      m.reg_ini = regiaoOuNull(vistaId, r.reg_ini);
-      m.reg_fim = regiaoOuNull(vistaId, r.reg_fim);
-    }
-  } else {
+  const med = (r.med && typeof r.med === "object" ? r.med : {}) as Record<string, unknown>;
+  const a = medida(med.a);
+  const b = medida(med.b);
+  if (a !== undefined) m.med.a = a;
+  if (b !== undefined) m.med.b = b;
+  if (contorna(vistaId, tipo)) {
+    const pts = coercePts(r.pts);
+    if (pts) m.pts = pts;
+  }
+  if (r.reg_ini !== undefined || r.reg_fim !== undefined) {
+    m.reg_ini = regiaoOuNull(vistaId, r.reg_ini);
+    m.reg_fim = regiaoOuNull(vistaId, r.reg_fim);
+  }
+  if (fam === "necropsia") {
     const md = texto(r.medida, MEDIDA_MAX);
     if (md) m.medida = md;
   }
@@ -172,7 +171,6 @@ const r2 = (n: number): number => Math.floor(n * 100 + 0.5) / 100;
 
 /** Forma canônica para gravar (chaves em ordem fixa, opcionais só quando há). */
 export function serializeMarca(m: MarcaML): MarcaML {
-  const fam = familiaDaVista(m.vista);
   const p: Record<string, Valor> = {};
   for (const k of Object.keys(m.p).sort()) {
     const v = m.p[k]!;
@@ -192,7 +190,7 @@ export function serializeMarca(m: MarcaML): MarcaML {
   if (m.med.a !== undefined) o.med.a = r2(m.med.a);
   if (m.med.b !== undefined) o.med.b = r2(m.med.b);
   if (m.pts && m.pts.length >= 4) o.pts = m.pts.map(([x, y]) => [r1(x), r1(y)]);
-  if (fam === "externo" && (m.reg_ini !== undefined || m.reg_fim !== undefined)) {
+  if (m.reg_ini !== undefined || m.reg_fim !== undefined) {
     o.reg_ini = m.reg_ini ?? null;
     o.reg_fim = m.reg_fim ?? null;
   }

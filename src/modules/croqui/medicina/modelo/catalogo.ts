@@ -164,6 +164,8 @@ export interface TipoLesao {
   cm: Record<string, number>;
   min: Record<string, number>;
   padrao: Record<string, number | boolean | string>;
+  /** Necropsia: frase das medidas no texto ({a}, {b}), pela combinação preenchida (a, b, ab). */
+  frase?: Partial<Record<"a" | "b" | "ab", string>>;
 }
 
 export interface Espectro {
@@ -175,15 +177,38 @@ export interface Espectro {
   texto: string;
 }
 
-const T = tiposBrutos as unknown as { externo: TipoLesao[]; necropsia: { id: string; nome: string }[]; espectro: Espectro[] };
+const T = tiposBrutos as unknown as { externo: TipoLesao[]; necropsia: TipoLesao[]; espectro: Espectro[]; escala_necropsia: Record<string, number> };
 
 export const TIPOS_LESAO: readonly TipoLesao[] = T.externo;
-export const ACHADOS_NECROPSIA: readonly { id: string; nome: string }[] = T.necropsia;
+export const ACHADOS_NECROPSIA: readonly TipoLesao[] = T.necropsia;
 export const ESPECTRO: readonly Espectro[] = T.espectro;
 
 export const tipoLesao = (id: string): TipoLesao | null => T.externo.find((t) => t.id === id) ?? null;
-export const achadoNecropsia = (id: string): { id: string; nome: string } | null => T.necropsia.find((t) => t.id === id) ?? null;
+export const achadoNecropsia = (id: string): TipoLesao | null => T.necropsia.find((t) => t.id === id) ?? null;
 export const espectro = (id: unknown): Espectro => T.espectro.find((e) => e.id === id) ?? T.espectro[1]!;
+
+/** Tipo na família (hematoma e outro existem nas duas). */
+export const tipoDe = (f: Familia | null, id: string): TipoLesao | null => (f === "necropsia" ? achadoNecropsia(id) : f === "externo" ? tipoLesao(id) : null);
+/** Tipo da marca pela vista. */
+export const tipoNaVista = (vistaId: string, id: string): TipoLesao | null => tipoDe(familiaDaVista(vistaId), id);
+
+/** px por cm da vista: a do catálogo; na necropsia, a estimada pela anatomia da prancha (tipos.json). */
+export function escalaDaVista(vistaId: string): number {
+  return VISTAS.get(vistaId)?.escala_px_cm ?? T.escala_necropsia[vistaId] ?? 5;
+}
+
+/** Mínimo legível: as pranchas do atlas são maiores, o mínimo cresce junto. */
+export function fatorDoMinimo(vistaId: string): number {
+  const v = VISTAS.get(vistaId);
+  return v && v.familia === "necropsia" ? Math.max(v.largura, v.altura) / 900 : 1;
+}
+
+/** Prancha de osso (esqueleto, crânio): orifício com bisel. */
+export function ehOsso(vistaId: string): boolean {
+  const v = VISTAS.get(vistaId);
+  const g = v ? PRANCHAS.get(v.prancha)?.grupo : undefined;
+  return g === "Esqueleto" || g === "Crânio";
+}
 
 /** Tipos válidos da família. */
 export function tiposDa(f: Familia): string[] {
@@ -201,3 +226,13 @@ export const ARRASTO = new Set(["incisa", "sulco"]);
 export const AREA = new Set(["escoriacao", "queimadura"]);
 /** Com eixo: alças nas pontas e o número na ponta final. */
 export const LINEAR = new Set(["incisa", "perfurocortante", "contusa", "sulco", "defesa"]);
+
+/** Os mesmos papéis na necropsia. */
+export const ARRASTO_NEC = new Set(["fratura", "trajeto", "laceracao", "ruptura"]);
+export const AREA_NEC = new Set(["contusao", "hematoma", "hemorragia", "infiltracao"]);
+export const LINEAR_NEC = new Set([...ARRASTO_NEC, "corpo_estranho"]);
+
+const nec = (vistaId: string) => familiaDaVista(vistaId) === "necropsia";
+export const arrasta = (vistaId: string, tipo: string): boolean => (nec(vistaId) ? ARRASTO_NEC : ARRASTO).has(tipo);
+export const contorna = (vistaId: string, tipo: string): boolean => (nec(vistaId) ? AREA_NEC : AREA).has(tipo);
+export const linear = (vistaId: string, tipo: string): boolean => (nec(vistaId) ? LINEAR_NEC : LINEAR).has(tipo);

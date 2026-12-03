@@ -18,13 +18,13 @@ import { useSalvamentoAutomatico } from "../../editor/useSalvamentoAutomatico";
 import { pdfDeJpeg } from "../../web/pdf";
 import {
   ACHADOS_NECROPSIA,
-  ARRASTO,
-  AREA,
   FAMILIAS,
   TIPOS_LESAO,
   abrirPrancha,
   adicionarMarca,
   apagarMarca,
+  arrasta,
+  contorna,
   coerceMedicinaDoc,
   gruposDe,
   infoFamilia,
@@ -45,6 +45,7 @@ import {
 } from "../modelo";
 import { VistaML } from "../desenho/VistaML";
 import { desenharLesao } from "../desenho/lesoes";
+import { desenharAchado } from "../desenho/achados";
 import { pngDaMedicinaLegal } from "../desenho/exportar";
 import { Painel, type AcoesDoPainel } from "./Painel";
 import pal from "../../editor/palette/Palette.module.css";
@@ -82,6 +83,22 @@ function icone(tipo: string): string {
   return `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${desenharLesao(tipo, { ...p, ...(extra[tipo] ?? {}), ...base })}</svg>`;
 }
 const ICONES = Object.fromEntries(TIPOS_LESAO.map((t) => [t.id, icone(t.id)]));
+
+/** Ícone do achado da necropsia (o próprio desenho em miniatura). */
+function iconeAchado(tipo: string): string {
+  const lin = ["fratura", "trajeto", "laceracao", "ruptura", "corpo_estranho"].includes(tipo);
+  const p: Record<string, unknown> = { x: 9, y: 9, rot: lin && tipo !== "trajeto" ? -35 : 0, uid: `ia${tipo}`, seed: 6, esp: 0.4, osso: ["fratura", "fratura_cominutiva", "afundamento", "orificio_entrada", "orificio_saida"].includes(tipo) };
+  Object.assign(p, { d: 8, comp: 15, larg: 1.4, rx: 7, ry: 5, frag: 5, irreg: 0.6, bisel: "externo" });
+  if (tipo === "laceracao") p.larg = 2.4;
+  if (tipo === "ruptura") p.larg = 4.5;
+  if (tipo === "corpo_estranho") p.comp = 14;
+  if (tipo === "fratura_cominutiva") p.d = 15;
+  if (tipo === "orificio_entrada" || tipo === "orificio_saida") p.d = 5.5;
+  if (tipo === "perfuracao") p.d = 6;
+  if (tipo === "outro") p.d = 11;
+  return `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${desenharAchado(tipo, p)}</svg>`;
+}
+const ICONES_NEC = Object.fromEntries(ACHADOS_NECROPSIA.map((t) => [t.id, iconeAchado(t.id)]));
 
 interface Historico {
   doc: SicroMedicinaDoc;
@@ -357,7 +374,8 @@ export function MedicinaLegalEditor() {
   const porModo = (f: Familia) => doc.marcas.filter((m) => vistaDoCatalogo(m.vista)?.familia === f).length;
   const conta = (n: number | undefined) => (n ? <span className={styles.conta}>{n}</span> : null);
   const grupoAtual = pr.grupo;
-  const ajuda = modo === "necropsia" ? "" : ARRASTO.has(tipo) ? "Arraste do início ao fim." : AREA.has(tipo) ? "Arraste contornando a área, ou clique." : "";
+  const vistaAberta = vistas[0]?.id ?? "";
+  const ajuda = arrasta(vistaAberta, tipo) ? "Arraste do início ao fim." : contorna(vistaAberta, tipo) ? "Arraste contornando a área, ou clique." : "";
 
   return (
     <div className={styles.wrap}>
@@ -449,16 +467,14 @@ export function MedicinaLegalEditor() {
               ))}
             </div>
           ) : (
-            <label className={styles.achado}>
-              <span>Achado</span>
-              <select value={tipo} onChange={(e) => setTipos((x) => ({ ...x, necropsia: e.target.value }))} aria-label="Achado ao clicar">
-                {ACHADOS_NECROPSIA.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className={styles.fila} role="group" aria-label="Achado">
+              {ACHADOS_NECROPSIA.map((t) => (
+                <button key={t.id} type="button" className={styles.chip} aria-pressed={tipo === t.id} onClick={() => setTipos((x) => ({ ...x, necropsia: t.id }))}>
+                  <span className={styles.icone} dangerouslySetInnerHTML={{ __html: ICONES_NEC[t.id]! }} />
+                  {t.nome}
+                </button>
+              ))}
+            </div>
           )}
         </div>
         <div className={styles.palco} ref={palcoRef}>
@@ -488,7 +504,7 @@ export function MedicinaLegalEditor() {
           </div>
           <div className={styles.rodape}>
             <span>{ajuda}</span>
-            {modo === "externo" && <span>Desenho fora de escala; as medidas vêm dos campos.</span>}
+            <span>Desenho fora de escala; as medidas vêm dos campos.</span>
             <button type="button" className={styles.creditosBotao} onClick={() => setCreditos((c) => !c)} aria-expanded={creditos}>
               Créditos das pranchas
             </button>

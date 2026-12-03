@@ -8,7 +8,7 @@ export const ML_JSON_SCHEMA = {
   $id: "https://sicro.barroso.dev.br/esquemas/sicrocorpo.json",
   title: "Croqui de Medicina Legal",
   description:
-    "Marcas nas pranchas do local de crime (lesões desenhadas por parâmetros) e da necropsia (achados no atlas). " +
+    "Marcas nas pranchas do local de crime e da necropsia (atlas), as duas desenhadas por parâmetros. " +
     "O número da marca é a posição na lista (1…). Documentos 0.1 (template_id, markers) migram ao abrir.",
   type: "object",
   required: ["schema_version", "corpo_id", "modo", "pranchas", "marcas"],
@@ -39,14 +39,14 @@ export const ML_JSON_SCHEMA = {
           x: { type: "number", description: "Centro, nas coordenadas da vista." },
           y: { type: "number" },
           rot: { type: "number", description: "Graus; 0 = eixo x da imagem." },
-          p: { type: "object", description: "Parâmetros do desenho em px da vista (d, comp, larg, rx, ry, cor, grau…)." },
+          p: { type: "object", description: "Parâmetros do desenho em px da vista (d, comp, larg, rx, ry, cor, grau…; necropsia: desvio, frag, bisel, coagulos, deformado, irreg). Ausentes vêm do padrão do tipo." },
           pts: { type: "array", maxItems: PONTOS_MAX, items: { type: "array", items: { type: "number" }, minItems: 2, maxItems: 2 } },
-          med: { type: "object", properties: { a: { type: "number", minimum: 0 }, b: { type: "number", minimum: 0 } }, description: "Medidas em cm para o laudo." },
+          med: { type: "object", properties: { a: { type: "number", minimum: 0 }, b: { type: "number", minimum: 0 } }, description: "Medidas em cm para o laudo (as duas famílias)." },
           regiao: { type: ["string", "null"] },
           reg_ini: { type: ["string", "null"] },
           reg_fim: { type: ["string", "null"] },
           seed: { type: "integer" },
-          medida: { type: "string", maxLength: MEDIDA_MAX },
+          medida: { type: "string", maxLength: MEDIDA_MAX, description: "Necropsia: medida em texto livre (documentos anteriores às medidas)." },
           obs: { type: "string", maxLength: OBS_MAX },
         },
       },

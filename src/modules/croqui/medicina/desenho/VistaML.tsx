@@ -1,13 +1,14 @@
 /**
  * Uma vista da prancha: arte de fundo, regiões (dica e clique), lesões desenhadas recortadas pela silhueta,
  * números e as alças da selecionada (pontas, tamanho, giro). Local de crime: incisa e sulco se arrastam do
- * início ao fim; escoriação e queimadura se contornam. Necropsia: o achado é um número no ponto.
+ * início ao fim; escoriação e queimadura se contornam. Necropsia, igual: fratura, trajeto, laceração e ruptura
+ * se arrastam; contusão, hematoma, hemorragia e infiltração se contornam.
  */
 
 import { useMemo, useRef, useState } from "react";
-import { ARRASTO, AREA, LINEAR, padrao, pontas, reavaliarRegiao, tipoLesao, type MarcaML, type Vista } from "../modelo";
+import { arrasta, contorna, linear, padrao, pontas, reavaliarRegiao, tipoDe, type MarcaML, type Vista } from "../modelo";
 import { urlDaPrancha } from "./arte";
-import { COR_ACHADO, COR_NUMERO, COR_SELECAO, DEFESA_RE, lugarDoNumero, raio, raioDoAchado, svgDaLesao } from "./marcas";
+import { COR_SELECAO, DEFESA_RE, corDoNumero, fatorDoTamanho, lugarDoNumero, raio, recortaNaSilhueta, svgDaLesao } from "./marcas";
 
 interface Props {
   vista: Vista;
@@ -32,7 +33,7 @@ type Arrasto =
   | { k: "alca"; n: number; m: MarcaML; h: string; ini: MarcaML };
 
 const clonar = (m: MarcaML): MarcaML => ({ ...m, p: { ...m.p }, med: { ...m.med }, pts: m.pts?.map((q) => [q[0], q[1]] as [number, number]) });
-const REDONDAS = new Set(["faf_entrada", "faf_saida", "perfurocontusa", "outro"]);
+const REDONDAS = new Set(["faf_entrada", "faf_saida", "perfurocontusa", "outro", "fratura_cominutiva", "orificio_entrada", "orificio_saida", "perfuracao"]);
 
 function definirArea(m: MarcaML, pts: [number, number][]): void {
   let cx = 0;
@@ -76,7 +77,7 @@ function moverAlca(a: Extract<Arrasto, { k: "alca" }>, x: number, y: number): vo
   } else if (a.h === "rot") {
     m.rot = (Math.atan2(y - ini.y, x - ini.x) * 180) / Math.PI + 90;
   } else if (a.h === "tam") {
-    p.d = Math.max(2, (Math.abs(lx) * 2) / (m.tipo === "faf_entrada" || m.tipo === "outro" ? 1 : 1.6));
+    p.d = Math.max(2, (Math.abs(lx) * 2) / fatorDoTamanho(m));
     if (m.tipo === "faf_entrada" && ip.raio_tat) p.raio_tat = (ip.raio_tat * p.d) / ip.d!;
   } else if (a.h === "rx") {
     if (ini.pts) {
@@ -109,13 +110,13 @@ function Alcas({ m, u }: { m: MarcaML; u: number }) {
   const tra = { stroke: COR_SELECAO, strokeWidth: u, strokeDasharray: `${4 * u} ${3 * u}`, fill: "none" };
   const r = raio(m);
   const pad = 5 * u;
-  if (LINEAR.has(m.tipo)) {
+  if (linear(m.vista, m.tipo)) {
     const [q1, q2] = pontas(m);
     return (
       <g>
         <line x1={q1[0]} y1={q1[1]} x2={q2[0]} y2={q2[1]} {...tra} opacity={0.8} />
-        {bola("p1", q1, m.tipo === "incisa" ? "Início" : "Extremidade")}
-        {bola("p2", q2, m.tipo === "incisa" ? "Fim (cauda)" : "Extremidade")}
+        {bola("p1", q1, m.tipo === "incisa" || m.tipo === "trajeto" ? "Início" : m.tipo === "corpo_estranho" ? "Base" : "Extremidade")}
+        {bola("p2", q2, m.tipo === "incisa" ? "Fim (cauda)" : m.tipo === "trajeto" ? "Fim" : m.tipo === "corpo_estranho" ? "Ponta" : "Extremidade")}
       </g>
     );
   }
@@ -125,7 +126,7 @@ function Alcas({ m, u }: { m: MarcaML; u: number }) {
     return (
       <g>
         <circle cx={m.x} cy={m.y} r={r + pad} {...tra} />
-        {bola("tam", P(m.tipo === "faf_entrada" || m.tipo === "outro" ? p.d! / 2 + pad : p.d! * 0.8 + pad, 0), "Tamanho")}
+        {bola("tam", P((p.d! / 2) * fatorDoTamanho(m) + pad, 0), "Tamanho")}
         <line x1={top0[0]} y1={top0[1]} x2={top1[0]} y2={top1[1]} stroke={COR_SELECAO} strokeWidth={u} />
         {bola("rot", top1, "Girar")}
       </g>
@@ -193,10 +194,10 @@ export function VistaML({ vista, marcas, sel, tipo, largura, altura, aoCriar, ao
       a = { k: "mover", n, m: clonar(m0), dx: m0.x - x, dy: m0.y - y, x0: x, y0: y };
     } else if (reg && tipo && aoCriar) {
       const regiao = reg.getAttribute("data-regiao");
-      const t = ext ? tipoLesao(tipo) : null;
-      const m: MarcaML = { vista: vista.id, tipo, x, y, rot: t?.rot ?? 0, p: ext ? padrao(tipo, vista.id) : {}, med: {}, regiao, seed: Math.floor(Math.random() * 1e6) };
-      if (ext && ARRASTO.has(tipo)) a = { k: "novoLin", n: null, m, x0: x, y0: y };
-      else if (ext && AREA.has(tipo)) a = { k: "novaArea", n: null, m, pts: [[x, y]] };
+      const t = tipoDe(vista.familia, tipo);
+      const m: MarcaML = { vista: vista.id, tipo, x, y, rot: t?.rot ?? 0, p: padrao(tipo, vista.id), med: {}, regiao, seed: Math.floor(Math.random() * 1e6) };
+      if (arrasta(vista.id, tipo)) a = { k: "novoLin", n: null, m, x0: x, y0: y };
+      else if (contorna(vista.id, tipo)) a = { k: "novaArea", n: null, m, pts: [[x, y]] };
       else a = { k: "mover", n: null, m, dx: 0, dy: 0, x0: x, y0: y };
     } else {
       aoSelecionar?.(null);
@@ -249,8 +250,6 @@ export function VistaML({ vista, marcas, sel, tipo, largura, altura, aoCriar, ao
     else aoTrocar?.(a.n, final);
   };
 
-  const kAchado = Math.max(raioDoAchado(vista) / 13, (11 / 13) * u);
-
   return (
     <svg
       ref={svgRef}
@@ -287,54 +286,37 @@ export function VistaML({ vista, marcas, sel, tipo, largura, altura, aoCriar, ao
           />
         ))}
       </g>
-      {ext ? (
-        <>
-          <g clipPath={`url(#${cp})`}>
-            {lista.map(({ n, m }) => {
-              const r = raio(m);
-              let hit: React.ReactNode;
-              if (LINEAR.has(m.tipo)) {
-                const p = m.p as Record<string, number>;
-                const hh = Math.max(m.tipo === "defesa" ? ((p.n! - 1) * p.espac!) / 2 + 3 * u : (p.larg ?? 4) / 2, 7 * u);
-                hit = <rect x={-p.comp! / 2 - 4 * u} y={-hh} width={p.comp! + 8 * u} height={hh * 2} transform={`translate(${m.x} ${m.y}) rotate(${m.rot})`} fill="transparent" />;
-              } else hit = <circle cx={m.x} cy={m.y} r={Math.max(r, 7 * u)} fill="transparent" />;
-              return (
-                <g key={n} data-n={n} style={{ cursor: aoTrocar ? "move" : "pointer" }}>
-                  {hit}
-                  <g dangerouslySetInnerHTML={{ __html: svgDaLesao(m, `ml${n}-${vista.id}`) }} />
-                </g>
-              );
-            })}
+      {lista.map(({ n, m }) => {
+        const r = raio(m);
+        let hit: React.ReactNode;
+        if (linear(m.vista, m.tipo)) {
+          const p = m.p as Record<string, number>;
+          const hh = Math.max(m.tipo === "defesa" ? ((p.n! - 1) * p.espac!) / 2 + 3 * u : (p.larg ?? 4) / 2, 7 * u);
+          hit = <rect x={-p.comp! / 2 - 4 * u} y={-hh} width={p.comp! + 8 * u} height={hh * 2} transform={`translate(${m.x} ${m.y}) rotate(${m.rot})`} fill="transparent" />;
+        } else hit = <circle cx={m.x} cy={m.y} r={Math.max(r, 7 * u)} fill="transparent" />;
+        return (
+          <g key={n} data-n={n} style={{ cursor: aoTrocar ? "move" : "pointer" }}>
+            {hit}
+            <g clipPath={recortaNaSilhueta(m) ? `url(#${cp})` : undefined} dangerouslySetInnerHTML={{ __html: svgDaLesao(m, `ml${n}-${vista.id}`) }} />
           </g>
-          <g pointerEvents="none">
-            {lista.map(({ n, m }) => {
-              const q = lugarDoNumero(m, u);
-              return (
-                <g key={n}>
-                  <line x1={q.ox} y1={q.oy} x2={q.ex} y2={q.ey} stroke={COR_NUMERO} strokeWidth={0.9 * u} opacity={0.7} />
-                  <circle cx={q.tx} cy={q.ty} r={q.r} fill={n === sel ? COR_SELECAO : COR_NUMERO} stroke="#fff" strokeWidth={1.5 * u} />
-                  <text x={q.tx} y={q.ty + 3.9 * u} textAnchor="middle" fontFamily="Inter, 'Segoe UI', Arial, sans-serif" fontWeight={600} fontSize={(n > 99 ? 9 : 11) * u} fill="#fff">
-                    {n}
-                  </text>
-                </g>
-              );
-            })}
-          </g>
-          {sel != null && aoTrocar && lista.some((x) => x.n === sel) && <Alcas m={lista.find((x) => x.n === sel)!.m} u={u} />}
-        </>
-      ) : (
-        <g>
-          {lista.map(({ n, m }) => (
-            <g key={n} data-n={n} transform={`translate(${m.x} ${m.y}) scale(${kAchado})`} style={{ cursor: aoTrocar ? "move" : "pointer" }}>
-              {n === sel && <circle r={19} fill="none" stroke={COR_SELECAO} strokeWidth={3} />}
-              <circle r={13} fill={COR_ACHADO} stroke="#fff" strokeWidth={2.5} />
-              <text y={4.6} textAnchor="middle" fontFamily="Inter, 'Segoe UI', Arial, sans-serif" fontSize={n > 99 ? 10 : 13} fontWeight={700} fill="#fff">
+        );
+      })}
+      <g pointerEvents="none">
+        {lista.map(({ n, m }) => {
+          const q = lugarDoNumero(m, u);
+          const cor = corDoNumero(m);
+          return (
+            <g key={n}>
+              <line x1={q.ox} y1={q.oy} x2={q.ex} y2={q.ey} stroke={cor} strokeWidth={0.9 * u} opacity={0.7} />
+              <circle cx={q.tx} cy={q.ty} r={q.r} fill={n === sel ? COR_SELECAO : cor} stroke="#fff" strokeWidth={1.5 * u} />
+              <text x={q.tx} y={q.ty + 3.9 * u} textAnchor="middle" fontFamily="Inter, 'Segoe UI', Arial, sans-serif" fontWeight={600} fontSize={(n > 99 ? 9 : 11) * u} fill="#fff">
                 {n}
               </text>
             </g>
-          ))}
-        </g>
-      )}
+          );
+        })}
+      </g>
+      {sel != null && aoTrocar && lista.some((x) => x.n === sel) && <Alcas m={lista.find((x) => x.n === sel)!.m} u={u} />}
     </svg>
   );
 }

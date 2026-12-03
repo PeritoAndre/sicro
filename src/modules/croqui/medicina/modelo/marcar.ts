@@ -1,14 +1,16 @@
 /** Mudanças no documento: funções puras, que devolvem um documento novo. Erros em português. */
 
 import {
-  ARRASTO,
-  AREA,
   achadoNecropsia,
+  arrasta,
+  contorna,
+  escalaDaVista,
   familiaDaVista,
+  fatorDoMinimo,
   prancha as pranchaDoCatalogo,
   regiao as regiaoDoCatalogo,
   regiaoEm,
-  tipoLesao,
+  tipoNaVista,
   tiposDa,
   todasAsVistas,
   vista as vistaDoCatalogo,
@@ -36,9 +38,10 @@ export interface NovaMarca {
   medidas?: { a?: number | null; b?: number | null };
   /** cm do traço quando a medida é outra (sulco: a medida é a largura). */
   comprimento?: number;
-  /** tatuagem, esfumacamento, encostado, cauda, pontes, crosta, gumes, grau, n, cor, mecanismo, obliq, irreg, curv, estrias. */
+  /** tatuagem, esfumacamento, encostado, cauda, pontes, crosta, gumes, grau, n, cor, mecanismo, obliq, irreg, curv, estrias;
+   *  necropsia: desvio, frag, bisel, coagulos, deformado, irreg. */
   opcoes?: Record<string, Valor>;
-  /** Necropsia: medida em texto. */
+  /** Necropsia: medida em texto (livre, além das medidas). */
   medida?: string;
   obs?: string;
 }
@@ -87,7 +90,7 @@ function validarOpcoes(tipo: string, vistaId: string, op: Record<string, Valor> 
       const aceitas = Object.keys(base).filter((x) => !TAMANHOS.has(x));
       throw new Error(`Opção "${k}" não vale para ${tipo}${aceitas.length ? ` (aceita: ${aceitas.join(", ")})` : " (sem opções)"}.`);
     }
-    const ops = opcoesDe(tipo, k);
+    const ops = opcoesDe(tipo, k, vistaId);
     if (ops) {
       if (!ops.includes(v)) throw new Error(`Opção ${k}: ${ops.join(", ")}.`);
     } else if (typeof v !== typeof base[k] || (typeof v === "number" && !Number.isFinite(v))) {
@@ -100,14 +103,15 @@ function validarOpcoes(tipo: string, vistaId: string, op: Record<string, Valor> 
 
 /** Medida em cm → parâmetro do desenho (com o mínimo legível). */
 function dimensionar(m: MarcaML): void {
-  const t = tipoLesao(m.tipo);
+  const t = tipoNaVista(m.vista, m.tipo);
   if (!t) return;
-  const k = vistaDoCatalogo(m.vista)?.escala_px_cm ?? 5;
+  const k = escalaDaVista(m.vista);
+  const km = fatorDoMinimo(m.vista);
   let mudou = false;
   for (const [chave, , param, fator] of t.med) {
     const val = m.med[chave as "a" | "b"];
     if (val === undefined || !param) continue;
-    m.p[param] = Math.max(val * (fator ?? 1) * k, t.min[param] ?? 0);
+    m.p[param] = Math.max(val * (fator ?? 1) * k, (t.min[param] ?? 0) * km);
     mudou = true;
   }
   if (mudou && m.pts) delete m.pts;
@@ -129,7 +133,7 @@ function medidas(m: MarcaML, md: { a?: number | null; b?: number | null } | unde
 export function reavaliarRegiao(m: MarcaML): MarcaML {
   const r = regiaoEm(m.vista, m.x, m.y);
   const n: MarcaML = { ...m, regiao: r ? r.id : m.regiao };
-  if (ARRASTO.has(m.tipo)) [n.reg_ini, n.reg_fim] = regioesDasPontas(n);
+  if (arrasta(m.vista, m.tipo)) [n.reg_ini, n.reg_fim] = regioesDasPontas(n);
   else {
     delete n.reg_ini;
     delete n.reg_fim;
@@ -161,20 +165,18 @@ export function marcar(doc: SicroMedicinaDoc, nm: NovaMarca): SicroMedicinaDoc {
     regiao: r.id,
     seed: 1000 + 37 * (doc.marcas.length + 1),
   };
-  if (f === "externo") {
-    const t = tipoLesao(nm.tipo)!;
-    m.rot = rotacao(nm.orientacao, t.rot);
-    m.p = { ...padrao(nm.tipo, vid), ...validarOpcoes(nm.tipo, vid, nm.opcoes) };
-    medidas(m, nm.medidas);
-    dimensionar(m);
-    if (nm.comprimento !== undefined) {
-      if (!("comp" in m.p)) throw new Error(`comprimento não vale para ${nm.tipo}.`);
-      if (typeof nm.comprimento !== "number" || !Number.isFinite(nm.comprimento) || nm.comprimento <= 0) throw new Error("comprimento: número em cm.");
-      m.p.comp = Math.max(nm.comprimento * (v.escala_px_cm ?? 5), t.min.comp ?? 0);
-    }
-    if (ARRASTO.has(nm.tipo)) [m.reg_ini, m.reg_fim] = regioesDasPontas(m);
-  } else {
-    if (nm.opcoes && Object.keys(nm.opcoes).length) throw new Error("Achado da necropsia não tem opções; use medida e obs.");
+  const t = tipoNaVista(vid, nm.tipo)!;
+  m.rot = rotacao(nm.orientacao, t.rot);
+  m.p = { ...padrao(nm.tipo, vid), ...validarOpcoes(nm.tipo, vid, nm.opcoes) };
+  medidas(m, nm.medidas);
+  dimensionar(m);
+  if (nm.comprimento !== undefined) {
+    if (!("comp" in m.p)) throw new Error(`comprimento não vale para ${nm.tipo}.`);
+    if (typeof nm.comprimento !== "number" || !Number.isFinite(nm.comprimento) || nm.comprimento <= 0) throw new Error("comprimento: número em cm.");
+    m.p.comp = Math.max(nm.comprimento * escalaDaVista(vid), (t.min.comp ?? 0) * fatorDoMinimo(vid));
+  }
+  if (arrasta(vid, nm.tipo)) [m.reg_ini, m.reg_fim] = regioesDasPontas(m);
+  if (f === "necropsia") {
     const md = limpo(nm.medida, MEDIDA_MAX);
     if (md) m.medida = md;
   }
@@ -219,6 +221,16 @@ export interface MudancaDaMarca {
   obs?: string;
 }
 
+/** Outro tipo na mesma marca: desenho e giro do padrão do tipo novo; medidas e textos ficam. */
+export function comOutroTipo(m: MarcaML, tipo: string): MarcaML {
+  const t = tipoNaVista(m.vista, tipo);
+  if (!t) return m;
+  const n: MarcaML = { ...m, tipo, p: padrao(tipo, m.vista), rot: t.rot, med: { ...m.med } };
+  delete n.pts;
+  dimensionar(n);
+  return reavaliarRegiao(n);
+}
+
 /** Troca tipo, medidas (o desenho acompanha), orientação, opções, medida ou observação da marca n. */
 export function editarMarca(doc: SicroMedicinaDoc, n: number, c: MudancaDaMarca): SicroMedicinaDoc {
   const i = indice(doc, n);
@@ -227,25 +239,19 @@ export function editarMarca(doc: SicroMedicinaDoc, n: number, c: MudancaDaMarca)
   if (c.tipo !== undefined && c.tipo !== m.tipo) {
     if (!tiposDa(f).includes(c.tipo)) throw new Error(`Tipo "${c.tipo}" não existe em ${f === "externo" ? "local de crime" : "necropsia"}.`);
     m.tipo = c.tipo;
-    if (f === "externo") {
-      m.p = padrao(c.tipo, m.vista);
-      m.rot = tipoLesao(c.tipo)!.rot;
-      delete m.pts;
-    }
+    m.p = padrao(c.tipo, m.vista);
+    m.rot = tipoNaVista(m.vista, c.tipo)!.rot;
+    delete m.pts;
   }
-  if (f === "externo") {
-    if (c.orientacao !== undefined) m.rot = rotacao(c.orientacao, m.rot);
-    if (c.opcoes) Object.assign(m.p, validarOpcoes(m.tipo, m.vista, c.opcoes));
-    medidas(m, c.medidas);
-    if (c.medidas || c.tipo !== undefined) dimensionar(m);
-    if (!AREA.has(m.tipo)) delete m.pts;
-  } else {
-    if (c.medidas || c.opcoes || c.orientacao !== undefined) throw new Error("Achado da necropsia: só tipo, medida e obs.");
-    if (c.medida !== undefined) {
-      const t = limpo(c.medida, MEDIDA_MAX);
-      if (t) m.medida = t;
-      else delete m.medida;
-    }
+  if (c.orientacao !== undefined) m.rot = rotacao(c.orientacao, m.rot);
+  if (c.opcoes) Object.assign(m.p, validarOpcoes(m.tipo, m.vista, c.opcoes));
+  medidas(m, c.medidas);
+  if (c.medidas || c.tipo !== undefined) dimensionar(m);
+  if (!contorna(m.vista, m.tipo)) delete m.pts;
+  if (f === "necropsia" && c.medida !== undefined) {
+    const t = limpo(c.medida, MEDIDA_MAX);
+    if (t) m.medida = t;
+    else delete m.medida;
   }
   if (c.obs !== undefined) {
     const t = limpo(c.obs, OBS_MAX);

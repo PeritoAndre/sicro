@@ -185,7 +185,9 @@ describe("marcas", () => {
     const d = novo();
     expect(() => marcar(d, { regiao: "xyz", tipo: "incisa" })).toThrow(/Região "xyz"/);
     expect(() => marcar(d, { regiao: "femur_d", tipo: "incisa" })).toThrow(/Região "femur_d"/);
-    expect(() => marcar(d, { regiao: "femur_d", tipo: "fratura", vista: "esqueleto_anterior", opcoes: { a: 1 } })).toThrow(/não tem opções/);
+    expect(() => marcar(d, { regiao: "femur_d", tipo: "fratura", vista: "esqueleto_anterior", opcoes: { a: 1 } })).toThrow(/Opção "a" não vale para fratura \(aceita: irreg, desvio\)/);
+    expect(() => marcar(d, { regiao: "femur_d", tipo: "orificio_entrada", vista: "esqueleto_anterior", opcoes: { bisel: "lateral" } })).toThrow(/Opção bisel: nao, interno, externo/);
+    expect(() => marcar(d, { regiao: "femur_d", tipo: "perfuracao", vista: "esqueleto_anterior", opcoes: { cor: "vermelha" } })).toThrow(/sem opções/);
     expect(() => marcar(d, { regiao: "frontal", tipo: "incisa", opcoes: { d: 3 } })).toThrow(/Opção "d"/);
     expect(() => marcar(d, { regiao: "frontal", tipo: "equimose", opcoes: { cor: "roxa" } })).toThrow(/vermelha, violacea/);
     expect(() => marcar(d, { regiao: "frontal", tipo: "incisa", orientacao: "diagonal" })).toThrow(/orientacao/);
@@ -227,6 +229,72 @@ describe("marcas", () => {
   });
 });
 
+describe("necropsia desenhada", () => {
+  const esq = () => abrirPrancha(novo(), "esqueleto_anterior");
+
+  it("medidas dimensionam pela escala da prancha (com o mínimo do atlas) e entram no texto", () => {
+    let d = marcar(esq(), { regiao: "femur_d", tipo: "fratura", medidas: { a: 12 }, orientacao: "transversal", opcoes: { desvio: true } });
+    const m = d.marcas[0]!;
+    expect(m.p.comp).toBeCloseTo(12 * 11);
+    expect(m.p.larg).toBeCloseTo((2.5 * 2000) / 900); // mínimo × fator do atlas
+    expect(m.rot).toBe(0);
+    expect(paragrafos(d).at(-1)).toBe("Ao exame interno, observaram-se: fratura no fêmur direito, medindo 12,0 cm de extensão, com desvio dos fragmentos (marca 1), conforme croqui em anexo.");
+    d = marcar(d, { regiao: "figado_lobo_direito", vista: "figado_anterior", tipo: "laceracao", medidas: { b: 1.5 } });
+    d = marcar(d, { regiao: "frontal", vista: "cranio_frontal", tipo: "orificio_entrada", medidas: { a: 0.9 }, opcoes: { bisel: "interno" } });
+    d = marcar(d, { regiao: "figado_lobo_direito", vista: "figado_anterior", tipo: "hemorragia", medidas: { a: 6, b: 4 }, opcoes: { coagulos: true } });
+    d = marcar(d, { regiao: "figado_lobo_direito", vista: "figado_anterior", tipo: "corpo_estranho", opcoes: { deformado: true }, medidas: { a: 1.4 } });
+    const t = paragrafos(d).at(-1)!;
+    expect(t).toContain("laceração no fígado, lobo direito, com 1,5 cm de profundidade (marca 2)");
+    expect(t).toContain("orifício de entrada de projétil no osso frontal, medindo 0,9 cm de diâmetro, com bisel interno (marca 3)");
+    expect(t).toContain("hemorragia no fígado, lobo direito, ocupando área de 6,0 cm por 4,0 cm, com coágulos (marca 4)");
+    expect(t).toContain("corpo estranho / projétil alojado no fígado, lobo direito, medindo 1,4 cm de comprimento, deformado (marca 5)");
+    expect(d.marcas[3]!.p.rx).toBeCloseTo(3 * 65);
+  });
+
+  it("trajeto arrastado entre regiões: estende-se de uma à outra; editar e trocar o tipo", () => {
+    const a = regiao("pulmoes", "pulmao_d_superior")!.centro;
+    const b = regiao("pulmoes", "pulmao_d_inferior")!.centro;
+    let d = marcar(novo(), {
+      regiao: "pulmao_d_superior",
+      vista: "pulmoes",
+      tipo: "trajeto",
+      x: (a[0] + b[0]) / 2,
+      y: (a[1] + b[1]) / 2,
+      orientacao: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
+      comprimento: Math.hypot(b[0] - a[0], b[1] - a[1]) / 70,
+    });
+    expect([d.marcas[0]!.reg_ini, d.marcas[0]!.reg_fim]).toEqual(["pulmao_d_superior", "pulmao_d_inferior"]);
+    expect(paragrafos(d)[0]).toBe("Ao exame interno, observaram-se: trajeto de projétil, estendendo-se do pulmão direito, lobo superior ao pulmão direito, lobo inferior (marca 1), conforme croqui em anexo.");
+    d = editarMarca(d, 1, { medidas: { a: 9 } });
+    expect(d.marcas[0]!.p.comp).toBeCloseTo(9 * 70);
+    expect(paragrafos(d)[0]).toContain("lobo inferior, com 9,0 cm de extensão (marca 1)");
+    d = editarMarca(d, 1, { tipo: "contusao" });
+    expect(d.marcas[0]!.p.rx).toBeGreaterThan(0);
+    expect(d.marcas[0]!.reg_ini).toBeUndefined();
+    expect(() => editarMarca(d, 1, { opcoes: { desvio: true } })).toThrow(/Opção "desvio" não vale para contusao/);
+  });
+
+  it("documento 1.0 com achado só no ponto abre com o desenho padrão e o mesmo texto", () => {
+    const raw = {
+      schema_version: "1.0.0",
+      modo: "necropsia",
+      pranchas: { externo: "corpo_masc", necropsia: "esqueleto_anterior" },
+      marcas: [
+        { vista: "esqueleto_anterior", tipo: "fratura", x: 742.3, y: 1344.7, rot: 0, p: {}, med: {}, regiao: "femur_d", seed: 1222, medida: "terço médio" },
+        { vista: "abdome_aberto", tipo: "hematoma", x: 800, y: 900, rot: 0, p: {}, med: {}, regiao: "estomago", seed: 1259, obs: "subcapsular" },
+      ],
+    };
+    const d = coerceMedicinaDoc(raw);
+    expect(d.marcas[0]!.p).toEqual(padrao("fratura", "esqueleto_anterior"));
+    expect(d.marcas[1]!.p.rx).toBeGreaterThan(0);
+    expect(d.marcas[0]!.reg_ini).toBeUndefined();
+    expect(paragrafos(d)[0]).toBe(`Ao exame interno, observaram-se: fratura no fêmur direito, medindo terço médio (marca 1); hematoma ${regiao("abdome_aberto", d.marcas[1]!.regiao)!.loc}, subcapsular (marca 2), conforme croqui em anexo.`);
+    expect(linhaDaLegenda(d.marcas[0]!, 1)).toBe("1. Fratura – Fêmur direito (terço médio)");
+    const s = serializeMedicinaDoc(d);
+    expect(serializeMedicinaDoc(coerceMedicinaDoc(JSON.parse(JSON.stringify(s))))).toEqual(s);
+  });
+});
+
 // ---------------------------------------------------------------- documento antigo (0.1)
 
 /** Croqui corporal de antes da reforma: marcas na folha inteira, número do POP, tipos antigos. */
@@ -249,6 +317,23 @@ export const DOC_ANTIGO = {
     { id: "m6", number: 6, x: 165, y: 600, template: "corpo_lateral_masc", tipo: "balistico", regiao: null, lateralidade: null, instrumento: null, dimensoes_cm: null, observacao: "projétil sob a pele", color: null, size: 12 },
     { id: "m7", number: 7, x: 860, y: 520, template: "cabeca_frontal_dorsal", tipo: "asfixia", regiao: null, lateralidade: null, instrumento: "corda", dimensoes_cm: "1 cm", observacao: null, color: null, size: 12 },
   ],
+};
+
+/** Documento 1.0 de antes do desenho da necropsia: achados só no ponto (p vazio, medida em texto). */
+export const DOC_NEC_PONTO = {
+  schema_version: "1.0.0",
+  corpo_id: "nec-ponto",
+  occurrence_id: "o",
+  title: "Necropsia",
+  modo: "necropsia",
+  pranchas: { externo: "corpo_masc", necropsia: "cranio_lateral" },
+  marcas: [
+    { vista: "cranio_lateral", tipo: "fratura", x: 700, y: 500, rot: 0, p: {}, med: {}, regiao: "parietal_d", seed: 1037, medida: "6 cm" },
+    { vista: "torax_aberto", tipo: "orificio_entrada", x: 600, y: 700, rot: 0, p: {}, med: {}, regiao: null, seed: 1074 },
+    { vista: "abdome_aberto", tipo: "hemorragia", x: 900, y: 1000, rot: 0, p: {}, med: {}, regiao: "alcas_intestinais", seed: 1111, obs: "em moderada quantidade" },
+    { vista: "rins", tipo: "laceracao", x: 500, y: 500, rot: 0, p: {}, med: {}, regiao: "rim_d_terco_medio", seed: 1148 },
+  ],
+  exportar: "marcadas",
 };
 
 describe("documento antigo", () => {
@@ -347,6 +432,14 @@ const OPCOES: Record<string, [string, unknown[]][]> = {
   sulco: [["mecanismo", ["enforcamento", "estrangulamento"]], ["curv", [-0.1, 0.2]]],
   defesa: [["n", [2, 3, 4]]],
 };
+const OPCOES_NEC: Record<string, [string, unknown[]][]> = {
+  fratura: [["desvio", [true, false]], ["irreg", [0, 0.9]]],
+  fratura_cominutiva: [["frag", [3, 4, 6]]],
+  orificio_entrada: [["bisel", ["nao", "interno", "externo"]]],
+  orificio_saida: [["bisel", ["interno", "externo"]], ["irreg", [0.2, 1]]],
+  hemorragia: [["coagulos", [true, false]]],
+  corpo_estranho: [["deformado", [true, false]]],
+};
 const ORIENT: (number | string | undefined)[] = [undefined, 0, 90, -35, 200, 17.5, "transversal", "longitudinal", "obliqua"];
 const OBS = ["", "com bordas regulares", "em fase de cicatrização"];
 
@@ -366,7 +459,7 @@ function gerarOps(R: () => number): Op[] {
     } else if (n > 0 && q < 0.33) {
       ops.push(["modo", esc(["externo", "necropsia"] as const)]);
     } else {
-      const v = R() < 0.75 ? esc(vistas.filter((x) => x.familia === "externo")) : esc(vistas.filter((x) => x.familia === "necropsia"));
+      const v = R() < 0.6 ? esc(vistas.filter((x) => x.familia === "externo")) : esc(vistas.filter((x) => x.familia === "necropsia"));
       const r = esc(v.regioes);
       const nm: NovaMarca = { regiao: r.id, vista: v.id, tipo: "" };
       if (v.familia === "externo") {
@@ -380,7 +473,14 @@ function gerarOps(R: () => number): Op[] {
         if (nm.tipo === "sulco" && R() < 0.5) nm.comprimento = 9;
       } else {
         nm.tipo = esc(ACHADOS_NECROPSIA).id;
-        if (R() < 0.5) nm.medida = esc(["3 cm", "2,0 × 1,5 cm", "terço médio"]);
+        if (R() < 0.3) nm.medida = esc(["3 cm", "2,0 × 1,5 cm", "terço médio"]);
+        const o = esc(ORIENT);
+        if (o !== undefined && R() < 0.5) nm.orientacao = o;
+        if (R() < 0.5) nm.medidas = { ...(R() < 0.8 ? { a: Math.round(1 + R() * 90) / 10 } : {}), ...(R() < 0.5 ? { b: Math.round(1 + R() * 40) / 10 } : {}) };
+        const opc: Record<string, number | boolean | string> = {};
+        for (const [k, vs] of OPCOES_NEC[nm.tipo] ?? []) if (R() < 0.6) opc[k] = esc(vs) as number | boolean | string;
+        if (Object.keys(opc).length) nm.opcoes = opc;
+        if (nm.tipo === "trajeto" && R() < 0.5) nm.comprimento = 7;
       }
       const ob = esc(OBS);
       if (ob) nm.obs = ob;
@@ -414,7 +514,7 @@ function gerarCasos() {
   };
   const tiposAntigos = ["faf_entrada", "faf_saida", "arma_branca", "contusao", "queimadura", "asfixia", "mordida", "defesa", "balistico", "outro", "zzz"];
   const esc = <T,>(xs: readonly T[]): T => xs[Math.floor(R() * xs.length)]!;
-  const antigos: unknown[] = [DOC_ANTIGO];
+  const antigos: unknown[] = [DOC_ANTIGO, DOC_NEC_PONTO];
   for (let i = 0; i < 19; i++) {
     const t = esc(tpls);
     const markers = Array.from({ length: 1 + Math.floor(R() * 5) }, (_, j) => {
@@ -443,7 +543,7 @@ function gerarCasos() {
 }
 
 describe("casos para o LUPA", () => {
-  it("60 sequências e 20 documentos antigos rodados neste modelo (o porte em Rust confere)", () => {
+  it("60 sequências e 21 documentos anteriores rodados neste modelo (o porte em Rust confere)", () => {
     const arq = path.join(__dirname, "casos_lupa.json");
     const casos = gerarCasos();
     if (process.env.GERAR_CASOS === "1" || !existsSync(arq)) writeFileSync(arq, JSON.stringify(casos));

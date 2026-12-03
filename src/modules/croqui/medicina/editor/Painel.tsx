@@ -5,13 +5,16 @@ import { Check, Copy } from "lucide-react";
 import {
   ACHADOS_NECROPSIA,
   ESPECTRO,
+  comOutroTipo,
   descreverMedicinaLegal,
+  ehOsso,
   espectro,
   familiaDaVista,
   nomeDaMarca,
   nomeDaPrancha,
   regiao as regiaoDoCatalogo,
   tipoLesao,
+  tipoNaVista,
   vista as vistaDoCatalogo,
   type MarcaML,
   type SicroMedicinaDoc,
@@ -61,7 +64,7 @@ function Laudo({ texto }: { texto: string }) {
 }
 
 function Controles({ m, n, acoes }: { m: MarcaML; n: number; acoes: AcoesDoPainel }) {
-  const t = tipoLesao(m.tipo);
+  const t = tipoNaVista(m.vista, m.tipo);
   const v = vistaDoCatalogo(m.vista);
   if (!t || !v) return null;
   const S = Math.min(v.largura, v.altura);
@@ -72,6 +75,7 @@ function Controles({ m, n, acoes }: { m: MarcaML; n: number; acoes: AcoesDoPaine
       {t.ctl.map(([k, rot, a, b, passo]) => {
         if (k === "raio_tat" && !p.tatuagem && !p.esfumacamento) return null;
         if ((k === "rx" || k === "ry") && m.pts) return null;
+        if (k === "bisel" && !ehOsso(m.vista)) return null;
         if (a === "b")
           return (
             <label key={k} className={styles.chk}>
@@ -193,6 +197,8 @@ function Obs({ valor, aoMudar }: { valor: string; aoMudar: (t: string) => void }
 
 function Selecionada({ doc, n, acoes }: { doc: SicroMedicinaDoc; n: number; acoes: AcoesDoPainel }) {
   const m = doc.marcas[n - 1];
+  // Medida em texto só nos documentos que já a têm (antes das medidas em cm).
+  const [comTexto] = useState(!!m?.medida);
   if (!m) return null;
   const f = familiaDaVista(m.vista);
   const ri = regiaoDoCatalogo(m.vista, m.regiao);
@@ -211,25 +217,24 @@ function Selecionada({ doc, n, acoes }: { doc: SicroMedicinaDoc; n: number; acoe
       <div className={styles.reg}>
         {ini && fim && ini.id !== fim.id ? `${ini.nome} → ${fim.nome}` : (ri?.nome ?? "Fora das regiões")}
       </div>
-      {f === "externo" ? (
-        <Controles m={m} n={n} acoes={acoes} />
-      ) : (
-        <>
-          <label className={styles.campo}>
-            <span className={styles.rotulo}>Achado</span>
-            <select value={m.tipo} onChange={(e) => acoes.mudar(n, (q) => ({ ...q, tipo: e.target.value }))}>
-              {ACHADOS_NECROPSIA.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nome}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={styles.campo}>
-            <span className={styles.rotulo}>Medida</span>
-            <input value={m.medida ?? ""} onChange={(e) => acoes.mudar(n, (q) => ({ ...q, medida: e.target.value.slice(0, 80) || undefined }), `${n}:medida`)} />
-          </label>
-        </>
+      {f === "necropsia" && (
+        <label className={styles.campo}>
+          <span className={styles.rotulo}>Achado</span>
+          <select value={m.tipo} onChange={(e) => acoes.mudar(n, (q) => comOutroTipo(q, e.target.value))}>
+            {ACHADOS_NECROPSIA.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.nome}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <Controles m={m} n={n} acoes={acoes} />
+      {f === "necropsia" && comTexto && (
+        <label className={styles.campo}>
+          <span className={styles.rotulo}>Medida (texto)</span>
+          <input value={m.medida ?? ""} onChange={(e) => acoes.mudar(n, (q) => ({ ...q, medida: e.target.value.slice(0, 80) || undefined }), `${n}:medida`)} />
+        </label>
       )}
       <Obs valor={m.obs ?? ""} aoMudar={(t) => acoes.mudar(n, (q) => ({ ...q, obs: t.slice(0, 500) || undefined }), `${n}:obs`)} />
     </div>

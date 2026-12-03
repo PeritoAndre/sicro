@@ -1,7 +1,7 @@
 /**
  * Texto do laudo e legenda da figura. Local de crime: um parágrafo por lesão, em ordem topográfica, com a
  * morfologia que o desenho mostra; medida não preenchida sai "[medida]" (o LUPA pinta de amarelo).
- * Necropsia: os achados numa frase. O LUPA tem o porte em Rust: mudança aqui vai para lá.
+ * Necropsia: os achados numa frase, com as medidas preenchidas (sem "[medida]"). O LUPA tem o porte em Rust: mudança aqui vai para lá.
  */
 
 import {
@@ -150,13 +150,34 @@ export function fraseExterna(m: MarcaML, n: number): string {
   return s + (det.length ? `, ${det.join(", ")}` : "") + ".";
 }
 
-/** Um achado da necropsia: "fratura no fêmur direito, medindo 3 cm (marca 2)". */
+const BISEL: Record<string, string> = { interno: "com bisel interno", externo: "com bisel externo" };
+
+/** Medidas do achado pela frase do tipo ({a}, {b}); nada quando não há medida. */
+export function medidasDoAchado(m: MarcaML): string {
+  const fr = achadoNecropsia(m.tipo)?.frase ?? {};
+  const { a, b } = m.med;
+  const chave = a !== undefined && b !== undefined ? (fr.ab ? "ab" : "a") : a !== undefined ? "a" : b !== undefined ? "b" : null;
+  const molde = chave ? fr[chave] : undefined;
+  if (!molde) return "";
+  return molde.replace("{a}", a !== undefined ? `${fmt(a)} cm` : "").replace("{b}", b !== undefined ? `${fmt(b)} cm` : "");
+}
+
+/** Um achado da necropsia: "fratura no fêmur direito, medindo 3,0 cm de extensão (marca 2)". */
 export function itemNecropsia(m: MarcaML, n: number): string {
   const ri = regiaoDoCatalogo(m.vista, m.regiao);
   const loc = ri ? ri.loc : "em [região]";
   const nome = m.tipo === "outro" && m.obs ? m.obs : minuscula(achadoNecropsia(m.tipo)?.nome ?? "outro achado");
-  let t = `${minuscula(nome)} ${loc}`;
-  if (m.medida) t += `, medindo ${m.medida}`;
+  const ini = regiaoDoCatalogo(m.vista, m.reg_ini);
+  const fim = regiaoDoCatalogo(m.vista, m.reg_fim);
+  let t = ini && fim && ini.id !== fim.id ? `${minuscula(nome)}, estendendo-se ${deA(ini.loc)[0]} ${deA(fim.loc)[1]}` : `${minuscula(nome)} ${loc}`;
+  const md = medidasDoAchado(m);
+  if (md) t += `, ${md}`;
+  if (m.medida) t += md ? `, ${m.medida}` : `, medindo ${m.medida}`;
+  const p = m.p;
+  if (m.tipo === "fratura" && p.desvio) t += ", com desvio dos fragmentos";
+  if ((m.tipo === "orificio_entrada" || m.tipo === "orificio_saida") && BISEL[p.bisel as string]) t += `, ${BISEL[p.bisel as string]}`;
+  if (m.tipo === "hemorragia" && p.coagulos) t += ", com coágulos";
+  if (m.tipo === "corpo_estranho" && p.deformado) t += ", deformado";
   if (m.obs && m.tipo !== "outro") t += `, ${m.obs}`;
   return `${t} (marca ${n})`;
 }

@@ -487,3 +487,5 @@ export function desenharLesao(tipo: string, p: LP): string {
 }
 
 export { ESPECTRO, espectro };
+/** Peças comuns aos achados da necropsia (achados.ts). */
+export { f as num2, rng, suave, bolha, poli, abre, dentro, caixa, contornoArea, estrela, faf_saida, C as PALETA };
