@@ -1,7 +1,7 @@
 /** Esquema JSON (draft 2020-12) do `.sicrovet`, para o conector MCP do LUPA e validação externa. */
 
 import { ESPECIES } from "./catalogo";
-import { MARCAS_MAX, MEDIDA_MAX, NIVEIS, OBS_MAX, TIPOS, VET_SCHEMA_VERSION } from "./schema";
+import { MARCAS_MAX, MEDIDA_MAX, NIVEIS, OBS_MAX, OUTRO_MAX, TIPOS, VET_SCHEMA_VERSION } from "./schema";
 
 const nivel = { enum: [...NIVEIS, null] } as const;
 
@@ -37,6 +37,7 @@ export const VET_JSON_SCHEMA = {
           nome: { type: "string", description: "Nome da região na hora da marca." },
           lado: { enum: ["esquerdo", "direito", null] },
           tipo: { enum: [...TIPOS] },
+          outro: { type: "string", maxLength: OUTRO_MAX, description: "Nome do achado quando o tipo é outro." },
           x: { type: "number", description: "Coordenada na prancha." },
           y: { type: "number" },
           obs: { type: "string", maxLength: OBS_MAX },
@@ -48,8 +49,8 @@ export const VET_JSON_SCHEMA = {
       type: "object",
       required: ["escala", "valor"],
       properties: {
-        escala: { enum: [5, 9], description: "5: POP 1.02, Anexo 3; 9: WSAVA (cão e gato) ou Henneke (equino)." },
-        valor: { type: ["integer", "null"], minimum: 1, maximum: 9 },
+        escala: { const: 5, description: "POP 1.02, Anexo 3 (1–5)." },
+        valor: { type: ["integer", "null"], minimum: 1, maximum: 5 },
       },
     },
     ppbea: {

@@ -1,7 +1,7 @@
 /** Texto do laudo, grau do PPBEA e legenda da figura. O LUPA tem o porte em Rust: mudança aqui vai para lá. */
 
-import { NOME_ESPECIE_LAUDO, vistasDe, type Especie } from "./catalogo";
-import { ECC5, ECC9, GRUPOS_PPBEA, nomeTipo, type MarcaVet, type SicroVetDoc } from "./schema";
+import { NOME_ESPECIE_LAUDO, vistasDe } from "./catalogo";
+import { ECC5, GRUPOS_PPBEA, nomeAchado, type MarcaVet, type SicroVetDoc } from "./schema";
 
 export type Grau = "muito_baixo" | "baixo" | "regular" | "alto" | "muito_alto";
 export const NOME_GRAU: Record<Grau, string> = { muito_baixo: "Muito baixo", baixo: "Baixo", regular: "Regular", alto: "Alto", muito_alto: "Muito alto" };
@@ -33,14 +33,7 @@ export function fraseDoGrau(g: Grau): string {
 export function nomeEcc(doc: SicroVetDoc): string | null {
   const v = doc.ecc.valor;
   if (v == null) return null;
-  return (doc.ecc.escala === 9 ? ECC9 : ECC5)[v - 1] ?? null;
-}
-
-function fonteEcc(e: Especie, escala: 5 | 9): string {
-  if (escala === 5) return "escala do POP 1.02, Anexo 3 (1–5)";
-  if (e === "equino") return "escala de Henneke (1–9)";
-  if (e === "bovino") return "escala de 1 a 9";
-  return "escala WSAVA (1–9)";
+  return ECC5[v - 1] ?? null;
 }
 
 /** Palavras femininas que abrem nome de região (o resto: "a" final é feminino). */
@@ -81,7 +74,7 @@ export function emOrdem(doc: SicroVetDoc): (MarcaVet & { n: number })[] {
 
 /** "escoriação na região cervical lateral esquerda, medindo 3 cm, com crostas (marca 1)". */
 export function descreverMarca(m: MarcaVet, n: number): string {
-  let t = `${minuscula(nomeTipo(m.tipo))} ${artigo(m.nome)} ${minuscula(m.nome)}`;
+  let t = `${minuscula(nomeAchado(m))} ${artigo(m.nome)} ${minuscula(m.nome)}`;
   if (m.medida) t += `, medindo ${m.medida}`;
   if (m.obs) t += `, ${m.obs}`;
   return `${t} (marca ${n})`;
@@ -94,7 +87,7 @@ export function paragrafos(doc: SicroVetDoc): string[] {
   const ecc = nomeEcc(doc);
   par.push(
     ecc
-      ? `Ao exame, tratava-se de um ${NOME_ESPECIE_LAUDO[e]}, com escore de condição corporal ${doc.ecc.valor}/${doc.ecc.escala} (${ecc}), segundo a ${fonteEcc(e, doc.ecc.escala)}.`
+      ? `Ao exame, tratava-se de um ${NOME_ESPECIE_LAUDO[e]}, com escore de condição corporal ${doc.ecc.valor}/5 (${ecc}), segundo a escala do POP 1.02, Anexo 3 (1–5).`
       : `Ao exame, tratava-se de um ${NOME_ESPECIE_LAUDO[e]}.`,
   );
   if (doc.marcas.length) {
@@ -120,7 +113,7 @@ export function descreverVeterinario(doc: SicroVetDoc): string {
 /** Linha da legenda da figura: "1. Escoriação – Tórax lateral esquerdo (3 cm)". */
 export function linhaDaLegenda(m: MarcaVet, n: number): string {
   const extra = [m.medida, m.obs].filter(Boolean).join("; ");
-  return `${n}. ${nomeTipo(m.tipo)} – ${m.nome}${extra ? ` (${extra})` : ""}`;
+  return `${n}. ${nomeAchado(m)} – ${m.nome}${extra ? ` (${extra})` : ""}`;
 }
 
 /** Vistas que vão na figura, na ordem do catálogo. */

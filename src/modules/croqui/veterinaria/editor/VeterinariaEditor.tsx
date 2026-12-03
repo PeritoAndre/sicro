@@ -242,7 +242,7 @@ export function VeterinariaEditor() {
         setSel(null);
       },
       editar: (n, c) => aplicar((x) => editarMarca(x, n, c)),
-      ecc: (escala, valor) => aplicar((x) => definirEcc(x, escala, valor)),
+      ecc: (valor) => aplicar((x) => definirEcc(x, valor)),
       ppbea: (g, n) => aplicar((x) => definirPpbea(x, g, n)),
       agressao: (sim) => aplicar((x) => definirAgressao(x, sim)),
     }),

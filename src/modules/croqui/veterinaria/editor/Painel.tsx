@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import {
   ECC5,
-  ECC9,
   GRUPOS_PPBEA,
   NIVEIS,
   NOME_GRAU,
@@ -13,9 +12,8 @@ import {
   descreverVeterinario,
   fraseDoGrau,
   grauPpbea,
-  nomeTipo,
+  nomeAchado,
   vista as vistaDoCatalogo,
-  type EscalaEcc,
   type GrupoPpbea,
   type NivelPpbea,
   type SicroVetDoc,
@@ -26,8 +24,8 @@ import styles from "./veterinaria.module.css";
 export interface AcoesDoPainel {
   selecionar: (n: number | null) => void;
   apagar: (n: number) => void;
-  editar: (n: number, c: { tipo?: TipoAchado; obs?: string; medida?: string }) => void;
-  ecc: (escala: EscalaEcc, valor: number | null) => void;
+  editar: (n: number, c: { tipo?: TipoAchado; outro?: string; obs?: string; medida?: string }) => void;
+  ecc: (valor: number | null) => void;
   ppbea: (g: GrupoPpbea, n: NivelPpbea | null) => void;
   agressao: (sim: boolean) => void;
 }
@@ -53,7 +51,6 @@ export function Painel({ doc, sel, acoes, somenteLeitura }: { doc: SicroVetDoc; 
   const texto = useMemo(() => descreverVeterinario(doc), [doc]);
   const g = grauPpbea(doc);
   const [copiado, setCopiado] = useState(false);
-  const nomes = doc.ecc.escala === 9 ? ECC9 : ECC5;
   return (
     <section className={styles.painel} aria-label="Ficha do exame">
       <div className={styles.secao}>
@@ -70,7 +67,7 @@ export function Painel({ doc, sel, acoes, somenteLeitura }: { doc: SicroVetDoc; 
                   <div className={styles.item} aria-selected={sel === n} onClick={() => acoes.selecionar(sel === n ? null : n)}>
                     <span className={styles.num}>{n}</span>
                     <span className={styles.itemTexto}>
-                      {nomeTipo(m.tipo)}
+                      {nomeAchado(m)}
                       <small>
                         {m.nome} · {vNome.toLowerCase()}
                       </small>
@@ -101,6 +98,12 @@ export function Painel({ doc, sel, acoes, somenteLeitura }: { doc: SicroVetDoc; 
                           ))}
                         </select>
                       </label>
+                      {m.tipo === "outro" && (
+                        <label className={styles.campo}>
+                          <span className={styles.rotulo}>Qual achado</span>
+                          <input value={m.outro ?? ""} onChange={(e) => acoes.editar(n, { outro: e.target.value })} />
+                        </label>
+                      )}
                       <label className={styles.campo}>
                         <span className={styles.rotulo}>Medida</span>
                         <input value={m.medida ?? ""} placeholder="3,0 cm × 1,5 cm" onChange={(e) => acoes.editar(n, { medida: e.target.value })} />
@@ -119,15 +122,11 @@ export function Painel({ doc, sel, acoes, somenteLeitura }: { doc: SicroVetDoc; 
       </div>
 
       <fieldset className={styles.secao} disabled={somenteLeitura} style={{ margin: 0 }}>
-        <h3 className={styles.secaoTitulo}>Condição corporal</h3>
+        <h3 className={styles.secaoTitulo}>Condição corporal (POP 1.02, 1–5)</h3>
         <div className={styles.linhaEcc}>
-          <select aria-label="Escala" value={doc.ecc.escala} onChange={(e) => acoes.ecc(Number(e.target.value) as EscalaEcc, null)}>
-            <option value={5}>1–5 (POP 1.02)</option>
-            <option value={9}>1–9 (WSAVA/Henneke)</option>
-          </select>
-          <select aria-label="Escore" value={doc.ecc.valor ?? ""} onChange={(e) => acoes.ecc(doc.ecc.escala, e.target.value ? Number(e.target.value) : null)}>
+          <select aria-label="Escore" value={doc.ecc.valor ?? ""} onChange={(e) => acoes.ecc(e.target.value ? Number(e.target.value) : null)}>
             <option value="">—</option>
-            {nomes.map((t, i) => (
+            {ECC5.map((t, i) => (
               <option key={i} value={i + 1}>
                 {i + 1} – {t}
               </option>

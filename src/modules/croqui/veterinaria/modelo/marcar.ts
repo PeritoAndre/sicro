@@ -6,8 +6,8 @@ import {
   MARCAS_MAX,
   MEDIDA_MAX,
   OBS_MAX,
+  OUTRO_MAX,
   TIPOS,
-  type EscalaEcc,
   type GrupoPpbea,
   type MarcaVet,
   type NivelPpbea,
@@ -19,6 +19,8 @@ export interface NovaMarca {
   vista: string;
   regiao: string;
   tipo: TipoAchado;
+  /** Nome do achado quando o tipo é "outro". */
+  outro?: string;
   /** Sem coordenada, a marca vai para o centro da região. */
   x?: number;
   y?: number;
@@ -47,8 +49,10 @@ export function marcar(doc: SicroVetDoc, m: NovaMarca): SicroVetDoc {
     x: comPonto ? m.x! : r.centro[0],
     y: comPonto ? m.y! : r.centro[1],
   };
+  const outro = m.tipo === "outro" ? limpo(m.outro, OUTRO_MAX) : "";
   const obs = limpo(m.obs, OBS_MAX);
   const medida = limpo(m.medida, MEDIDA_MAX);
+  if (outro) nova.outro = outro;
   if (obs) nova.obs = obs;
   if (medida) nova.medida = medida;
   return { ...doc, marcas: [...doc.marcas, nova] };
@@ -66,18 +70,19 @@ export function apagarMarca(doc: SicroVetDoc, n: number): SicroVetDoc {
   return { ...doc, marcas: doc.marcas.filter((_, j) => j !== i) };
 }
 
-/** Troca tipo, observação ou medida da marca n (texto vazio apaga o campo). */
-export function editarMarca(doc: SicroVetDoc, n: number, c: { tipo?: TipoAchado; obs?: string; medida?: string }): SicroVetDoc {
+/** Troca tipo, nome do outro achado, observação ou medida da marca n (texto vazio apaga o campo). */
+export function editarMarca(doc: SicroVetDoc, n: number, c: { tipo?: TipoAchado; outro?: string; obs?: string; medida?: string }): SicroVetDoc {
   const i = indice(doc, n);
   if (c.tipo !== undefined && !TIPOS.includes(c.tipo)) throw new Error(`Tipo de achado "${c.tipo}" desconhecido.`);
   const m: MarcaVet = { ...doc.marcas[i]! };
   if (c.tipo !== undefined) m.tipo = c.tipo;
-  for (const [k, max] of [["obs", OBS_MAX], ["medida", MEDIDA_MAX]] as const) {
+  for (const [k, max] of [["outro", OUTRO_MAX], ["obs", OBS_MAX], ["medida", MEDIDA_MAX]] as const) {
     if (c[k] === undefined) continue;
     const t = limpo(c[k], max);
     if (t) m[k] = t;
     else delete m[k];
   }
+  if (m.tipo !== "outro") delete m.outro;
   return { ...doc, marcas: doc.marcas.map((x, j) => (j === i ? m : x)) };
 }
 
@@ -91,11 +96,10 @@ export function limparMarcas(doc: SicroVetDoc): SicroVetDoc {
   return doc.marcas.length ? { ...doc, marcas: [] } : doc;
 }
 
-/** Escala 5 (POP 1.02, Anexo 3) ou 9 (WSAVA/Henneke); valor fora da escala some. */
-export function definirEcc(doc: SicroVetDoc, escala: EscalaEcc, valor: number | null): SicroVetDoc {
-  if (escala !== 5 && escala !== 9) throw new Error("Escala do escore corporal: 5 ou 9.");
-  if (valor !== null && (!Number.isInteger(valor) || valor < 1 || valor > escala)) throw new Error(`Escore corporal de 1 a ${escala}.`);
-  return { ...doc, ecc: { escala, valor } };
+/** Escore 1–5 do POP 1.02, Anexo 3; null = não avaliado. */
+export function definirEcc(doc: SicroVetDoc, valor: number | null): SicroVetDoc {
+  if (valor !== null && (!Number.isInteger(valor) || valor < 1 || valor > 5)) throw new Error("Escore corporal de 1 a 5 (POP 1.02, Anexo 3).");
+  return { ...doc, ecc: { escala: 5, valor } };
 }
 
 export function definirPpbea(doc: SicroVetDoc, grupo: GrupoPpbea, n: NivelPpbea | null): SicroVetDoc {

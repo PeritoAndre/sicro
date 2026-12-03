@@ -24,6 +24,8 @@ export type TipoAchado =
   | "ectoparasitas"
   | "miiase"
   | "ulcera_decubito"
+  | "casco_unha_crescidos"
+  | "marcas_arreio"
   | "outro";
 
 /** Os achados do menu, na ordem do protótipo aprovado. */
@@ -43,10 +45,14 @@ export const TIPOS_ACHADO: readonly { id: TipoAchado; nome: string }[] = [
   { id: "ectoparasitas", nome: "Ectoparasitas" },
   { id: "miiase", nome: "Miíase" },
   { id: "ulcera_decubito", nome: "Úlcera de decúbito" },
+  { id: "casco_unha_crescidos", nome: "Casco ou unha crescidos" },
+  { id: "marcas_arreio", nome: "Marcas de arreio" },
   { id: "outro", nome: "Outro achado" },
 ];
 export const TIPOS: readonly TipoAchado[] = TIPOS_ACHADO.map((t) => t.id);
 export const nomeTipo = (t: TipoAchado): string => TIPOS_ACHADO.find((x) => x.id === t)?.nome ?? "Outro achado";
+/** Nome do achado da marca: no "outro", o que a perita escreveu. */
+export const nomeAchado = (m: { tipo: TipoAchado; outro?: string }): string => (m.tipo === "outro" && m.outro ? m.outro : nomeTipo(m.tipo));
 
 export type Lado = "esquerdo" | "direito";
 
@@ -58,6 +64,8 @@ export interface MarcaVet {
   nome: string;
   lado: Lado | null;
   tipo: TipoAchado;
+  /** Nome do achado quando o tipo é "outro". */
+  outro?: string;
   /** Coordenadas na prancha. */
   x: number;
   y: number;
@@ -66,9 +74,9 @@ export interface MarcaVet {
   medida?: string;
 }
 
-export type EscalaEcc = 5 | 9;
+/** Só a escala 1–5 do POP 1.02, Anexo 3 (pedido da perita). */
+export type EscalaEcc = 5;
 export const ECC5 = ["muito magro", "magro", "ideal", "acima do peso", "obeso"] as const;
-export const ECC9 = ["caquético", "muito magro", "magro", "abaixo do ideal", "ideal", "acima do ideal", "sobrepeso", "obeso", "obesidade grave"] as const;
 
 export interface Ecc {
   escala: EscalaEcc;
@@ -116,6 +124,7 @@ export interface SicroVetDoc {
 
 export const OBS_MAX = 500;
 export const MEDIDA_MAX = 80;
+export const OUTRO_MAX = 80;
 export const MARCAS_MAX = 300;
 
 export function makeVetDoc(id: string, occurrenceId: string, o: { title?: string; especie?: Especie; vista?: string } = {}): SicroVetDoc {
@@ -157,8 +166,10 @@ function coerceMarca(raw: unknown, especie: Especie): MarcaVet | null {
     x: num(r.x),
     y: num(r.y),
   };
+  const outro = m.tipo === "outro" ? texto(r.outro, OUTRO_MAX) : undefined;
   const obs = texto(r.obs, OBS_MAX);
   const medida = texto(r.medida, MEDIDA_MAX);
+  if (outro) m.outro = outro;
   if (obs) m.obs = obs;
   if (medida) m.medida = medida;
   return m;
@@ -175,8 +186,8 @@ export function coerceVetDoc(raw: unknown, padrao: Partial<SicroVetDoc> = {}): S
   });
   const marcas = Array.isArray(r.marcas) ? r.marcas.slice(0, MARCAS_MAX).map((m) => coerceMarca(m, especie)).filter((m): m is MarcaVet => !!m) : [];
   const e = (r.ecc && typeof r.ecc === "object" ? r.ecc : {}) as Record<string, unknown>;
-  const escala: EscalaEcc = e.escala === 9 ? 9 : 5;
-  const valor = typeof e.valor === "number" && Number.isInteger(e.valor) && e.valor >= 1 && e.valor <= escala ? e.valor : null;
+  // Escala 1–9 (versão anterior) não converte para 1–5: o escore volta a "não avaliado".
+  const valor = e.escala !== 9 && typeof e.valor === "number" && Number.isInteger(e.valor) && e.valor >= 1 && e.valor <= 5 ? e.valor : null;
   const p = (r.ppbea && typeof r.ppbea === "object" ? r.ppbea : {}) as Record<string, unknown>;
   return {
     ...base,
@@ -184,7 +195,7 @@ export function coerceVetDoc(raw: unknown, padrao: Partial<SicroVetDoc> = {}): S
     created_at: str(r.created_at, base.created_at),
     updated_at: str(r.updated_at, base.updated_at),
     marcas,
-    ecc: { escala, valor },
+    ecc: { escala: 5, valor },
     ppbea: {
       nutricionais: nivel(p.nutricionais),
       conforto: nivel(p.conforto),
@@ -214,12 +225,13 @@ export function serializeVetDoc(doc: SicroVetDoc): SicroVetDoc {
       nome: m.nome,
       lado: m.lado,
       tipo: m.tipo,
+      ...(m.outro ? { outro: m.outro } : {}),
       x: Math.round(m.x * 10) / 10,
       y: Math.round(m.y * 10) / 10,
       ...(m.obs ? { obs: m.obs } : {}),
       ...(m.medida ? { medida: m.medida } : {}),
     })),
-    ecc: { escala: doc.ecc.escala, valor: doc.ecc.valor },
+    ecc: { escala: 5, valor: doc.ecc.valor },
     ppbea: { ...doc.ppbea },
     exportar: doc.exportar,
   };

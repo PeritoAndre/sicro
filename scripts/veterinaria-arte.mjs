@@ -24,6 +24,70 @@ const VISTAS = [
 ];
 const TOLERANCIA = 0.9;
 
+/**
+ * Nome técnico (NAV em português) + nome popular entre parênteses, pedido da perita (03/12/2026).
+ * Chave = id da região sem o lado; {o}/{a} = esquerdo/esquerda ou direito/direita. Sem entrada, fica o nome do SVG.
+ */
+const GRANDES = ["equino", "bovino"];
+const NOMES = {
+  frontal: () => "Região frontal (testa)",
+  nasal: (e) => (GRANDES.includes(e) ? "Região nasal (chanfro)" : "Região nasal (focinho)"),
+  orbitaria: () => "Região orbitária {a} (olho)",
+  auricular: () => "Região auricular {a} (orelha)",
+  maxilar: () => "Região maxilar {a} (face)",
+  mandibular: () => "Região mandibular e bucal (queixo e boca)",
+  chifre: () => "Região cornual {a} (chifre)",
+  cervical_dorsal: () => "Região cervical dorsal (pescoço)",
+  cervical_lateral: () => "Região cervical lateral {a} (pescoço)",
+  cervical_ventral: () => "Região cervical ventral (pescoço)",
+  barbela: () => "Barbela (papada)",
+  escapular: () => "Região escapular {a} (paleta)",
+  axilar: () => "Região axilar {a} (sovaco)",
+  cernelha: () => "Região interescapular (cernelha)",
+  giba: () => "Região interescapular (giba ou cupim)",
+  torax_lateral: () => "Tórax lateral {o} (costelas)",
+  torax_ventral: () => "Região esternal (peito)",
+  dorso: () => "Dorso (costas)",
+  lombar: () => "Região lombar (lombo)",
+  abdome_lateral: () => "Abdome lateral {o} (flanco)",
+  abdome_ventral: () => "Abdome ventral (barriga)",
+  inguinal: () => "Região inguinal {a} (virilha)",
+  ubere: () => "Glândula mamária (úbere)",
+  garupa: () => "Região sacral e glútea (garupa)",
+  perineal: () => "Região perineal e anal",
+  genitalia: () => "Genitália externa",
+  cauda: () => "Cauda (rabo)",
+};
+const SEGMENTOS = {
+  braco: () => "braço",
+  antebraco: () => "antebraço",
+  carpo: (e) => (GRANDES.includes(e) ? "carpo (joelho)" : "carpo (pulso)"),
+  metacarpo: (e) => (GRANDES.includes(e) ? "metacarpo (canela)" : "metacarpo"),
+  coxa: () => "coxa",
+  perna: () => "perna",
+  tarso: () => "tarso (jarrete)",
+  metatarso: (e) => (GRANDES.includes(e) ? "metatarso (canela)" : "metatarso"),
+  boleto: (_, mt) => `articulação ${mt ? "metacarpofalângica" : "metatarsofalângica"} e falange proximal (boleto e quartela)`,
+  casco: () => "úngula (casco)",
+  cascos: () => "úngulas (cascos)",
+  digitos: () => "dígitos (dedos)",
+};
+
+function nomeDaRegiao(especie, id, original) {
+  const membro = id.match(/^(mt|mp)_([de])_(\w+)$/);
+  if (membro) {
+    const seg = SEGMENTOS[membro[3]];
+    if (!seg) return original;
+    const lado = membro[2] === "e" ? "esquerdo" : "direito";
+    return `Membro ${membro[1] === "mt" ? "torácico" : "pélvico"} ${lado} – ${seg(especie, membro[1] === "mt")}`;
+  }
+  const m = id.match(/^(.*?)(?:_([de]))?$/);
+  const f = NOMES[m[1]];
+  if (!f) return original;
+  const e = m[2] === "e";
+  return f(especie).replace("{o}", e ? "esquerdo" : "direito").replace("{a}", e ? "esquerda" : "direita");
+}
+
 const args = process.argv.slice(2);
 const iCred = args.indexOf("--creditos");
 const arqCreditos = iCred >= 0 ? path.resolve(args.splice(iCred, 2)[1]) : null;
@@ -168,7 +232,7 @@ for (const { pasta, especie, vista } of [...achados.values()].sort((a, b) => ord
     pontos[1] += simples.reduce((s, a) => s + a.length, 0);
     regioes.push({
       id,
-      nome: decodificar(nome),
+      nome: nomeDaRegiao(especie, id, decodificar(nome)),
       centro: centro(as),
       d: simples.map((a) => `M${a.map((p) => `${r1(p[0])} ${r1(p[1])}`).join("L")}Z`).join(""),
     });

@@ -98,7 +98,7 @@ export async function pngDoVeterinario(doc: SicroVetDoc, o: OpcoesDeExportacao, 
     const ecc = nomeEcc(doc);
     const g = grauPpbea(doc);
     ficha.push(`Espécie: ${NOME_ESPECIE[doc.especie]}`);
-    ficha.push(`Escore de condição corporal: ${ecc ? `${doc.ecc.valor}/${doc.ecc.escala} (${ecc})` : "não avaliado"}`);
+    ficha.push(`Escore de condição corporal: ${ecc ? `${doc.ecc.valor}/5 (${ecc})` : "não avaliado"}`);
     ficha.push(`PPBEA: ${g ? `${NOME_GRAU[g]} – ${fraseDoGrau(g)}` : "não avaliado"}${doc.ppbea.agressao ? " (agressão física intencional evidente)" : ""}`);
   }
   const fichaY = y + (ficha.length ? 18 : 0);

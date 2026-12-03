@@ -15,6 +15,7 @@ import {
   definirPpbea,
   descreverVeterinario,
   editarMarca,
+  linhaDaLegenda,
   emOrdem,
   grauPpbea,
   ladoDoNome,
@@ -136,26 +137,48 @@ describe("texto do laudo", () => {
     d = marcar(d, { vista: "lateral-esquerda", regiao: "torax_lateral_e", tipo: "escoriacao" });
     d = marcar(d, { vista: "lateral-esquerda", regiao: "cervical_lateral_e", tipo: "lesao_coleira", medida: "12 cm", obs: "com tecido de granulação" });
     d = marcar(d, { vista: "lateral-esquerda", regiao: "auricular_e", tipo: "miiase" });
-    d = definirEcc(d, 5, 2);
+    d = definirEcc(d, 2);
     for (const [g, n] of [["nutricionais", "inadequado"], ["conforto", "regular"], ["saude", "inadequado"], ["comportamentais", "adequado"]] as [GrupoPpbea, NivelPpbea][]) d = definirPpbea(d, g, n);
     expect(emOrdem(d).map((m) => m.n)).toEqual([3, 2, 1]);
     expect(descreverVeterinario(d)).toBe(
       "Ao exame, tratava-se de um cão (Canis lupus familiaris), com escore de condição corporal 2/5 (magro), segundo a escala do POP 1.02, Anexo 3 (1–5).\n\n" +
-        "Ao exame externo, em ordem topográfica, observaram-se: miíase na região auricular esquerda (marca 3); lesão por coleira ou corda na região cervical lateral esquerda, medindo 12 cm, com tecido de granulação (marca 2); escoriação no tórax lateral esquerdo (marca 1), conforme croqui em anexo.\n\n" +
+        "Ao exame externo, em ordem topográfica, observaram-se: miíase na região auricular esquerda (orelha) (marca 3); lesão por coleira ou corda na região cervical lateral esquerda (pescoço), medindo 12 cm, com tecido de granulação (marca 2); escoriação no tórax lateral esquerdo (costelas) (marca 1), conforme croqui em anexo.\n\n" +
         "Pela aplicação do Protocolo Pericial de Bem-Estar Animal (PPBEA), o grau de bem-estar foi classificado como baixo, compatível com sofrimento animal (POP 1.02, item 6.11).",
     );
   });
 
-  it("sem escore, sem marcas e sem PPBEA; com agressão; escala 9", () => {
+  it("sem escore, sem marcas e sem PPBEA; com agressão; escala só 1–5", () => {
     expect(descreverVeterinario(novo("gato"))).toBe("Ao exame, tratava-se de um gato (Felis catus).\n\nAo exame externo, não foram observadas lesões.");
-    const d = definirEcc(definirAgressao(novo("equino"), true), 9, 3);
+    const d = definirEcc(definirAgressao(novo("equino"), true), 3);
     const t = descreverVeterinario(d);
-    expect(t).toContain("escore de condição corporal 3/9 (magro), segundo a escala de Henneke (1–9).");
+    expect(t).toContain("escore de condição corporal 3/5 (ideal), segundo a escala do POP 1.02, Anexo 3 (1–5).");
     expect(t).toContain("classificado como muito baixo, em razão de agressão física intencional evidente, compatível com sofrimento animal");
     let a = novo();
     for (const g of GRUPOS_PPBEA) a = definirPpbea(a, g.id, "adequado");
     expect(descreverVeterinario(a)).toContain("classificado como muito alto, não compatível com sofrimento animal por este protocolo (POP 1.02, item 6.11).");
-    expect(() => definirEcc(novo(), 5, 6)).toThrow(/1 a 5/);
+    expect(() => definirEcc(novo(), 6)).toThrow(/1 a 5/);
+  });
+
+  it("outro achado com nome livre; casco crescido e arreio", () => {
+    let d = marcar(novo("equino"), { vista: "lateral-esquerda", regiao: "mt_e_casco", tipo: "casco_unha_crescidos" });
+    d = marcar(d, { vista: "lateral-esquerda", regiao: "dorso", tipo: "outro", outro: "Fístula" });
+    d = marcar(d, { vista: "lateral-esquerda", regiao: "lombar", tipo: "marcas_arreio", outro: "ignorado" });
+    expect(d.marcas[2]!.outro).toBeUndefined();
+    const t = descreverVeterinario(d);
+    expect(t).toContain("fístula no dorso (costas) (marca 2)");
+    expect(t).toContain("casco ou unha crescidos no membro torácico esquerdo – úngula (casco) (marca 1)");
+    expect(t).toContain("marcas de arreio na região lombar (lombo) (marca 3)");
+    expect(linhaDaLegenda(d.marcas[1]!, 2)).toBe("2. Fístula – Dorso (costas)");
+    // Trocar o tipo tira o nome livre; sem nome, volta "Outro achado".
+    expect(editarMarca(d, 2, { tipo: "contusao" }).marcas[1]!.outro).toBeUndefined();
+    expect(linhaDaLegenda(editarMarca(d, 2, { outro: "" }).marcas[1]!, 2)).toBe("2. Outro achado – Dorso (costas)");
+    const s = serializeVetDoc(d);
+    expect(serializeVetDoc(coerceVetDoc(JSON.parse(JSON.stringify(s))))).toEqual(s);
+  });
+
+  it("documento antigo com escala 1–9 volta sem escore", () => {
+    expect(coerceVetDoc({ ecc: { escala: 9, valor: 3 } }).ecc).toEqual({ escala: 5, valor: null });
+    expect(coerceVetDoc({ ecc: { escala: 5, valor: 3 } }).ecc).toEqual({ escala: 5, valor: 3 });
   });
 
   it("vistas da figura: as marcadas na ordem do catálogo, ou a aberta", () => {
@@ -177,7 +200,7 @@ describe("esquema", () => {
       expect(d.ppbea.saude).toBeNull();
     }
     let d = marcar(novo("bovino"), { vista: "lateral-direita", regiao: vistasDe("bovino")[1]!.regioes[5]!.id, tipo: "queimadura", obs: "x" });
-    d = definirEcc(definirPpbea(d, "conforto", "regular"), 9, 9);
+    d = definirEcc(definirPpbea(d, "conforto", "regular"), 5);
     const s = serializeVetDoc(d);
     expect(serializeVetDoc(coerceVetDoc(JSON.parse(JSON.stringify(s))))).toEqual(s);
     // Marca de região que saiu do catálogo continua (com o nome guardado); tipo desconhecido vira "outro".
@@ -195,18 +218,18 @@ describe("esquema", () => {
 // ── Casos para o porte em Rust do LUPA (nucleo/src/veterinaria): o documento e o texto têm de sair iguais.
 // GERAR_CASOS=1 regrava; sem ela, o teste confere que o arquivo ainda bate com este código.
 
-type Op = ["marcar", string, string, string, string, string] | ["apagar", number] | ["editar", number, string, string, string] | ["ecc", number, number | null] | ["ppbea", string, string | null] | ["agressao", boolean];
+type Op = ["marcar", string, string, string, string, string, string] | ["apagar", number] | ["editar", number, string, string, string, string] | ["ecc", number | null] | ["ppbea", string, string | null] | ["agressao", boolean];
 
 function aplicar(d: SicroVetDoc, op: Op): SicroVetDoc {
   switch (op[0]) {
     case "marcar":
-      return marcar(d, { vista: op[1], regiao: op[2], tipo: op[3] as never, obs: op[4], medida: op[5] });
+      return marcar(d, { vista: op[1], regiao: op[2], tipo: op[3] as never, obs: op[4], medida: op[5], outro: op[6] });
     case "apagar":
       return apagarMarca(d, op[1]);
     case "editar":
-      return editarMarca(d, op[1], { tipo: op[2] as never, obs: op[3], medida: op[4] });
+      return editarMarca(d, op[1], { tipo: op[2] as never, obs: op[3], medida: op[4], outro: op[5] });
     case "ecc":
-      return definirEcc(d, op[1] as 5 | 9, op[2]);
+      return definirEcc(d, op[1]);
     case "ppbea":
       return definirPpbea(d, op[1] as GrupoPpbea, op[2] as NivelPpbea | null);
     case "agressao":
@@ -220,6 +243,7 @@ function gerarCasos() {
   const um = <T,>(l: readonly T[]): T => l[Math.floor(rnd() * l.length)]!;
   const OBS = ["", "", "com crostas", "recente, com bordas irregulares", "em fase de cicatrização"];
   const MED = ["", "", "3,0 cm", "2 cm × 1 cm"];
+  const OUTRO = ["", "Fístula", "Necrose de cauda"];
   const casos = [];
   for (let c = 0; c < 60; c++) {
     const especie = ESPECIES[c % ESPECIES.length]!;
@@ -234,13 +258,11 @@ function gerarCasos() {
       let op: Op;
       if (r < 0.55 || !d.marcas.length) {
         const v = um(vistasDe(especie));
-        op = ["marcar", v.id, um(v.regioes).id, um(TIPOS), um(OBS), um(MED)];
+        op = ["marcar", v.id, um(v.regioes).id, um(TIPOS), um(OBS), um(MED), um(OUTRO)];
       } else if (r < 0.65) op = ["apagar", 1 + Math.floor(rnd() * d.marcas.length)];
-      else if (r < 0.72) op = ["editar", 1 + Math.floor(rnd() * d.marcas.length), um(TIPOS), um(OBS), um(MED)];
-      else if (r < 0.82) {
-        const e = um([5, 9] as const);
-        op = ["ecc", e, rnd() < 0.15 ? null : 1 + Math.floor(rnd() * e)];
-      } else if (r < 0.96) op = ["ppbea", um(GRUPOS_PPBEA).id, rnd() < 0.1 ? null : um(NIVEIS)];
+      else if (r < 0.72) op = ["editar", 1 + Math.floor(rnd() * d.marcas.length), um(TIPOS), um(OBS), um(MED), um(OUTRO)];
+      else if (r < 0.82) op = ["ecc", rnd() < 0.15 ? null : 1 + Math.floor(rnd() * 5)];
+      else if (r < 0.96) op = ["ppbea", um(GRUPOS_PPBEA).id, rnd() < 0.1 ? null : um(NIVEIS)];
       else op = ["agressao", rnd() < 0.5];
       d = aplicar(d, op);
       ops.push(op);
