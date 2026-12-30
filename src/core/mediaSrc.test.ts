@@ -4,8 +4,8 @@ import { toFileUrl } from "./mediaSrc";
 
 describe("toFileUrl", () => {
   it("monta file:// absoluto escapando cada trecho do caminho", () => {
-    expect(toFileUrl("/home/andre/SICRO/Casos/x.sicro/videos/originais/a b#1?.mp4")).toBe(
-      "file:///home/andre/SICRO/Casos/x.sicro/videos/originais/a%20b%231%3F.mp4",
+    expect(toFileUrl("/home/perito/SICRO/Casos/x.sicro/videos/originais/a b#1?.mp4")).toBe(
+      "file:///home/perito/SICRO/Casos/x.sicro/videos/originais/a%20b%231%3F.mp4",
     );
   });
 

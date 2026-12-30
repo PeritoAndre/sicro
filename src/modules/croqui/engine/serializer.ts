@@ -95,7 +95,7 @@ export function coerceCroquiDoc(raw: unknown): SicroCroquiDoc {
     : DEFAULT_LAYERS;
 
   // Sem migração dos objetos de via antigos: quem precisar recria no croqui
-  // (decisão do dono — esses croquis nunca foram distribuídos a outros peritos).
+  // (esses croquis nunca foram distribuídos).
   const objects: SicroObject[] = [];
   if (Array.isArray(o.objects)) {
     for (const rawObj of o.objects as unknown[]) {

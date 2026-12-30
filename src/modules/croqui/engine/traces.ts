@@ -209,7 +209,7 @@ function newSeed(): number {
   return Math.floor(Math.random() * 1e6) + 1;
 }
 
-/** `p0`/`p1` em px de mundo; sem rótulo e sem cota (decisão do dono). */
+/** `p0`/`p1` em px de mundo; sem rótulo e sem cota (decisão de projeto). */
 export function makeTrace(subtype: TraceSubtype, p0: SicroPoint, p1: SicroPoint, pxPerM: number): SicroTraceObject {
   const spec = TRACE_SPECS[subtype];
   return {

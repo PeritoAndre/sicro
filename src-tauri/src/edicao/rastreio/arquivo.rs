@@ -50,7 +50,7 @@ pub enum OpRastreio {
     /// "Simplificar": denso → âncoras (Douglas-Peucker em x, y, w, h; `tolerancia` = fração do lado médio, mínimo 2 px).
     /// `suavizar_s` (rastreio só de anotação): média móvel centrada nessa janela antes de escolher as âncoras; sem ela
     /// o tremido do motor vira uma âncora por quadro.
-    // CONTRATO: `suavizar_s` acrescentado no teste do dono (16/11), opcional; espelho em `src/types/edicao.ts`.
+    // CONTRATO: `suavizar_s` acrescentado no teste de uso (16/11), opcional; espelho em `src/types/edicao.ts`.
     Simplificar {
         tolerancia: f64,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1189,7 +1189,7 @@ pub(crate) mod testes {
         }
         let r = rastreio(vec![], OrigemRastreio::Assistido);
         let anc = |s: Option<f64>| aplicar(&r, Some(&d), &OpRastreio::Simplificar { tolerancia: 0.04, suavizar_s: s }, TB).unwrap().0.unwrap();
-        // sem suavizar o tremido vira uma âncora por quadro (era o "não funcionou" do dono)
+        // sem suavizar o tremido vira uma âncora por quadro (parecia não funcionar)
         assert!(anc(None).len() > 100, "{}", anc(None).len());
         let lisas = anc(Some(0.5));
         assert!(lisas.len() <= 6, "{}", lisas.len());

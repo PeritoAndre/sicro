@@ -171,7 +171,7 @@ fn l1_l3_momentum_pelos_comandos() {
     assert_eq!(a.doc.estado, EstadoCalculo::Calculado, "{:?}", a.doc.problemas);
     assert!(perto(saida(&a, "v", 0).central.v, 3.6 * 30.196_468_535_2, 1e-11), "{}", saida(&a, "v", 0).central.v);
     assert!(perto(saida(&a, "v", 1).central.v, 3.6 * 18.233_635_030_3, 1e-11), "{}", saida(&a, "v", 1).central.v);
-    // CONTRATO: ordem do dono de 27/11 (Veículo 1 e Veículo 2 na lista)
+    // CONTRATO: decisão de 27/11 (Veículo 1 e Veículo 2 na lista)
     assert_eq!(destaque(&c, &a).as_deref(), Some("Veículo 1 108,7 km/h · Veículo 2 65,64 km/h"));
     assert_eq!(
         conclusao(&a),
@@ -189,7 +189,7 @@ fn l1_l3_momentum_pelos_comandos() {
     assert_eq!(base(&a).saidas, f.cenarios[0].saidas);
     assert_eq!(conclusao(&a), f.conclusao);
     assert!(conclusao(&a).ends_with(INTERVALOS_DEPENDENTES), "{}", conclusao(&a));
-    // CONTRATO: ordem do dono de 27/11 (Veículo 1 e Veículo 2 na lista)
+    // CONTRATO: decisão de 27/11 (Veículo 1 e Veículo 2 na lista)
     assert_eq!(destaque(&c, &a).as_deref(), Some("Veículo 1 108,6 km/h · Veículo 2 65,7 km/h"));
     let (a, texto) = pdf_conferido(&c, &a, &m, "l1_fixture");
     let um = secao_1(&texto);

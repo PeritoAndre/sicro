@@ -1,4 +1,4 @@
-//! Aceites do P2.1 que pedem processo próprio (um onnxruntime por processo) ou dados reais do dono (só cópias).
+//! Aceites do P2.1 que pedem processo próprio (um onnxruntime por processo) ou dados da máquina (só cópias).
 
 use std::path::{Path, PathBuf};
 
@@ -106,7 +106,7 @@ fn sem_a_variavel_da_telemetria_nao_carrega() {
     assert_eq!(v["carregada"], false);
 }
 
-/// Casos do dono com corrida de Pessoas (`video_people_runs`), lidos do índice; cada um copiado (manifesto e banco)
+/// Casos da máquina com corrida de Pessoas (`video_people_runs`), lidos do índice; cada um copiado (manifesto e banco)
 /// para `destino`. Nunca abre o original.
 fn copias_dos_casos_com_analise(destino: &Path) -> Vec<(PathBuf, Vec<(String, u32, u32)>)> {
     let Some(home) = std::env::var_os("HOME") else { return Vec::new() };
@@ -141,9 +141,9 @@ fn copias_dos_casos_com_analise(destino: &Path) -> Vec<(PathBuf, Vec<(String, u3
     casos
 }
 
-/// Aceite: "as 3 análises reais continuam abrindo" (`mapa-analise.md` 11.9): cópias dos casos do dono abertas por
+/// Aceite: "as 3 análises reais continuam abrindo" (`mapa-analise.md` 11.9): cópias dos casos da máquina abertas por
 /// `pessoas_listar` com o código desta fase; a corrida e as trilhas (9, com caixas) voltam com o tamanho gravado.
-/// As Configurações reais do dono (só leitura) abrem com os campos novos no padrão.
+/// As Configurações da máquina (só leitura) abrem com os campos novos no padrão.
 #[test]
 fn as_tres_analises_reais_continuam_abrindo() {
     let d = std::env::temp_dir().join(format!("p21-analises-{}", std::process::id()));
@@ -151,7 +151,7 @@ fn as_tres_analises_reais_continuam_abrindo() {
     std::fs::create_dir_all(&d).unwrap();
     let casos = copias_dos_casos_com_analise(&d);
     let n_runs: usize = casos.iter().map(|(_, r)| r.len()).sum();
-    if t::ou_dispensa((n_runs >= 3).then_some(()), "as_tres_analises_reais_continuam_abrindo", "as 3 análises reais (casos do dono)").is_none() {
+    if t::ou_dispensa((n_runs >= 3).then_some(()), "as_tres_analises_reais_continuam_abrindo", "as 3 análises reais (casos da máquina)").is_none() {
         let _ = std::fs::remove_dir_all(&d);
         return;
     }
@@ -176,7 +176,7 @@ fn as_tres_analises_reais_continuam_abrindo() {
 
     let cfg = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config/br.org.sicro.desktop/app-settings.json"));
     if let Some(b) = cfg.and_then(|c| std::fs::read(c).ok()) {
-        let s: crate::commands::settings_commands::AppSettings = serde_json::from_slice(&b).expect("app-settings.json do dono abre");
+        let s: crate::commands::settings_commands::AppSettings = serde_json::from_slice(&b).expect("app-settings.json da máquina abre");
         let bruto: serde_json::Value = serde_json::from_slice(&b).unwrap();
         assert_eq!(s.ai.ort_lib_path, bruto["ai"]["ort_lib_path"].as_str().unwrap_or(""));
         assert_eq!(s.ai.modelos_desligados, bruto["ai"]["modelos_desligados"].as_bool().unwrap_or(false));

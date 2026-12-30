@@ -72,7 +72,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Assinatura do atualizador (Windows): chave em ~/.tauri/sicro-updater.key no PC do André;
+      # Assinatura do atualizador (Windows): chave em ~/.tauri/sicro-updater.key na máquina de quem publica;
       # segredos TAURI_SIGNING_PRIVATE_KEY e TAURI_SIGNING_PRIVATE_KEY_PASSWORD no repositório.
       - name: Artefatos do atualizador (Windows)
         if: runner.os == 'Windows'
@@ -95,7 +95,7 @@ jobs:
             src-tauri/target/release/bundle/nsis/*-setup.exe
             src-tauri/target/release/bundle/nsis/*-setup.exe.sig
 
-  # AppImage compilado no Arch (WebKit/GStreamer do Arch, como no PC do dono):
+  # AppImage compilado no Arch (WebKit/GStreamer do Arch):
   # o do Ubuntu embutido quebra fora do Ubuntu. NO_STRIP: sem isso o linuxdeploy falha no Arch.
   appimage:
     runs-on: ubuntu-latest

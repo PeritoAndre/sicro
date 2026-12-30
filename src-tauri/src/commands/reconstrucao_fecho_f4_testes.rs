@@ -306,7 +306,7 @@ fn l2_documentos_da_f0_a_f3_pelos_comandos() {
         assert_eq!(refazer_impl(&c.conn, &c.occ, &id, &m).unwrap(), Comparacao::Igual, "{nome}");
         let destaque = calculo::destaque(doc.resultado.as_ref().unwrap(), &modelo_do(&doc).unwrap());
         assert!(destaque.is_some(), "{nome}");
-        // CONTRATO: ordem do dono de 27/11 (Veículo 1 e Veículo 2 na lista)
+        // CONTRATO: decisão de 27/11 (Veículo 1 e Veículo 2 na lista)
         assert_eq!(listar_impl(&c.conn, &c.occ).unwrap()[0].destaque, calculo::destaque_na_lista(&doc.modelo_id, destaque), "{nome}");
     }
 }

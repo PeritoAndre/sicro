@@ -270,7 +270,7 @@ export function CaseDataDialog({ open, onClose }: Props) {
               id="cd-peritos"
               type="text"
               className={styles.input}
-              placeholder="Ex.: André Barroso, João Silva"
+              placeholder="Ex.: Ana Souza, João Silva"
               value={form.peritos}
               onChange={(e) => setField("peritos", e.target.value)}
             />

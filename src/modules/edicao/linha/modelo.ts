@@ -194,7 +194,7 @@ export function chaveDaFaixaDe(e: Efeito | Desconhecido, doc?: ProjetoEdicao): s
 }
 
 /** A pessoa da faixa: o nome do rastreio; sem ele, o rótulo do destaque ("PP1"), que é onde o perito escreve quem é
- *  (verificação 6.4: um caso tinha 71 faixas "Seta" iguais, todos os rastreios sem nome). */
+ *  (sem isso, rastreios sem nome dão faixas "Seta" todas iguais). */
 function quemNaFaixa(e: Efeito, doc: ProjetoEdicao): string {
   const r = rastreioSeguido(e);
   const nome = r ? doc.rastreios.find((x) => x.id === r)?.nome?.trim() : "";

@@ -1,5 +1,5 @@
 /**
- * Nomes em português dos metadados do exiftool. Tabela vinda do yazi do André
+ * Nomes em português dos metadados do exiftool. Tabela própria
  * (plugin metadados-pt): campo sem tradução aparece com o nome separado em palavras.
  */
 

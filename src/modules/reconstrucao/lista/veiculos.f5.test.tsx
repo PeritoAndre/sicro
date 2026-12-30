@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Fecho F5 (pendência 1, ordem do dono de 27/11): na lista, o momentum em ângulo e o ΔV com "Veículo 1" e "Veículo 2"
+ * Fecho F5 (pendência 1, decisão de 27/11): na lista, o momentum em ângulo e o ΔV com "Veículo 1" e "Veículo 2"
  * por extenso (o texto vem do Rust, `calculo::destaque_na_lista`); cada veículo numa caixa sem quebra, para a linha só
  * partir entre os dois. Os outros modelos ficam com o destaque como veio, sem caixa.
  */

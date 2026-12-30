@@ -869,7 +869,7 @@ pub(crate) mod testes {
         }
     }
 
-    /// Ocultar seguindo um rastreio DENSO (o caso que o dono usa primeiro), com o denso gravado à mão: quadro ok e
+    /// Ocultar seguindo um rastreio DENSO (o caso mais comum), com o denso gravado à mão: quadro ok e
     /// incerto cobertos (o incerto acende `ocultar_incerto` com a contagem), ausente dentro da ausência aceita sem
     /// ocultação (e sem erro), ausente fora dela = `sem_cobertura` (a validação acusa e o motor recusa).
     #[test]

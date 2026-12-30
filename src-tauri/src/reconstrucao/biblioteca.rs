@@ -1,7 +1,7 @@
 //! Biblioteca de coeficientes citáveis: recurso embutido e versionado (`biblioteca.json`). Cada entrada traz a
 //! fonte completa, o nível de conferência e onde foi conferida. Contrato, (f). Dono: B1.
 //! `faixas_de` já vem pronta da emenda da abertura (o aviso de tela `fora_da_biblioteca` depende dela): não muda.
-//! Semente 2026.11: só o que o B1 leu em fonte aberta (decisão do dono, Q8); o trecho lido de cada número está em
+//! Semente 2026.11: só o que o B1 leu em fonte aberta (decisão de projeto, Q8); o trecho lido de cada número está em
 //! `conferido_em` e em `adendos/f0/B1-construcao.md`. Entrada publicada não muda nem tem o `id` reaproveitado.
 
 use std::sync::OnceLock;

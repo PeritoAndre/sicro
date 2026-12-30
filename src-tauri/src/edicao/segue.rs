@@ -838,7 +838,7 @@ mod testes {
         eprintln!("zoom que segue ({}): {} slots, pior desvio {pior:.2} px, {na_borda} na borda", cap.versao, quadros.len());
     }
 
-    // ------------------------------------------------------------------ revisão: o caso do dono e as bordas (os dois ffmpeg)
+    // ------------------------------------------------------------------ revisão: o caso de uso e as bordas (os dois ffmpeg)
 
     /// Fundo verde puro: qualquer pixel dele no quadro é barra ou borda, não imagem (as fontes são cinza e vermelho).
     const FUNDO_VERDE: &str = "#00ff00";
@@ -888,7 +888,7 @@ mod testes {
         (n > 20).then(|| (sx / n as f64, sy / n as f64))
     }
 
-    /// Caso do dono (17/11: dividiu o trecho para aproximar e afastar), agora num trecho só: cena inteira →
+    /// Aproximar e afastar num trecho só: cena inteira →
     /// aproxima → segura → afasta à cena inteira, nos tempos dele em escala, com a região dele (no alto, 5,3×) e com
     /// uma do meio (onde a marca passa). Sai nos dois ffmpeg sem erro nem problema; nenhum quadro com barra ou
     /// borda; a marca cai, em todo slot em que aparece inteira, onde a interpolação linear das chaves (refeita aqui)

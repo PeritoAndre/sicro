@@ -207,7 +207,7 @@ mod testes {
         MedidaCroqui::Descontado { entre_eixos_m: e, padrao }
     }
 
-    /// Decisão do dono (Q4): 22,6 m de traçado com 2,6 m de entre-eixos dão 20 m; o desconto é feito uma vez.
+    /// Decisão de projeto (Q4): 22,6 m de traçado com 2,6 m de entre-eixos dão 20 m; o desconto é feito uma vez.
     #[test]
     fn marca_de_4_rodas_pelo_tracado_ou_descontada() {
         // 452 px a 20 px/m = 22,6 m
@@ -219,7 +219,7 @@ mod testes {
         // uma subtração, nesta ordem (os bits são os de 22,6 − 2,6)
         assert_eq!(d.distancia_m.to_bits(), (22.6_f64 - 2.6).to_bits());
         assert!((d.distancia_m - 20.0).abs() < 1e-14);
-        // o traçado superestima a distância em 13 % e a velocidade em 6,3 % (a conta do dono)
+        // o traçado superestima a distância em 13 % e a velocidade em 6,3 % (conta de conferência)
         assert!((t.distancia_m / d.distancia_m - 1.13).abs() < 1e-12);
         assert!(((t.distancia_m / d.distancia_m).sqrt() - 1.063).abs() < 5e-4);
         // entre-eixos informado pelo perito

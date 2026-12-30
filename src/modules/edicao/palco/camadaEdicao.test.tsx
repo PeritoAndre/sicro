@@ -1,4 +1,4 @@
-/** Alças com a ferramenta de rastreio ligada (teste do dono, 16/11: depois do Seguir as alças sumiam). */
+/** Alças com a ferramenta de rastreio ligada (teste de uso, 16/11: depois do Seguir as alças sumiam). */
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Alca, PedidoMarcacao } from "@domain/edicao";

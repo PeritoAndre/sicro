@@ -426,7 +426,7 @@ pub fn destaque(r: &ResultadoCalculo, modelo: &DescricaoModelo) -> Option<String
     })
 }
 
-/// Fecho F5 (pendência 1, ordem do dono de 27/11): na lista, o destaque das duas principais diz o veículo por extenso
+/// Fecho F5 (pendência 1, decisão de 27/11): na lista, o destaque das duas principais diz o veículo por extenso
 /// ("Veículo 1 108,7 km/h · Veículo 2 65,64 km/h"; no ΔV, "ΔV Veículo 1 … · Veículo 2 …"). Só na leitura da lista: a
 /// coluna gravada no banco e o PDF seguem com `destaque`, e assim vale também para as linhas gravadas pela F3.
 pub fn destaque_na_lista(modelo_id: &str, gravado: Option<String>) -> Option<String> {

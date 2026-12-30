@@ -94,7 +94,7 @@ pub fn avaliar(r: &Rastreio, denso: Option<&ArquivoDenso>, em: Instante) -> Opti
 }
 
 /// Rastreio que não é manual: duas âncoras mais distantes que isto (s), sem amostra do denso entre elas, ficam sem
-/// caixa no meio (teste do dono, 16/11: 29 s inventados entre a saída e a volta da pessoa). Espelho em `modelo/rastreio.ts`.
+/// caixa no meio (teste de uso, 16/11: 29 s inventados entre a saída e a volta da pessoa). Espelho em `modelo/rastreio.ts`.
 // CONTRATO: regra nova do `avaliar`, nos dois lados.
 pub const BURACO_S: f64 = 4.0;
 

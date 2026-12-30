@@ -1,7 +1,7 @@
 # Reconstrução (contrato-f0, ligação L8): os resultados do motor têm de ser iguais bit a bit em Linux e Windows.
 # Roda `cargo test --lib reconstrucao::` em windows-latest: os bits da fachada de matemática (`mat::bits_de_ouro`),
 # os da conversão de unidades, o fluxo do gerador contra os vetores do contrato e o teste de ouro do motor.
-# Irmão do edicao-testes.yml (mesmos passos de preparo do build no Windows). Só roda à mão: quem dispara é o dono
+# Irmão do edicao-testes.yml (mesmos passos de preparo do build no Windows). Só roda por disparo manual
 # (Actions → "Reconstrução — testes de plataforma" → Run workflow, no ramo `reconstrucao`).
 name: Reconstrução — testes de plataforma
 

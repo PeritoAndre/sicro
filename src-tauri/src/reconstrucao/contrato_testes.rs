@@ -224,7 +224,7 @@ fn ler_avisos(nome: &str) -> Vec<Aviso> {
     serde_json::from_value(ler(nome)).unwrap()
 }
 
-/// O entre-eixos padrão é o `ENTRE_EIXOS_M` do Croqui (decisão do dono, Q4): se o Croqui mudar o dele, aparece aqui.
+/// O entre-eixos padrão é o `ENTRE_EIXOS_M` do Croqui (decisão de projeto, Q4): se o Croqui mudar o dele, aparece aqui.
 #[test]
 fn entre_eixos_padrao_e_o_do_croqui() {
     let traces = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/modules/croqui/engine/traces.ts");

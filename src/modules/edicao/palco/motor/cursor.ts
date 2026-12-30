@@ -10,7 +10,7 @@ import { resolver } from "../../modelo/tempo";
 import { recursoDe, useRecursos } from "../recursos";
 import { planoDe, tempoNoSegmento, type PlanoPrevia } from "./plano";
 
-/** O último plano (documento e tabelas iguais = o mesmo plano): no projeto real do dono custa 8 a 19 ms, e a
+/** O último plano (documento e tabelas iguais = o mesmo plano): no projeto grande custa 8 a 19 ms, e a
  *  Sequência o pede a cada cursor publicado tocando ("Congelar aqui" no modo Programa). */
 let ultimo: { doc: ProjetoEdicao; midias: unknown; versao: number; plano: PlanoPrevia } | null = null;
 

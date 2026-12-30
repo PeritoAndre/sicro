@@ -611,7 +611,7 @@ fn osm_agent_em(segundos: u64) -> Result<ureq::Agent> {
         .build())
 }
 
-/// Overpass com o Amapá no TrueNAS do André, pelo Tailscale Funnel.
+/// Espelho próprio do Overpass, com o Amapá.
 const ESPELHO_OVERPASS: &str = "https://truenas.tail23e061.ts.net/overpass/api/interpreter";
 
 /// Consulta o Overpass pelo Rust. Do WebView não dá: no Linux o esquema do app
@@ -621,7 +621,7 @@ const ESPELHO_OVERPASS: &str = "https://truenas.tail23e061.ts.net/overpass/api/i
 #[tauri::command]
 pub async fn fetch_overpass(query: String) -> Result<String> {
     // O público (overpass-api.de) vive saturado em 2026 (502 "at capacity"); os espelhos seguram.
-    // O espelho próprio (Overpass com o Amapá, no TrueNAS do André via Tailscale Funnel) vem primeiro; qualquer
+    // O espelho próprio (Overpass com o Amapá) vem primeiro; qualquer
     // erro nele passa ao seguinte. Ordem dos públicos pelo que respondeu em 13/11/2026: o .fr em 1 s; kumi e
     // private.coffee nem abriram conexão daqui.
     const ENDPOINTS: [&str; 8] = [

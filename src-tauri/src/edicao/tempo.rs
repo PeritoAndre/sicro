@@ -2359,12 +2359,12 @@ print(json.dumps(saida))
         eprintln!("passo de 1 ms ({}): {n} renders, {slots} slots medidos, 0 descartados e 0 repetidos fora do previsto", cap.versao);
     }
 
-    /// `critica-pericia/e11_videos_reais.py` refeito sobre o mapa novo: os vídeos registrados nos casos do dono,
+    /// `critica-pericia/e11_videos_reais.py` refeito sobre o mapa novo: os vídeos registrados nos casos da máquina,
     /// SÓ LEITURA (banco aberto como imutável; nada é gravado nos casos) e só números na saída.
     /// A 1× na `r_frame_rate` de cada vídeo: no máximo 2 quadros descartados no total (os de pts quase repetido).
     #[test]
     #[ignore]
-    fn videos_reais_do_dono_na_propria_taxa() {
+    fn videos_locais_na_propria_taxa() {
         use rusqlite::{Connection, OpenFlags};
         let Some(cap) = fontes::cap() else { return };
         let indice = std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config/br.org.sicro.desktop/case-index.json"));

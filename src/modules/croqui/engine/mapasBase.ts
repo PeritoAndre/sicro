@@ -1,6 +1,6 @@
 /**
- * Mapas base para o fundo do croqui (a mesma lista do HUB, por grupo). Esri, OSM, NASA e EOX bastam com atribuição;
- * Google e Bing saem sem chave e fora dos termos do fornecedor (decisão do dono, 13/11/2026: igual ao HUB).
+ * Mapas base para o fundo do croqui (lista por grupo). Esri, OSM, NASA e EOX bastam com atribuição;
+ * Google e Bing saem sem chave.
  */
 
 export type GrupoDoMapaBase = "imagem" | "ruas" | "relevo" | "neutros";

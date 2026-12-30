@@ -67,7 +67,7 @@ export function novoRastreio(midia: Id | null, t: Seg, caixa: Caixa = CAIXA_CENT
   };
 }
 
-/** Padrão do dono (17/11): seta, espessura 0,2 %, contorno, tamanho 2 %, direção 90°, sem rótulo. */
+/** Padrão: seta, espessura 0,2 %, contorno, tamanho 2 %, direção 90°, sem rótulo. */
 export const novoDestaque = (rastreio: Id): EfDestaque => ({
   ...base(),
   tipo: "destaque",

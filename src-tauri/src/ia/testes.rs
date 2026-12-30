@@ -11,7 +11,10 @@ use super::gpu::PacoteGpu;
 use crate::commands::settings_commands::AiSettings;
 
 /// Dossiê da Edição profissional (padrão das variáveis abaixo).
-pub const DOSSIE: &str = "/home/andre/Work/sicro-bench/edicao-pro";
+pub const DOSSIE: &str = match option_env!("SICRO_DOSSIE") {
+    Some(d) => d,
+    None => concat!(env!("CARGO_MANIFEST_DIR"), "/../../sicro-bench/edicao-pro"),
+};
 
 fn var_ou(var: &str, padrao: &str) -> PathBuf {
     std::env::var_os(var).map(PathBuf::from).unwrap_or_else(|| Path::new(DOSSIE).join(padrao))
@@ -107,7 +110,7 @@ pub fn pacote_gpu() -> Option<PacoteGpu> {
     })
 }
 
-/// `SICRO_ORT_CPU_LIB` ou a lib de CPU 1.31.1 da venv do dossiê (nunca a do dono): só no filho do cenário
+/// `SICRO_ORT_CPU_LIB` ou a lib de CPU 1.31.1 da venv do dossiê (nunca a do usuário): só no filho do cenário
 /// "lib de CPU" (um onnxruntime por processo).
 pub fn ort_cpu_lib() -> Option<PathBuf> {
     existe(var_ou("SICRO_ORT_CPU_LIB", "p3a/.venv-cv4/lib/python3.13/site-packages/onnxruntime/capi/libonnxruntime.so.1.31.1"))

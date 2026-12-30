@@ -38,7 +38,7 @@ pub const ARQUIVOS: [ArquivoItem; 4] = [
     ArquivoItem { nome: "memory_attention.onnx", bytes: 20_914_958, sha256: "6477d775639905945949508c08a2c652d01e5933c0eb00a02225ae5f6aa1602c" },
     ArquivoItem { nome: "memory_encoder.onnx", bytes: 6_692_568, sha256: "035b30f8fb1f7c99211ada6eb9d72f0819de819ef94310b14e8147dc97f120ec" },
 ];
-/// Fonte com commit fixo (terceiro: espelhar numa release do SICRO e deixar esta como segunda fonte, decisão do dono).
+/// Fonte com commit fixo (terceiro: espelhar numa release do SICRO e deixar esta como segunda fonte, decisão de projeto).
 pub const URL_BASE: &str = "https://huggingface.co/jax-image-tools/edgetam-video-onnx/resolve/8ca3d3e4169938e65b552cdf14542fde25e8badb/";
 pub const ORIGEM: &str = "jax-image-tools/edgetam-video-onnx";
 pub const COMMIT: &str = "8ca3d3e4169938e65b552cdf14542fde25e8badb";

@@ -19,7 +19,7 @@ fn coluna_gravada(c: &Caso, id: &Uuid) -> Option<String> {
 
 // ------------------------------------------------------------------ pendência 1
 
-/// Pendência 1 (ordem do dono de 27/11): na lista, "Veículo 1" e "Veículo 2" por extenso junto de cada número, no
+/// Pendência 1 (decisão de 27/11): na lista, "Veículo 1" e "Veículo 2" por extenso junto de cada número, no
 /// momentum em ângulo (uma linha gravada pela F3: a coluna do banco tem o texto antigo) e no ΔV ("ΔV Veículo 1 … ·
 /// Veículo 2 …"). A coluna gravada não muda (é o texto de `calculo::destaque`, o mesmo que vai ao PDF: os hashes da
 /// F3 seguem em `relatorio::testes`); o documento da F3 refaz Igual. O alinhado e os de uma principal não mudam.
